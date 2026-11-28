@@ -51,13 +51,12 @@ test('the second employer cannot see the first employer submissions', async ({
   const page = await context.newPage();
 
   try {
+    const review = reviewTitle(testInfo.parallelIndex);
     await page.goto(`/earn/dashboard/listings/${slug}/submissions/`);
     await expect(page).toHaveURL(/\/earn\/dashboard\/listings\/?(?:\?.*)?$/);
-    await expect(
-      page.getByText(reviewTitle(testInfo.parallelIndex)),
-    ).toHaveCount(0);
-    await expect(page.getByText(TALENT_NAME)).toHaveCount(0);
     await expect(page.getByText(OTHER_LISTING_TITLE).first()).toBeVisible();
+    await expect(page.getByText(review)).toHaveCount(0);
+    await expect(page.getByText(TALENT_NAME)).toHaveCount(0);
   } finally {
     await context.close();
   }

@@ -1,7 +1,46 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { employerAuthFile, talentAuthFile } from '../auth-files';
 import { findListingByTitle } from '../read-db';
+
+const CREATE_FORM_WATCH_MS = 2_000;
+
+async function createFormIsVisible(page: Page): Promise<boolean> {
+  const titleCount = await page.getByText('Listing Title').count();
+  const publishCount = await page
+    .getByRole('button', { name: 'Publish', exact: true })
+    .count();
+  return titleCount > 0 || publishCount > 0;
+}
+
+/**
+ * Watches past the first paint. A form that appears while the builder
+ * skeleton is still up fails the test.
+ */
+async function expectCreateFormRefused(page: Page): Promise<void> {
+  await page.goto('/earn/dashboard/new/');
+  const deadline = Date.now() + CREATE_FORM_WATCH_MS;
+  let formShown = false;
+  while (Date.now() < deadline) {
+    if (await createFormIsVisible(page)) {
+      formShown = true;
+      break;
+    }
+    await page.waitForTimeout(50);
+  }
+  if (formShown) {
+    throw new Error('A non-employer was shown the listing create form.');
+  }
+
+  const shell = await page.getByText('SPONSORS', { exact: true }).isVisible();
+  const home = /\/earn\/?$/.test(new URL(page.url()).pathname);
+  if (!shell && !home) {
+    throw new Error(
+      'The create page neither kept the sponsor shell nor left the URL.',
+    );
+  }
+  expect(await createFormIsVisible(page)).toBe(false);
+}
 
 test.use({ storageState: employerAuthFile });
 
@@ -73,17 +112,7 @@ test.describe('non-employer', () => {
   test('a talent is refused on the listing create and dashboard routes by direct URL', async ({
     page,
   }) => {
-    const userLoaded = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'GET' &&
-        /\/api\/user\/?$/.test(new URL(response.url()).pathname),
-    );
-    await page.goto('/earn/dashboard/new/');
-    await userLoaded;
-    await expect(page.getByText('Listing Title')).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Publish', exact: true }),
-    ).toHaveCount(0);
+    await expectCreateFormRefused(page);
 
     await page.goto('/earn/dashboard/listings/');
     await expect(page).toHaveURL(/\/earn\/?$/);

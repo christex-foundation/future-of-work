@@ -8,7 +8,7 @@ The Playwright step is capped at 3 minutes (`timeout-minutes: 3` on that CI step
 
 ## UAT
 
-David Colin Ogoo (Christex Foundation) signs off SLDTP acceptance personally.
+Acceptance is signed off by a named Christex Foundation owner.
 
 Playwright does not wait out code expiry and does not change the clock. Privy's dashboard documents the email one-time password as valid for **10 minutes** (Authentication, email login: "This password is valid for 10 minutes"). At UAT, confirm that setting on the Privy app, then enter a code after those 10 minutes and confirm it is rejected.
 
