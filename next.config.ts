@@ -1,6 +1,46 @@
 import { type NextConfig } from 'next';
 
-import { isProduction } from './src/lib/env';
+const APP_ENV_VALUES = [
+  'development',
+  'test',
+  'staging',
+  'production',
+] as const;
+
+function readBuildAppEnv(): (typeof APP_ENV_VALUES)[number] {
+  const value = process.env.APP_ENV?.trim();
+  if (!value || !(APP_ENV_VALUES as readonly string[]).includes(value)) {
+    throw new Error(
+      value
+        ? `APP_ENV must be one of: ${APP_ENV_VALUES.join(', ')}. Received "${value}".`
+        : `Missing required environment variable APP_ENV. Expected one of: ${APP_ENV_VALUES.join(', ')}.`,
+    );
+  }
+  return value as (typeof APP_ENV_VALUES)[number];
+}
+
+function resolveBuildSiteUrl(
+  appEnv: (typeof APP_ENV_VALUES)[number],
+): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    const withProtocol = /^https?:\/\//i.test(configured)
+      ? configured
+      : `https://${configured}`;
+    return withProtocol.replace(/\/+$/, '');
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (appEnv !== 'production' && vercelUrl) {
+    return `https://${vercelUrl}`.replace(/\/+$/, '');
+  }
+  throw new Error(
+    'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
+  );
+}
+
+const buildAppEnv = readBuildAppEnv();
+const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
+process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { withAxiom } = require('next-axiom');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -45,6 +85,9 @@ const baseCsp = `
 const csp = baseCsp.replace(/\s{2,}/g, ' ').trim();
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SITE_URL: buildSiteUrl,
+  },
   turbopack: {
     resolveAlias: {
       '@walletconnect/logger': './src/shims/walletconnect-logger.ts',
@@ -113,7 +156,7 @@ const nextConfig: NextConfig = {
       ],
     });
 
-    if (!isProduction()) {
+    if (buildAppEnv !== 'production') {
       headers.push({
         source: '/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],

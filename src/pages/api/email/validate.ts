@@ -22,7 +22,7 @@ export default async function handler(
 
   try {
     const { data } = await axios.get(
-      `https://api.zerobounce.net/v2/validate?api_key=${process.env.ZEROBOUNCE_API_KEY}&email=${email}`,
+      `https://api.zerobounce.net/v2/validate?api_key=${process.env.ZEROBOUNCE_API_KEY}&email=${encodeURIComponent(email)}`,
     );
 
     const emailIsValid = data.status === 'valid';

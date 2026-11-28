@@ -44,10 +44,12 @@ async function loadEnv(): Promise<EnvModule> {
 beforeEach(() => {
   vi.resetModules();
   clearEnv();
+  vi.unstubAllGlobals();
 });
 
 afterEach(() => {
   restoreEnv();
+  vi.unstubAllGlobals();
 });
 
 describe('env', () => {
@@ -71,14 +73,13 @@ describe('env', () => {
     await expect(loadEnv()).rejects.toThrow(/SKIP_EMAIL_VALIDATION/);
   });
 
-  it('uses VERCEL_URL when the site URL is unset outside production', async () => {
-    process.env.APP_ENV = 'staging';
-    process.env.VERCEL_URL = 'preview.example.vercel.app';
+  it('returns the site URL in the browser without APP_ENV', async () => {
+    vi.stubGlobal('window', {});
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com/';
 
     const env = await loadEnv();
 
-    expect(env.getSiteUrl()).toBe('https://preview.example.vercel.app');
-    expect(env.isProduction()).toBe(false);
+    expect(env.getSiteUrl()).toBe('https://example.com');
   });
 
   it('throws in production without NEXT_PUBLIC_SITE_URL even when VERCEL_URL is set', async () => {
