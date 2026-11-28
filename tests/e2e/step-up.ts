@@ -1,5 +1,7 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 
+import { ABSENCE_WATCH_MS, expectNeverVisible } from './expect-never-visible';
+
 /** Planned admin screen from the data-flow API table (`/api/admin/*` for users). */
 export const ADMIN_PAGE = '/admin/users/';
 
@@ -25,13 +27,14 @@ export async function enterStepUpCode(page: Page, code: string): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
 }
 
-/** The privileged screen is withheld and the second-code prompt is showing. */
+/** The privileged screen stays hidden while the second-code prompt is showing. */
 export async function expectPrivilegedActionBlocked(page: Page): Promise<void> {
   await expect(
     page.getByRole('heading', { name: STEP_UP_HEADING }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: ADMIN_HEADING })).toHaveCount(
-    0,
+  await expectNeverVisible(
+    page.getByRole('heading', { name: ADMIN_HEADING }),
+    ABSENCE_WATCH_MS,
   );
 }
 

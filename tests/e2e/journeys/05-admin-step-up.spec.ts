@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import { adminAuthFile, talentAuthFile } from '../auth-files';
+import { ABSENCE_WATCH_MS, expectNeverVisible } from '../expect-never-visible';
 import { signInWithEmailCode, wrongEmailCode } from '../helpers/auth';
 import { requireE2eAccounts } from '../secrets';
 import {
@@ -46,8 +47,9 @@ test('a missing or wrong step-up code is blocked', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(MISSING_CODE_TEXT)).toBeVisible();
-  await expect(page.getByRole('heading', { name: ADMIN_HEADING })).toHaveCount(
-    0,
+  await expectNeverVisible(
+    page.getByRole('heading', { name: ADMIN_HEADING }),
+    ABSENCE_WATCH_MS,
   );
 
   await enterStepUpCode(page, wrongEmailCode(accounts.otp));
@@ -63,16 +65,20 @@ test('a non-admin is refused on the admin route by direct URL', async ({
   try {
     await page.goto(ADMIN_PAGE);
     await expect(
-      page.getByRole('heading', { name: ADMIN_HEADING }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('heading', { name: STEP_UP_HEADING }),
-    ).toHaveCount(0);
-    await expect(
       page
         .getByRole('heading', { name: ACCESS_DENIED_HEADING })
         .or(page.getByRole('heading', { name: /Fresh work on the board/ })),
     ).toBeVisible();
+    await Promise.all([
+      expectNeverVisible(
+        page.getByRole('heading', { name: ADMIN_HEADING }),
+        ABSENCE_WATCH_MS,
+      ),
+      expectNeverVisible(
+        page.getByRole('heading', { name: STEP_UP_HEADING }),
+        ABSENCE_WATCH_MS,
+      ),
+    ]);
   } finally {
     await context.close();
   }
@@ -121,13 +127,14 @@ test('logout clears the step-up cookie', async ({ browser }) => {
 
     await page.goto(ADMIN_PAGE);
     await expect(
-      page.getByRole('heading', { name: ADMIN_HEADING }),
-    ).toHaveCount(0);
-    await expect(
       page
         .getByRole('button', { name: 'Continue with Email' })
         .or(page.getByRole('heading', { name: ACCESS_DENIED_HEADING })),
     ).toBeVisible();
+    await expectNeverVisible(
+      page.getByRole('heading', { name: ADMIN_HEADING }),
+      ABSENCE_WATCH_MS,
+    );
 
     const cookies = await context.cookies();
     expect(cookies.some((cookie) => cookie.name === STEP_UP_COOKIE)).toBe(
