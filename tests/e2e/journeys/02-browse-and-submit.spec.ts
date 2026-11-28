@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 import { talentAuthFile } from '../auth-files';
-import { COMPLETED_TITLE, submitTitle } from '../listings';
+import {
+  COMPLETED_TITLE,
+  OTHER_LISTING_SLUG,
+  OTHER_LISTING_TITLE,
+  submitTitle,
+} from '../listings';
 
 test.use({ storageState: talentAuthFile });
 
@@ -50,4 +55,20 @@ test('talent filters open listings and submits to one', async ({
   await expect(
     page.getByRole('button', { name: 'Edit Submission' }),
   ).toBeVisible();
+});
+
+test('a duplicate submission to the same listing is blocked', async ({
+  page,
+}) => {
+  await page.goto(`/earn/listing/${OTHER_LISTING_SLUG}/`);
+  await expect(
+    page.getByRole('heading', { name: OTHER_LISTING_TITLE }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Submission' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit Now' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Submit using 1 credit' }),
+  ).toHaveCount(0);
 });

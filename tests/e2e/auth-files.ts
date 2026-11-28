@@ -9,3 +9,8 @@ export const employerAuthFile = path.join(
   process.cwd(),
   'tests/e2e/.auth/employer.json',
 );
+
+export const employer2AuthFile = path.join(
+  process.cwd(),
+  'tests/e2e/.auth/employer-2.json',
+);

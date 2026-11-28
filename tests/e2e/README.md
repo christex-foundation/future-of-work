@@ -1,6 +1,6 @@
 # End-to-end journeys
 
-Playwright runs journeys 1–4 against the current `/earn` routes. Chromium only, two workers. Journey 1 is the only test that walks the email-code UI. It saves `storageState` for the talent and the employer. Journeys 2–4 reuse those sessions.
+Playwright runs journeys 1–4 against the current `/earn` routes. Chromium only, two workers. Journey 1 is the only test that walks the email-code UI. It saves `storageState` for the talent, the employer, and the second employer. Journeys 2–4 reuse those sessions. The map of all eight journeys is [JOURNEYS.md](JOURNEYS.md).
 
 The run is capped at 3 minutes (`timeout-minutes: 3` on the CI step, and `globalTimeout` in `playwright.config.ts`). `pnpm install` and `pnpm build` sit outside that cap.
 
@@ -11,25 +11,31 @@ Create a **dedicated Privy app** used only by this suite. Do not point it at pro
 In the Privy dashboard for that app:
 
 1. Turn on email login.
-2. Add two test accounts, one talent and one employer, and set **both** to the same static OTP.
+2. Add five test accounts — talent, employer, a second employer, admin, and learner — and set **all** of them to the same static OTP.
 3. Allow `http://127.0.0.1:3000` as an origin. CI serves the app there.
 4. Copy the app id, app secret, and verification key (the PEM, including the begin and end lines).
 5. Open each test user and copy the user id (`did:privy:...`). If the id appears only after a first login, sign in once and copy it before storing the secrets. The seed writes that id onto the `User` row, and a mismatch makes `/api/user/create` return 409.
 
 Store these as GitHub Actions secrets (Settings → Secrets and variables → Actions). Do not commit them, and do not print them.
 
-| Secret | Used as |
-| --- | --- |
-| `PRIVY_TEST_APP_ID` | `NEXT_PUBLIC_PRIVY_APP_ID` for the e2e build and server |
-| `PRIVY_TEST_APP_SECRET` | `PRIVY_APP_SECRET` |
-| `PRIVY_TEST_VERIFICATION_KEY` | `PRIVY_VERIFICATION_KEY` |
-| `PRIVY_TEST_OTP` | the static email code typed by journey 1 |
-| `PRIVY_TEST_TALENT_EMAIL` | talent test account |
-| `PRIVY_TEST_EMPLOYER_EMAIL` | employer test account |
-| `PRIVY_TEST_TALENT_DID` | talent `privyDid` |
-| `PRIVY_TEST_EMPLOYER_DID` | employer `privyDid` |
+| Secret                        | Used as                                                 |
+| ----------------------------- | ------------------------------------------------------- |
+| `PRIVY_TEST_APP_ID`           | `NEXT_PUBLIC_PRIVY_APP_ID` for the e2e build and server |
+| `PRIVY_TEST_APP_SECRET`       | `PRIVY_APP_SECRET`                                      |
+| `PRIVY_TEST_VERIFICATION_KEY` | `PRIVY_VERIFICATION_KEY`                                |
+| `PRIVY_TEST_OTP`              | the static email code typed by journey 1                |
+| `PRIVY_TEST_TALENT_EMAIL`     | talent test account                                     |
+| `PRIVY_TEST_EMPLOYER_EMAIL`   | employer test account                                   |
+| `PRIVY_TEST_TALENT_DID`       | talent `privyDid`                                       |
+| `PRIVY_TEST_EMPLOYER_DID`     | employer `privyDid`                                     |
+| `PRIVY_TEST_EMPLOYER_2_EMAIL` | second employer test account                            |
+| `PRIVY_TEST_EMPLOYER_2_DID`   | second employer `privyDid`                              |
+| `PRIVY_TEST_ADMIN_EMAIL`      | admin test account                                      |
+| `PRIVY_TEST_ADMIN_DID`        | admin `privyDid`                                        |
+| `PRIVY_TEST_LEARNER_EMAIL`    | learner test account                                    |
+| `PRIVY_TEST_LEARNER_DID`      | learner `privyDid`                                      |
 
-There is no TOTP secret in this slice. Journey 5 is not in this suite.
+There is no separate step-up secret. The same static OTP is the email code. Journeys 5–8 are mapped in [JOURNEYS.md](JOURNEYS.md). Journeys 5–8 are not scripted in this suite yet. The admin and learner rows are seeded so those journeys can sign in later. Journey 1 also signs the second employer in and saves that session for journey 4.
 
 If any of these are absent, the `e2e` job fails and says the secrets are missing. It does not skip.
 

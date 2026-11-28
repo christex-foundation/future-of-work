@@ -7,6 +7,12 @@ const SECRET_NAMES = [
   'PRIVY_TEST_EMPLOYER_EMAIL',
   'PRIVY_TEST_TALENT_DID',
   'PRIVY_TEST_EMPLOYER_DID',
+  'PRIVY_TEST_EMPLOYER_2_EMAIL',
+  'PRIVY_TEST_EMPLOYER_2_DID',
+  'PRIVY_TEST_ADMIN_EMAIL',
+  'PRIVY_TEST_ADMIN_DID',
+  'PRIVY_TEST_LEARNER_EMAIL',
+  'PRIVY_TEST_LEARNER_DID',
 ] as const;
 
 type E2eSecretName = (typeof SECRET_NAMES)[number];
@@ -17,6 +23,12 @@ export interface E2eAccounts {
   readonly employerEmail: string;
   readonly talentDid: string;
   readonly employerDid: string;
+  readonly employer2Email: string;
+  readonly employer2Did: string;
+  readonly adminEmail: string;
+  readonly adminDid: string;
+  readonly learnerEmail: string;
+  readonly learnerDid: string;
 }
 
 function readSecret(name: E2eSecretName): string {
@@ -44,5 +56,11 @@ export function requireE2eAccounts(): E2eAccounts {
     employerEmail: readSecret('PRIVY_TEST_EMPLOYER_EMAIL').toLowerCase(),
     talentDid: readSecret('PRIVY_TEST_TALENT_DID'),
     employerDid: readSecret('PRIVY_TEST_EMPLOYER_DID'),
+    employer2Email: readSecret('PRIVY_TEST_EMPLOYER_2_EMAIL').toLowerCase(),
+    employer2Did: readSecret('PRIVY_TEST_EMPLOYER_2_DID'),
+    adminEmail: readSecret('PRIVY_TEST_ADMIN_EMAIL').toLowerCase(),
+    adminDid: readSecret('PRIVY_TEST_ADMIN_DID'),
+    learnerEmail: readSecret('PRIVY_TEST_LEARNER_EMAIL').toLowerCase(),
+    learnerDid: readSecret('PRIVY_TEST_LEARNER_DID'),
   };
 }

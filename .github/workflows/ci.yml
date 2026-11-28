@@ -120,6 +120,12 @@ jobs:
       PRIVY_TEST_EMPLOYER_EMAIL: ${{ secrets.PRIVY_TEST_EMPLOYER_EMAIL }}
       PRIVY_TEST_TALENT_DID: ${{ secrets.PRIVY_TEST_TALENT_DID }}
       PRIVY_TEST_EMPLOYER_DID: ${{ secrets.PRIVY_TEST_EMPLOYER_DID }}
+      PRIVY_TEST_EMPLOYER_2_EMAIL: ${{ secrets.PRIVY_TEST_EMPLOYER_2_EMAIL }}
+      PRIVY_TEST_EMPLOYER_2_DID: ${{ secrets.PRIVY_TEST_EMPLOYER_2_DID }}
+      PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+      PRIVY_TEST_ADMIN_DID: ${{ secrets.PRIVY_TEST_ADMIN_DID }}
+      PRIVY_TEST_LEARNER_EMAIL: ${{ secrets.PRIVY_TEST_LEARNER_EMAIL }}
+      PRIVY_TEST_LEARNER_DID: ${{ secrets.PRIVY_TEST_LEARNER_DID }}
     steps:
       - uses: actions/checkout@v4
       - name: Require Privy test secrets
@@ -139,6 +145,12 @@ jobs:
           check "$PRIVY_TEST_EMPLOYER_EMAIL" PRIVY_TEST_EMPLOYER_EMAIL
           check "$PRIVY_TEST_TALENT_DID" PRIVY_TEST_TALENT_DID
           check "$PRIVY_TEST_EMPLOYER_DID" PRIVY_TEST_EMPLOYER_DID
+          check "$PRIVY_TEST_EMPLOYER_2_EMAIL" PRIVY_TEST_EMPLOYER_2_EMAIL
+          check "$PRIVY_TEST_EMPLOYER_2_DID" PRIVY_TEST_EMPLOYER_2_DID
+          check "$PRIVY_TEST_ADMIN_EMAIL" PRIVY_TEST_ADMIN_EMAIL
+          check "$PRIVY_TEST_ADMIN_DID" PRIVY_TEST_ADMIN_DID
+          check "$PRIVY_TEST_LEARNER_EMAIL" PRIVY_TEST_LEARNER_EMAIL
+          check "$PRIVY_TEST_LEARNER_DID" PRIVY_TEST_LEARNER_DID
           if [ -n "$missing" ]; then
             echo "::error::Privy test secrets are missing:${missing}. The e2e job does not skip. Add these GitHub Actions secrets for the dedicated Privy test app. See tests/e2e/README.md."
             exit 1
@@ -147,11 +159,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+      - name: Pin the pnpm store path
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Cache the pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-e2e-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-e2e-pnpm-store-
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Cache the Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-e2e-next-cache-${{ hashFiles('pnpm-lock.yaml', 'package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-e2e-next-cache-
       - name: Build
         run: pnpm build
       - name: Playwright journeys

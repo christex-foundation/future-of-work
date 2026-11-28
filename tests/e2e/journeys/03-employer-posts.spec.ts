@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { employerAuthFile } from '../auth-files';
+import { employerAuthFile, talentAuthFile } from '../auth-files';
 import { findListingByTitle } from '../read-db';
 
 test.use({ storageState: employerAuthFile });
@@ -65,4 +65,37 @@ test('employer publishes a project listing', async ({ page }, testInfo) => {
 
   await page.goto('/earn/dashboard/listings');
   await expect(page.getByText(title).first()).toBeVisible();
+});
+
+test.describe('non-employer', () => {
+  test.use({ storageState: talentAuthFile });
+
+  test('a talent is refused on the listing create and dashboard routes by direct URL', async ({
+    page,
+  }) => {
+    const userLoaded = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        /\/api\/user\/?$/.test(new URL(response.url()).pathname),
+    );
+    await page.goto('/earn/dashboard/new/');
+    await userLoaded;
+    await expect(page.getByText('Listing Title')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Publish', exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto('/earn/dashboard/listings/');
+    await expect(page).toHaveURL(/\/earn\/?$/);
+    await expect(
+      page.getByRole('heading', { name: /Fresh work on the board/ }),
+    ).toBeVisible();
+    await expect(page.getByText('Listing Title')).toHaveCount(0);
+
+    await page.goto('/earn/dashboard/');
+    await expect(page).toHaveURL(/\/earn\/?$/);
+    await expect(
+      page.getByRole('heading', { name: /Fresh work on the board/ }),
+    ).toBeVisible();
+  });
 });
