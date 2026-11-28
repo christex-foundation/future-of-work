@@ -20,7 +20,7 @@ Preconditions:
 
 - Doctor reports `auth=valid` and `redis=up`.
 - The Privy employer account is a member of a sponsor. `UserSponsors.role` for that pair is `ADMIN`, or `User.role` is `GOD`.
-- The seeded `christex_admin` row is not that login unless its `privyDid` is the employer test id.
+- `e2e-employer` is that sponsor admin only when the Privy login's user id equals the seeded `privyDid`. Without `PRIVY_TEST_EMPLOYER_DID`, that value is `did:privy:e2e-employer`.
 
 - **Sign in.** Follow the email steps in the skill. Stop when `auth=blocked`.
 - **Open the dashboard.** Go to `/earn/dashboard/listings`. Wait until `Continue with Email` is gone. The create control is `getByRole('button', { name: 'Create new listing' })`. View toggles are `getByRole('button', { name: 'Board view' })` and `getByRole('button', { name: 'Table view' })`.
@@ -33,4 +33,4 @@ Preconditions:
 - There is no dedicated Privy test app in this environment unless `PRIVY_TEST_APP_ID`, `PRIVY_TEST_APP_SECRET`, `PRIVY_TEST_VERIFICATION_KEY`, `PRIVY_TEST_OTP`, `PRIVY_TEST_EMPLOYER_EMAIL`, and `PRIVY_TEST_EMPLOYER_DID` are set. Doctor prints `auth=blocked`. The dashboard then stays on the login dialog. That is a failed precondition, not a failed selector.
 - Publish imports `queueEmail`, which constructs a BullMQ queue on `REDIS_URL` at module load. A down Redis waits inside the publish request. Doctor must show `redis=up` before this drive.
 - `src/layouts/Sponsor.tsx` sends an authenticated user with no `currentSponsorId` to `/earn`. A talent login cannot publish.
-- The seeded sponsor admin cannot be used until a Privy login returns the same `privyDid` the seed stored.
+- `e2e-employer` cannot pass the dashboard until a Privy login returns the same `privyDid` the seed stored.

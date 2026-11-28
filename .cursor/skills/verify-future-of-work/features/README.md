@@ -7,7 +7,7 @@ This directory is the maintained source for user-facing checks. Read this index,
 - Launch with `bash .cursor/skills/verify-future-of-work/scripts/launch.sh`.
 - The app is usable at `http://127.0.0.1:3000` unless `VERIFY_PORT` says otherwise.
 - The database is the one in `.run/env`. The default name is `fow_verify`.
-- `scripts/seed-listings.mjs` has inserted sponsor `christex-foundation`, user `christex_admin`, and the listing slug `design-fow-brand-kit`.
+- The seed matches `tests/e2e/seed.ts` on pull request 8: sponsor `e2e-sponsor`, users `e2e-talent` and `e2e-employer`, open slug `e2e-submit-0`, review slug `e2e-review-0` with one `Pending` submission, and closed slug `e2e-completed`.
 - `bash .cursor/skills/verify-future-of-work/scripts/doctor.sh` shows `process=up`, `database=up`, and `redis=up`.
 - Drive only the server whose pid is in `.run/pid`.
 
@@ -30,7 +30,7 @@ This directory is the maintained source for user-facing checks. Read this index,
 ## Features
 
 - [Browse listings](browse-listings.md) is the public board. It does not need a Privy login.
-- [Talent profile](talent-profile.md) is the public page for the seeded user `christex_admin`.
+- [Talent profile](talent-profile.md) is the public page for the seeded user `e2e-talent`.
 - [Post a listing](post-a-listing.md) is the sponsor dashboard. It needs a Privy employer login.
 - [Submit work](submit-work.md) is the talent submission drawer. It needs a Privy talent login and a credit.
-- [Review a submission](review-a-submission.md) is the sponsor review of a submission. It needs a Privy employer login and a seeded submission.
+- [Review a submission](review-a-submission.md) is the sponsor review of the seeded submission. It needs a Privy employer login.

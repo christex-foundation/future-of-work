@@ -80,7 +80,6 @@ local
 package-lock.json
 
 # verification skill local state
-.cursor/skills/verify-future-of-work/node_modules/
 .cursor/skills/verify-future-of-work/.run/
 .cursor/skills/verify-future-of-work/evidence/
 

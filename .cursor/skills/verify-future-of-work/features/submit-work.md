@@ -11,7 +11,7 @@ A signed-in talent opens an open bounty and submits a link. The new `Submission`
 
 ## How to get to it (user POV)
 
-- Open `/earn/listing/design-fow-brand-kit`, or any other open bounty from the board.
+- Open `/earn/listing/e2e-submit-0`, or any other open bounty from the board.
 - Choose `Submit Now`. A project listing says `Apply Now` instead.
 
 ## Driving it with Playwright
@@ -19,10 +19,10 @@ A signed-in talent opens an open bounty and submits a link. The new `Submission`
 Preconditions:
 
 - Doctor reports `auth=valid` and `redis=up`.
-- The talent Privy user matches a `User` row, the profile is filled, and `CreditLedger` gives that user at least one credit. `scripts/seed-listings.mjs` inserts neither a talent Privy id nor a credit.
-- The listing status is `OPEN`, `isPublished` is true, and the deadline is in the future. The seeded brand kit meets that bar.
+- The talent Privy user matches a `User` row, the profile is filled, and `CreditLedger` gives that user at least one credit. `scripts/db.mjs` inserts no `CreditLedger` row. Without `PRIVY_TEST_TALENT_DID`, `privyDid` is `did:privy:e2e-talent`.
+- The listing status is `OPEN`, `isPublished` is true, and the deadline is in the future. Slug `e2e-submit-0` meets that bar.
 
-- **Open the bounty.** Go to `/earn/listing/design-fow-brand-kit`. Wait for the level-1 heading `Design the Future of Work Brand Kit`.
+- **Open the bounty.** Go to `/earn/listing/e2e-submit-0`. Wait for the level-1 heading `E2E Open Listing 0`.
 - **Start.** Click `getByRole('button', { name: 'Submit Now' })`. Signed out, the dialog shows `Continue with Email`. Signed in, click `getByRole('button', { name: 'Start →' })`.
 - **Link.** Wait for the heading that matches `/Where's your/`. Fill `getByPlaceholder('Add a link')` with a public URL. Click `getByRole('button', { name: 'OK', exact: true })`.
 - **Tweet and context.** Wait for the heading that matches `/tweet/`, then click `OK`. Wait for the heading that matches `/context/`, then click `OK`.
@@ -35,4 +35,4 @@ Preconditions:
 - `src/pages/api/submission/create.ts` returns `Insufficient credits` when the user has no credit. The seed does not insert `CreditLedger`. A signed-in talent with an empty ledger still fails this journey.
 - The create route calls `queueEmail`. Redis must answer, or the request waits.
 - `/api/email/validate` writes `{ isValid: true }` when `VERCEL_ENV` is not `production`, then continues into ZeroBounce because it does not return. A missing `ZEROBOUNCE_API_KEY` can log an error after the first response. There is no `SKIP_EMAIL_VALIDATION` on this branch.
-- `Submit Now` is the bounty label. `Apply Now` is the project label. The seeded brand kit is a bounty.
+- `Submit Now` is the bounty label. `Apply Now` is the project label. Slug `e2e-submit-0` is a bounty.

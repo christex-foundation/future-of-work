@@ -1,8 +1,0 @@
-{
-  "name": "verify-future-of-work",
-  "private": true,
-  "dependencies": {
-    "mysql2": "^3.24.6",
-    "playwright": "^1.65.1"
-  }
-}

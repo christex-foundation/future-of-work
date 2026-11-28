@@ -72,17 +72,16 @@ else
   note_fail "port=$port owner=${listener:-unknown} launched=$pid"
 fi
 
-export PATH="$SKILL_DIR/node_modules/.bin:${PATH:-}"
-if ! version_json=$(node "$SKILL_DIR/scripts/sql.mjs" "SELECT VERSION() AS version"); then
+if ! status_json=$(node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$SKILL_DIR/scripts/db.mjs" status); then
   note_fail "database=down"
 else
-  version=$(node -e 'const rows=JSON.parse(process.argv[1]); process.stdout.write(String(rows[0]?.version ?? ""))' "$version_json")
+  version=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.version ?? ""))' "$status_json")
+  count=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.rows ?? "0"))' "$status_json")
+  slug=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.slug ?? ""))' "$status_json")
   if [[ "$version" == 10.11.* ]]; then
-    count_json=$(node "$SKILL_DIR/scripts/sql.mjs" "SELECT COUNT(*) AS n FROM Bounties WHERE slug = 'design-fow-brand-kit'")
-    count=$(node -e 'const rows=JSON.parse(process.argv[1]); process.stdout.write(String(rows[0]?.n ?? "0"))' "$count_json")
-    say "database=up version=$version slug=design-fow-brand-kit rows=$count"
+    say "database=up version=$version slug=$slug rows=$count"
     if [[ "$count" == "0" ]]; then
-      note_fail "database=missing-seed slug=design-fow-brand-kit"
+      note_fail "database=missing-seed slug=$slug"
     fi
   else
     note_fail "database=wrong-version version=$version expected=10.11"

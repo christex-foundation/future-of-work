@@ -86,43 +86,41 @@ if ! redis-cli -u "$REDIS_URL" ping 2>/dev/null | grep -qx PONG; then
   exit 1
 fi
 
-if [[ ! -d "$SKILL_DIR/node_modules/mysql2" ]]; then
-  echo "Installing mysql2 for the seed script."
-  npm install --prefix "$SKILL_DIR" mysql2
-fi
-
 if [[ ! -d "$ROOT/node_modules/next" ]]; then
   echo "Installing repo dependencies."
   (cd "$ROOT" && pnpm install --frozen-lockfile)
 fi
 
-schema_ready=0
-if node "$SKILL_DIR/scripts/sql.mjs" "SELECT 1 AS ok FROM \`User\` LIMIT 1" >/dev/null 2>&1; then
-  schema_ready=1
-fi
+db() {
+  node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$SKILL_DIR/scripts/db.mjs" "$@"
+}
 
-if [[ "$schema_ready" -ne 1 ]]; then
-  echo "Applying the Prisma schema to the empty database."
-  (
-    cd "$ROOT"
-    if [[ -d prisma/migrations ]] && find prisma/migrations -mindepth 1 -maxdepth 1 -type d ! -name '.*' | grep -q .; then
-      pnpm exec prisma migrate deploy
-    else
-      pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
-        | pnpm exec prisma db execute --stdin
-    fi
-  )
-fi
-
-seeded=$(node "$SKILL_DIR/scripts/sql.mjs" "SELECT slug FROM Bounties WHERE slug = 'design-fow-brand-kit'")
-if [[ "$seeded" == "[]" ]]; then
-  echo "Seeding listings with scripts/seed-listings.mjs"
-  (
-    cd "$ROOT"
-    node --import "$SKILL_DIR/scripts/register-mysql2.mjs" scripts/seed-listings.mjs
-  )
+if [[ -f "$ROOT/tests/e2e/prepare.ts" ]]; then
+  echo "Seeding with tests/e2e/prepare.ts"
+  (cd "$ROOT" && pnpm exec tsx tests/e2e/prepare.ts)
 else
-  echo "Seed listing design-fow-brand-kit is already present."
+  set +e
+  db status >/dev/null 2>&1
+  schema_code=$?
+  set -e
+  if [[ "$schema_code" -eq 3 ]]; then
+    echo "Applying the Prisma schema to the empty database."
+    (
+      cd "$ROOT"
+      if [[ -d prisma/migrations ]] && find prisma/migrations -mindepth 1 -maxdepth 1 -type d ! -name '.*' | grep -q .; then
+        pnpm exec prisma migrate deploy
+      else
+        pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
+          | pnpm exec prisma db execute --stdin
+      fi
+    )
+  elif [[ "$schema_code" -ne 0 ]]; then
+    echo "Database check failed."
+    db status
+    exit 1
+  fi
+  echo "Seeding the same rows as tests/e2e/seed.ts"
+  db seed
 fi
 
 base="http://127.0.0.1:${PORT}"
@@ -173,7 +171,7 @@ ready=0
 for _ in $(seq 1 90); do
   page=$(curl -fsS --max-time 30 "$base/earn/all" 2>/dev/null || true)
   body=$(curl -fsS --max-time 30 "$api" 2>/dev/null || true)
-  if [[ "$page" == *"own cover"* && "$body" == *"design-fow-brand-kit"* ]]; then
+  if [[ "$page" == *"own cover"* && "$body" == *"e2e-submit-0"* ]]; then
     ready=1
     break
   fi
