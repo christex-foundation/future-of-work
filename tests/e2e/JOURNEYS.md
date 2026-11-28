@@ -57,9 +57,18 @@ Spec: `tests/e2e/journeys/04-review-submission.spec.ts`. Scripted.
 
 ## 5. Admin step-up
 
-Spec to add: `tests/e2e/journeys/05-admin-step-up.spec.ts`. Not scripted yet.
+Spec: `tests/e2e/journeys/05-admin-step-up.spec.ts`. Scripted against the design. It stays red until the feature exists.
 
 Follow the 28 Nov 2026 amendment of [ADR-0006](../../docs/adr/0006-identity-with-privy-roles-in-sldtp.md) on `integration` (`b29b56c`): a second Privy emailed code, not an authenticator app. The login sequence is in [data-flow.md](../../docs/architecture/data-flow.md) at that same commit. The copy of those docs on this branch is the earlier TOTP text.
+
+The screen is not built yet. The spec assumes:
+
+- Privileged page: `/admin/users/`, heading `Users` once the action proceeds.
+- Step-up prompt: heading `Enter the emailed code`, a field labelled `Emailed code`, and a `Continue` button. One code entry finishes enrollment or verification. The static OTP is that code.
+- A missing code shows `Enter the code from your email.` A wrong code shows `That code was not accepted.`
+- A non-admin opening that URL sees heading `You do not have access`, or is sent back to the earn home. They are not offered the step-up prompt.
+- Cookie name `sldtp-step-up`. SameSite is `Lax` or `Strict`. Logout is the existing user menu (`Log out`) on a button named `Admin`.
+- The 8 hour and 15 minute lifetimes are not waited out.
 
 - An admin signs in with the Privy code and attempts a privileged action, which prompts for a second emailed code (Privy email MFA in test mode).
 - A correct code sets the step-up cookie and the action proceeds.
@@ -69,7 +78,7 @@ Follow the 28 Nov 2026 amendment of [ADR-0006](../../docs/adr/0006-identity-with
 - A tampered or removed cookie is blocked on a privileged action.
 - Do not test the 8 hour or 15 minute age limits, and do not change the clock. Those belong in Vitest.
 
-The admin row is already in the seed (`role` string `ADMIN`).
+The admin row is already in the seed (`role` string `ADMIN`). After a successful step-up the spec saves `tests/e2e/.auth/admin.json`.
 
 ## 6. Learner enrols and passes a quiz
 
