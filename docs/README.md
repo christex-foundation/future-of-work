@@ -2,6 +2,8 @@
 
 Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/future-of-work` Next.js fork (AGPL-3.0). Checked against `integration` at `b6c208cf6` on 27 Nov 2026.
 
+Hour figures in these docs are internal engineering planning estimates. They are not client-facing; official reports use the original bid estimates.
+
 ## Start here
 
 | Document | What it answers |
@@ -15,7 +17,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [strip/](strip/) | `allowlist.txt`, `check-strip.mjs`, and the checker output from `97bfeeb8e`. Docs tooling only. Not a CI job. |
 | [data-model-final.md](data-model-final.md) | The 19-table model |
 | [data/](data/) | `schema.prisma`, `inclusion-view.sql`, `orphan-check.mjs` |
-| [yagni-cuts.md](yagni-cuts.md) | Agreed hour cuts. ToR and bid requirements stay. |
+| [yagni-cuts.md](yagni-cuts.md) | Internal hour cuts (planning only). ToR and bid requirements stay. |
 | [adr/](adr/) | Architecture decision records |
 | [fork-and-upstream-sync.md](fork-and-upstream-sync.md) | Fork strategy from ADR-0002 |
 
