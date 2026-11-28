@@ -27,6 +27,35 @@ export function privyDidFromToken(token: string): string {
 }
 
 /**
+ * A 6-digit code that is not the configured static OTP.
+ * Expiry is not exercised here.
+ */
+export function wrongEmailCode(otp: string): string {
+  if (otp !== '000000') {
+    return '000000';
+  }
+  return '111111';
+}
+
+/**
+ * Walks the email-code UI on /earn/signin with a code Privy rejects.
+ * The person stays on the code screen and sees the rejection.
+ */
+export async function rejectEmailCode(
+  page: Page,
+  email: string,
+  otp: string,
+): Promise<void> {
+  await page.goto('/earn/signin');
+  await page.getByRole('button', { name: 'Continue with Email' }).click();
+  await page.getByPlaceholder('Enter your email address').fill(email);
+  await page.getByRole('button', { name: 'Continue →' }).click();
+  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();
+  await page.locator('[data-slot="input-otp"]').pressSequentially(otp);
+  await expect(page.getByText('Invalid code. Please try again.')).toBeVisible();
+}
+
+/**
  * Walks the email-code UI on /earn/signin and returns the Privy user id from the session cookie.
  */
 export async function signInWithEmailCode(

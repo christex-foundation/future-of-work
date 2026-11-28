@@ -1,7 +1,31 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-import { employerAuthFile } from '../auth-files';
+import { employerAuthFile, talentAuthFile } from '../auth-files';
+import { ABSENCE_WATCH_MS, expectNeverVisible } from '../expect-never-visible';
 import { findListingByTitle } from '../read-db';
+
+/**
+ * The create form must stay hidden for the whole watch, including a paint
+ * that arrives after the skeleton.
+ */
+async function expectCreateFormRefused(page: Page): Promise<void> {
+  await page.goto('/earn/dashboard/new/');
+  await Promise.all([
+    expectNeverVisible(page.getByText('Listing Title'), ABSENCE_WATCH_MS),
+    expectNeverVisible(
+      page.getByRole('button', { name: 'Publish', exact: true }),
+      ABSENCE_WATCH_MS,
+    ),
+  ]);
+
+  const shell = await page.getByText('SPONSORS', { exact: true }).isVisible();
+  const home = /\/earn\/?$/.test(new URL(page.url()).pathname);
+  if (!shell && !home) {
+    throw new Error(
+      'The create page neither kept the sponsor shell nor left the URL.',
+    );
+  }
+}
 
 test.use({ storageState: employerAuthFile });
 
@@ -65,4 +89,27 @@ test('employer publishes a project listing', async ({ page }, testInfo) => {
 
   await page.goto('/earn/dashboard/listings');
   await expect(page.getByText(title).first()).toBeVisible();
+});
+
+test.describe('non-employer', () => {
+  test.use({ storageState: talentAuthFile });
+
+  test('a talent is refused on the listing create and dashboard routes by direct URL', async ({
+    page,
+  }) => {
+    await expectCreateFormRefused(page);
+
+    await page.goto('/earn/dashboard/listings/');
+    await expect(page).toHaveURL(/\/earn\/?$/);
+    await expect(
+      page.getByRole('heading', { name: /Fresh work on the board/ }),
+    ).toBeVisible();
+    await expect(page.getByText('Listing Title')).toHaveCount(0);
+
+    await page.goto('/earn/dashboard/');
+    await expect(page).toHaveURL(/\/earn\/?$/);
+    await expect(
+      page.getByRole('heading', { name: /Fresh work on the board/ }),
+    ).toBeVisible();
+  });
 });

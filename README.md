@@ -259,6 +259,14 @@ The setup notes below are the upstream Earn instructions and still describe this
 - `PRIVY_TEST_EMPLOYER_EMAIL`
 - `PRIVY_TEST_TALENT_DID`
 - `PRIVY_TEST_EMPLOYER_DID`
+- `PRIVY_TEST_EMPLOYER_2_EMAIL`
+- `PRIVY_TEST_EMPLOYER_2_DID`
+- `PRIVY_TEST_ADMIN_EMAIL`
+- `PRIVY_TEST_ADMIN_DID`
+- `PRIVY_TEST_LEARNER_EMAIL`
+- `PRIVY_TEST_LEARNER_DID`
+
+The journey map is [tests/e2e/JOURNEYS.md](tests/e2e/JOURNEYS.md).
 
 The e2e job maps the app id, secret, and verification key onto `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`. Setup for the Privy test app is in [tests/e2e/README.md](tests/e2e/README.md). If those secrets are missing, the e2e job fails.
 
