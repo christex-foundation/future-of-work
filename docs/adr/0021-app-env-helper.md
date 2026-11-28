@@ -26,13 +26,13 @@ This fork does not run as Superteam Earn on Vercel. `VERCEL_ENV` is unset on the
 
 Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 
-- `APP_ENV` is `development`, `test`, `staging`, or `production`. `NEXT_PUBLIC_SITE_URL` is the public origin. Both are required. In Node, loading the module throws if either is missing or if `APP_ENV` is not one of those four values.
+- `APP_ENV` is required and is `development`, `test`, `staging`, or `production`. `NEXT_PUBLIC_SITE_URL` is required in production. Outside production, if it is unset and `VERCEL_URL` is set, the origin is `https://${VERCEL_URL}`.
 - Loading the module throws when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. `POST /api/email/validate` calls ZeroBounce unless that flag is `true`, and it returns on the skip path.
 - The boot check runs when Node loads the module (`next dev`, `next build`, and `next start`).
 - `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Each environment gets its own `next build`. Do not promote a build from one environment to another. The browser bundle does not run the boot check, and it must not call `getAppEnv()`.
 - Indexing is allowed only when `APP_ENV` is `production`. Other values get `X-Robots-Tag: noindex`, `robots.txt` of `Disallow: /`, and an empty sitemap. This replaces the Vercel preview check.
 - Cloudinary upload folders keep a `-dev` suffix unless `APP_ENV` is `production`. The signed upload is created on the server, where `APP_ENV` is set.
-- `getSiteUrl()` has no Superteam or Vercel fallback. Canonical URLs, share links, profile links, Open Graph asset URLs, and the same-app host check use it.
+- `getSiteUrl()` has no Superteam hostname fallback. Canonical URLs, share links, profile links, Open Graph asset URLs, and the same-app host check use it.
 - Earn-only `VERCEL_ENV` branches are removed, not reimplemented. PostHog survey ids, Airtable payment category ids, and the Telegram bot URL stay on the value this fork already used when `VERCEL_ENV` was unset. Conversion popups stay behind `CONVERSION_POPUPS_ENABLED`.
 - Privy `loginMethods` is `['email']`. The sign-in screen offers Continue with Email.
 
@@ -40,6 +40,7 @@ Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 
 - Good: a production process cannot silently skip email validation or advertise `superteam.fun`. Staging is not indexed.
 - Bad: `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Rebuild to change them. Never promote a build across environments. `headers()`, `/robots.txt`, and the sitemap stay as they were at `next build`. The browser must not call `getAppEnv()`.
+- Outside production, an unset `NEXT_PUBLIC_SITE_URL` falls back to `https://${VERCEL_URL}` when `VERCEL_URL` is set. Production still requires `NEXT_PUBLIC_SITE_URL`.
 
 ### Confirmation
 

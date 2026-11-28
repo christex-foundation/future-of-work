@@ -26,15 +26,23 @@ function readAppEnv(): AppEnv {
   return value;
 }
 
-function readSiteUrl(): string {
-  const value = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!value) {
-    throw new Error(
-      'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
-    );
+function readSiteUrl(appEnv: AppEnv): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    const withProtocol = /^https?:\/\//i.test(configured)
+      ? configured
+      : `https://${configured}`;
+    return withProtocol.replace(/\/+$/, '');
   }
-  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-  return withProtocol.replace(/\/+$/, '');
+
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (appEnv !== 'production' && vercelUrl) {
+    return `https://${vercelUrl}`.replace(/\/+$/, '');
+  }
+
+  throw new Error(
+    'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
+  );
 }
 
 /**
@@ -43,7 +51,7 @@ function readSiteUrl(): string {
  */
 function assertBootEnv(): void {
   const appEnv = readAppEnv();
-  readSiteUrl();
+  readSiteUrl(appEnv);
   if (appEnv === 'production' && process.env.SKIP_EMAIL_VALIDATION === 'true') {
     throw new Error(
       'SKIP_EMAIL_VALIDATION must not be true when APP_ENV is production.',
@@ -60,7 +68,7 @@ export function getAppEnv(): AppEnv {
 }
 
 export function getSiteUrl(): string {
-  return readSiteUrl();
+  return readSiteUrl(readAppEnv());
 }
 
 export function isProduction(): boolean {

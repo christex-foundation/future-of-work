@@ -4,12 +4,14 @@ const ENV_KEYS = [
   'APP_ENV',
   'NEXT_PUBLIC_SITE_URL',
   'SKIP_EMAIL_VALIDATION',
+  'VERCEL_URL',
 ] as const;
 
 const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   APP_ENV: process.env.APP_ENV,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   SKIP_EMAIL_VALIDATION: process.env.SKIP_EMAIL_VALIDATION,
+  VERCEL_URL: process.env.VERCEL_URL,
 };
 
 function clearEnv(): void {
@@ -67,6 +69,23 @@ describe('env', () => {
     process.env.SKIP_EMAIL_VALIDATION = 'true';
 
     await expect(loadEnv()).rejects.toThrow(/SKIP_EMAIL_VALIDATION/);
+  });
+
+  it('uses VERCEL_URL when the site URL is unset outside production', async () => {
+    process.env.APP_ENV = 'staging';
+    process.env.VERCEL_URL = 'preview.example.vercel.app';
+
+    const env = await loadEnv();
+
+    expect(env.getSiteUrl()).toBe('https://preview.example.vercel.app');
+    expect(env.isProduction()).toBe(false);
+  });
+
+  it('throws in production without NEXT_PUBLIC_SITE_URL even when VERCEL_URL is set', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.VERCEL_URL = 'preview.example.vercel.app';
+
+    await expect(loadEnv()).rejects.toThrow(/NEXT_PUBLIC_SITE_URL/);
   });
 
   it('reads APP_ENV and the site URL', async () => {
