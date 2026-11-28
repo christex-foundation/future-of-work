@@ -2,7 +2,7 @@
 
 The Playwright harness lives in `tests/e2e`. Specs are in `tests/e2e/journeys`. This file is the map. [README.md](README.md) is the Privy and database setup.
 
-Journeys 1–4 run against today's `/earn` routes. Journeys 5–8 are not scripted yet. Their acceptance criteria below are the ones a later spec has to meet. No auth bypass and no test-only endpoint is added for any of them.
+Journeys 1–4 run against today's `/earn` routes. Journey 5 is scripted against the admin step-up design and stays red until that screen exists. Journeys 6–8 are not scripted yet. No auth bypass and no test-only endpoint is added for any of them.
 
 The Playwright step is capped at 3 minutes (`timeout-minutes: 3` on that CI step, and `globalTimeout` in `playwright.config.ts`). `pnpm install` and `pnpm build` sit outside the cap. If a scripted run goes over the cap, drop journey 8 first.
 
@@ -18,7 +18,7 @@ When a person walks the journeys by hand, the order is 6, 7, 1, 5, 8, then 2, 3,
 
 Spec: `tests/e2e/journeys/01-talent-signin.spec.ts`. Scripted.
 
-This is the only spec that walks the email-code screen. It saves `storageState` for the talent, the employer, and the second employer. The wrong-code and sign-out cases use a fresh login so they do not sign out the saved talent session. Expiry is not tested.
+This spec walks the email-code screen for the talent, the employer, and the second employer, and saves those sessions. Journey 5 walks it again for the admin. The wrong-code and sign-out cases use a fresh login so they do not sign out the saved talent session. Expiry is not tested.
 
 - A new email gets a code and lands on onboarding.
 - An existing user lands on the dashboard.
