@@ -1,36 +1,22 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { employerAuthFile, talentAuthFile } from '../auth-files';
+import { ABSENCE_WATCH_MS, expectNeverVisible } from '../expect-never-visible';
 import { findListingByTitle } from '../read-db';
 
-const CREATE_FORM_WATCH_MS = 2_000;
-
-async function createFormIsVisible(page: Page): Promise<boolean> {
-  const titleCount = await page.getByText('Listing Title').count();
-  const publishCount = await page
-    .getByRole('button', { name: 'Publish', exact: true })
-    .count();
-  return titleCount > 0 || publishCount > 0;
-}
-
 /**
- * Watches past the first paint. A form that appears while the builder
- * skeleton is still up fails the test.
+ * The create form must stay hidden for the whole watch, including a paint
+ * that arrives after the skeleton.
  */
 async function expectCreateFormRefused(page: Page): Promise<void> {
   await page.goto('/earn/dashboard/new/');
-  const deadline = Date.now() + CREATE_FORM_WATCH_MS;
-  let formShown = false;
-  while (Date.now() < deadline) {
-    if (await createFormIsVisible(page)) {
-      formShown = true;
-      break;
-    }
-    await page.waitForTimeout(50);
-  }
-  if (formShown) {
-    throw new Error('A non-employer was shown the listing create form.');
-  }
+  await Promise.all([
+    expectNeverVisible(page.getByText('Listing Title'), ABSENCE_WATCH_MS),
+    expectNeverVisible(
+      page.getByRole('button', { name: 'Publish', exact: true }),
+      ABSENCE_WATCH_MS,
+    ),
+  ]);
 
   const shell = await page.getByText('SPONSORS', { exact: true }).isVisible();
   const home = /\/earn\/?$/.test(new URL(page.url()).pathname);
@@ -39,7 +25,6 @@ async function expectCreateFormRefused(page: Page): Promise<void> {
       'The create page neither kept the sponsor shell nor left the URL.',
     );
   }
-  expect(await createFormIsVisible(page)).toBe(false);
 }
 
 test.use({ storageState: employerAuthFile });

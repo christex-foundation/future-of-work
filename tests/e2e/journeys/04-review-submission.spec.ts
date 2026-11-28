@@ -5,6 +5,7 @@ import {
   employerAuthFile,
   talentAuthFile,
 } from '../auth-files';
+import { ABSENCE_WATCH_MS, expectNeverVisible } from '../expect-never-visible';
 import {
   OTHER_LISTING_TITLE,
   reviewSlug,
@@ -55,8 +56,10 @@ test('the second employer cannot see the first employer submissions', async ({
     await page.goto(`/earn/dashboard/listings/${slug}/submissions/`);
     await expect(page).toHaveURL(/\/earn\/dashboard\/listings\/?(?:\?.*)?$/);
     await expect(page.getByText(OTHER_LISTING_TITLE).first()).toBeVisible();
-    await expect(page.getByText(review)).toHaveCount(0);
-    await expect(page.getByText(TALENT_NAME)).toHaveCount(0);
+    await Promise.all([
+      expectNeverVisible(page.getByText(review), ABSENCE_WATCH_MS),
+      expectNeverVisible(page.getByText(TALENT_NAME), ABSENCE_WATCH_MS),
+    ]);
   } finally {
     await context.close();
   }
