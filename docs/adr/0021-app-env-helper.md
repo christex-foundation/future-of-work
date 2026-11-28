@@ -1,4 +1,4 @@
-# ADR-0020: Read APP_ENV and the site URL once
+# ADR-0021: Read APP_ENV and the site URL once
 
 - Status: Accepted
 - Date: 2026-11-28
@@ -28,7 +28,8 @@ Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 
 - `APP_ENV` is `development`, `test`, `staging`, or `production`. `NEXT_PUBLIC_SITE_URL` is the public origin. Both are required. In Node, loading the module throws if either is missing or if `APP_ENV` is not one of those four values.
 - Loading the module throws when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. `POST /api/email/validate` calls ZeroBounce unless that flag is `true`, and it returns on the skip path.
-- The boot check runs in Node. Next copies `NEXT_PUBLIC_SITE_URL` into the compiled server and browser code, so a new origin needs a rebuild. `APP_ENV` is read when the server process runs. The browser bundle does not run the boot check, and it must not call `getAppEnv()`.
+- The boot check runs when Node loads the module (`next dev`, `next build`, and `next start`).
+- `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Each environment gets its own `next build`. Do not promote a build from one environment to another. The browser bundle does not run the boot check, and it must not call `getAppEnv()`.
 - Indexing is allowed only when `APP_ENV` is `production`. Other values get `X-Robots-Tag: noindex`, `robots.txt` of `Disallow: /`, and an empty sitemap. This replaces the Vercel preview check.
 - Cloudinary upload folders keep a `-dev` suffix unless `APP_ENV` is `production`. The signed upload is created on the server, where `APP_ENV` is set.
 - `getSiteUrl()` has no Superteam or Vercel fallback. Canonical URLs, share links, profile links, Open Graph asset URLs, and the same-app host check use it.
@@ -38,7 +39,7 @@ Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 ### Consequences
 
 - Good: a production process cannot silently skip email validation or advertise `superteam.fun`. Staging is not indexed.
-- Bad: `next dev`, `next build`, and `next start` need `APP_ENV` and `NEXT_PUBLIC_SITE_URL`. The browser must not call `getAppEnv()`.
+- Bad: `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Rebuild to change them. Never promote a build across environments. `headers()`, `/robots.txt`, and the sitemap stay as they were at `next build`. The browser must not call `getAppEnv()`.
 
 ### Confirmation
 

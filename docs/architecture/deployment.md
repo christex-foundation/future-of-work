@@ -8,7 +8,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `vercel.json` rewrites `/build` and `/hackathon` to `superteam.fun`, and its install command is `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party CDNs. The CSP names Privy, Solana, PostHog, Sumsub, WalletConnect, Cloudinary, and `wss://earn-vibe-production.up.railway.app`.
 
-Environment is `APP_ENV` (`development`, `test`, `staging`, or `production`) and the public origin is `NEXT_PUBLIC_SITE_URL`. Both are required. `src/lib/env.ts` throws at Node boot when either is missing, and when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. Robots and the sitemap allow indexing only in production. Other values send `X-Robots-Tag: noindex`. See [ADR-0020](../adr/0020-app-env-helper.md).
+Environment is `APP_ENV` (`development`, `test`, `staging`, or `production`) and the public origin is `NEXT_PUBLIC_SITE_URL`. Both are required. `src/lib/env.ts` throws at Node boot when either is missing, and when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. Robots and the sitemap allow indexing only in production. Other values send `X-Robots-Tag: noindex`. See [ADR-0021](../adr/0021-app-env-helper.md). Each environment runs its own `next build`. Do not promote a build across environments.
 
 There is no `Dockerfile`, Compose file, `deploy.sh`, `.nvmrc`, or `ops/` tree. `next.config.ts` does not set `output: 'standalone'` or `images.unoptimized`.
 
