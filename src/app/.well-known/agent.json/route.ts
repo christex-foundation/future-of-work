@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { getSiteUrl } from '@/lib/site-url';
+import { getSiteUrl } from '@/lib/env';
 
 export async function GET(): Promise<NextResponse> {
   const baseUrl = getSiteUrl();

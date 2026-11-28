@@ -31,6 +31,7 @@ import {
 import { PulseIcon } from '@/svg/pulse-icon';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
+import { getURL } from '@/utils/validUrl';
 
 type Hackathon = HackathonGetPayload<{
   include: {
@@ -60,7 +61,7 @@ export default function Frontier({ hackathon }: { hackathon: Hackathon }) {
         <Meta
           title="Frontier | Superteam Earn"
           description="Solana Frontier Online Hackathon"
-          canonical="https://superteam.fun/earn/hackathon/frontier/"
+          canonical={`${getURL()}earn/hackathon/frontier/`}
           og={ASSET_URL + '/hackathon/frontier/og.webp'}
         />
       }

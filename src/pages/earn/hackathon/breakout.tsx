@@ -33,6 +33,7 @@ import { BreakoutLogo } from '@/svg/breakout-logo';
 import { PulseIcon } from '@/svg/pulse-icon';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
+import { getURL } from '@/utils/validUrl';
 
 const animeAce = localFont({
   src: [
@@ -85,7 +86,7 @@ export default function Breakout({ hackathon }: { hackathon: Hackathon }) {
           <Meta
             title="Breakout | Superteam Earn"
             description={`Solana Breakout Online Hackathon`}
-            canonical="https://superteam.fun/earn/hackathon/breakout/"
+            canonical={`${getURL()}earn/hackathon/breakout/`}
             og="https://res.cloudinary.com/dgvnuwspr/image/upload/assets/hackathon/breakout/og-image.png"
           />
         </>

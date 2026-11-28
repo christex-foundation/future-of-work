@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const ENV_KEYS = [
+  'APP_ENV',
+  'NEXT_PUBLIC_SITE_URL',
+  'SKIP_EMAIL_VALIDATION',
+] as const;
+
+const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
+  APP_ENV: process.env.APP_ENV,
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  SKIP_EMAIL_VALIDATION: process.env.SKIP_EMAIL_VALIDATION,
+};
+
+function clearEnv(): void {
+  for (const key of ENV_KEYS) {
+    delete process.env[key];
+  }
+}
+
+function restoreEnv(): void {
+  for (const key of ENV_KEYS) {
+    const value = original[key];
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+}
+
+interface EnvModule {
+  readonly getAppEnv: () => 'development' | 'test' | 'staging' | 'production';
+  readonly getSiteUrl: () => string;
+  readonly isProduction: () => boolean;
+}
+
+async function loadEnv(): Promise<EnvModule> {
+  return import('./env');
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  clearEnv();
+});
+
+afterEach(() => {
+  restoreEnv();
+});
+
+describe('env', () => {
+  it('throws when APP_ENV is missing', async () => {
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+
+    await expect(loadEnv()).rejects.toThrow(/APP_ENV/);
+  });
+
+  it('throws when NEXT_PUBLIC_SITE_URL is missing', async () => {
+    process.env.APP_ENV = 'test';
+
+    await expect(loadEnv()).rejects.toThrow(/NEXT_PUBLIC_SITE_URL/);
+  });
+
+  it('throws when production sets SKIP_EMAIL_VALIDATION', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.SKIP_EMAIL_VALIDATION = 'true';
+
+    await expect(loadEnv()).rejects.toThrow(/SKIP_EMAIL_VALIDATION/);
+  });
+
+  it('reads APP_ENV and the site URL', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com/';
+
+    const env = await loadEnv();
+
+    expect(env.getAppEnv()).toBe('production');
+    expect(env.getSiteUrl()).toBe('https://example.com');
+    expect(env.isProduction()).toBe(true);
+  });
+});

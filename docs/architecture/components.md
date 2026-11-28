@@ -68,7 +68,7 @@ flowchart LR
 
 ## Planned modules
 
-Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. `platform/env.ts` reads env once. The Privy client is created lazily, so `next build` does not need secrets.
+Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. Until that module exists, `src/lib/env.ts` reads `APP_ENV` and `NEXT_PUBLIC_SITE_URL` once at Node boot ([ADR-0020](../adr/0020-app-env-helper.md)). The Privy client is created lazily, so `next build` does not need secrets.
 
 ```mermaid
 flowchart TB

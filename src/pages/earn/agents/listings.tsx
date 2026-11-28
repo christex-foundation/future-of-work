@@ -7,6 +7,7 @@ import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
 
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
+import { getURL } from '@/utils/validUrl';
 
 interface AgentListingsPageProps {
   readonly potentialSession: boolean;
@@ -139,7 +140,7 @@ export default function AgentListingsPage({
         <Meta
           title="Agent Listings | Superteam Earn"
           description="Browse agent-eligible listings on Superteam Earn, including AGENT_ALLOWED and AGENT_ONLY opportunities."
-          canonical="https://superteam.fun/earn/agents/listings/"
+          canonical={`${getURL()}earn/agents/listings/`}
           og={ASSET_URL + `/og/og.png`}
         />
       }

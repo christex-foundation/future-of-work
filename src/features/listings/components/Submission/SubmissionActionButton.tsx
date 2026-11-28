@@ -407,10 +407,7 @@ export const SubmissionActionButton = ({
     onClose: onSurveyClose,
   } = useDisclosure();
 
-  const surveyId =
-    process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-      ? '018c6743-c893-0000-a90e-f35d31c16692'
-      : '';
+  const surveyId = '';
 
   const requiresCredits =
     (isProject || isBounty) &&

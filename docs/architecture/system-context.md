@@ -35,7 +35,7 @@ flowchart LR
 
 Checked details:
 
-- Login is Privy. `src/components/providers.tsx` mounts `PrivyProvider` with `loginMethods: ['email', 'google']`. [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md) plans email only.
+- Login is Privy. `src/components/providers.tsx` mounts `PrivyProvider` with `loginMethods: ['email']`. The sign-in screen offers Continue with Email. [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md).
 - `next-auth` 4.24.15 is only the X link. `src/pages/api/auth/[...nextauth].ts` uses `TwitterProvider` and writes `linkedTwitter` on the Privy user. `SessionProvider` is mounted from `src/pages/_app.tsx`.
 - `src/lib/privy.ts` constructs `PrivyClient` at import, with `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`. `src/lib/redis.ts` throws at import when the Upstash env vars are missing.
 - `src/app/api/dev-tool/dummy-submissions` is not in the tree. It was removed before this head.

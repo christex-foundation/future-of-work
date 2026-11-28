@@ -106,10 +106,7 @@ interface PaymentAirtableSchema {
   'Discord / Earn Username': string;
 }
 
-const grantCategory =
-  process.env.VERCEL_ENV === 'production'
-    ? 'rec5KcbpJVSeLQX76'
-    : 'recd0Kn3N4Ffhtwhd';
+const grantCategory = 'recd0Kn3N4Ffhtwhd';
 
 function grantApplicationToAirtable(
   validatedApplication: ValidatedApplication,

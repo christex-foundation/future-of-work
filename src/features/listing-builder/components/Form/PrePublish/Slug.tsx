@@ -20,6 +20,7 @@ import { slugCheckQuery } from '@/features/listing-builder/queries/slug-check';
 
 import { isEditingAtom } from '../../../atoms';
 import { useListingForm } from '../../../hooks';
+import { getURL } from '@/utils/validUrl';
 
 export function Slug() {
   const form = useListingForm();
@@ -104,14 +105,14 @@ export function Slug() {
               <FormLabel className="">Customise URL (Slug)</FormLabel>
               <FormDescription className="cursor-pointer">
                 <CopyButton
-                  text={`https://superteam.fun/earn/listing/${slug}`}
+                  text={`${getURL()}earn/listing/${slug}`}
                   contentProps={{
                     side: 'right',
                     className: 'px-1.5 py-0.5 text-[0.6875rem]',
                   }}
                 >
                   <button className="max-w-md cursor-pointer truncate text-slate-400">
-                    <span>https://superteam.fun/earn/listing/</span>
+                    <span>{`${getURL()}earn/listing/`}</span>
                     <span className="underline underline-offset-2">{slug}</span>
                   </button>
                 </CopyButton>

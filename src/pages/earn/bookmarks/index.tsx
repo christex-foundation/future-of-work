@@ -2,6 +2,7 @@ import { EmptySection } from '@/components/shared/EmptySection';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 
+import { getURL } from '@/utils/validUrl';
 import {
   type EmptySectionFilters,
   ListingsSection,
@@ -29,7 +30,7 @@ export default function BookmarksPage() {
         <Meta
           title="Bookmarks | Future of Work"
           description="Your saved opportunities on Future of Work"
-          canonical="https://superteam.fun/earn/bookmarks/"
+          canonical={`${getURL()}earn/bookmarks/`}
         />
       }
     >

@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 
-import { getSiteUrl, isProductionEnv } from '@/lib/site-url';
+import { getSiteUrl, isProduction } from '@/lib/env';
 
 import { generateSitemaps } from '../sitemap';
 
 export async function GET(): Promise<NextResponse> {
-  const isProduction = isProductionEnv();
+  const production = isProduction();
   const baseUrl = getSiteUrl();
 
-  // For preview/staging environments, disallow everything
-  if (!isProduction) {
+  // Non-production deployments stay out of search indexes.
+  if (!production) {
     const robotsTxt = `User-agent: *
 Disallow: /`;
 

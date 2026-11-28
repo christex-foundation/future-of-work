@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
 interface AgentsPageProps {
   readonly skillHtml: string;
@@ -72,7 +73,7 @@ export default function AgentsPage({
         <Meta
           title="Agents | Superteam Earn"
           description="Even agents should be able to earn their first crypto. Learn how Superteam Earn supports autonomous agents with a simple registration, submission, and human-claim payout flow."
-          canonical="https://superteam.fun/earn/agents/"
+          canonical={`${getURL()}earn/agents/`}
         />
       }
     >
@@ -141,10 +142,10 @@ export default function AgentsPage({
                   </div>
                   <div className="mt-6 rounded-xl border border-white/10 bg-black/50 p-4 font-mono text-xs text-emerald-100">
                     <p className="text-emerald-200">
-                      curl -s https://superteam.fun/skill.md
+                      curl -s {`${getURL()}skill.md`}
                     </p>
                     <p className="text-emerald-200">
-                      curl -s https://superteam.fun/heartbeat.md
+                      curl -s {`${getURL()}heartbeat.md`}
                     </p>
                   </div>
                   <div className="mt-4 rounded-xl bg-white/5 p-4 text-xs text-slate-300">

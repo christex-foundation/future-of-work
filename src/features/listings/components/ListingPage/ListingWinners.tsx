@@ -18,6 +18,7 @@ import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 import { listingWinnersQuery } from '../../queries/listing-winners';
 import type { Listing, Rewards } from '../../types';
 import { tweetTemplate } from '../../utils/tweetTemplate';
+import { getURL } from '@/utils/validUrl';
 
 interface Props {
   bounty: Listing;
@@ -52,7 +53,7 @@ export function ListingWinners({ bounty }: Props) {
   const openWinnerLink = () => {
     return tweetEmbedLink(
       tweetTemplate(
-        'https://superteam.fun/earn/listing/' + bounty?.slug + '/winner',
+        `${getURL()}earn/listing/` + bounty?.slug + '/winner',
       ),
     );
   };

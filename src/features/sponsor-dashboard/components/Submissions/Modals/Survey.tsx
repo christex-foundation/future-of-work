@@ -15,10 +15,7 @@ interface Props {
   setOpen: (open: boolean) => void;
 }
 
-const surveyId =
-  process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? '019ab633-f655-0000-0b82-5b7629cdb1c3'
-    : '019ab637-908f-0000-1e83-712ec6a82ca7';
+const surveyId = '019ab637-908f-0000-1e83-712ec6a82ca7';
 
 export function Survey({ open, setOpen }: Props) {
   const [score, setScore] = useState<number | null>(null);

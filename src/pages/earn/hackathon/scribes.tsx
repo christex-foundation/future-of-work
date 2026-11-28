@@ -9,6 +9,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { statsDataQuery, trackDataQuery } from '@/queries/hackathon';
 import { ScribesLogo } from '@/svg/scribes-logo';
+import { getURL } from '@/utils/validUrl';
 
 export default function Scribes() {
   const slug = 'scribes';
@@ -23,7 +24,7 @@ export default function Scribes() {
         <Meta
           title="Solana Scribes | Superteam Earn"
           description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-          canonical="https://superteam.fun/earn/hackathon/scribes/"
+          canonical={`${getURL()}earn/hackathon/scribes/`}
         />
       }
     >

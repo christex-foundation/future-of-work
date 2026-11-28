@@ -15,6 +15,7 @@ import {
 } from '@/utils/chapterRegion';
 import { getRankLabels } from '@/utils/rank';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
 const AirtableInputSchema = z.object({
   submission: z.object({
@@ -81,7 +82,7 @@ function submissionToAirtable(
 
   const rank = getRankLabels(validatedSubmission.winnerPosition)?.toUpperCase();
   const listingUrl =
-    'https://superteam.fun/earn/listing/' + validatedSubmission.listing.slug;
+    `${getURL()}earn/listing/` + validatedSubmission.listing.slug;
   const listingTitle = validatedSubmission.listing.title;
 
   const purposeOfPayment =
@@ -97,14 +98,13 @@ function submissionToAirtable(
     validatedSubmission.listing.rewards[validatedSubmission.winnerPosition];
 
   const getListingCategory = () => {
-    const isProd = process.env.VERCEL_ENV === 'production';
     const listingType = validatedSubmission.listing.type.toLowerCase();
 
     switch (listingType) {
       case 'bounty':
-        return isProd ? 'recVJBMFEtm3Fj4Rg' : 'rec3Z9YjIC94bWD1n';
+        return 'rec3Z9YjIC94bWD1n';
       case 'hackathon':
-        return isProd ? 'rec03uWVyyixPpSVM' : 'rec8j28zCH5yl2r5T';
+        return 'rec8j28zCH5yl2r5T';
       default: {
         throw new Error(`Unhandled listing type: ${listingType}`);
       }

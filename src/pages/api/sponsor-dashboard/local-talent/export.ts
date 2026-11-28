@@ -10,6 +10,7 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
+import { getURL } from '@/utils/validUrl';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
@@ -168,7 +169,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         Rank: user.rank,
         Name: `${user.firstName} ${user.lastName}`,
         'Email ID': user.email,
-        'Profile Link': `https://superteam.fun/earn/t/${user.username}`,
+        'Profile Link': `${getURL()}earn/t/${user.username}`,
         Wins: user.wins,
         Submissions: user.totalSubmissions,
         'Total Earnings': `$${user.totalEarnings.toLocaleString('en-us', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`,

@@ -31,6 +31,7 @@ import { CypherpunkLogo } from '@/svg/cypherpunk-logo';
 import { PulseIcon } from '@/svg/pulse-icon';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
+import { getURL } from '@/utils/validUrl';
 
 const base = `/hackathon/cypherpunk/`;
 const baseAsset = (filename: string) => base + filename;
@@ -62,7 +63,7 @@ export default function Cypherpunk({ hackathon }: { hackathon: Hackathon }) {
           <Meta
             title="Cypherpunk | Superteam Earn"
             description={`Solana Cypherpunk Online Hackathon`}
-            canonical="https://superteam.fun/earn/hackathon/cypherpunk/"
+            canonical={`${getURL()}earn/hackathon/cypherpunk/`}
             og="https://res.cloudinary.com/dgvnuwspr/image/upload/v1760541751/assets/hackathon/cypherpunk/og-image.png"
           />
         </>

@@ -537,7 +537,7 @@ function TalentProfile({
                 <meta name="twitter:description" content={description} />
                 <link
                   rel="canonical"
-                  href={`https://superteam.fun/earn/t/${talent?.username}/`}
+                  href={`${getURL()}earn/t/${talent?.username}/`}
                 />
               </>
             )}

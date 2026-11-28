@@ -1,0 +1,45 @@
+# ADR-0020: Read APP_ENV and the site URL once
+
+- Status: Accepted
+- Date: 2026-11-28
+- Deciders: recorded with the env-helper change
+- Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [architecture diagrams](../architecture/README.md)
+
+## Context and problem statement
+
+This fork does not run as Superteam Earn on Vercel. `VERCEL_ENV` is unset on the on-prem primary, so checks written for Vercel preview versus production take the non-production branch: robots disallow the whole site, sitemap generation returns nothing, Cloudinary folders get a `-dev` suffix, and email validation used to skip ZeroBounce. The public origin fell back to `https://superteam.fun`.
+
+## Decision drivers
+
+- One place that fails fast when the deployment is misconfigured
+- Production must not boot with email validation skipped
+- The site's own URLs come from configuration, not from Superteam's hostname
+- Keep the helper small
+
+## Considered options
+
+1. Keep `VERCEL_ENV` and `NEXT_PUBLIC_VERCEL_ENV`
+2. **Read `APP_ENV` and `NEXT_PUBLIC_SITE_URL` in `src/lib/env.ts` (chosen)**
+3. Wait for `src/sldtp/platform/env.ts` and change nothing until the strip
+
+## Decision outcome
+
+Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
+
+- `APP_ENV` is `development`, `test`, `staging`, or `production`. `NEXT_PUBLIC_SITE_URL` is the public origin. Both are required. In Node, loading the module throws if either is missing or if `APP_ENV` is not one of those four values.
+- Loading the module throws when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. `POST /api/email/validate` calls ZeroBounce unless that flag is `true`, and it returns on the skip path.
+- The boot check runs in Node. Next copies `NEXT_PUBLIC_SITE_URL` into the compiled server and browser code, so a new origin needs a rebuild. `APP_ENV` is read when the server process runs. The browser bundle does not run the boot check, and it must not call `getAppEnv()`.
+- Indexing is allowed only when `APP_ENV` is `production`. Other values get `X-Robots-Tag: noindex`, `robots.txt` of `Disallow: /`, and an empty sitemap. This replaces the Vercel preview check.
+- Cloudinary upload folders keep a `-dev` suffix unless `APP_ENV` is `production`. The signed upload is created on the server, where `APP_ENV` is set.
+- `getSiteUrl()` has no Superteam or Vercel fallback. Canonical URLs, share links, profile links, Open Graph asset URLs, and the same-app host check use it.
+- Earn-only `VERCEL_ENV` branches are removed, not reimplemented. PostHog survey ids, Airtable payment category ids, and the Telegram bot URL stay on the value this fork already used when `VERCEL_ENV` was unset. Conversion popups stay behind `CONVERSION_POPUPS_ENABLED`.
+- Privy `loginMethods` is `['email']`. The sign-in screen offers Continue with Email.
+
+### Consequences
+
+- Good: a production process cannot silently skip email validation or advertise `superteam.fun`. Staging is not indexed.
+- Bad: `next dev`, `next build`, and `next start` need `APP_ENV` and `NEXT_PUBLIC_SITE_URL`. The browser must not call `getAppEnv()`.
+
+### Confirmation
+
+`src/lib/env.test.ts` covers a missing variable, the production `SKIP_EMAIL_VALIDATION` guard, and a successful read. `rg VERCEL_ENV` over `src/` and `next.config.ts` returns nothing.

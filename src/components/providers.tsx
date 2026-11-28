@@ -20,7 +20,7 @@ export default function Providers({
     <SessionProvider session={session}>
       <PrivyProvider
         config={{
-          loginMethods: ['email', 'google'],
+          loginMethods: ['email'],
           solana: {
             rpcs: {
               'solana:mainnet': {

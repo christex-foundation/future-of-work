@@ -6,6 +6,7 @@ import { Meta } from '@/layouts/Meta';
 
 import { Feed } from '@/features/feed/components/Feed';
 import { type FeedPostType, FeedPostTypeSchema } from '@/features/feed/types';
+import { getURL } from '@/utils/validUrl';
 
 interface Props {
   type?: FeedPostType | null;
@@ -21,7 +22,7 @@ export default function FeedPage({ id, type }: Props) {
         <Meta
           title="Activity Feed | Superteam Earn"
           description="Discover the best work on Earn. Browse popular submissions, recent activity, and winning entries from the Superteam community."
-          canonical="https://superteam.fun/earn/feed/"
+          canonical={`${getURL()}earn/feed/`}
           og={ASSET_URL + `/og/og.png`}
           noIndex
         />

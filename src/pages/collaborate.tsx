@@ -4,6 +4,7 @@ import { Meta } from '@/layouts/Meta';
 import HeroContainer from '@/features/stfun/components/common/HeroContainer';
 import CollabServices from '@/features/stfun/components/sections/CollabServices';
 import LoveRespect from '@/features/stfun/components/sections/LoveRespect';
+import { getURL } from '@/utils/validUrl';
 
 // Pre-generate stars at module level for consistency
 function generateStars(count: number, width: number, height: number): string {
@@ -36,7 +37,7 @@ export default function Collaborate() {
       <Meta
         title="Work with Superteam | Access the Best Talent on Solana"
         description="Get access to the best talent on Solana. Superteam is the forefront community for web3, powered by Solana."
-        canonical="https://superteam.fun/collaborate/"
+        canonical={`${getURL()}collaborate/`}
         og={`${ASSET_URL}/st/og/og-collaborate.png`}
       />
 

@@ -79,8 +79,7 @@ export const RegionPop = ({ st }: { st: ChapterDisplay }) => {
       !authenticated &&
       popupsShowed < 1 &&
       !open &&
-      CONVERSION_POPUPS_ENABLED &&
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
+      CONVERSION_POPUPS_ENABLED
     ) {
       initated.current = true;
       setTimeout(() => {

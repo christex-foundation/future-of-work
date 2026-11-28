@@ -21,6 +21,7 @@ import { Testimonials } from '@/features/sponsor/components/Testimonials';
 import { TrustedTeams } from '@/features/sponsor/components/TrustedTeams';
 import { Video } from '@/features/sponsor/components/Video';
 import { WhyChooseEarn } from '@/features/sponsor/components/WhyChooseEarn';
+import { getURL } from '@/utils/validUrl';
 
 const font = localFont({
   src: '../../../../public/OverusedGrotesk-VF.woff2',
@@ -58,7 +59,7 @@ const Sponsor = () => {
       <Meta
         title="Find Top Talent for Your Crypto Projects on Superteam Earn"
         description="Seeking top talent for your crypto project? Superteam Earn connects you with experts for Bounties, Projects, and Grants in the crypto space."
-        canonical="https://superteam.fun/earn/sponsor/"
+        canonical={`${getURL()}earn/sponsor/`}
         og={ASSET_URL + `/og/sponsor.png`}
       />
       <JsonLd data={[generateOrganizationSchema()]} />
