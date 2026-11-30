@@ -6,7 +6,7 @@ Checked against `integration` at `b6c208cf6`. **Planned** sections are [ADR-0004
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `integration`. Both jobs use Node 24 and pnpm 10, and install with `pnpm install --frozen-lockfile`. The `check` job lints, typechecks, runs `pnpm test`, and runs `scripts/sldtp/upstream-triage.py --check-imported`. The `audit` job is non-blocking.
 
-`vercel.json` rewrites `/build` and `/hackathon` to `superteam.fun`, and its install command is `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party CDNs. The CSP names Privy, Solana, PostHog, Sumsub, WalletConnect, Cloudinary, and `wss://earn-vibe-production.up.railway.app`.
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party CDNs. The CSP names Privy, Solana, PostHog, Sumsub, WalletConnect, Cloudinary, and `wss://earn-vibe-production.up.railway.app`.
 
 Environment is `APP_ENV` (`development`, `test`, `staging`, or `production`) and the public origin is `NEXT_PUBLIC_SITE_URL`. Both are required. `src/lib/env.ts` throws at Node boot when either is missing, and when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. Robots and the sitemap allow indexing only in production. Other values send `X-Robots-Tag: noindex`. See [ADR-0021](../adr/0021-app-env-helper.md). Each environment runs its own `next build`. Do not promote a build across environments.
 

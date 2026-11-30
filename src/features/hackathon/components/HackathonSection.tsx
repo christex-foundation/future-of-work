@@ -77,7 +77,7 @@ export const HackathonSection = ({ type }: HackathonSectionProps) => {
   };
 
   const viewAllHackathonLink = () => {
-    const basePath = '/hackathon/all';
+    const basePath = '/earn/hackathon/all';
     const params = new URLSearchParams();
     params.set('name', activeName);
     if (activeStatus) params.set('status', activeStatus);
