@@ -10,6 +10,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { statsDataQuery, trackDataQuery } from '@/queries/hackathon';
 import { RadarLogo } from '@/svg/radar-logo';
+import { getURL } from '@/utils/validUrl';
 
 export default function Radar() {
   const slug = 'radar';
@@ -60,7 +61,7 @@ export default function Radar() {
         <Meta
           title="Radar | Superteam Earn"
           description="Build a project for the latest Solana global hackathon!"
-          canonical="https://superteam.fun/earn/hackathon/radar/"
+          canonical={`${getURL()}earn/hackathon/radar/`}
           og={ASSET_URL + `/og/hackathon/${slug}.png`}
         />
       }

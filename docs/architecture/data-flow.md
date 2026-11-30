@@ -11,7 +11,7 @@ sequenceDiagram
   participant API as API route
   participant Token as getPrivyToken
   participant DB as Database
-  Browser->>Privy: Email code or Google
+  Browser->>Privy: Email code
   Privy-->>Browser: Access token and privy-token cookie
   Browser->>API: Bearer token via src/lib/api.ts
   API->>Token: withAuth or getUserSession

@@ -150,7 +150,7 @@ export async function GET(request: Request) {
                   objectFit: 'contain',
                 }}
                 alt="logo"
-                src={`https://superteam.fun/assets/${listingIcon}`}
+                src={`${getURL()}assets/${listingIcon}`}
                 width="64px"
                 height="64px"
               />

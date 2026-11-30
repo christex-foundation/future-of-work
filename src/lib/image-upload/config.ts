@@ -1,7 +1,9 @@
+import { isProduction } from '@/lib/env';
+
 import type { ImageSource, UploadConfig } from './types';
 
-const isDev = process.env.VERCEL_ENV !== 'production';
-const devSuffix = isDev ? '-dev' : '';
+// The browser bundle does not receive APP_ENV, and signed uploads use the server value.
+const devSuffix = typeof window === 'undefined' && isProduction() ? '' : '-dev';
 
 export const UPLOAD_CONFIGS: Record<ImageSource, UploadConfig> = {
   user: {

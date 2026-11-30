@@ -8,6 +8,7 @@ import { Meta } from '@/layouts/Meta';
 import { GrantsPop } from '@/features/conversion-popups/components/GrantsPop';
 import { GrantEntry } from '@/features/grants/components/GrantEntry';
 import { useGrants } from '@/features/grants/hooks/useGrants';
+import { getURL } from '@/utils/validUrl';
 
 function Grants() {
   const {
@@ -25,7 +26,7 @@ function Grants() {
         <Meta
           title="Grants | Superteam Earn"
           description="Discover Solana Grants for Development, Art, Content, and more to fund your ideas"
-          canonical="https://superteam.fun/earn/grants/"
+          canonical={`${getURL()}earn/grants/`}
           og={ASSET_URL + `/og/grants.png`}
         />
       }

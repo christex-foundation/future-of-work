@@ -21,6 +21,7 @@ import { type HackathonGetPayload } from '@/prisma/models/Hackathon';
 import { statsDataQuery, trackDataQuery } from '@/queries/hackathon';
 import { RedactedLogo } from '@/svg/redacted';
 import { dayjs } from '@/utils/dayjs';
+import { getURL } from '@/utils/validUrl';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -76,7 +77,7 @@ export default function Redacted({ hackathon }: { hackathon: Hackathon }) {
           <Meta
             title="Helius [REDACTED] Hackathon | Superteam Earn"
             description="Join the Helius Hackathon—a data-driven challenge empowering analysts, data scientists, and on-chain sleuths to expose fraud, build insightful dashboards, and advance Solana’s social layer."
-            canonical="https://superteam.fun/earn/hackathon/redacted/"
+            canonical={`${getURL()}earn/hackathon/redacted/`}
             og="https://res.cloudinary.com/dgvnuwspr/image/upload/v1741616337/assets/hackathon/redacted/redacted-og"
           />
         </>

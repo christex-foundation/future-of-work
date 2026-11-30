@@ -6,6 +6,7 @@ import { type WebhookRequiredHeaders } from 'svix';
 
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
+import { getURL } from '@/utils/validUrl';
 
 export const config = {
   api: {
@@ -122,7 +123,7 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
 
         if (event.type === 'email.bounced') {
           const { data } = await axios.post(
-            `https://superteam.fun/api/email/validate`,
+            `${getURL()}api/email/validate`,
             { email: normalizedEmail },
           );
           const isValid = data?.isValid ?? false;

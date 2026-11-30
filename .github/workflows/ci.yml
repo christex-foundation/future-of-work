@@ -30,6 +30,8 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm check-types
+      - name: Unit tests
+        run: pnpm test
       - name: Ledger paths still imported
         run: python3 scripts/sldtp/upstream-triage.py --check-imported
 

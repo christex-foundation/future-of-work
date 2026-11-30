@@ -37,6 +37,7 @@ import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
+import { getURL } from '@/utils/validUrl';
 
 const SLUG = 'talent-olympics';
 
@@ -180,7 +181,7 @@ export default function TalentOlympics({ countryLeaders, rankings }: Props) {
         <Meta
           title="Talent Olympics | Superteam Earn"
           description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-          canonical="https://superteam.fun/earn/hackathon/talent-olympics/"
+          canonical={`${getURL()}earn/hackathon/talent-olympics/`}
         />
       }
     >

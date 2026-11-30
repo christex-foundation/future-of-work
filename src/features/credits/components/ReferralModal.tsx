@@ -7,6 +7,7 @@ import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { CopyButton } from '@/components/ui/copy-tooltip';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
+import { getURL } from '@/utils/validUrl';
 import { useUser } from '@/store/user';
 
 import { CreditIcon } from '../icon/credit';
@@ -33,7 +34,10 @@ export function ReferralModal({ isOpen, onClose }: ReferralModalProps) {
   };
 
   const code = (user?.referralCode || '').toUpperCase();
-  const shareUrl = useMemo(() => `superteam.fun/earn/r/${code}`, [code]);
+  const shareUrl = useMemo(
+    () => `${new URL(getURL()).host}/earn/r/${code}`,
+    [code],
+  );
 
   const { data } = useQuery<VerifyResponse>({
     queryKey: ['referral.verify.self', code],

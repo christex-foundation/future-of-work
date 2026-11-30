@@ -10,6 +10,7 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { addCreditDispute } from '@/features/credits/utils/allocateCredits';
+import { getURL } from '@/utils/validUrl';
 
 const spamDisputeSchema = z.object({
   description: z.string().min(10),
@@ -127,14 +128,14 @@ export async function POST(request: NextRequest) {
         select: { grant: { select: { title: true, slug: true } } },
       });
       listingTitle = listing?.grant?.title;
-      listingUrl = `https://superteam.fun/earn/grants/${listing?.grant?.slug}`;
+      listingUrl = `${getURL()}earn/grants/${listing?.grant?.slug}`;
     } else {
       const listing = await prisma.submission.findFirst({
         where: { id: submissionId, userId },
         select: { listing: { select: { title: true, slug: true } } },
       });
       listingTitle = listing?.listing?.title;
-      listingUrl = `https://superteam.fun/earn/listing/${listing?.listing?.slug}`;
+      listingUrl = `${getURL()}earn/listing/${listing?.listing?.slug}`;
     }
 
     const payload = {

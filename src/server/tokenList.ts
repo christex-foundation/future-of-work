@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/env';
 import { prisma } from '@/prisma';
 import { sortTokenSearchResults } from '@/utils/tokenSearch';
 
@@ -45,11 +46,9 @@ const tokenSelect = {
   isActive: true,
 } as const;
 
-const SAME_APP_HOSTS = new Set([
-  'superteam.fun',
-  'www.superteam.fun',
-  'earn.superteam.fun',
-]);
+function isSameAppHost(hostname: string): boolean {
+  return hostname === new URL(getSiteUrl()).hostname.toLowerCase();
+}
 
 const IPFS_SUBDOMAIN_SUFFIXES = [
   '.ipfs.nftstorage.link',
@@ -155,7 +154,7 @@ export function normalizeTokenIcon(icon?: string | null): string {
     return ipfsProxyPath;
   }
 
-  if (SAME_APP_HOSTS.has(hostname)) {
+  if (isSameAppHost(hostname)) {
     return joinUrlParts(url.pathname, url.search, url.hash);
   }
 

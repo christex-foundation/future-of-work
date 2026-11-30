@@ -6,6 +6,7 @@ import { Meta } from '@/layouts/Meta';
 
 import HeroContainer from '@/features/stfun/components/common/HeroContainer';
 import ProjectsGrid from '@/features/stfun/components/grids/ProjectsGrid';
+import { getURL } from '@/utils/validUrl';
 
 interface Project {
   fields: {
@@ -29,7 +30,7 @@ export default function Projects({ projects }: ProjectsPageProps) {
       <Meta
         title="Projects | Industry Leading Builds by Superteam"
         description="Explore industry-leading projects that Superteam Members around the world have built and launched on Solana."
-        canonical="https://superteam.fun/projects/"
+        canonical={`${getURL()}projects/`}
         og={`${ASSET_URL}/st/og/og-projects.png`}
       />
 

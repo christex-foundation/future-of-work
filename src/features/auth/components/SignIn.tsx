@@ -1,19 +1,13 @@
-import { useLoginWithOAuth } from '@privy-io/react-auth';
-import { useSetAtom } from 'jotai';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 
 import MdOutlineEmail from '@/components/icons/MdOutlineEmail';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-tooltip';
 import { TERMS_OF_USE } from '@/constants/TERMS_OF_USE';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
-import { GoogleIcon } from '@/svg/google';
+import { getURL } from '@/utils/validUrl';
 
-import { loginEventAtom } from '../atoms';
-import { handleUserCreation } from '../utils/handleUserCreation';
 import { EmailSignIn } from './EmailSignIn';
 
 interface SigninProps {
@@ -29,67 +23,12 @@ export const SignIn = ({
   redirectTo,
   onSuccess,
 }: SigninProps) => {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
   const isMD = useBreakpoint('md');
-  const setLoginEvent = useSetAtom(loginEventAtom);
-
-  const { initOAuth } = useLoginWithOAuth({
-    onComplete: async ({ user, wasAlreadyAuthenticated }) => {
-      onSuccess?.();
-      await handleUserCreation(user.google?.email || '');
-
-      if (redirectTo) {
-        router.push(redirectTo);
-      } else {
-        const currentPath = router.asPath;
-        const url = new URL(window.location.origin + currentPath);
-
-        const privyParams = [
-          'privy_oauth_state',
-          'privy_oauth_provider',
-          'privy_oauth_code',
-        ];
-
-        privyParams.forEach((param) => url.searchParams.delete(param));
-        router.replace(url.toString());
-      }
-      if (!wasAlreadyAuthenticated) {
-        setLoginEvent('fresh_login');
-      }
-    },
-  });
-
-  const handleGmailSignIn = async () => {
-    posthog.capture('google_auth');
-    setIsLoading(true);
-    await initOAuth({ provider: 'google' });
-  };
 
   return (
     <div className="mt-6 px-9">
       {loginStep === 0 ? (
         <div className="flex flex-col gap-3">
-          <Button
-            className="ph-no-capture h-12 w-full gap-2.5 rounded-[13px] bg-[#2C3A2E] text-[15px] font-semibold text-[#FBF7EF] shadow-none transition-all hover:-translate-y-px hover:bg-[#3C4D3D] hover:text-[#FBF7EF] hover:shadow-[0_14px_40px_-22px_rgba(54,38,22,0.45)]"
-            size="lg"
-            onClick={handleGmailSignIn}
-            disabled={isLoading}
-          >
-            <GoogleIcon />
-            {isLoading ? (
-              <span>Connecting&hellip;</span>
-            ) : (
-              <span>Continue with Google</span>
-            )}
-          </Button>
-
-          <div className="flex items-center gap-3.5 py-1 text-[12.5px] tracking-[0.08em] text-[#5C5147] uppercase">
-            <span className="h-px flex-1 bg-[#E6DCC9]" />
-            or
-            <span className="h-px flex-1 bg-[#E6DCC9]" />
-          </div>
-
           <Button
             variant="outline"
             size="lg"
@@ -116,7 +55,7 @@ export const SignIn = ({
         </Link>{' '}
         and{' '}
         <Link
-          href={`https://superteam.fun/earn/privacy-policy.pdf`}
+          href={`${getURL()}earn/privacy-policy.pdf`}
           className="font-semibold text-[#C4502E] hover:text-[#A83F22] hover:underline hover:underline-offset-2"
           target="_blank"
         >

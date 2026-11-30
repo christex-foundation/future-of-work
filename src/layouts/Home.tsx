@@ -14,6 +14,7 @@ import { OpportunityBanner } from '@/features/home/components/OpportunityBanner'
 import { UserStatsBanner } from '@/features/home/components/UserStatsBanner';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
+import { getURL } from '@/utils/validUrl';
 
 interface CountryData {
   readonly name: string;
@@ -137,7 +138,7 @@ export function Home({
           <Meta
             title="Superteam Earn | Work to Earn in Crypto"
             description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-            canonical="https://superteam.fun/earn"
+            canonical={`${getURL()}earn`}
           />
         )
       }

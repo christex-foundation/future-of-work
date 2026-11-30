@@ -75,7 +75,7 @@ export const ListingSuccessModal = () => {
               onClick={onCopy}
             >
               <span className="truncate font-normal text-[#5C5147]">
-                superteam.fun/earn/listing/{slug}
+                {`${new URL(getURL()).host}/earn/listing/${slug}`}
               </span>
               {hasCopied ? (
                 <Check className="h-5 w-5 text-[#2C3A2E]" />

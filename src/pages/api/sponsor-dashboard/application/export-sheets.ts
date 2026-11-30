@@ -12,6 +12,7 @@ import { safeStringify } from '@/utils/safeStringify';
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkGrantSponsorAuth } from '@/features/auth/utils/checkGrantSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
+import { getURL } from '@/utils/validUrl';
 
 function getGoogleAuthClient() {
   const clientId = process.env.GA_LISTINGS_SHEET_CLIENT_ID;
@@ -131,7 +132,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         'Sr no': i + 1,
         Name: `${user.firstName} ${user.lastName}`,
         'Email ID': user.email,
-        'Profile Link': `https://superteam.fun/earn/t/${user.username}`,
+        'Profile Link': `${getURL()}earn/t/${user.username}`,
         'User Wallet': user.walletAddress,
         'User Social Link': getSocialMediaLink(user),
         'Twitter Link': application.twitter || '',

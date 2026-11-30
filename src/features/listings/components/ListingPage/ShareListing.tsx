@@ -191,7 +191,7 @@ function MainContent({ listing, grant, source }: SourceType) {
         onClick={onListingLinkCopy}
       >
         <span className="truncate font-normal text-[#5C5147]">
-          superteam.fun/earn/{source === 'grant' ? 'grants' : 'listing'}/
+          {`${new URL(getURL()).host}/earn/${source === 'grant' ? 'grants' : 'listing'}/`}
           {source === 'grant' ? grant?.slug : listing?.slug}
         </span>
         {hasCopied ? (

@@ -12,6 +12,7 @@ import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
+import { getURL } from '@/utils/validUrl';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
@@ -81,7 +82,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       });
       return {
         'Sr no': i + 1,
-        'Profile Link': `https://superteam.fun/earn/t/${user.username}`,
+        'Profile Link': `${getURL()}earn/t/${user.username}`,
         Name: `${user.firstName} ${user.lastName}`,
         'Submission Link': submission.link || '',
         ...eligibility,

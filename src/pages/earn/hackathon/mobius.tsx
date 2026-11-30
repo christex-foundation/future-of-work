@@ -32,6 +32,7 @@ import { type HackathonGetPayload } from '@/prisma/models/Hackathon';
 import { PulseIcon } from '@/svg/pulse-icon';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
+import { getURL } from '@/utils/validUrl';
 
 const orbitron = Orbitron({
   subsets: ['latin'],
@@ -127,7 +128,7 @@ export default function Mobius({ hackathon }: { hackathon: Hackathon }) {
           <Meta
             title="Sonic Mobius | Superteam Earn"
             description={`Join the first-ever SVM hackathon on Solana – Sonic Mobius Hackathon – with a $1,000,000 prize pool! Build, launch on Sonic SVM Mainnet, and onboard the next billion users.`}
-            canonical="https://superteam.fun/earn/hackathon/mobius/"
+            canonical={`${getURL()}earn/hackathon/mobius/`}
             og="https://res.cloudinary.com/dgvnuwspr/image/upload/v1740832046/assets/hackathon/mobius/sonic-mobius-og.png"
           />
         </>

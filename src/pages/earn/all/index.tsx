@@ -6,6 +6,7 @@ import { Meta } from '@/layouts/Meta';
 
 import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
+import { getURL } from '@/utils/validUrl';
 
 interface HomePageProps {
   potentialSession: boolean;
@@ -19,7 +20,7 @@ export default function AllListingsPage({ potentialSession }: HomePageProps) {
         <Meta
           title="All Crypto Opportunities | Web3 Bounties & Jobs | Future of Work"
           description="Browse all crypto bounties, web3 jobs, and Solana opportunities. Find remote work in blockchain development, design, content, and more. Earn cryptocurrency for your skills."
-          canonical="https://superteam.fun/earn/all/"
+          canonical={`${getURL()}earn/all/`}
           og={ASSET_URL + `/og/og.png`}
         />
       }

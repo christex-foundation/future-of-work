@@ -8,6 +8,7 @@ import { generateBreadcrumbListSchema } from '@/utils/json-ld';
 
 import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
+import { getURL } from '@/utils/validUrl';
 
 interface JobsPageProps {
   readonly potentialSession: boolean;
@@ -28,7 +29,7 @@ export default function JobsPage({ potentialSession }: JobsPageProps) {
           <Meta
             title="Crypto Jobs & Web3 Careers | Solana Jobs | Superteam Earn"
             description="Find remote crypto jobs, web3 careers, and Solana opportunities. Browse bounties, freelance projects, and full-time positions in blockchain, DeFi, NFTs, and more. Earn crypto for your skills."
-            canonical="https://superteam.fun/earn/jobs/"
+            canonical={`${getURL()}earn/jobs/`}
             og={ASSET_URL + `/og/og.png`}
           />
           <JsonLd data={[breadcrumbSchema]} />

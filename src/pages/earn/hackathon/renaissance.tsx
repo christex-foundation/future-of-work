@@ -9,6 +9,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { statsDataQuery, trackDataQuery } from '@/queries/hackathon';
 import { RenaissanceLogo } from '@/svg/renaissance-logo';
+import { getURL } from '@/utils/validUrl';
 
 export default function Renaissance() {
   const slug = 'renaissance';
@@ -23,7 +24,7 @@ export default function Renaissance() {
         <Meta
           title="Renaissance | Superteam Earn"
           description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-          canonical="https://superteam.fun/earn/hackathon/renaissance/"
+          canonical={`${getURL()}earn/hackathon/renaissance/`}
         />
       }
     >

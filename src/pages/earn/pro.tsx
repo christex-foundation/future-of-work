@@ -12,6 +12,7 @@ import { userStatsQuery } from '@/features/home/queries/user-stats';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { ProBanner } from '@/features/pro/components/ProBanner';
 import { ProSidebar } from '@/features/pro/components/ProSidebar';
+import { getURL } from '@/utils/validUrl';
 
 interface HomePageProps {
   readonly potentialSession: boolean;
@@ -44,7 +45,7 @@ export default function ProPage({ potentialSession }: HomePageProps) {
           <Meta
             title="Superteam Earn | Work to Earn in Crypto"
             description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-            canonical="https://superteam.fun/earn/pro/"
+            canonical={`${getURL()}earn/pro/`}
             og={ASSET_URL + `/og/pro.png`}
           />
         </>

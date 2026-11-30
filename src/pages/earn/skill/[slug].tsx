@@ -60,7 +60,7 @@ const SkillPage = ({
           <Meta
             title={`${skillName} Opportunities | Superteam Earn`}
             description={description}
-            canonical={`https://superteam.fun/earn/skill/${slug}/`}
+            canonical={`${getURL()}earn/skill/${slug}/`}
             og={ogImage.toString()}
           />
           <Head>

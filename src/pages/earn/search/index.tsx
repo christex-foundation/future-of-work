@@ -19,6 +19,7 @@ import { Results } from '@/features/search/components/Results';
 import { useSearchListings } from '@/features/search/hooks/useSearchListings';
 import { useSearchState } from '@/features/search/hooks/useSearchState';
 import { getUserRegion } from '@/features/search/utils/userRegionSearch';
+import { getURL } from '@/utils/validUrl';
 
 interface SearchProps {
   initialQuery?: string;
@@ -93,7 +94,7 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
                 ? `Search results for "${searchTerm}" on Superteam Earn`
                 : 'Search for bounties, grants, and opportunities on Superteam Earn'
             }
-            canonical="https://superteam.fun/earn/search/"
+            canonical={`${getURL()}earn/search/`}
             og={ASSET_URL + `/og/og.png`}
             noIndex
           />

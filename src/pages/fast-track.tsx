@@ -4,6 +4,7 @@ import { Meta } from '@/layouts/Meta';
 import FastTrackContainer from '@/features/stfun/components/common/FastTrackContainer';
 import Accelerator from '@/features/stfun/components/sections/Accelerator';
 import FastTrackFaq from '@/features/stfun/components/sections/FastTrackFaq';
+import { getURL } from '@/utils/validUrl';
 
 // Pre-generate stars at module level for consistency
 function generateStars(count: number, width: number, height: number): string {
@@ -32,7 +33,7 @@ export default function FastTrack() {
       <Meta
         title="Fast Track | Accelerate Your Solana Idea"
         description="Global Superteam Members can receive perks & personalized support when applying to acceleration & incubation programs."
-        canonical="https://superteam.fun/fast-track/"
+        canonical={`${getURL()}fast-track/`}
         og={`${ASSET_URL}/st/og/og-fast-track.png`}
       />
 

@@ -21,6 +21,7 @@ import {
   validateOpportunityTags,
 } from '@/features/listings/utils/parse-opportunity-tags';
 import { getAllRegionSlugs } from '@/features/listings/utils/region';
+import { getURL } from '@/utils/validUrl';
 
 interface OpportunitiesPageProps {
   readonly parsedTags: {
@@ -35,7 +36,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
   const displayName = getOpportunityDisplayName(parsedTags);
   const description = getOpportunityDescription(parsedTags);
   const canonicalSlug = generateCanonicalSlug(parsedTags);
-  const canonical = `https://superteam.fun/earn/opportunities/${canonicalSlug}/`;
+  const canonical = `${getURL()}earn/opportunities/${canonicalSlug}/`;
   const ogImage = `${ASSET_URL}/og/og.png`;
 
   const breadcrumbSchema = generateBreadcrumbListSchema([

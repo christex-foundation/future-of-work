@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { countries } from '@/constants/country';
-import { getSiteUrl, isProductionEnv } from '@/lib/site-url';
+import { getSiteUrl, isProduction } from '@/lib/env';
 import { prisma } from '@/prisma';
 import { getChapterRegions } from '@/utils/chapterRegion';
 
@@ -266,7 +266,7 @@ function calculateSitemapCount(totalCount: number): number {
 }
 
 export async function generateSitemaps(): Promise<Array<{ id: number }>> {
-  if (!isProductionEnv()) {
+  if (!isProduction()) {
     return [];
   }
 
@@ -467,7 +467,7 @@ export default async function sitemap(props: {
   try {
     const now = new Date();
 
-    if (!isProductionEnv()) {
+    if (!isProduction()) {
       return [];
     }
 

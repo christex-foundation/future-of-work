@@ -51,7 +51,7 @@ const CategoryPage = ({
           <Meta
             title={`${categoryName} Opportunities | Superteam Earn`}
             description={categoryDescription}
-            canonical={`https://superteam.fun/earn/category/${slug}/`}
+            canonical={`${getURL()}earn/category/${slug}/`}
             og={ogImage.toString()}
           />
           <Head>

@@ -3,6 +3,7 @@
 import { ASSET_URL } from '@/constants/ASSET_URL';
 
 import Accordion from '../common/Accordion';
+import { getURL } from '@/utils/validUrl';
 
 export default function CollabServices() {
   return (
@@ -19,7 +20,7 @@ export default function CollabServices() {
           subheading="projects for the community"
           content="Sponsor or participate in small tasks and projects in the Solana ecosystem."
           btnText="Learn more"
-          btnLink="https://superteam.fun/earn"
+          btnLink={`${getURL()}earn`}
         />
         <Accordion
           image={`${ASSET_URL}/st/images/grant_new.png`}
@@ -27,7 +28,7 @@ export default function CollabServices() {
           subheading="fast grants to incentivize builders"
           content="Fund or apply for small grants to get started any projects — code, content or community for the Solana ecosystem. You might just make the next moonshot!"
           btnText="Learn more"
-          btnLink="https://superteam.fun/earn/grants/"
+          btnLink={`${getURL()}earn/grants/`}
         />
         <Accordion
           image={`${ASSET_URL}/st/images/grant_new.png`}
