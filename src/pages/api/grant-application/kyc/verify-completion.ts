@@ -1,6 +1,10 @@
 import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -84,6 +88,9 @@ const handler = async (req: NextApiRequestWithUser, res: NextApiResponse) => {
           { ttlSeconds: 300 },
         );
       } catch (lockError) {
+        if (lockError instanceof RedisUnavailableError) {
+          return res.status(503).json(RATE_LIMIT_UNAVAILABLE);
+        }
         if (lockError instanceof LockNotAcquiredError) {
           return res.status(409).json({
             message:

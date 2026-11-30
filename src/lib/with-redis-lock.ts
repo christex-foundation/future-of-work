@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 
+import { RedisUnavailableError } from './rate-limit-unavailable';
 import { redis } from './redis';
 
 interface RedisLockOptions {
@@ -20,7 +21,12 @@ export async function withRedisLock<TResult>(
 ): Promise<TResult> {
   const ttlSeconds = options?.ttlSeconds ?? 300;
   const token = randomUUID();
-  const acquired = await redis.set(key, token, { nx: true, ex: ttlSeconds });
+  let acquired: 'OK' | null;
+  try {
+    acquired = await redis.set(key, token, { nx: true, ex: ttlSeconds });
+  } catch {
+    throw new RedisUnavailableError();
+  }
 
   if (acquired !== 'OK') {
     throw new LockNotAcquiredError(key);

@@ -4,6 +4,10 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import earncognitoClient from '@/lib/earncognitoClient';
 import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
@@ -467,6 +471,9 @@ export async function POST(
         { ttlSeconds: 300 },
       );
     } catch (lockError) {
+      if (lockError instanceof RedisUnavailableError) {
+        return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
+      }
       if (lockError instanceof LockNotAcquiredError) {
         logger.warn(
           `Winner announcement already in progress for bounty ID: ${id}`,

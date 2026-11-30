@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { Resend } from 'resend';
 import { z } from 'zod';
 
+import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
@@ -48,13 +49,10 @@ type ErrorResponse = {
 };
 
 function getRequestIp(req: NextApiRequest): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    const [first] = forwarded.split(',');
-    return (first ?? forwarded).trim();
-  }
-
-  return req.socket.remoteAddress || 'unknown';
+  return clientIp({
+    headers: req.headers,
+    socketAddress: req.socket.remoteAddress,
+  });
 }
 
 export default async function handler(

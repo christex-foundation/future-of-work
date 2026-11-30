@@ -4,6 +4,10 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -310,6 +314,9 @@ export async function POST(request: NextRequest) {
       { ttlSeconds: 300 },
     );
   } catch (error: any) {
+    if (error instanceof RedisUnavailableError) {
+      return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
+    }
     if (error instanceof LockNotAcquiredError) {
       return NextResponse.json(
         {

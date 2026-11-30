@@ -31,9 +31,15 @@ Option 2 does not boot without Redis. `ephemeralCache` records identifiers that 
 
 Option 3. `resolveRedisMode` reads the two variables. An empty string is unset.
 
-- Both set. The process constructs `@upstash/redis` and keeps `@upstash/ratelimit` with `analytics: true`. A command error rejects. The limiter's existing 5 second timeout is unchanged.
-- Neither set. The process logs one warning and uses an in-memory TTL map for `get`, `set` with `nx` and `ex`, and `del`. Rate limits use a clock-aligned fixed window with the same `limit`, `remaining`, `reset`, and `success` fields. The map holds at most 1,000 cache entries and 1,000 limiter windows. A full map drops the entry that expires soonest.
+- Both set. The process constructs `@upstash/redis` and keeps `@upstash/ratelimit` with `analytics: true`. The limiter's existing 5 second timeout is unchanged.
+- Neither set. The process logs one warning and uses an in-memory TTL map for `get`, `set` with `nx` and `ex`, and `del`. Rate limits use a clock-aligned fixed window with the same `limit`, `remaining`, `reset`, and `success` fields. The map holds at most 1,000 cache entries and 1,000 limiter windows. A full map drops the window that resets soonest. The CTO accepted that risk for launch. A caller who floods the map with new identifiers can evict a live counter on that instance, and the next request for the evicted identifier starts a new window.
 - One set. Import throws. The message names the missing variable.
+
+When Upstash is configured and the REST call throws, the request does not fall back to memory.
+
+Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
+
+The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel it is the socket address, including when the request carries a forwarded header.
 
 The choice is the comment in `src/lib/redis.ts`:
 

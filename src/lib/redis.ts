@@ -37,7 +37,10 @@ export interface TtlCache {
   del(key: string): Promise<number>;
 }
 
+export type UnavailablePolicy = 'deny' | 'allow';
+
 export interface RateLimiter {
+  readonly onUnavailable: UnavailablePolicy;
   limit(identifier: string): Promise<{
     readonly success: boolean;
     readonly limit: number;
@@ -75,20 +78,26 @@ export function createRateLimiter(options: {
   readonly tokens: number;
   readonly window: Duration;
   readonly prefix: string;
+  readonly onUnavailable?: UnavailablePolicy;
 }): RateLimiter {
-  if (backend.kind === 'upstash') {
-    return new Ratelimit({
-      redis: backend.client,
-      limiter: Ratelimit.fixedWindow(options.tokens, options.window),
-      analytics: true,
-      prefix: options.prefix,
-    });
-  }
-  return createMemoryFixedWindowLimiter({
-    limit: options.tokens,
-    window: options.window,
-    prefix: options.prefix,
-  });
+  const onUnavailable = options.onUnavailable ?? 'deny';
+  const limiter =
+    backend.kind === 'upstash'
+      ? new Ratelimit({
+          redis: backend.client,
+          limiter: Ratelimit.fixedWindow(options.tokens, options.window),
+          analytics: true,
+          prefix: options.prefix,
+        })
+      : createMemoryFixedWindowLimiter({
+          limit: options.tokens,
+          window: options.window,
+          prefix: options.prefix,
+        });
+  return {
+    onUnavailable,
+    limit: (identifier) => limiter.limit(identifier),
+  };
 }
 
 const MEMORY_WARNING_KEY = '__futureOfWorkRedisMemoryWarning';
