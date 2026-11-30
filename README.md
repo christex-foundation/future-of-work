@@ -220,6 +220,7 @@ The setup notes below are the upstream Earn instructions and still describe this
   - Add env variables `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET`
   - Update the setting to include server side environment
   - Add env variable `PRIVY_VERIFICATION_KEY` (hidden under 'Verify with key instead' in Privy App settings)
+  - Add env variable `STEP_UP_COOKIE_SECRET`. It is required and must be at least 32 bytes.
   - Enable Solana External Wallets and Google social sign in
   -
 - <img src="https://avatars.githubusercontent.com/u/109384852" title="Resend" alt="resend" width="28" height="28" /> [Resend](https://resend.com) setup:

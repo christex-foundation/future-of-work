@@ -53,6 +53,7 @@ sequenceDiagram
   Session-->>API: User or 401 or 403
   alt Admin or hub manager, no recent step-up
     API-->>Browser: 403 step_up_required
+    Browser->>API: POST /api/me/step-up/init
     API->>Privy: POST mfa/email/verification/init
     Privy-->>Browser: Emailed code
     Browser->>API: POST /api/me/step-up with the code

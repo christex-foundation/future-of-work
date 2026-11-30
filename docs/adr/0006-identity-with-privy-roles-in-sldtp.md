@@ -15,6 +15,8 @@ The login code is checked in the browser (`loginWithCode`). Privy documents no s
 
 The step-up cookie is signed and `HttpOnly`, bound to `privyDid` and `sid`. It lasts 8 hours, and 15 minutes for role changes and exports. Logout clears it.
 
+The step-up cookie is named `sldtp-step-up`. It is HttpOnly. SameSite is Strict. Expiry is the earlier of 8 hours after the cookie is issued and the session expiry. When the session expiry is unknown, the cookie expires 8 hours after it is issued. Every check requires the cookie sid to match the live session id. Every check requires the cookie sub to match the Privy user id. `requireRole` for `ADMIN` also accepts `GOD`. A sensitive check accepts the cookie only during the first 15 minutes after it is issued, and only while it has not expired.
+
 This departs from TOTP in the bid's compliance-matrix rows tech.txt §2.4 ("TOTP MFA plugin enforced for admin/hub-manager"), §3.3 ("Argon2id… TOTP MFA enforced for admin/hub-manager… brute-force lockout"), and §4.3 ("Argon2id; secure session cookies; TOTP MFA"). It may need a change notice. The week-1 wallet spike, TOTP enrolment, and authenticator reset are not part of this decision.
 
 ## Context and problem statement
@@ -73,4 +75,4 @@ Open point for the change notice: the bid promised argon2id passwords, a passwor
 
 ### Confirmation
 
-AUT-07 role-by-route matrix test using a stubbed `getPrivyToken`; admin and hub-manager routes return 403 without a valid step-up cookie, and with a cookie bound to another `sid`; `loginMethods` is `['email']` in config; the week-1 spike result is recorded in this ADR.
+AUT-07 role-by-route matrix test using a stubbed `getPrivyToken`; admin and hub-manager routes return 403 without a valid step-up cookie, and with a cookie bound to another `sid`; `loginMethods` is `['email']` in config.
