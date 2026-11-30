@@ -1,7 +1,5 @@
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
 import { EmptySection } from '@/components/shared/EmptySection';
-import { ExternalImage } from '@/components/ui/cloudinary-image';
-
 import { ViewAllButton } from '@/features/listings/components/ViewAllButton';
 
 import { CategoryPill } from '../../listings/components/CategoryPill';
@@ -125,11 +123,7 @@ export const HackathonSection = ({ type }: HackathonSectionProps) => {
                 handleNameChange(hackathon.label, `${hackathon.slug}_navpill`)
               }
             >
-              <ExternalImage
-                src={hackathon.logo}
-                alt={hackathon.label}
-                className="h-3 w-auto object-contain"
-              />
+              {hackathon.label}
             </CategoryPill>
           ))}
         </div>

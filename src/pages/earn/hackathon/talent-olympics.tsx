@@ -256,10 +256,7 @@ function Hero({
   }, []);
 
   return (
-    <div
-      className="flex flex-col items-center border-b border-slate-200 bg-cover bg-center bg-no-repeat pt-12 pb-4"
-      style={{ backgroundImage: `url('${base}bg.png')` }}
-    >
+    <div className="flex flex-col items-center border-b border-slate-200 bg-[#1B0341] pt-12 pb-4">
       <TalentOlympicsHeader
         styles={{ height: isSM ? '12rem' : '12rem', width: 'auto' }}
       />
