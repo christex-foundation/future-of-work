@@ -133,6 +133,8 @@ export const useLogout = () => {
   const queryClient = useQueryClient();
 
   return async () => {
+    await api.post('/api/me/logout').catch(() => undefined);
+
     removeCookie(USER_ID_COOKIE_NAME, { path: '/' });
 
     await logout();
