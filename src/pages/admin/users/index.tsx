@@ -2,11 +2,9 @@ import { type GetServerSideProps } from 'next';
 
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
-import {
-  loadPrivilegedPage,
-  StepUpPrompt,
-  type PrivilegedPageState,
-} from '@/sldtp/auth';
+import { StepUpPrompt } from '@/sldtp/auth/components/StepUpPrompt';
+import { loadPrivilegedPage } from '@/sldtp/auth/load-privileged-page';
+import { type PrivilegedPageState } from '@/sldtp/auth/types';
 
 import { Login } from '@/features/auth/components/Login';
 

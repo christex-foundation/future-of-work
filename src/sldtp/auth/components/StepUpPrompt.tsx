@@ -1,12 +1,15 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 
 type ShownError = 'missing_code' | 'invalid_code';
 
+const CODE_LENGTH = 6;
+
 export function StepUpPrompt() {
   const [code, setCode] = useState('');
-  const [error, setError] = useState<ShownError | null>(null);
+  const [error, setError] = useState<ShownError>('missing_code');
+  const submitting = useRef(false);
 
   useEffect(() => {
     let ignore = false;
@@ -25,29 +28,47 @@ export function StepUpPrompt() {
     };
   }, []);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  async function submit(value: string): Promise<void> {
+    if (submitting.current) {
+      return;
+    }
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      setError('missing_code');
+      return;
+    }
+
+    submitting.current = true;
     try {
-      await api.post('/api/me/step-up', { code });
+      await api.post('/api/me/step-up', { code: trimmed });
       window.location.reload();
     } catch (caught: unknown) {
       const reason = readError(caught);
-      if (reason === 'missing_code') {
-        setError('missing_code');
-        return;
-      }
-      if (reason === 'invalid_code') {
-        setError('invalid_code');
-      }
+      setError(reason === 'missing_code' ? 'missing_code' : 'invalid_code');
+    } finally {
+      submitting.current = false;
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void submit(code);
+  }
+
+  function onCodeChange(value: string): void {
+    setCode(value);
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      setError('missing_code');
+      return;
+    }
+    if (trimmed.length === CODE_LENGTH) {
+      void submit(trimmed);
     }
   }
 
   return (
-    <form
-      onSubmit={(event) => {
-        void onSubmit(event);
-      }}
-    >
+    <form onSubmit={onSubmit}>
       <h1>Enter the emailed code</h1>
       <label htmlFor="emailed-code">Emailed code</label>
       <input
@@ -56,7 +77,7 @@ export function StepUpPrompt() {
         value={code}
         autoComplete="one-time-code"
         onChange={(event) => {
-          setCode(event.target.value);
+          onCodeChange(event.target.value);
         }}
       />
       {error === 'missing_code' ? <p>Enter the code from your email.</p> : null}

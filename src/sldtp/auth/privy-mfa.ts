@@ -34,7 +34,7 @@ export async function initEmailStepUp(
         ? await privyPost(
             session,
             `${userPath}/mfa/email/verification/init`,
-            {},
+            null,
           )
         : await privyPost(session, `${userPath}/mfa/email/enrollment/init`, {
             email_address: state.value.emailAddress,
@@ -70,7 +70,7 @@ export async function verifyEmailStepUp(
     if (response.status === 400 || response.status === 401) {
       return { ok: false, code: 'invalid_code' };
     }
-    if (!response.ok) {
+    if (!response.ok || !hasMfaToken(response.json)) {
       return { ok: false, code: 'privy_error' };
     }
     return { ok: true };
@@ -87,6 +87,7 @@ async function loadEmailMfaState(
   const response = await privySend(
     session,
     `/v1/users/${encodeURIComponent(session.userId)}`,
+    'GET',
     null,
   );
   if (!response.ok) {
@@ -137,18 +138,28 @@ function readEmailMfaState(payload: unknown): EmailMfaState | null {
   return { kind: 'no_login_email' };
 }
 
+function hasMfaToken(json: unknown): boolean {
+  return (
+    typeof json === 'object' &&
+    json !== null &&
+    'token' in json &&
+    typeof json.token === 'string' &&
+    json.token.length > 0
+  );
+}
+
 async function privyPost(
   session: PrivySession,
   path: string,
-  body: Readonly<Record<string, string>>,
-): Promise<PrivyCallResult> {
-  const response = await privySend(session, path, body);
-  return { ok: response.ok, status: response.status };
+  body: Readonly<Record<string, string>> | null,
+): Promise<PrivyCallResult & { readonly json: unknown }> {
+  return privySend(session, path, 'POST', body);
 }
 
 async function privySend(
   session: PrivySession,
   path: string,
+  method: 'GET' | 'POST',
   body: Readonly<Record<string, string>> | null,
 ): Promise<PrivyCallResult & { readonly json: unknown }> {
   const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
@@ -167,27 +178,21 @@ async function privySend(
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${PRIVY_API}${path}`, {
-    method: body === null ? 'GET' : 'POST',
-    headers,
-    body: body === null ? undefined : JSON.stringify(body),
-  });
-
-  if (body !== null) {
-    await response.arrayBuffer();
+  const response = await fetch(
+    `${PRIVY_API}${path}`,
+    method === 'GET'
+      ? { method: 'GET', headers }
+      : body === null
+        ? { method: 'POST', headers }
+        : { method: 'POST', headers, body: JSON.stringify(body) },
+  );
+  const text = await response.text();
+  if (text.length === 0) {
     return { ok: response.ok, status: response.status, json: null };
   }
-
-  const text = await response.text();
-  if (!response.ok) {
-    return { ok: false, status: response.status, json: null };
-  }
   try {
-    return {
-      ok: true,
-      status: response.status,
-      json: JSON.parse(text) as unknown,
-    };
+    const json: unknown = JSON.parse(text);
+    return { ok: response.ok, status: response.status, json };
   } catch {
     return { ok: false, status: response.status, json: null };
   }
