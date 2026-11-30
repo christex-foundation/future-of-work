@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const ENV_KEYS = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'] as const;
+import type { RedisEnvInput, RedisMode, TtlCache } from './redis';
+
+interface RedisModule {
+  readonly redis: TtlCache;
+  resolveRedisMode(input: RedisEnvInput): RedisMode;
+}
+
+const ENV_KEYS = [
+  'UPSTASH_REDIS_REST_URL',
+  'UPSTASH_REDIS_REST_TOKEN',
+] as const;
 
 const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
@@ -24,13 +34,14 @@ function restoreEnv(): void {
   }
 }
 
-async function loadRedis(): Promise<typeof import('./redis')> {
+async function loadRedis(): Promise<RedisModule> {
   return import('./redis');
 }
 
 beforeEach(() => {
   vi.resetModules();
   clearEnv();
+  Reflect.deleteProperty(globalThis, '__futureOfWorkRedisMemoryWarning');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -62,6 +73,14 @@ describe('redis selection', () => {
     ).resolves.toBe('OK');
   });
 
+  it('warns once when the module evaluates twice in one process', async () => {
+    await loadRedis();
+    vi.resetModules();
+    await loadRedis();
+
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
   it('treats empty Upstash variables as unset', async () => {
     process.env.UPSTASH_REDIS_REST_URL = '';
     process.env.UPSTASH_REDIS_REST_TOKEN = '';
@@ -79,15 +98,62 @@ describe('redis selection', () => {
   it('throws at load when only UPSTASH_REDIS_REST_URL is set', async () => {
     process.env.UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
 
-    await expect(loadRedis()).rejects.toThrow(/misconfigured/);
-    await expect(loadRedis()).rejects.toThrow(/UPSTASH_REDIS_REST_TOKEN/);
+    await expect(loadRedis()).rejects.toThrow(
+      /misconfigured: UPSTASH_REDIS_REST_TOKEN is unset/,
+    );
   });
 
   it('throws at load when only UPSTASH_REDIS_REST_TOKEN is set', async () => {
     process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
 
-    await expect(loadRedis()).rejects.toThrow(/misconfigured/);
-    await expect(loadRedis()).rejects.toThrow(/UPSTASH_REDIS_REST_URL/);
+    await expect(loadRedis()).rejects.toThrow(
+      /misconfigured: UPSTASH_REDIS_REST_URL is unset/,
+    );
+  });
+
+  it('resolves the three env shapes without reading process.env itself', async () => {
+    const { resolveRedisMode } = await loadRedis();
+
+    expect(
+      resolveRedisMode({
+        url: 'https://example.upstash.io',
+        token: 'token',
+      }),
+    ).toEqual({
+      kind: 'upstash',
+      url: 'https://example.upstash.io',
+      token: 'token',
+    });
+    expect(resolveRedisMode({ url: undefined, token: undefined })).toEqual({
+      kind: 'memory',
+    });
+    expect(resolveRedisMode({ url: '', token: '' })).toEqual({
+      kind: 'memory',
+    });
+    expect(
+      resolveRedisMode({
+        url: 'https://example.upstash.io',
+        token: undefined,
+      }),
+    ).toEqual({
+      kind: 'misconfigured',
+      missing: 'UPSTASH_REDIS_REST_TOKEN',
+    });
+    expect(resolveRedisMode({ url: undefined, token: 'token' })).toEqual({
+      kind: 'misconfigured',
+      missing: 'UPSTASH_REDIS_REST_URL',
+    });
+  });
+
+  it('grants only one of two concurrent in-memory locks', async () => {
+    const redisModule = await loadRedis();
+    const results = await Promise.all([
+      redisModule.redis.set('lock', 'token-a', { nx: true, ex: 30 }),
+      redisModule.redis.set('lock', 'token-b', { nx: true, ex: 30 }),
+    ]);
+
+    expect(results.filter((result) => result === 'OK')).toHaveLength(1);
+    expect(results.filter((result) => result === null)).toHaveLength(1);
   });
 
   it('keeps a configured client on Upstash when the request fails', async () => {

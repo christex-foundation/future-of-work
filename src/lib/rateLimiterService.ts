@@ -1,14 +1,14 @@
-import type { Ratelimit } from '@upstash/ratelimit';
 import { type NextApiResponse } from 'next';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/logger';
+import type { RateLimiter } from '@/lib/redis';
 import { safeStringify } from '@/utils/safeStringify';
 
 interface ApplyRateLimitOptions {
-  limiter: Ratelimit;
+  limiter: RateLimiter;
   identifier: string;
-  routeName: string; // for logging context
+  routeName: string;
 }
 
 interface RateLimitResult {
@@ -26,10 +26,6 @@ interface RateLimitCheckResult {
   error?: string;
 }
 
-/**
- * Core rate limiting function that checks limits and returns structured results.
- * This function doesn't send responses directly, making it reusable across different API types.
- */
 async function checkRateLimit(
   options: ApplyRateLimitOptions,
 ): Promise<RateLimitCheckResult> {

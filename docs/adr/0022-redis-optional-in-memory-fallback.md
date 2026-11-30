@@ -1,0 +1,67 @@
+# ADR-0022: In-memory cache and rate limits when Upstash is unset
+
+- Status: Accepted
+- Date: 2026-11-30
+- Deciders: CEO, via the CTO. The AUT-10 limiter exception was approved by the CTO the same day.
+- Relates to: [ADR-0013](0013-no-queue-no-redis.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [PR #17](https://github.com/christex-foundation/future-of-work/pull/17)
+
+## Context and problem statement
+
+`src/lib/redis.ts` throws at import when `UPSTASH_REDIS_REST_URL` or `UPSTASH_REDIS_REST_TOKEN` is missing. Importing a rate limiter or a lock then stops `next build` and process start. Redis stays in the tree for launch, and the process has to boot when those variables are unset.
+
+[ADR-0013](0013-no-queue-no-redis.md) still removes Redis, the queue, and the worker at the later strip. This decision is the launch exception while that code remains.
+
+## Decision drivers
+
+- The process boots with no Upstash variables
+- A half-set pair is a misconfiguration and fails at startup
+- A configured Upstash that errors keeps the current failure behaviour
+- Callers of `redis` and the exported limiters stay as they are
+- No new dependency
+
+## Considered options
+
+1. Keep the import throw until both variables are set
+2. Use `@upstash/ratelimit` 2.0.6 `ephemeralCache` as the only store
+3. One seam in `src/lib/redis.ts` that picks Upstash or an in-memory cache and fixed-window limiter (chosen)
+
+Option 2 does not boot without Redis. `ephemeralCache` records identifiers that already exceeded a limit. `Ratelimit.fixedWindow`, which this app uses, still runs the count in Redis on every request that is not already blocked. `cachedFixedWindow` is marked experimental and still calls Redis on a cache miss.
+
+## Decision outcome
+
+Option 3. `resolveRedisMode` reads the two variables. An empty string is unset.
+
+- Both set. The process constructs `@upstash/redis` and keeps `@upstash/ratelimit` with `analytics: true`. A command error rejects. The limiter's existing 5 second timeout is unchanged.
+- Neither set. The process logs one warning and uses an in-memory TTL map for `get`, `set` with `nx` and `ex`, and `del`. Rate limits use a clock-aligned fixed window with the same `limit`, `remaining`, `reset`, and `success` fields. The map holds at most 1,000 cache entries and 1,000 limiter windows. A full map drops the entry that expires soonest.
+- One set. Import throws. The message names the missing variable.
+
+The choice is the comment in `src/lib/redis.ts`:
+
+`// Redis disabled for launch; in-memory fallback. Restore Upstash after launch.`
+
+`src/instrumentation.ts` imports that module on Node server start so the warning is at boot. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
+
+Email and agent queues are outside this seam. `src/features/emails/utils/queueEmail.ts` and `src/features/agents/utils/queueAgent.ts` still construct `ioredis` from `REDIS_URL` and `AGENT_REDIS_URL` at import. They are not the Upstash fallback.
+
+### Revisit when Redis is restored
+
+Set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then redeploy. Existing locks and limiters use Upstash again. No caller change. A process that still has neither variable stays on the in-memory path.
+
+Removing the fallback, so a missing pair throws again, is a later edit to `src/lib/redis.ts` after launch. The AUT-10 limiter exception is revisited on this same trigger.
+
+## AUT-10 limiter exception
+
+This note is forward-looking. The step-up implementation stays on open [PR #17](https://github.com/christex-foundation/future-of-work/pull/17). That pull request adds the admin email step-up. `POST /api/me/step-up/init` allows 5 requests per 15 minutes per `privyDid`.
+
+That init limiter will use this seam. When the two Upstash variables are unset, the limit is the in-memory fixed window. When Upstash is configured and the call errors, the init is denied. Each init call is logged with the `privyDid`, so the same id on more than one instance shows up in the logs. The in-memory counter itself is still per process.
+
+Revisit this exception when Redis is restored. After both variables are set, the init count is shared. The `privyDid` log stays.
+
+### Consequences
+
+- Good: launch boots without Upstash. The Upstash path is still in the process.
+- Bad: in-memory limits and caches are per serverless instance. Rate limits are weaker, and a lock on one instance does not block another. A restarted instance starts from an empty map.
+
+### Confirmation
+
+`src/lib/redis.test.ts` covers both variables set, neither set, and only one set. `src/lib/memory-rate-limit.test.ts` covers the fixed window. `next build` and `next start` with the Upstash variables unset reach a listening server and print the in-memory warning.

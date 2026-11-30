@@ -35,6 +35,8 @@ Counts are files on this head. The 91 page files include `_app.tsx` and `_docume
 
 Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`.
 
+Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md).
+
 ## Planned containers
 
 [ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)).
