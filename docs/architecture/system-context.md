@@ -40,7 +40,7 @@ Checked details:
 - `src/lib/privy.ts` constructs `PrivyClient` at import, with `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`. `src/lib/redis.ts` throws at import when the Upstash env vars are missing.
 - `src/app/api/dev-tool/dummy-submissions` is not in the tree. It was removed before this head.
 - Server auth goes through `getPrivyToken` in `src/features/auth/utils/getPrivyToken.ts`, which calls `verifyAuthToken` and returns `user_id`.
-- `vercel.json` rewrites `/build` and `/hackathon` to `superteam.fun`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party hosts.
+- `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party hosts.
 - There is no `middleware.ts`. `prisma/schema.prisma` has 42 models, `relationMode = "prisma"`, and no `prisma/migrations` directory.
 - There is no test runner.
 

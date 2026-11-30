@@ -1,4 +1,3 @@
-import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { cn } from '@/utils/cn';
 
 import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
@@ -82,11 +81,7 @@ export const ListingTabs = ({
                   )
                 }
               >
-                <ExternalImage
-                  src={hackathon.logo}
-                  alt={hackathon.label}
-                  className="my-[0.1875rem] -ml-1 h-3 object-contain"
-                />
+                <span>{hackathon.label}</span>
               </ListingTabTrigger>
             ),
         )}
