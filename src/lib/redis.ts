@@ -93,7 +93,7 @@ export function createRateLimiter(options: {
 
 const MEMORY_WARNING_KEY = '__futureOfWorkRedisMemoryWarning';
 
-function warnMemoryFallbackOnce(): void {
+function warnInMemoryFallbackOncePerProcess(): void {
   const store = globalThis as typeof globalThis & Record<string, boolean>;
   if (store[MEMORY_WARNING_KEY] === true) {
     return;
@@ -218,7 +218,7 @@ const backend: RedisBackend =
     : { kind: 'memory' };
 
 if (backend.kind === 'memory') {
-  warnMemoryFallbackOnce();
+  warnInMemoryFallbackOncePerProcess();
 }
 
 export const redis: TtlCache =
