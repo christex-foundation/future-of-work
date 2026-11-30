@@ -53,6 +53,7 @@ sequenceDiagram
   Session-->>API: User or 401 or 403
   alt Admin or hub manager, no recent step-up
     API-->>Browser: 403 step_up_required
+    Browser->>API: POST /api/me/step-up/init
     API->>Privy: POST mfa/email/verification/init
     Privy-->>Browser: Emailed code
     Browser->>API: POST /api/me/step-up with the code
@@ -67,7 +68,7 @@ sequenceDiagram
   end
 ```
 
-The step-up cookie is `HttpOnly`, bound to `privyDid` and `sid`, for 8 hours, or 15 minutes for role changes and exports. Logout clears it. Hub CSV import pre-creates the Privy user by email, then the `User` row.
+The step-up cookie is `sldtp-step-up`. It is `HttpOnly` and `SameSite=Strict`, bound to `privyDid` and `sid`, for 8 hours, or 15 minutes for role changes and exports. The server cannot read the Privy session expiry, so the cookie is not capped at the access token expiration. `Secure` is set only when the request is HTTPS. Logout clears the cookie. The prompt calls `POST /api/me/step-up/init` when it opens. Hub CSV import pre-creates the Privy user by email, then the `User` row.
 
 ## Planned offline learning
 
