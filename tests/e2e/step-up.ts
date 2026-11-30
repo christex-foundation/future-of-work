@@ -19,12 +19,13 @@ export const WRONG_CODE_TEXT = 'That code was not accepted.';
 export const MAX_STEP_UP_AGE_SECONDS = 8 * 60 * 60;
 
 /**
- * Types the second emailed code into the step-up screen and submits it.
- * One entry is assumed to finish enrollment or verification.
+ * The emailed code is already sent when the prompt opens. There is no Send button.
  */
 export async function enterStepUpCode(page: Page, code: string): Promise<void> {
-  await page.getByLabel(STEP_UP_CODE_LABEL).pressSequentially(code);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(
+    page.getByRole('heading', { name: STEP_UP_HEADING }),
+  ).toBeVisible();
+  await page.getByLabel(STEP_UP_CODE_LABEL).fill(code);
 }
 
 /** The privileged screen stays hidden while the second-code prompt is showing. */
@@ -39,11 +40,12 @@ export async function expectPrivilegedActionBlocked(page: Page): Promise<void> {
 }
 
 /**
- * The step-up cookie the browser stored: HttpOnly, Secure, SameSite Lax or
- * Strict, and a remaining lifetime of 8 hours or less.
+ * The step-up cookie the browser stored: HttpOnly, SameSite=Strict, and a
+ * remaining lifetime of 8 hours or less. Secure is set only on https.
  */
 export async function expectStepUpCookie(
   context: BrowserContext,
+  baseURL: string,
 ): Promise<void> {
   const cookies = await context.cookies();
   const cookie = cookies.find((item) => item.name === STEP_UP_COOKIE);
@@ -52,8 +54,12 @@ export async function expectStepUpCookie(
   }
 
   expect(cookie.httpOnly).toBe(true);
-  expect(cookie.secure).toBe(true);
-  expect(['Lax', 'Strict']).toContain(cookie.sameSite);
+  expect(cookie.sameSite).toBe('Strict');
+  // Secure is set only over HTTPS, including staging and production.
+  // Skip it when the Playwright baseURL is http, which is this harness.
+  if (new URL(baseURL).protocol === 'https:') {
+    expect(cookie.secure).toBe(true);
+  }
 
   const remainingSeconds = cookie.expires - Date.now() / 1000;
   expect(remainingSeconds).toBeGreaterThan(0);

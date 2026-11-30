@@ -23,6 +23,7 @@ test.describe.configure({ mode: 'serial' });
 
 test('an admin email step-up lets the privileged action proceed', async ({
   page,
+  baseURL,
 }) => {
   const accounts = requireE2eAccounts();
   await signInWithEmailCode(page, accounts.adminEmail, accounts.otp);
@@ -30,10 +31,11 @@ test('an admin email step-up lets the privileged action proceed', async ({
   await expectPrivilegedActionBlocked(page);
 
   await enterStepUpCode(page, accounts.otp);
+  // The gated stub shows only this heading.
   await expect(
     page.getByRole('heading', { name: ADMIN_HEADING }),
   ).toBeVisible();
-  await expectStepUpCookie(page.context());
+  await expectStepUpCookie(page.context(), baseURL ?? page.url());
 
   await mkdir(path.dirname(adminAuthFile), { recursive: true });
   await page.context().storageState({ path: adminAuthFile });
@@ -45,7 +47,6 @@ test('a missing or wrong step-up code is blocked', async ({ page }) => {
   await page.goto(ADMIN_PAGE);
   await expectPrivilegedActionBlocked(page);
 
-  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(MISSING_CODE_TEXT)).toBeVisible();
   await expectNeverVisible(
     page.getByRole('heading', { name: ADMIN_HEADING }),

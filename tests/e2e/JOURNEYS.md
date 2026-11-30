@@ -63,18 +63,18 @@ Follow the 28 Nov 2026 amendment of [ADR-0006](../../docs/adr/0006-identity-with
 
 The screen is not built yet. The spec assumes:
 
-- Privileged page: `/admin/users/`, heading `Users` once the action proceeds.
-- Step-up prompt: heading `Enter the emailed code`, a field labelled `Emailed code`, and a `Continue` button. One code entry finishes enrollment or verification. The static OTP is that code.
+- Privileged page: `/admin/users/` is a gated stub. After step-up the only assertion is the heading `Users`.
+- Step-up prompt: the emailed code is sent when the prompt opens. There is no Send button. The flow is heading `Enter the emailed code`, then the field labelled `Emailed code`. The static OTP is that code.
 - A missing code shows `Enter the code from your email.` A wrong code shows `That code was not accepted.`
 - A non-admin opening that URL sees heading `You do not have access`, or is sent back to the earn home. They are not offered the step-up prompt.
-- Cookie name `sldtp-step-up`. SameSite is `Lax` or `Strict`. Logout is the existing user menu (`Log out`) on a button named `Admin`.
+- Cookie name `sldtp-step-up`. SameSite is `Strict`. `Secure` is asserted only when the Playwright baseURL is `https:`. Logout is the existing user menu (`Log out`) on a button named `Admin`.
 - The 8 hour and 15 minute lifetimes are not waited out.
 
 - An admin signs in with the Privy code and attempts a privileged action, which prompts for a second emailed code (Privy email MFA in test mode).
 - A correct code sets the step-up cookie and the action proceeds.
 - A missing or wrong code is blocked.
 - A non-admin is refused on admin routes, including by direct URL.
-- The cookie is `HttpOnly`, `Secure`, and `SameSite`, has a `Max-Age` of 8 hours or less, and is cleared on logout.
+- The cookie is `HttpOnly` and `SameSite=Strict`, has a `Max-Age` of 8 hours or less, and is cleared on logout. `Secure` is asserted only when the Playwright baseURL is `https:`.
 - A tampered or removed cookie is blocked on a privileged action.
 - Do not test the 8 hour or 15 minute age limits, and do not change the clock. Those belong in Vitest.
 
