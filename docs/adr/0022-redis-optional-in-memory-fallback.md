@@ -47,7 +47,7 @@ The choice is the comment in `src/lib/redis.ts`:
 
 `src/instrumentation.ts` imports that module on Node server start so the warning is at boot. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
 
-Email and agent queues are outside this seam. `src/features/emails/utils/queueEmail.ts` and `src/features/agents/utils/queueAgent.ts` still construct `ioredis` from `REDIS_URL` and `AGENT_REDIS_URL` at import. They are not the Upstash fallback.
+When `REDIS_URL` is unset, `queueEmail` does not construct ioredis or BullMQ. It sends through Resend from the request, with a 5 second abort. A timeout or send error is logged with the email type and the recipient id, not the address, and the caller's request still succeeds. The worker that renders these types is not in this repository, so the inline message names the type and the record id. When `AGENT_REDIS_URL` is unset, `queueAgent` does not enqueue and logs one line per skipped job. When either URL is set, that queue is constructed on first use and the previous enqueue path stays.
 
 ### Revisit when Redis is restored
 

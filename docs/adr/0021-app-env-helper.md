@@ -26,7 +26,7 @@ This fork does not run as Superteam Earn on Vercel. `VERCEL_ENV` is unset on the
 
 Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 
-- `APP_ENV` is required and is `development`, `test`, `staging`, or `production`. `NEXT_PUBLIC_SITE_URL` is required in production. `getSiteUrl()` reads only `NEXT_PUBLIC_SITE_URL`. Outside production, `next.config.ts` injects `NEXT_PUBLIC_SITE_URL` as `https://${VERCEL_URL}` when the site URL is unset and `VERCEL_URL` is set.
+- `APP_ENV` is required and is `development`, `test`, `staging`, `preview`, or `production`. `preview` is not production. It gets the same noindex rules as `staging`, and `SKIP_EMAIL_VALIDATION` is allowed. `NEXT_PUBLIC_SITE_URL` is required in production. `getSiteUrl()` reads only `NEXT_PUBLIC_SITE_URL`. Outside production, `next.config.ts` injects `NEXT_PUBLIC_SITE_URL` as `https://${VERCEL_URL}` when the site URL is unset and `VERCEL_URL` is set.
 - Loading the module throws when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. `POST /api/email/validate` calls ZeroBounce unless that flag is `true`, and it returns on the skip path.
 - The boot check runs when Node loads the module (`next dev`, `next build`, and `next start`).
 - `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Each environment gets its own `next build`. Do not promote a build from one environment to another. The browser bundle does not run the boot check, and it must not call `getAppEnv()`.

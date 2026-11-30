@@ -2,6 +2,7 @@ const APP_ENV_VALUES = [
   'development',
   'test',
   'staging',
+  'preview',
   'production',
 ] as const;
 

@@ -32,7 +32,12 @@ function restoreEnv(): void {
 }
 
 interface EnvModule {
-  readonly getAppEnv: () => 'development' | 'test' | 'staging' | 'production';
+  readonly getAppEnv: () =>
+    | 'development'
+    | 'test'
+    | 'staging'
+    | 'preview'
+    | 'production';
   readonly getSiteUrl: () => string;
   readonly isProduction: () => boolean;
 }
@@ -87,6 +92,17 @@ describe('env', () => {
     process.env.VERCEL_URL = 'preview.example.vercel.app';
 
     await expect(loadEnv()).rejects.toThrow(/NEXT_PUBLIC_SITE_URL/);
+  });
+
+  it('accepts preview and does not treat it as production', async () => {
+    process.env.APP_ENV = 'preview';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.SKIP_EMAIL_VALIDATION = 'true';
+
+    const env = await loadEnv();
+
+    expect(env.getAppEnv()).toBe('preview');
+    expect(env.isProduction()).toBe(false);
   });
 
   it('reads APP_ENV and the site URL', async () => {
