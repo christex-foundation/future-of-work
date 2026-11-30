@@ -2,7 +2,7 @@
 
 The Playwright harness lives in `tests/e2e`. Specs are in `tests/e2e/journeys`. This file is the map. [README.md](README.md) is the Privy and database setup.
 
-Journeys 1–4 run against today's `/earn` routes. Journeys 5–8 are not scripted yet. Their acceptance criteria below are the ones a later spec has to meet. No auth bypass and no test-only endpoint is added for any of them.
+Journeys 1–4 run against today's `/earn` routes. Journey 5 is scripted against the admin step-up design and stays red until that screen exists. Journeys 6–8 are not scripted yet. No auth bypass and no test-only endpoint is added for any of them.
 
 The Playwright step is capped at 3 minutes (`timeout-minutes: 3` on that CI step, and `globalTimeout` in `playwright.config.ts`). `pnpm install` and `pnpm build` sit outside the cap. If a scripted run goes over the cap, drop journey 8 first.
 
@@ -18,7 +18,7 @@ When a person walks the journeys by hand, the order is 6, 7, 1, 5, 8, then 2, 3,
 
 Spec: `tests/e2e/journeys/01-talent-signin.spec.ts`. Scripted.
 
-This is the only spec that walks the email-code screen. It saves `storageState` for the talent, the employer, and the second employer. The wrong-code and sign-out cases use a fresh login so they do not sign out the saved talent session. Expiry is not tested.
+This spec walks the email-code screen for the talent, the employer, and the second employer, and saves those sessions. Journey 5 walks it again for the admin. The wrong-code and sign-out cases use a fresh login so they do not sign out the saved talent session. Expiry is not tested.
 
 - A new email gets a code and lands on onboarding.
 - An existing user lands on the dashboard.
@@ -57,19 +57,28 @@ Spec: `tests/e2e/journeys/04-review-submission.spec.ts`. Scripted.
 
 ## 5. Admin step-up
 
-Spec to add: `tests/e2e/journeys/05-admin-step-up.spec.ts`. Not scripted yet.
+Spec: `tests/e2e/journeys/05-admin-step-up.spec.ts`. Scripted against the design. It stays red until the feature exists.
 
 Follow the 28 Nov 2026 amendment of [ADR-0006](../../docs/adr/0006-identity-with-privy-roles-in-sldtp.md) on `integration` (`b29b56c`): a second Privy emailed code, not an authenticator app. The login sequence is in [data-flow.md](../../docs/architecture/data-flow.md) at that same commit. The copy of those docs on this branch is the earlier TOTP text.
+
+The screen is not built yet. The spec assumes:
+
+- Privileged page: `/admin/users/` is a gated stub. After step-up the only assertion is the heading `Users`.
+- Step-up prompt: the emailed code is sent when the prompt opens. There is no Send button. The flow is heading `Enter the emailed code`, then the field labelled `Emailed code`. The static OTP is that code.
+- A missing code shows `Enter the code from your email.` A wrong code shows `That code was not accepted.`
+- A non-admin opening that URL sees heading `You do not have access`, or is sent back to the earn home. They are not offered the step-up prompt.
+- Cookie name `sldtp-step-up`. SameSite is `Strict`. `Secure` is asserted only when the Playwright baseURL is `https:`. Logout is the existing user menu (`Log out`) on a button named `Admin`.
+- The 8 hour and 15 minute lifetimes are not waited out.
 
 - An admin signs in with the Privy code and attempts a privileged action, which prompts for a second emailed code (Privy email MFA in test mode).
 - A correct code sets the step-up cookie and the action proceeds.
 - A missing or wrong code is blocked.
 - A non-admin is refused on admin routes, including by direct URL.
-- The cookie is `HttpOnly`, `Secure`, and `SameSite`, has a `Max-Age` of 8 hours or less, and is cleared on logout.
+- The cookie is `HttpOnly` and `SameSite=Strict`, has a `Max-Age` of 8 hours or less, and is cleared on logout. `Secure` is asserted only when the Playwright baseURL is `https:`.
 - A tampered or removed cookie is blocked on a privileged action.
 - Do not test the 8 hour or 15 minute age limits, and do not change the clock. Those belong in Vitest.
 
-The admin row is already in the seed (`role` string `ADMIN`).
+The admin row is already in the seed (`role` string `ADMIN`). After a successful step-up the spec saves `tests/e2e/.auth/admin.json`.
 
 ## 6. Learner enrols and passes a quiz
 

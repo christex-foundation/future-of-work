@@ -1,6 +1,6 @@
 # End-to-end journeys
 
-Playwright runs journeys 1–4 against the current `/earn` routes. Chromium only, two workers. Journey 1 is the only test that walks the email-code UI. It saves `storageState` for the talent, the employer, and the second employer. Journeys 2–4 reuse those sessions. The map of all eight journeys is [JOURNEYS.md](JOURNEYS.md).
+Playwright runs journeys 1–4 against the current `/earn` routes, and journey 5 against the admin step-up described in [JOURNEYS.md](JOURNEYS.md). Chromium only, two workers. Journey 1 walks the email-code UI for the talent, the employer, and the second employer, and saves those sessions. Journey 5 walks it again for the admin, then the second emailed code, and saves the admin session after step-up. Journeys 2–4 reuse saved sessions. Journeys 6–8 are not scripted.
 
 The run is capped at 3 minutes (`timeout-minutes: 3` on the CI step, and `globalTimeout` in `playwright.config.ts`). `pnpm install` and `pnpm build` sit outside that cap.
 
@@ -35,7 +35,7 @@ Store these as GitHub Actions secrets (Settings → Secrets and variables → Ac
 | `PRIVY_TEST_LEARNER_EMAIL`    | learner test account                                    |
 | `PRIVY_TEST_LEARNER_DID`      | learner `privyDid`                                      |
 
-There is no separate step-up secret. The same static OTP is the email code. Journeys 5–8 are mapped in [JOURNEYS.md](JOURNEYS.md). Journeys 5–8 are not scripted in this suite yet. The admin and learner rows are seeded so those journeys can sign in later. Journey 1 also signs the second employer in and saves that session for journey 4.
+There is no separate step-up secret. Journey 5 types the same static OTP as the second emailed code. Journeys 6–8 are mapped in [JOURNEYS.md](JOURNEYS.md) and are not scripted. The learner row is seeded for journey 6. Journey 5 stays red until the admin step-up screen exists.
 
 If any of these are absent, the `e2e` job fails and says the secrets are missing. It does not skip.
 
