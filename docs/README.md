@@ -35,7 +35,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
 | [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted |
 | [0012](adr/0012-i18n-next-intl.md) | next-intl, English and Krio, no locale in the URL | Accepted. Locale routing proposed off |
-| [0013](adr/0013-no-queue-no-redis.md) | No queue, no Redis | Accepted |
+| [0013](adr/0013-no-queue-no-redis.md) | No queue, no Redis | Accepted. Launch fallback is [ADR-0022](adr/0022-redis-optional-in-memory-fallback.md) |
 | [0014](adr/0014-pages-router-only.md) | Pages Router only | Accepted |
 | [0015](adr/0015-content-and-text-as-markdown.md) | Markdown and textareas | Proposed |
 | [0016](adr/0016-privacy-audit-and-data-residency.md) | Consent, audit log, named exceptions | Proposed |
@@ -43,6 +43,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0018](adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md) | Amend ADR-0002. Advisories always checked | Accepted |
 | [0019](adr/0019-future-of-work-project-stack.md) | Future of Work project stack | Accepted |
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
+| [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 
 The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019 and 0021. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
 

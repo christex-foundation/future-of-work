@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  vi.resetModules();
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  Reflect.deleteProperty(globalThis, '__futureOfWorkRedisMemoryWarning');
+  fetchMock.mockClear();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('ratelimit wiring', () => {
+  it('enforces the support email window in memory when Upstash is unset', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+    const { supportEmailRateLimiter } = await import('./ratelimit');
+    const results: Array<
+      Awaited<ReturnType<typeof supportEmailRateLimiter.limit>>
+    > = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      results.push(await supportEmailRateLimiter.limit('did:privy:abc'));
+    }
+
+    expect(results.slice(0, 5).every((result) => result.success)).toBe(true);
+    expect(results[5]?.success).toBe(false);
+    expect(results[5]?.remaining).toBe(0);
+    expect(results[5]?.reset).toBe(Date.parse('2026-01-01T01:00:00.000Z'));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

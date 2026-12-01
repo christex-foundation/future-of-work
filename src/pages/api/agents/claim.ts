@@ -2,9 +2,14 @@ import { createHash } from 'crypto';
 import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
+import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { agentClaimRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -22,12 +27,10 @@ function hashClaimCode(code: string): string {
 }
 
 function getRequestIp(req: NextApiRequestWithUser): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    const [first] = forwarded.split(',');
-    return (first ?? forwarded).trim();
-  }
-  return req.socket.remoteAddress || 'unknown';
+  return clientIp({
+    headers: req.headers,
+    socketAddress: req.socket.remoteAddress,
+  });
 }
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -120,6 +123,9 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
           { ttlSeconds: 300 },
         );
       } catch (paymentSyncError) {
+        if (paymentSyncError instanceof RedisUnavailableError) {
+          return res.status(503).json(RATE_LIMIT_UNAVAILABLE);
+        }
         if (paymentSyncError instanceof LockNotAcquiredError) {
           logger.warn(
             `[AgentClaim] Payment sync already in progress for user ${userId}`,

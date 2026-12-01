@@ -1,14 +1,15 @@
-import type { Ratelimit } from '@upstash/ratelimit';
 import { type NextApiResponse } from 'next';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/logger';
+import { RATE_LIMIT_UNAVAILABLE } from '@/lib/rate-limit-unavailable';
+import type { RateLimiter } from '@/lib/redis';
 import { safeStringify } from '@/utils/safeStringify';
 
 interface ApplyRateLimitOptions {
-  limiter: Ratelimit;
+  limiter: RateLimiter;
   identifier: string;
-  routeName: string; // for logging context
+  routeName: string;
 }
 
 interface RateLimitResult {
@@ -20,16 +21,12 @@ interface RateLimitResult {
   error?: string;
 }
 
-interface RateLimitCheckResult {
-  allowed: boolean;
-  result?: RateLimitResult;
-  error?: string;
-}
+type RateLimitCheckResult =
+  | { readonly allowed: true; readonly result: RateLimitResult }
+  | { readonly allowed: false; readonly result: RateLimitResult }
+  | { readonly allowed: false; readonly unavailable: true }
+  | { readonly allowed: false; readonly error: string };
 
-/**
- * Core rate limiting function that checks limits and returns structured results.
- * This function doesn't send responses directly, making it reusable across different API types.
- */
 async function checkRateLimit(
   options: ApplyRateLimitOptions,
 ): Promise<RateLimitCheckResult> {
@@ -84,14 +81,25 @@ async function checkRateLimit(
         reset,
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    if (limiter.onUnavailable === 'allow') {
+      logger.warn(
+        `[RateLimiterService][${routeName}] Rate limit store unavailable. Allowing "${identifier}".`,
+      );
+      return {
+        allowed: true,
+        result: {
+          success: true,
+          limit: 0,
+          remaining: 0,
+          reset: 0,
+        },
+      };
+    }
     logger.error(
       `[RateLimiterService][${routeName}] CRITICAL ERROR for "${identifier}": ${safeStringify(error)}`,
     );
-    return {
-      allowed: false,
-      error: 'Internal server error during rate limiting. Please try again.',
-    };
+    return { allowed: false, unavailable: true };
   }
 }
 
@@ -106,33 +114,28 @@ export async function checkAndApplyRateLimitApp(
   const checkResult = await checkRateLimit(options);
 
   if (!checkResult.allowed) {
-    const headers: Record<string, string> = {};
-
-    if (checkResult.result) {
-      const { limit, remaining, reset } = checkResult.result;
-      headers['X-RateLimit-Limit'] = limit.toString();
-      headers['X-RateLimit-Remaining'] = remaining.toString();
-      headers['X-RateLimit-Reset'] = Math.floor(reset / 1000).toString();
+    if ('unavailable' in checkResult) {
+      return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
     }
-
-    if (checkResult.result?.retryAfter) {
-      headers['Retry-After'] = checkResult.result.retryAfter.toString();
-      return NextResponse.json(
-        {
-          message: 'Too many requests. Please wait before trying again.',
-          retryAfter: checkResult.result.retryAfter,
-        },
-        { status: 429, headers },
-      );
-    } else if (checkResult.error) {
-      const statusCode = checkResult.error.includes('identifier') ? 400 : 500;
-      return NextResponse.json(
-        {
-          message: checkResult.error,
-        },
-        { status: statusCode, headers },
-      );
+    if ('error' in checkResult) {
+      return NextResponse.json({ message: checkResult.error }, { status: 400 });
     }
+    const { limit, remaining, reset, retryAfter } = checkResult.result;
+    const headers: Record<string, string> = {
+      'X-RateLimit-Limit': limit.toString(),
+      'X-RateLimit-Remaining': remaining.toString(),
+      'X-RateLimit-Reset': Math.floor(reset / 1000).toString(),
+    };
+    if (retryAfter !== undefined) {
+      headers['Retry-After'] = retryAfter.toString();
+    }
+    return NextResponse.json(
+      {
+        message: 'Too many requests. Please wait before trying again.',
+        retryAfter,
+      },
+      { status: 429, headers },
+    );
   }
 
   return null;
@@ -149,36 +152,26 @@ export async function checkAndApplyRateLimitPages(
   const checkResult = await checkRateLimit(rateLimitOptions);
 
   if (!checkResult.allowed) {
-    const headers: Record<string, string> = {};
-
-    if (checkResult.result) {
-      const { limit, remaining, reset } = checkResult.result;
-      headers['X-RateLimit-Limit'] = limit.toString();
-      headers['X-RateLimit-Remaining'] = remaining.toString();
-      headers['X-RateLimit-Reset'] = Math.floor(reset / 1000).toString();
-    }
-
-    if (checkResult.result?.retryAfter) {
-      headers['Retry-After'] = checkResult.result.retryAfter.toString();
-      res.setHeader('Retry-After', headers['Retry-After']);
-      res.setHeader('X-RateLimit-Limit', headers['X-RateLimit-Limit'] || '');
-      res.setHeader(
-        'X-RateLimit-Remaining',
-        headers['X-RateLimit-Remaining'] || '',
-      );
-      res.setHeader('X-RateLimit-Reset', headers['X-RateLimit-Reset'] || '');
-      res.status(429).json({
-        message: 'Too many requests. Please wait before trying again.',
-        retryAfter: checkResult.result.retryAfter,
-      });
+    if ('unavailable' in checkResult) {
+      res.status(503).json(RATE_LIMIT_UNAVAILABLE);
       return false;
     }
-
-    if (checkResult.error) {
-      const statusCode = checkResult.error.includes('identifier') ? 400 : 500;
-      res.status(statusCode).json({ message: checkResult.error });
+    if ('error' in checkResult) {
+      res.status(400).json({ message: checkResult.error });
       return false;
     }
+    const { limit, remaining, reset, retryAfter } = checkResult.result;
+    res.setHeader('X-RateLimit-Limit', limit.toString());
+    res.setHeader('X-RateLimit-Remaining', remaining.toString());
+    res.setHeader('X-RateLimit-Reset', Math.floor(reset / 1000).toString());
+    if (retryAfter !== undefined) {
+      res.setHeader('Retry-After', retryAfter.toString());
+    }
+    res.status(429).json({
+      message: 'Too many requests. Please wait before trying again.',
+      retryAfter,
+    });
+    return false;
   }
 
   return true;

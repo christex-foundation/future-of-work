@@ -2,6 +2,10 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -91,6 +95,9 @@ export async function POST(request: Request) {
         message: 'Tranche requested successfully',
       });
     } catch (error: any) {
+      if (error instanceof RedisUnavailableError) {
+        return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
+      }
       if (error instanceof LockNotAcquiredError) {
         return NextResponse.json(
           {

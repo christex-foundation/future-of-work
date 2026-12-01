@@ -3,6 +3,10 @@ import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { type SubmissionLabels } from '@/prisma/enums';
@@ -382,6 +386,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     return res.status(200).json(result);
   } catch (error: any) {
+    if (error instanceof RedisUnavailableError) {
+      return res.status(503).json(RATE_LIMIT_UNAVAILABLE);
+    }
     logger.error(
       `Error occurred while updating grant application ID: ${data.map((c) => c.id)}:  ${error.message}`,
     );

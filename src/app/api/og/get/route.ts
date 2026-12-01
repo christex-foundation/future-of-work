@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
+import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
@@ -17,16 +18,11 @@ const OG_FETCH_HEADERS = {
 const OG_FETCH_TIMEOUT_MS = 5000;
 const OG_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-const getRequestIp = (request: NextRequest): string => {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() || forwarded;
-
-  return (
-    request.headers.get('x-real-ip') ||
-    request.headers.get('cf-connecting-ip') ||
-    'unknown'
-  );
-};
+const getRequestIp = (request: NextRequest): string =>
+  clientIp({
+    headers: request.headers,
+    socketAddress: undefined,
+  });
 
 const normalizeUnfurlUrl = (url: string): string => {
   const trimmedUrl = url.trim();
