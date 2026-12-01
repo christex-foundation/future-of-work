@@ -1,4 +1,10 @@
 import { lookup } from 'node:dns/promises';
+import {
+  request as httpRequest,
+  type IncomingMessage,
+  type OutgoingHttpHeaders,
+} from 'node:http';
+import { request as httpsRequest, type RequestOptions } from 'node:https';
 import { isIP } from 'node:net';
 
 const DEFAULT_MAX_REDIRECTS = 3;
@@ -38,6 +44,17 @@ type SafeFetchOptions = {
   maxRedirects?: number;
   timeoutMs?: number;
   maxResponseBytes?: number;
+};
+
+type PinnedAddress = {
+  readonly address: string;
+  readonly family: 4 | 6;
+};
+
+type UpstreamResponse = {
+  readonly status: number;
+  readonly headers: Headers;
+  readonly body: Uint8Array | null;
 };
 
 const stripIpv6Brackets = (hostname: string) =>
@@ -148,16 +165,61 @@ export const isPrivateHost = (hostname: string) => {
   );
 };
 
-export const hasPrivateResolvedAddress = async (hostname: string) => {
-  if (isIP(stripIpv6Brackets(hostname))) {
-    return isPrivateIp(hostname);
-  }
+const isRedirect = (status: number): boolean =>
+  status === 301 ||
+  status === 302 ||
+  status === 303 ||
+  status === 307 ||
+  status === 308;
 
-  const addresses = await lookup(hostname, { all: true });
-  return addresses.some(({ address }) => isPrivateIp(address));
+const requestHeaders = (
+  url: URL,
+  headers: HeadersInit | undefined,
+): OutgoingHttpHeaders => {
+  const outgoing: OutgoingHttpHeaders = { host: url.host };
+  if (!headers) return outgoing;
+
+  new Headers(headers).forEach((value, key) => {
+    if (key.toLowerCase() === 'host') return;
+    outgoing[key] = value;
+  });
+  return outgoing;
 };
 
-export const isSafeRemoteUrl = async (url: URL) => {
+const toHeaders = (raw: IncomingMessage['headers']): Headers => {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) headers.append(key, item);
+      continue;
+    }
+    headers.set(key, value);
+  }
+  return headers;
+};
+
+export async function resolvePinnedAddress(
+  hostname: string,
+): Promise<PinnedAddress | null> {
+  if (isPrivateHost(hostname)) return null;
+
+  const literal = stripIpv6Brackets(hostname);
+  const literalFamily = isIP(literal);
+  if (literalFamily === 4 || literalFamily === 6) {
+    return { address: literal, family: literalFamily };
+  }
+
+  const records = await lookup(hostname, { all: true });
+  if (records.length === 0) return null;
+  if (records.some((record) => isPrivateIp(record.address))) return null;
+
+  const chosen = records[0];
+  if (!chosen || (chosen.family !== 4 && chosen.family !== 6)) return null;
+  return { address: chosen.address, family: chosen.family };
+}
+
+export const isSafeRemoteUrl = async (url: URL): Promise<boolean> => {
   if (!['https:', 'http:'].includes(url.protocol)) {
     return false;
   }
@@ -170,52 +232,103 @@ export const isSafeRemoteUrl = async (url: URL) => {
     return false;
   }
 
-  if (isPrivateHost(url.hostname)) {
-    return false;
-  }
-
-  return !(await hasPrivateResolvedAddress(url.hostname));
+  return (await resolvePinnedAddress(url.hostname)) !== null;
 };
 
-const readBoundedResponseBody = async (
-  response: Response,
+const pinnedRequest = (
+  url: URL,
+  pinned: PinnedAddress,
+  headers: HeadersInit | undefined,
+  signal: AbortSignal,
   maxResponseBytes: number,
-) => {
-  if (!response.body) return null;
+): Promise<UpstreamResponse> => {
+  const transport = url.protocol === 'https:' ? httpsRequest : httpRequest;
+  const port =
+    url.port === '' ? (url.protocol === 'https:' ? 443 : 80) : Number(url.port);
 
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (error: Error): void => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    const succeed = (value: UpstreamResponse): void => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!value) continue;
-
-    totalBytes += value.byteLength;
-    if (totalBytes > maxResponseBytes) {
-      await reader.cancel();
-      throw new Error('Response is too large');
+    const options: RequestOptions = {
+      host: pinned.address,
+      family: pinned.family,
+      port,
+      method: 'GET',
+      path: `${url.pathname}${url.search}`,
+      headers: requestHeaders(url, headers),
+      signal,
+    };
+    if (url.protocol === 'https:') {
+      options.servername = url.hostname;
     }
 
-    chunks.push(value);
-  }
+    const req = transport(options, (incoming) => {
+      const status = incoming.statusCode ?? 0;
+      const responseHeaders = toHeaders(incoming.headers);
+      if (isRedirect(status)) {
+        incoming.resume();
+        incoming.on('error', fail);
+        incoming.on('end', () => {
+          succeed({ status, headers: responseHeaders, body: null });
+        });
+        return;
+      }
 
-  const body = new Uint8Array(totalBytes);
-  let offset = 0;
+      const declaredLength = Number(incoming.headers['content-length']);
+      if (
+        Number.isFinite(declaredLength) &&
+        declaredLength > maxResponseBytes
+      ) {
+        incoming.destroy();
+        fail(new Error('Response is too large'));
+        return;
+      }
 
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return body;
+      const chunks: Buffer[] = [];
+      let total = 0;
+      incoming.on('data', (chunk: Buffer) => {
+        total += chunk.byteLength;
+        if (total > maxResponseBytes) {
+          incoming.destroy();
+          fail(new Error('Response is too large'));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      incoming.on('error', fail);
+      incoming.on('end', () => {
+        succeed({
+          status,
+          headers: responseHeaders,
+          body: new Uint8Array(Buffer.concat(chunks)),
+        });
+      });
+    });
+    req.on('error', fail);
+    req.end();
+  });
 };
+
+const urlIsFetchable = (url: URL): boolean =>
+  ['https:', 'http:'].includes(url.protocol) &&
+  !url.username &&
+  !url.password &&
+  ALLOWED_PORTS.has(url.port);
 
 export const safeRemoteFetch = async (
   input: string | URL,
   options: SafeFetchOptions = {},
-) => {
+): Promise<Response> => {
   const {
     headers,
     maxRedirects = DEFAULT_MAX_REDIRECTS,
@@ -233,33 +346,37 @@ export const safeRemoteFetch = async (
       redirectCount <= maxRedirects;
       redirectCount++
     ) {
-      if (!(await isSafeRemoteUrl(currentUrl))) {
+      if (!urlIsFetchable(currentUrl)) {
         throw new Error('URL is not allowed');
       }
 
-      const response = await fetch(currentUrl, {
-        headers,
-        redirect: 'manual',
-        signal: abortController.signal,
-      });
-
-      const contentLength = Number(response.headers.get('content-length'));
-      if (contentLength > maxResponseBytes) {
-        throw new Error('Response is too large');
+      const pinned = await resolvePinnedAddress(currentUrl.hostname);
+      if (!pinned) {
+        throw new Error('URL is not allowed');
       }
 
-      if (![301, 302, 303, 307, 308].includes(response.status)) {
-        const body = await readBoundedResponseBody(response, maxResponseBytes);
+      const upstream = await pinnedRequest(
+        currentUrl,
+        pinned,
+        headers,
+        abortController.signal,
+        maxResponseBytes,
+      );
 
-        return new Response(body, {
-          headers: response.headers,
-          status: response.status,
-          statusText: response.statusText,
+      if (!isRedirect(upstream.status)) {
+        return new Response(upstream.body, {
+          headers: upstream.headers,
+          status: upstream.status,
         });
       }
 
-      const location = response.headers.get('location');
-      if (!location) return response;
+      const location = upstream.headers.get('location');
+      if (!location) {
+        return new Response(null, {
+          headers: upstream.headers,
+          status: upstream.status,
+        });
+      }
 
       currentUrl = new URL(location, currentUrl);
     }
