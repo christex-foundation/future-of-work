@@ -13,6 +13,18 @@ export interface ClientIpSource {
  * Off Vercel, the address is the socket. A client-supplied forwarded header
  * is not trusted there.
  */
+export function socketAddressOf(request: object): string | undefined {
+  const withSocket = request as {
+    readonly socket?: { readonly remoteAddress?: string | null };
+  };
+  const address = withSocket.socket?.remoteAddress;
+  if (typeof address !== 'string') {
+    return undefined;
+  }
+  const trimmed = address.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function clientIp(source: ClientIpSource): string {
   if (process.env.VERCEL === '1') {
     const forwarded = readHeader(source.headers, 'x-vercel-forwarded-for');

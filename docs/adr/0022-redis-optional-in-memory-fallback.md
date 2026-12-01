@@ -39,7 +39,7 @@ When Upstash is configured and the REST call throws, the request does not fall b
 
 Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
 
-The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel it is the socket address, including when the request carries a forwarded header.
+The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel it is the socket address, including when the request carries a forwarded header. `GET /api/og/get` passes `request.socket.remoteAddress`. Hosting off Vercel needs trusted-proxy IP configuration first, or every caller behind one proxy shares one limit.
 
 The choice is the comment in `src/lib/redis.ts`:
 
