@@ -89,4 +89,27 @@ public/fow-favicon.svg
 public/favicon.ico
 
 # --- Schema (replaced by the FND-09 baseline)
+# Models are not paths. This file is kept, then the strip PR replaces it.
+# The stub keeps User, model Comment (refType, refId, replyToId, isPinned, isActive),
+# and enums CommentRefType and CommentType. See the Q&A section and strip-map step 3.
 prisma/schema.prisma
+
+# --- Q&A boards (spec v0.2 §20.6 lane G): job-board comments
+# Reply is create.ts (replyToId). There is no separate reply route.
+# Agent comment routes under src/pages/api/agents/comments/ stay off this list.
+# "~" means the strip PR rewrites the file. Those files import modules the strip deletes
+# (User type, talent USERNAME_PATTERN, agent/pro/talent UI, Cloudinary, the external-link
+# dialog, auth request types, queueEmail).
+src/features/comments/**
+src/pages/api/comment/**
+~src/interface/comments.ts
+~src/features/comments/utils/fetchComments.ts
+~src/features/comments/components/Comment.tsx
+~src/features/comments/components/CommentForm.tsx
+~src/features/comments/components/CommentParser.tsx
+~src/features/comments/components/Comments.tsx
+~src/features/comments/components/Suggestions.tsx
+~src/features/comments/components/UserSuggestionTextarea.tsx
+~src/pages/api/comment/create.ts
+~src/pages/api/comment/[id]/delete.ts
+~src/pages/api/comment/[id]/pin.ts
