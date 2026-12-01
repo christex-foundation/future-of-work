@@ -1,10 +1,7 @@
 /**
- * Baseline response headers for every route.
- *
- * `next.config.ts` `headers()` is the only sender. Camera, microphone, and
- * geolocation stay at the browser default because `@sumsub/websdk` 2.5.0
- * sets its iframe `allow` to those three plus `clipboard-write`.
- * See ADR-0023.
+ * Camera, microphone, and geolocation stay at the browser default because
+ * `@sumsub/websdk` 2.5.0 sets its iframe `allow` to those three plus
+ * `clipboard-write`.
  */
 export type SecurityHeader = {
   readonly key: string;
