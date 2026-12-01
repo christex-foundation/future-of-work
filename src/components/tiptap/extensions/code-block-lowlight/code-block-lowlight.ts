@@ -3,8 +3,13 @@ import { common, createLowlight } from 'lowlight';
 
 export const CodeBlockLowlight = TiptapCodeBlockLowlight.extend({
   addOptions() {
+    const parentOptions = this.parent?.();
+    if (!parentOptions) {
+      throw new Error('CodeBlockLowlight parent options are missing');
+    }
+
     return {
-      ...this.parent?.(),
+      ...parentOptions,
       lowlight: createLowlight(common),
       defaultLanguage: null,
       HTMLAttributes: {
