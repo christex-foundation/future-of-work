@@ -116,6 +116,19 @@ describe('logger', () => {
     expect(line.data).toEqual({ email: '[redacted]', note: '[ip]' });
   });
 
+  it('redacts api key query parameters', () => {
+    expect(
+      maskLogString(
+        'https://provider.example/validate?api_key=zb-test-key&email=ada@example.com',
+      ),
+    ).toBe(
+      'https://provider.example/validate?api_key=[redacted]&email=[email]',
+    );
+    expect(maskLogString('https://provider.example/v?APIKEY=zb-test-key')).toBe(
+      'https://provider.example/v?APIKEY=[redacted]',
+    );
+  });
+
   it('masks ipv6 forms and leaves clock times', () => {
     expect(maskLogString('failed at 10:38:05.')).toBe('failed at 10:38:05.');
     expect(maskLogString('stamp 2026-12-01T10:38:05.540Z done')).toBe(
