@@ -14,6 +14,27 @@ There is no `Dockerfile`, Compose file, `deploy.sh`, `.nvmrc`, or `ops/` tree. `
 
 `docs/strip/check-strip.mjs` is not a CI job.
 
+### Rate limit client address
+
+`clientIp` in `src/lib/client-ip.ts` is the rate-limit key. The decision is [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
+
+On Vercel, set nothing else. `VERCEL=1` uses the rightmost `x-vercel-forwarded-for` hop, then `x-real-ip`.
+
+Off Vercel, set `TRUSTED_PROXY_IPS` to the addresses of the reverse proxy, separated by commas. Use the address the app socket reports for that proxy. Leave `TRUSTED_PROXY_HEADER` unset so the app reads `x-real-ip`. Set it to `x-forwarded-for` only when the proxy writes that header instead.
+
+The proxy replaces the chosen header with the client address. It does not copy or append a value the client sent.
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+```
+
+A Pages route trusts the header only when the socket address is in `TRUSTED_PROXY_IPS`. A request from any other address keeps the socket address.
+
+App Router routes, including `GET /api/og/get`, have no socket address. When `TRUSTED_PROXY_IPS` is set, those routes use the proxy header. Run the app so only the proxy can connect to it. On a Docker network, publish the proxy port and do not publish the app port.
+
+Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address, and App Router routes share the key `unknown`.
+
 ## Planned normal operation
 
 Primary site at the MoCTI data centre. One app VM and one database VM. Public lesson media on object storage behind a CDN. Nightly encrypted dumps and private files go to a standby bucket. The standby VM stays stopped or minimal and runs the same release tag.
@@ -81,12 +102,12 @@ Media keeps serving during failover because it is already on the CDN.
 
 ## Planned data residency
 
-| Data | Where | Personal data | Safeguard |
-| --- | --- | --- | --- |
-| Learner, employer, application, attendance, audit | MoCTI MariaDB | Yes | Primary home |
-| CVs, employer logos, certificate PDFs | App VM disk | Yes for CVs and certificates | Never on the CDN |
-| Lesson video, captions, lesson PDFs | Object storage and CDN | No | Public course content. The import script refuses other files |
-| Nightly dumps and private-file copies | Standby bucket | Yes, encrypted | Encrypted before upload. MoCTI holds the key outside the cloud account |
-| Email address, Privy user id, login metadata | Privy | Yes | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
+| Data                                              | Where                  | Personal data                | Safeguard                                                                                                   |
+| ------------------------------------------------- | ---------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Learner, employer, application, attendance, audit | MoCTI MariaDB          | Yes                          | Primary home                                                                                                |
+| CVs, employer logos, certificate PDFs             | App VM disk            | Yes for CVs and certificates | Never on the CDN                                                                                            |
+| Lesson video, captions, lesson PDFs               | Object storage and CDN | No                           | Public course content. The import script refuses other files                                                |
+| Nightly dumps and private-file copies             | Standby bucket         | Yes, encrypted               | Encrypted before upload. MoCTI holds the key outside the cloud account                                      |
+| Email address, Privy user id, login metadata      | Privy                  | Yes                          | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
 
 Provider, region, and the standby quote are still open. Privy's Core tier is about $299 a month at 500 to 2,499 monthly active users, from the pricing page cited in ADR-0017 on 27 Nov 2026.

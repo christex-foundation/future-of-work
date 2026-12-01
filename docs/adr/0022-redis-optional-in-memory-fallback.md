@@ -39,13 +39,21 @@ When Upstash is configured and the REST call throws, the request does not fall b
 
 Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
 
-The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel, Pages routes use the socket address, including when the request carries a forwarded header. App Router routes, including `GET /api/og/get`, have no socket address, so they are keyed `unknown`. That is accepted because production is Vercel only. Hosting off Vercel needs trusted-proxy IP configuration first, or every caller behind one proxy shares one limit.
+The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`, and `TRUSTED_PROXY_IPS` is ignored.
+
+Off Vercel, a forwarded header is trusted only when `TRUSTED_PROXY_IPS` lists one or more proxy addresses, separated by commas. `TRUSTED_PROXY_HEADER` chooses the header. Unset means `x-real-ip`. The other allowed value is `x-forwarded-for`. The value must be one address. A comma-separated list is ignored, so the client cannot pick a hop. The proxy replaces that header with the client address and does not append the inbound value. An IPv4-mapped socket such as `::ffff:127.0.0.1` matches the listed `127.0.0.1`.
+
+A Pages route uses the header only when `req.socket.remoteAddress` is in the list. Any other peer keeps the socket address, including when the headers are forged. An App Router route has no socket address. `GET /api/og/get` passes `socketAddress: undefined`. When the list is set, that route uses the proxy header. This is safe only when the process accepts connections from the proxy and from nobody else. On a Docker network, publish the proxy and do not publish the app port.
+
+Unset, empty, or unusable `TRUSTED_PROXY_IPS`, and any other `TRUSTED_PROXY_HEADER`, do not trust forwarded headers. The key is then the socket address, or `unknown` when there is no socket. `warnIfClientIpHeadersUntrusted` logs one warning per process.
+
+Amended 2026-12-01. The previous text left every off-Vercel caller on one key and said trusted-proxy configuration had to come first. This is that configuration.
 
 The choice is the comment in `src/lib/redis.ts`:
 
 `// Redis disabled for launch; in-memory fallback. Restore Upstash after launch.`
 
-`src/instrumentation.ts` imports that module on Node server start so the warning is at boot. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
+`src/instrumentation.ts` imports that module on Node server start so the Redis warning is at boot, and calls `warnIfClientIpHeadersUntrusted` so the proxy warning is at boot too. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
 
 When `REDIS_URL` is unset, `queueEmail` does not construct ioredis or BullMQ. It sends through Resend from the request, with a 5 second abort. Each send is logged with the user id and the email type, never the address. A timeout or send error uses the same fields, and the caller's request still succeeds. The inline path has no limiter of its own. That is accepted for launch, because every caller needs a session. The worker that renders these types is not in this repository, so the inline message names the type and the record id. When `AGENT_REDIS_URL` is unset, `queueAgent` does not enqueue and logs one line per skipped job. When either URL is set, that queue is constructed on first use and the previous enqueue path stays.
 
