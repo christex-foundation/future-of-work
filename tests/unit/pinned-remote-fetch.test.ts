@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { EventEmitter } from 'node:events';
-import type { IncomingMessage, RequestOptions } from 'node:http';
+import type {
+  IncomingMessage,
+  OutgoingHttpHeaders,
+  RequestOptions,
+} from 'node:http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -16,8 +20,14 @@ const dns = vi.hoisted(() => ({
   calls: 0,
 }));
 
+type CapturedRequest = {
+  readonly host: string | undefined;
+  readonly servername: string | undefined;
+  readonly headerHost: string | undefined;
+};
+
 const sockets = vi.hoisted(() => ({
-  requests: [] as RequestOptions[],
+  requests: [] as CapturedRequest[],
 }));
 
 function fakeIncoming(
@@ -37,11 +47,23 @@ function fakeIncoming(
   return incoming;
 }
 
+function headerHost(headers: RequestOptions['headers']): string | undefined {
+  if (!headers || Array.isArray(headers)) return undefined;
+  const value = (headers as OutgoingHttpHeaders).host;
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value[0];
+  return undefined;
+}
+
 function fakeClientRequest(
-  options: RequestOptions,
+  options: RequestOptions & { readonly servername?: string },
   callback?: (response: IncomingMessage) => void,
 ) {
-  sockets.requests.push(options);
+  sockets.requests.push({
+    host: options.host,
+    servername: options.servername,
+    headerHost: headerHost(options.headers),
+  });
   const request = new EventEmitter() as EventEmitter & {
     end: () => void;
     destroy: () => void;
@@ -138,7 +160,7 @@ describe('pinned remote fetch', () => {
     expect(sockets.requests).toHaveLength(1);
     expect(sockets.requests[0]?.host).toBe('1.1.1.1');
     expect(sockets.requests[0]?.servername).toBe('icons.example');
-    expect(sockets.requests[0]?.headers?.host).toBe('icons.example');
+    expect(sockets.requests[0]?.headerHost).toBe('icons.example');
   });
 
   it('does not connect when the validated address is private', async () => {
