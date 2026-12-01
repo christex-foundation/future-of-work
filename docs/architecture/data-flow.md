@@ -27,7 +27,7 @@ sequenceDiagram
 
 ## Current data
 
-`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so MariaDB does not enforce foreign keys. There is no migrations directory. The root README still documents `prisma db push` for this inherited schema. [ADR-0005](../adr/0005-mariadb-prisma-migrations-only.md) replaces that with a fresh baseline and migrations only.
+`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so MySQL does not enforce foreign keys. The baseline is `prisma/migrations/0_init` ([ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md)). [ADR-0005](../adr/0005-mariadb-prisma-migrations-only.md) still plans real foreign keys after an orphan-row check.
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
 
@@ -41,7 +41,7 @@ sequenceDiagram
   participant Privy
   participant API as API route
   participant Session as getSessionUser
-  participant DB as MariaDB
+  participant DB as MySQL
   Browser->>Privy: Email address
   Privy-->>Browser: 6-digit code
   Browser->>Privy: Code

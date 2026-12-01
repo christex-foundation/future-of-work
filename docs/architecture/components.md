@@ -17,7 +17,7 @@ flowchart TB
     authz["getPrivyToken<br>then the auth wrappers"]
     prisma["src/prisma.ts<br>MariaDB or PlanetScale adapter"]
   end
-  db[("MySQL or MariaDB<br>42 models, no foreign keys")]
+  db[("MySQL 8.4<br>42 models, no foreign keys")]
   ui --> prov
   ui --> apiclient
   apiclient --> papi
@@ -29,7 +29,7 @@ flowchart TB
   prisma --> db
 ```
 
-Counts are files on this head. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, and `sitemap.ts`. None of those are pages.
+Counts are files on this head. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, `sitemap.ts`, and `healthz/route.ts`. None of those are pages.
 
 `next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
 
@@ -52,7 +52,7 @@ flowchart LR
   end
   proxy["Reverse proxy<br>TLS and limit_req"]
   app["Next.js<br>pages and pages/api"]
-  db[("MariaDB 10.11<br>foreign keys on")]
+  db[("MySQL 8.4<br>foreign keys on")]
   files[("Private files")]
   media[("CDN, public media")]
   privy[["Privy"]]

@@ -1,6 +1,6 @@
 # ADR-0004: Hosting: MoCTI on-prem primary, cloud warm standby, CDN/object storage for lesson media
 
-- Status: Accepted (David, 27 Nov 2026)
+- Status: Superseded by ADR-0024
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Relates to: engineering-plan ADR-004 and ADR-006 (media); CTO stack-review hosting options; OPS-01 to OPS-05; ADR-0017

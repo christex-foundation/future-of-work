@@ -65,6 +65,7 @@ const withPWA = require('next-pwa')({
 });
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   env: {
     NEXT_PUBLIC_SITE_URL: buildSiteUrl,
   },
