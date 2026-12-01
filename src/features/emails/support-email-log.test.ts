@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import logger from '@/lib/logger';
 
-import handler from './support';
+import handler from '@/pages/api/email/manual/support';
 
 const ADDRESS = 'person@superteam.fun';
 
