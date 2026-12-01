@@ -60,7 +60,7 @@ function pagesResponse(): NextApiResponse & {
       return this;
     },
   };
-  return response as NextApiResponse & {
+  return response as unknown as NextApiResponse & {
     statusCode: number;
     payload: unknown;
   };
