@@ -21,9 +21,11 @@ vi.mock('./resend', () => ({
 
 import logger from '@/lib/logger';
 
+import { SEND_TIMEOUT_MS } from './deliver-queued-email';
 import { queueEmail } from './queueEmail';
 
 let errorLog: ReturnType<typeof vi.spyOn>;
+let infoLog: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   delete process.env.REDIS_URL;
@@ -34,7 +36,9 @@ beforeEach(() => {
   errorLog = vi
     .spyOn(logger, 'error')
     .mockImplementation(() => undefined as never);
-  vi.spyOn(logger, 'info').mockImplementation(() => undefined as never);
+  infoLog = vi
+    .spyOn(logger, 'info')
+    .mockImplementation(() => undefined as never);
 });
 
 afterEach(() => {
@@ -57,6 +61,13 @@ describe('queueEmail without REDIS_URL', () => {
         subject: 'application record-1',
       }),
     );
+    const logged = infoLog.mock.calls
+      .map((call: readonly unknown[]) => String(call[0]))
+      .join('\n');
+    expect(logged).toContain(
+      'Inline email sent: type=application, userId=user-1',
+    );
+    expect(logged).not.toContain('person@example.com');
   });
 
   it('logs a send failure and does not throw', async () => {
@@ -79,18 +90,25 @@ describe('queueEmail without REDIS_URL', () => {
     expect(logged).not.toContain('person@example.com');
   });
 
-  it('logs a timeout and does not throw', async () => {
+  it('aborts the inline Resend send at SEND_TIMEOUT_MS and still resolves', async () => {
     send.mockImplementation(() => new Promise(() => undefined));
     vi.useFakeTimers();
 
+    let settled = false;
     const pending = queueEmail({
       type: 'application',
       id: 'record-1',
       userId: 'user-1',
       triggeredBy: 'user-9',
+    }).then((value) => {
+      settled = true;
+      return value;
     });
-    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS - 1);
+    expect(settled).toBe(false);
 
+    await vi.advanceTimersByTimeAsync(1);
     await expect(pending).resolves.toBeUndefined();
     const logged = errorLog.mock.calls
       .map((call: readonly unknown[]) => String(call[0]))

@@ -3,7 +3,7 @@ import { prisma } from '@/prisma';
 
 import { resend } from './resend';
 
-const SEND_TIMEOUT_MS = 5_000;
+export const SEND_TIMEOUT_MS = 5_000;
 
 interface QueuedEmail {
   readonly type: string;
@@ -36,8 +36,11 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
       return;
     }
     await sendWithTimeout(user.email, email);
+    logger.info(`Inline email sent: type=${email.type}, userId=${userId}`);
   } catch (error: unknown) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = (
+      error instanceof Error ? error.message : String(error)
+    ).replace(/[^\s@]+@[^\s@]+/g, '[redacted]');
     logger.error(
       `Inline email failed: type=${email.type}, userId=${userId}, id=${email.id}, reason=${reason}`,
     );

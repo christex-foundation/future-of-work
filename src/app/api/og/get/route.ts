@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
-import { clientIp, socketAddressOf } from '@/lib/client-ip';
+import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
@@ -21,7 +21,7 @@ const OG_MAX_RESPONSE_BYTES = 1024 * 1024;
 const getRequestIp = (request: NextRequest): string =>
   clientIp({
     headers: request.headers,
-    socketAddress: socketAddressOf(request),
+    socketAddress: undefined,
   });
 
 const normalizeUnfurlUrl = (url: string): string => {

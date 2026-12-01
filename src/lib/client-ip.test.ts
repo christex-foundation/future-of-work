@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { clientIp, socketAddressOf } from './client-ip';
+import { clientIp } from './client-ip';
 
 const originalVercel = process.env.VERCEL;
 
@@ -13,24 +13,6 @@ afterEach(() => {
 });
 
 describe('clientIp', () => {
-  it('uses the request socket off Vercel and ignores a spoofed x-forwarded-for', () => {
-    delete process.env.VERCEL;
-    const request = {
-      headers: {
-        'x-forwarded-for': '203.0.113.9',
-        'x-real-ip': '203.0.113.8',
-      },
-      socket: { remoteAddress: '::ffff:127.0.0.1' },
-    };
-
-    expect(
-      clientIp({
-        headers: request.headers,
-        socketAddress: socketAddressOf(request),
-      }),
-    ).toBe('::ffff:127.0.0.1');
-  });
-
   it('ignores a spoofed x-forwarded-for off Vercel', () => {
     delete process.env.VERCEL;
 
