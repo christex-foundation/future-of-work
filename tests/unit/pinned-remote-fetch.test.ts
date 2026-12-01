@@ -60,7 +60,7 @@ function fakeClientRequest(
   callback?: (response: IncomingMessage) => void,
 ) {
   sockets.requests.push({
-    host: options.host,
+    host: options.host ?? undefined,
     servername: options.servername,
     headerHost: headerHost(options.headers),
   });
