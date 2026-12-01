@@ -1,10 +1,10 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import {
+  databaseTlsBootLog,
   mariaDbPoolConfig,
   readDatabaseSsl,
 } from './database-ssl';
@@ -67,7 +67,8 @@ describe('readDatabaseSsl', () => {
   });
 
   it('reads a PEM from DATABASE_SSL_CA and turns escaped newlines into real ones', () => {
-    const pem = '-----BEGIN CERTIFICATE-----\\nMIIB\\n-----END CERTIFICATE-----';
+    const pem =
+      '-----BEGIN CERTIFICATE-----\\nMIIB\\n-----END CERTIFICATE-----';
 
     expect(
       readDatabaseSsl({
@@ -83,7 +84,10 @@ describe('readDatabaseSsl', () => {
   it('reads a CA file path', () => {
     const dir = mkdtempSync(join(tmpdir(), 'db-ssl-'));
     const path = join(dir, 'ca.pem');
-    writeFileSync(path, '-----BEGIN CERTIFICATE-----\nFILE\n-----END CERTIFICATE-----\n');
+    writeFileSync(
+      path,
+      '-----BEGIN CERTIFICATE-----\nFILE\n-----END CERTIFICATE-----\n',
+    );
 
     expect(
       readDatabaseSsl({
@@ -103,6 +107,24 @@ describe('readDatabaseSsl', () => {
         DATABASE_SSL_CA: '/no/such/ca.pem',
       }),
     ).toThrow(/DATABASE_SSL_CA/);
+  });
+});
+
+describe('databaseTlsBootLog', () => {
+  it('names TLS in the boot line and does not include a host', () => {
+    const line = databaseTlsBootLog(new Date('2026-12-01T00:00:00.000Z'));
+    const parsed = JSON.parse(line) as {
+      readonly time: string;
+      readonly level: string;
+      readonly msg: string;
+    };
+
+    expect(parsed).toEqual({
+      time: '2026-12-01T00:00:00.000Z',
+      level: 'info',
+      msg: 'database tls on',
+    });
+    expect(line).not.toMatch(/localhost|password|BEGIN/);
   });
 });
 

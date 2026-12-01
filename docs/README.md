@@ -27,7 +27,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0002](adr/0002-fork-code-rules.md) | Fork code rules | Accepted. Amended by ADR-0018 |
 | [0003](adr/0003-nextjs-fork-is-the-whole-platform.md) | The Next.js fork is the whole platform | Accepted. G1 pending |
 | [0004](adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md) | On-prem primary, cloud standby, CDN for lesson media | Accepted |
-| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MariaDB 10.11, migrations only, real foreign keys | Accepted |
+| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MariaDB 10.11, migrations only, real foreign keys | Accepted. Client TLS is [ADR-0025](adr/0025-database-tls.md) |
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
 | [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Accepted |
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
@@ -45,8 +45,9 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
+| [0025](adr/0025-database-tls.md) | TLS to MySQL is off until DATABASE_SSL=require | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021, 0022, and 0023. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021, 0022, 0023, and 0025. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0024 is not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

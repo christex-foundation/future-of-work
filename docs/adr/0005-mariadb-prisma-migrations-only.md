@@ -1,6 +1,6 @@
 # ADR-0005: MariaDB 10.11, Prisma migrations only, real foreign keys after an orphan-row check, one schema file
 
-- Status: Accepted (David: MariaDB and migrations only; CTO, 27 Nov 2026: real foreign keys in the fresh baseline, no `db push`). Proposed: a single schema file instead of the CTO's split folder.
+- Status: Accepted (David: MariaDB and migrations only; CTO, 27 Nov 2026: real foreign keys in the fresh baseline, no `db push`). Proposed: a single schema file instead of the CTO's split folder. Client TLS is [ADR-0025](0025-database-tls.md). The engine and migration decision in this record is unchanged.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-005 (data-model part), FND-09; CTO fork-sync-strategy §7.4; `docs/data-model-final.md`
