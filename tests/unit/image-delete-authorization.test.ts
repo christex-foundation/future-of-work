@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as ImageUploadModule from '@/lib/image-upload';
+
 vi.hoisted(() => {
   process.env.APP_ENV = 'test';
   process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
@@ -76,10 +78,9 @@ vi.mock('@/prisma', () => ({
 }));
 
 vi.mock('@/lib/image-upload', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/lib/image-upload')>(
-      '@/lib/image-upload',
-    );
+  const actual = await vi.importActual<typeof ImageUploadModule>(
+    '@/lib/image-upload',
+  );
   return {
     ...actual,
     deleteImage: state.deleteImage,
