@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { emailValidateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 

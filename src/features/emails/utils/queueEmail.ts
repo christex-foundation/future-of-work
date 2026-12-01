@@ -1,7 +1,7 @@
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 import { deliverQueuedEmail } from './deliver-queued-email';
 

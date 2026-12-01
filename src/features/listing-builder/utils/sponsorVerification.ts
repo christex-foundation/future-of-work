@@ -1,4 +1,4 @@
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountyType } from '@/prisma/enums';
 import { type SponsorsModel } from '@/prisma/models/Sponsors';

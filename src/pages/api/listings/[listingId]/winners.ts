@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import { type SubmissionWithUser } from '@/interface/submission';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
 

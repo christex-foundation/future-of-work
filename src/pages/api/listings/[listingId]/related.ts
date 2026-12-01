@@ -5,7 +5,7 @@ import {
   type Skills,
   type SubSkillsType,
 } from '@/interface/skills';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountyType } from '@/prisma/enums';
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';

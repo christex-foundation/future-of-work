@@ -35,7 +35,7 @@ Counts are files on this head. The 91 page files include `_app.tsx` and `_docume
 
 Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`.
 
-Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/logger.ts` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)).
+Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/server/log/` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)).
 
 ## Planned containers
 

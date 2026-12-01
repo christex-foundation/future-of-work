@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { privy } from '@/lib/privy';
 import { prisma } from '@/prisma';
 import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';

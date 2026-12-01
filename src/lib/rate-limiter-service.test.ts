@@ -1,7 +1,7 @@
 import type { NextApiResponse } from 'next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 import { RATE_LIMIT_UNAVAILABLE } from './rate-limit-unavailable';
 import {

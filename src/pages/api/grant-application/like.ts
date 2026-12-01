@@ -1,6 +1,6 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { updateLike } from '@/services/likeService';
 import { safeStringify } from '@/utils/safeStringify';
 

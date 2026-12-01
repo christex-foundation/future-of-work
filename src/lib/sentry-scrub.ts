@@ -1,4 +1,4 @@
-import { maskLogString, maskLogValue } from '@/lib/log-mask';
+import { maskLogString, maskLogValue } from '@/lib/server/log';
 
 const DROPPED_HEADERS = new Set([
   'authorization',

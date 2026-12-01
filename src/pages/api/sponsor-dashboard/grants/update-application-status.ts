@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { isPostLaunchFeatureDisabled } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,

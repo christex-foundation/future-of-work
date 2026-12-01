@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clientIp, warnIfClientIpHeadersUntrusted } from './client-ip';
-import logger from './logger';
+import logger from '@/lib/server/log';
 
 const originalVercel = process.env.VERCEL;
 const originalTrustedIps = process.env.TRUSTED_PROXY_IPS;

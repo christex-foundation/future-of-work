@@ -19,7 +19,7 @@ vi.mock('./resend', () => ({
   }),
 }));
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 import { SEND_TIMEOUT_MS } from './deliver-queued-email';
 import { queueEmail } from './queueEmail';

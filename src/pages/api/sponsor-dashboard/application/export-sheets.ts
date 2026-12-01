@@ -3,7 +3,7 @@ import { sheets } from '@googleapis/sheets';
 import { OAuth2Client } from 'google-auth-library';
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
 import { plainTextFromHtmlTurndown } from '@/utils/plainTextFromHtml';

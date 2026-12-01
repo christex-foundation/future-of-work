@@ -1,4 +1,4 @@
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 export const checkGrantSponsorAuth = async (

@@ -1,6 +1,6 @@
 import { type NextRequest } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 export const runtime = 'nodejs';
 

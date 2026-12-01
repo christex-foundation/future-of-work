@@ -2,7 +2,7 @@ import axios from 'axios';
 import lookup from 'country-code-lookup';
 import { z } from 'zod';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { type GrantApplicationModel } from '@/prisma/models/GrantApplication';
 import { type GrantTrancheModel } from '@/prisma/models/GrantTranche';
 import {

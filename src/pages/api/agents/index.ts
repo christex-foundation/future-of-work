@@ -3,7 +3,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { agentRegisterRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { prisma } from '@/prisma';

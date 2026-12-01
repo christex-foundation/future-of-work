@@ -1,7 +1,7 @@
 // used for api route, dont add use client here.
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { type BountiesGetPayload } from '@/prisma/models/Bounties';
 
 import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';

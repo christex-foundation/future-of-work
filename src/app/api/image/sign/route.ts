@@ -8,7 +8,7 @@ import {
   signRequestSchema,
 } from '@/lib/image-upload';
 import { checkRateLimit } from '@/lib/image-upload/security/rate-limiter';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 

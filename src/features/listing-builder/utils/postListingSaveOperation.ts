@@ -1,6 +1,6 @@
 // used for api route, dont add use client here.
 import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountiesModel } from '@/prisma/models/Bounties';
 import { dayjs } from '@/utils/dayjs';

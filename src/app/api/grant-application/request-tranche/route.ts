@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,

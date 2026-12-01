@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,

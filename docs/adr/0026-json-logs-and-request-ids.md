@@ -20,7 +20,7 @@ Server code logged through `tslog` pretty-printing and through `console`. Those 
 
 1. Keep `tslog` and turn on its JSON mode
 2. Add `pino`
-3. Replace `tslog` with a small writer in `src/lib/logger.ts` (chosen)
+3. Replace `tslog` with a small writer (chosen). The writer now lives in `src/lib/server/log/logger.ts`.
 
 ## Decision outcome
 
@@ -34,7 +34,7 @@ The proxy does not share memory with the route. App Router code reads the header
 
 Before a line is written, the message is masked. Emails, E.164 phone numbers, `0x` wallet addresses, bearer tokens, JWTs, and IP addresses are replaced. Object fields named email, phone, wallet, name, username, token, authorization, cookie, or ip are replaced with `[redacted]`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` log the route name and the limiter result. They do not log the identifier. That identifier is the client IP for `GET /api/og/get` and for the support form.
 
-`tslog` is removed. Call sites keep `import logger from '@/lib/logger'`.
+`tslog` is removed. The writer and the mask now live in `src/lib/server/log/`. Call sites import them from `@/lib/server/log`.
 
 ### Consequences
 

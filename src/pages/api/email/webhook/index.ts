@@ -4,7 +4,7 @@ import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { type WebhookRequiredHeaders } from 'svix';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
 import { getURL } from '@/utils/validUrl';

@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import type { NextApiResponse } from 'next';
 import Papa from 'papaparse';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { plainTextFromHtmlTurndown } from '@/utils/plainTextFromHtml';

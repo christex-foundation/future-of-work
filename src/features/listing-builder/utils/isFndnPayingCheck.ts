@@ -1,4 +1,4 @@
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { type SponsorsModel } from '@/prisma/models/Sponsors';
 
 import { type ListingFormData } from '../types';

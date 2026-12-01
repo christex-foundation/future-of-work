@@ -9,7 +9,7 @@ import {
   UPLOAD_CONFIGS,
 } from '@/lib/image-upload';
 import type { ImageSource } from '@/lib/image-upload/types';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 

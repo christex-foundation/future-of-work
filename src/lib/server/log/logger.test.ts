@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { maskLogString } from './log-mask';
-import logger from './logger';
-import { enterRequestId, runWithRequestId } from './request-context';
+import logger, { maskLogString } from '.';
+import { enterRequestId, runWithRequestId } from '@/lib/request-context';
 
 type LogLine = {
   readonly ts: string;

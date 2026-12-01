@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 interface PriceV3Response {
   [key: string]: {

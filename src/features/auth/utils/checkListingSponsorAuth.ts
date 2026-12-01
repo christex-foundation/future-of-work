@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountiesGetPayload } from '@/prisma/models/Bounties';
 

@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
 
 import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 const reportListingSchema = z.object({
   listingTitle: z.string().min(1, 'Listing title is required'),

@@ -40,7 +40,7 @@ The kept asset is small and self-contained: `components/ui` imports only `utils/
 | `src/styles/globals.css` | Daybreak tokens (forest primary, Fraunces/Archivo variables) |
 | `src/theme/fonts.ts`, `src/theme/fonts-st.ts` (rename to `fonts-daybreak.ts`) | Drop the `animeace2_*.ttf` files |
 | Daybreak extracted to `src/sldtp/ui/` before deletion: `SunGauge.tsx`, `DaybreakStats.tsx`, and the visual parts of `DaybreakBountyCard.tsx` and `ListingBoardCard.tsx` (markup and classes only, no listing types) | The `stfun` and `sponsor-dashboard` copies are deleted |
-| `src/lib/logger.ts`, `src/lib/domPurify.ts` | |
+| `src/lib/server/log/index.ts`, `src/lib/server/log/logger.ts`, `src/lib/server/log/log-mask.ts`, `src/lib/domPurify.ts` | |
 | **Adapt (Privy):** `src/lib/privy.ts` (make lazy), `src/features/auth/utils/getPrivyToken.ts`, `withAuth.ts`, `withSponsorAuth.ts`, `getUserSession.ts`, `getSponsorSession.ts`, `src/lib/api.ts`, `src/components/providers.tsx` (PrivyProvider only), `src/store/user.ts`, `src/features/auth/components/{Login,EmailSignIn,SignIn}.tsx` | Move to `src/sldtp/auth/`. Wrappers collapse into `requireUser`/`requireRole`/`withPageRole` mapped to the new `User.role`. Provider: remove the Solana RPC config, `loginMethods: ['email']`. `useUser`: drop PostHog, referral and redirect logic. Delete `withAgentAuth.ts`, `getAgentSession.ts`, `checkGrantSponsorAuth.ts`, `handleInvite.ts`, `[...nextauth].ts` |
 | `src/prisma.ts` | Simplify: MariaDB adapter only, no PlanetScale, no KYC `omit` |
 | `src/utils/{cn,dayjs,timeAgo,truncateString,safeStringify}.ts` | `getURLSanitized` imports `features/social`; re-add only if needed |

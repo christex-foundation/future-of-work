@@ -3,7 +3,7 @@ import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,

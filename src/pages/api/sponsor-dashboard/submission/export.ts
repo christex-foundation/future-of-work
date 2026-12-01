@@ -1,7 +1,7 @@
 import type { NextApiResponse } from 'next';
 import Papa from 'papaparse';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { dayjs } from '@/utils/dayjs';

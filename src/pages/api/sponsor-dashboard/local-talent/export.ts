@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 
 import { type Prisma } from '@/generated/prisma/client';
 import { type Skills } from '@/interface/skills';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { safeStringify } from '@/utils/safeStringify';

@@ -11,6 +11,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [architecture/components.md](architecture/components.md) | Processes and `src/sldtp/` modules |
 | [architecture/data-flow.md](architecture/data-flow.md) | Login, offline sync, domain model, API |
 | [architecture/deployment.md](architecture/deployment.md) | Where it runs today, and the self-hosted image |
+| [security/secure-coding.md](security/secure-coding.md) | Christex Secure Coding Standard helpers and the deps-approved label |
 | [strip-map.md](strip-map.md) | Allowlist strip from Superteam Earn to the SLDTP base |
 | [strip/](strip/) | `allowlist.txt`, `check-strip.mjs`, and the checker output from `97bfeeb8e`. Docs tooling only. Not a CI job. |
 | [data-model-final.md](data-model-final.md) | The 19-table model |

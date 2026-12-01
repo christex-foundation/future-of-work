@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { CreditEventType } from '@/prisma/enums';
 import { safeStringify } from '@/utils/safeStringify';
