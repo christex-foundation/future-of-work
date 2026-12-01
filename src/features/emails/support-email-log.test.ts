@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import logger from '@/lib/logger';
-
 import handler from '@/pages/api/email/manual/support';
 
 const ADDRESS = 'person@superteam.fun';
@@ -17,10 +16,12 @@ vi.mock('resend', () => ({
 
 describe('support email log', () => {
   afterEach(() => {
+    delete process.env.RESEND_API_KEY;
     vi.restoreAllMocks();
   });
 
   it('does not write the email address', async () => {
+    process.env.RESEND_API_KEY = 'test-key';
     const calls: string[] = [];
     const record = (...args: readonly unknown[]): undefined => {
       calls.push(args.map((arg) => String(arg)).join(' '));

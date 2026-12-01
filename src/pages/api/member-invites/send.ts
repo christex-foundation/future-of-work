@@ -10,7 +10,7 @@ import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { InviteMemberTemplate } from '@/features/emails/components/inviteMemberTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { resend } from '@/features/emails/utils/resend';
+import { getResend } from '@/features/emails/utils/resend';
 
 async function sendInvites(
   req: NextApiRequestWithSponsor,
@@ -91,6 +91,12 @@ async function sendInvites(
         expires,
       },
     });
+
+    const resend = getResend();
+    if (resend === undefined) {
+      logger.error(`Email skipped: type=member-invite, userId=${userId}`);
+      return res.status(200).json({ message: 'Invite sent successfully.' });
+    }
 
     logger.debug(`Sending invite email to: ${normalizedEmail}`);
     await resend.emails.send({

@@ -57,6 +57,8 @@ The choice is the comment in `src/lib/redis.ts`:
 
 When `REDIS_URL` is unset, `queueEmail` does not construct ioredis or BullMQ. It sends through Resend from the request, with a 5 second abort. Each send is logged with the user id and the email type, never the address. A timeout or send error uses the same fields, and the caller's request still succeeds. The inline path has no limiter of its own. That is accepted for launch, because every caller needs a session. The worker that renders these types is not in this repository, so the inline message names the type and the record id. When `AGENT_REDIS_URL` is unset, `queueAgent` does not enqueue and logs one line per skipped job. When either URL is set, that queue is constructed on first use and the previous enqueue path stays.
 
+When `RESEND_API_KEY` is unset or empty, `getResend` does not construct a client. The send is skipped. One log line records the user id and the email type. The log line does not include the address. Inline `queueEmail` still resolves. The manual welcome, member invite, and support routes return the same response they return when a send fails.
+
 ### Revisit when Redis is restored
 
 Set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then redeploy. Existing locks and limiters use Upstash again. No caller change. A process that still has neither variable stays on the in-memory path.

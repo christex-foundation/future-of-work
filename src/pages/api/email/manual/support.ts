@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { Resend } from 'resend';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
@@ -9,8 +8,7 @@ import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { getResend } from '@/features/emails/utils/resend';
 
 const blockedEmailDomains = new Set([
   'example.com',
@@ -96,6 +94,12 @@ export default async function handler(
       res,
     });
     if (!emailRateLimitAllowed) return;
+
+    const resend = getResend();
+    if (resend === undefined) {
+      logger.error('Email skipped: type=support, userId=undefined');
+      return res.status(500).json({ error: 'Failed to send email' });
+    }
 
     logger.info('Sending Support Request Email');
     const { data, error } = await resend.emails.send({
