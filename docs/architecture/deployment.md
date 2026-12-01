@@ -109,3 +109,11 @@ The app container never runs migrations. Rollback is the previous Vercel deploym
 ## Recovery
 
 Failover from the data centre to the cloud standby targets an RPO of 15 minutes and an RTO of 2 hours. ADR-0004's 24-hour RPO and 8-hour RTO are superseded.
+
+## Errors
+
+[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry.
+
+`@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` drops cookies, authorization headers, forwarding IP headers, `user.ip_address`, and `user.email`. It replaces email-like strings and IP addresses with the same mask the logger uses. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
+
+Source maps are not uploaded. The build does not use `withSentryConfig`, and CI has no Sentry auth token. Uploading maps is a later change.
