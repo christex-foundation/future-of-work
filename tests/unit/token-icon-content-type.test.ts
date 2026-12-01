@@ -9,14 +9,14 @@ vi.hoisted(() => {
   delete process.env.VERCEL;
 });
 
-vi.mock('node:dns/promises', () => ({
-  lookup: async () => [{ address: '1.1.1.1', family: 4 }],
+const fetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@/utils/safeRemoteFetch', () => ({
+  safeRemoteFetch: (input: unknown, options: unknown) =>
+    fetchMock(input, options),
 }));
 
 import handler from '@/pages/api/token-icon';
-
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
 
 function pagesResponse(): NextApiResponse & {
   statusCode: number;
