@@ -9,7 +9,10 @@ import {
 } from '@/lib/rate-limit-unavailable';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
-import { type SubmissionLabels } from '@/prisma/enums';
+import {
+  type GrantApplicationStatus,
+  type SubmissionLabels,
+} from '@/prisma/enums';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { airtableConfig, airtableUpsert, airtableUrl } from '@/utils/airtable';
 import { safeStringify } from '@/utils/safeStringify';
@@ -30,6 +33,13 @@ import {
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
 
 const MAX_RECORDS = 10;
+
+class GrantApplicationStatusConflict extends Error {
+  constructor() {
+    super('Grant application status changed');
+    this.name = 'GrantApplicationStatusConflict';
+  }
+}
 
 const UpdateGrantApplicationSchema = z.object({
   data: z
@@ -220,16 +230,19 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       isCooldownSkipped: applicationStatus === 'Rejected' && !!skipCooldown,
     };
 
-    const updatedData: {
-      applicationStatus: string;
-      decidedAt: string;
-      decidedBy: string | undefined;
-      approvedAmount?: number;
-      approvedAmountInUSD?: number;
-      totalTranches?: number;
-      label?: SubmissionLabels;
-      isCooldownSkipped?: boolean;
-    }[] = [];
+    const updatedData: Array<
+      | {
+          applicationStatus: string;
+          decidedAt: string;
+          decidedBy: string | undefined;
+          approvedAmount?: number;
+          approvedAmountInUSD?: number;
+          totalTranches?: number;
+          label?: SubmissionLabels;
+          isCooldownSkipped?: boolean;
+        }
+      | undefined
+    > = Array.from({ length: currentApplications.length }, () => undefined);
 
     await Promise.all(
       currentApplications.map(async (currentApplicant, k) => {
@@ -273,40 +286,74 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           currentApplicant.label === 'Pending'
             ? 'Reviewed'
             : currentApplicant.label;
-        updatedData.push({
+        updatedData[k] = {
           ...commonUpdateField,
           ...approvedData,
           label,
-        });
+        };
       }),
     );
 
-    const result = await prisma.$transaction(
-      currentApplications.map((application, k) => {
-        return prisma.grantApplication.update({
-          where: { id: application.id },
-          data: updatedData[k] as any,
-          include: {
-            user: {
-              select: {
-                firstName: true,
-                lastName: true,
-                email: true,
-                twitter: true,
-                discord: true,
-              },
-            },
-            grant: {
-              select: {
-                airtableId: true,
-                isNative: true,
-                title: true,
-              },
-            },
+    await prisma.$transaction(async (tx) => {
+      for (const [index, application] of currentApplications.entries()) {
+        const payload = updatedData[index];
+        if (payload === undefined) {
+          throw new Error(
+            `Missing update payload for application ${application.id}`,
+          );
+        }
+        const written = await tx.grantApplication.updateMany({
+          where: {
+            id: application.id,
+            applicationStatus: application.applicationStatus,
+          },
+          data: {
+            ...payload,
+            applicationStatus:
+              payload.applicationStatus as GrantApplicationStatus,
           },
         });
-      }),
-    );
+        if (written.count === 0) {
+          throw new GrantApplicationStatusConflict();
+        }
+      }
+    });
+
+    const updatedRows = await prisma.grantApplication.findMany({
+      where: {
+        id: {
+          in: currentApplications.map((application) => application.id),
+        },
+      },
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            twitter: true,
+            discord: true,
+          },
+        },
+        grant: {
+          select: {
+            airtableId: true,
+            isNative: true,
+            title: true,
+          },
+        },
+      },
+    });
+    const updatedById = new Map(updatedRows.map((row) => [row.id, row]));
+    const result = currentApplications.map((application) => {
+      const row = updatedById.get(application.id);
+      if (row === undefined) {
+        throw new Error(
+          `Updated grant application ${application.id} is missing`,
+        );
+      }
+      return row;
+    });
 
     if (isApproved) {
       await Promise.all(
@@ -386,6 +433,11 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     return res.status(200).json(result);
   } catch (error: any) {
+    if (error instanceof GrantApplicationStatusConflict) {
+      return res.status(409).json({
+        error: 'Grant application status changed',
+      });
+    }
     if (error instanceof RedisUnavailableError) {
       return res.status(503).json(RATE_LIMIT_UNAVAILABLE);
     }

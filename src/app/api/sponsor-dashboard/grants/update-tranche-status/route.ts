@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import logger from '@/lib/logger';
+import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
@@ -41,6 +42,11 @@ const UpdateGrantTrancheSchema = z
   });
 
 export async function POST(request: NextRequest) {
+  const disabled = featureDisabledAppResponse();
+  if (disabled) {
+    return disabled;
+  }
+
   const body = await request.json();
 
   const validationResult = UpdateGrantTrancheSchema.safeParse(body);

@@ -1,6 +1,7 @@
 import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/logger';
+import { gatePagesHandler } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
@@ -118,4 +119,4 @@ const handler = async (req: NextApiRequestWithUser, res: NextApiResponse) => {
   }
 };
 
-export default withAuth(handler);
+export default gatePagesHandler(withAuth(handler));

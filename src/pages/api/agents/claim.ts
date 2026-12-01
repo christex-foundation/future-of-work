@@ -4,12 +4,12 @@ import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
-import { agentClaimRateLimiter } from '@/lib/ratelimit';
-import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
 } from '@/lib/rate-limit-unavailable';
+import { agentClaimRateLimiter } from '@/lib/ratelimit';
+import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -91,14 +91,21 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       return res.status(409).json({ error: 'Agent already claimed' });
     }
 
-    const result = await prisma.$transaction(async (tx) => {
-      const updatedAgent = await tx.agent.update({
-        where: { id: agent.id },
+    const outcome = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.agent.updateMany({
+        where: {
+          id: agent.id,
+          claimedByUserId: null,
+        },
         data: {
           claimedByUserId: userId,
           claimedAt: new Date(),
         },
       });
+
+      if (claimed.count === 0) {
+        return { status: 'conflict' as const };
+      }
 
       const updatedSubmissions = await tx.submission.updateMany({
         where: {
@@ -110,8 +117,15 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         },
       });
 
-      return { updatedAgent, updatedSubmissions };
+      return {
+        status: 'claimed' as const,
+        linkedSubmissions: updatedSubmissions.count,
+      };
     });
+
+    if (outcome.status === 'conflict') {
+      return res.status(409).json({ error: 'Agent already claimed' });
+    }
 
     if (claimant.isKYCVerified) {
       try {
@@ -139,9 +153,9 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     }
 
     return res.status(200).json({
-      agentId: result.updatedAgent.id,
-      claimedByUserId: result.updatedAgent.claimedByUserId,
-      linkedSubmissions: result.updatedSubmissions.count,
+      agentId: agent.id,
+      claimedByUserId: userId,
+      linkedSubmissions: outcome.linkedSubmissions,
       agentUsername: agent.user.username,
     });
   } catch (error: any) {
