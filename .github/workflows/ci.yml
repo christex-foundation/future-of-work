@@ -82,7 +82,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: pnpm audit
         continue-on-error: true
-        run: pnpm audit --prod --audit-level=high
+        run: pnpm audit --audit-level=high
       - name: osv-scanner
         continue-on-error: true
         run: |
