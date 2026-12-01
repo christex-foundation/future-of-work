@@ -43,7 +43,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     if (user && user.email && categories.length > 0) {
       // Convert email to lowercase to ensure consistency
       const normalizedEmail = user.email.toLowerCase();
-      logger.debug(`Removing unsubscribe entry for email: ${normalizedEmail}`);
+      logger.debug('Removing unsubscribe entry for user');
       await prisma.unsubscribedEmail.deleteMany({
         where: {
           email: normalizedEmail,

@@ -42,14 +42,12 @@ async function checkRateLimit(
     };
   }
 
-  logger.info(
-    `[RateLimiterService][${routeName}] Applying rate limit for identifier: "${identifier}"`,
-  );
+  logger.info(`[RateLimiterService][${routeName}] Applying rate limit`);
 
   try {
     const ratelimitResult = await limiter.limit(identifier);
     logger.info(
-      `[RateLimiterService][${routeName}] Rate limit check for "${identifier}": ${safeStringify(ratelimitResult)}`,
+      `[RateLimiterService][${routeName}] Rate limit check: ${safeStringify(ratelimitResult)}`,
     );
 
     const { success, limit, remaining, reset } = ratelimitResult;
@@ -57,7 +55,7 @@ async function checkRateLimit(
     if (!success) {
       const retryAfter = Math.ceil((reset - Date.now()) / 1000);
       logger.warn(
-        `[RateLimiterService][${routeName}] Rate limit EXCEEDED for "${identifier}". Details: ${safeStringify({ limit, remaining, reset, retryAfter })}`,
+        `[RateLimiterService][${routeName}] Rate limit exceeded. Details: ${safeStringify({ limit, remaining, reset, retryAfter })}`,
       );
 
       return {
@@ -84,7 +82,7 @@ async function checkRateLimit(
   } catch (error: unknown) {
     if (limiter.onUnavailable === 'allow') {
       logger.warn(
-        `[RateLimiterService][${routeName}] Rate limit store unavailable. Allowing "${identifier}".`,
+        `[RateLimiterService][${routeName}] Rate limit store unavailable. Allowing the request.`,
       );
       return {
         allowed: true,
@@ -97,7 +95,7 @@ async function checkRateLimit(
       };
     }
     logger.error(
-      `[RateLimiterService][${routeName}] CRITICAL ERROR for "${identifier}": ${safeStringify(error)}`,
+      `[RateLimiterService][${routeName}] Rate limit store error: ${safeStringify(error)}`,
     );
     return { allowed: false, unavailable: true };
   }

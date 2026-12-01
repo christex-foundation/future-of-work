@@ -48,7 +48,7 @@ export default async function handler(
   }
 
   try {
-    logger.debug(`Sending welcome email to: ${normalizedEmail}`);
+    logger.debug('Sending welcome sponsor email');
     await resend.emails.send({
       from: pratikEmail,
       to: [normalizedEmail],

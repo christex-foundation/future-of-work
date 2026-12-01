@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 import { type JsonValue } from '@/prisma/internal/prismaNamespace';
 
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(listings);
   } catch (error) {
-    console.error('Error in API handler:', error);
+    logger.error('Error in API handler:', error);
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { message: 'Invalid query parameters', errors: error.flatten() },

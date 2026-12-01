@@ -2,6 +2,7 @@ import { address } from '@solana/kit';
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
@@ -43,7 +44,7 @@ export async function GET(
     const assets = await fetchUserTokens(rpc, address(walletAddress));
     return NextResponse.json(assets);
   } catch (error) {
-    console.error('Error fetching token data:', error);
+    logger.error('Error fetching token data:', error);
     return NextResponse.json(
       { error: 'Failed to fetch token data' },
       { status: 500 },

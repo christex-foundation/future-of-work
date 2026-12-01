@@ -1,6 +1,8 @@
 import axios from 'axios';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/logger';
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -33,7 +35,7 @@ export default async function handler(
 
     return res.status(200).json({ isValid });
   } catch (error) {
-    console.error('Error validating email:', error);
+    logger.error('Error validating email:', error);
     return res.status(500).json({ message: 'Error validating email' });
   }
 }

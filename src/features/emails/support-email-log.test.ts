@@ -66,6 +66,7 @@ describe('support email log', () => {
     const logged = calls.join('\n');
     expect(logged).toContain('email');
     expect(logged).not.toContain(ADDRESS);
+    expect(logged).not.toContain('127.0.0.1');
     expect(res.statusCode).toBe(200);
   });
 });

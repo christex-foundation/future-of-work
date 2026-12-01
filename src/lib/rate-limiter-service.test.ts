@@ -42,6 +42,13 @@ afterEach(() => {
 
 describe('rate limit store unavailable', () => {
   it('returns 503 when the Upstash client throws and the limiter denies', async () => {
+    const calls: string[] = [];
+    const record = (...args: readonly unknown[]): void => {
+      calls.push(args.map((arg) => String(arg)).join(' '));
+    };
+    vi.spyOn(logger, 'info').mockImplementation(record);
+    vi.spyOn(logger, 'error').mockImplementation(record);
+
     const response = await checkAndApplyRateLimitApp({
       limiter: throwingLimiter('deny'),
       identifier: 'ip:10.0.0.8',
@@ -50,6 +57,7 @@ describe('rate limit store unavailable', () => {
 
     expect(response?.status).toBe(503);
     await expect(response?.json()).resolves.toEqual(RATE_LIMIT_UNAVAILABLE);
+    expect(calls.join('\n')).not.toContain('10.0.0.8');
   });
 
   it('returns 503 from the Pages wrapper when the limiter denies', async () => {
@@ -69,9 +77,13 @@ describe('rate limit store unavailable', () => {
   });
 
   it('allows a public read and logs one warning when the limiter allows', async () => {
-    const warn = vi
-      .spyOn(logger, 'warn')
-      .mockImplementation(() => undefined as never);
+    const calls: string[] = [];
+    const record = (...args: readonly unknown[]): void => {
+      calls.push(args.map((arg) => String(arg)).join(' '));
+    };
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(record);
+    vi.spyOn(logger, 'info').mockImplementation(record);
+    vi.spyOn(logger, 'error').mockImplementation(record);
 
     const response = await checkAndApplyRateLimitApp({
       limiter: throwingLimiter('allow'),
@@ -81,5 +93,6 @@ describe('rate limit store unavailable', () => {
 
     expect(response).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(calls.join('\n')).not.toContain('203.0.113.5');
   });
 });

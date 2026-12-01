@@ -281,7 +281,7 @@ export async function POST(request: NextRequest) {
     logger.error(
       `User ${userId} unable to apply for grant: ${safeStringify(error)}`,
     );
-    console.error(
+    logger.error(
       `User ${userId} unable to apply for grant: ${safeStringify(error)}`,
     );
 

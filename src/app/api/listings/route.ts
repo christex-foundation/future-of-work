@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 import {
   type JsonValue,
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest) {
       headers: headersInit,
     });
   } catch (error) {
-    console.error('Error in API handler:', error);
+    logger.error('Error in API handler:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -112,7 +113,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (error instanceof PrismaClientKnownRequestError) {
-      console.error('Prisma error:', error.code, error.message);
+      logger.error('Prisma error:', error.code, error.message);
       return NextResponse.json({ message: 'Database error' }, { status: 500 });
     }
 

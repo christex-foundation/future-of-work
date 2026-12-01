@@ -54,6 +54,18 @@ On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docke
 
 `GET /healthz` needs no auth. It returns 200 `{"status":"ok","version":"<git sha>"}` when `SELECT 1` finishes within 1 second. It returns 503 when the check fails. `Cache-Control` is `no-store`. Set `GIT_SHA` to the commit at build or at run.
 
+## Logs
+
+[ADR-0026](../adr/0026-json-logs-and-request-ids.md). Each server log is one JSON object on stdout for `debug` and `info`, and on stderr for `warn` and `error`.
+
+The fields are `ts`, `level`, `msg`, `requestId`, and `env`. `env` is `APP_ENV`, or `unset` when that variable is empty. `sha` is present only when `GIT_SHA` is set.
+
+`src/proxy.ts` reads `x-request-id`. It keeps the value when the value is 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Otherwise it generates a UUID. It sets that value on the request forwarded to the route and on the response.
+
+App Router logs read that request header from the Next.js request store. Pages routes that use `withAuth`, `withSponsorAuth`, or `withAgentAuth` bind the same header for the handler. `POST /api/email/manual/support` binds it too, because that route rate-limits before auth. Other Pages routes still return the header. Their log lines have `requestId` null until they bind it.
+
+The writer masks emails, phone numbers, `0x` wallet addresses, bearer tokens, JWTs, and IP addresses in the message. It also replaces values of those field names with `[redacted]`. Rate-limit logs name the route and the result. They do not include the limiter identifier.
+
 ```mermaid
 flowchart LR
   users(["Users"])
@@ -98,6 +110,10 @@ The app container never runs migrations. Rollback is the previous Vercel deploym
 
 Failover from the data centre to the cloud standby targets an RPO of 15 minutes and an RTO of 2 hours. ADR-0004's 24-hour RPO and 8-hour RTO are superseded.
 
-## Follow-ups
+## Errors
 
-JSON request logs are not in this change.
+[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry.
+
+`@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` drops cookies, authorization headers, forwarding IP headers, `user.ip_address`, and `user.email`. It replaces email-like strings and IP addresses with the same mask the logger uses. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
+
+Source maps are not uploaded. The build does not use `withSentryConfig`, and CI has no Sentry auth token. Uploading maps is a later change.

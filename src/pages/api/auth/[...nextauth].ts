@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import NextAuth, { type NextAuthOptions } from 'next-auth';
 import TwitterProvider from 'next-auth/providers/twitter';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
@@ -27,7 +28,7 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
       async signIn({ user, account, profile }) {
         if (account?.provider === 'twitter') {
           if (!profile) {
-            console.warn('[NextAuth] No profile found from X');
+            logger.warn('[NextAuth] No profile found from X');
             return true;
           }
 
@@ -39,11 +40,11 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
 
           if (rawHandle) {
             const handle = normalizeXHandle(rawHandle);
-            console.log(`[NextAuth] Extracted X handle: ${handle}`);
+            logger.info(`[NextAuth] Extracted X handle: ${handle}`);
 
             (user as any).twitterHandle = handle;
           } else {
-            console.warn('[NextAuth] No X username found in profile');
+            logger.warn('[NextAuth] No X username found in profile');
           }
         }
 
@@ -84,23 +85,23 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
                     data: { linkedTwitter: newLinkedTwitter },
                   });
 
-                  console.log(
+                  logger.info(
                     `[NextAuth] Successfully linked X handle "${token.twitterHandle}" to user`,
                   );
 
-                  console.log('[NextAuth] Logging out user after X linking');
+                  logger.info('[NextAuth] Logging out user after X linking');
                   return {};
                 }
 
                 delete token.twitterHandle;
               } else {
-                console.warn(
+                logger.warn(
                   `[NextAuth] No user found with privyDid ${privyDid}`,
                 );
               }
             }
           } catch (err) {
-            console.error('[NextAuth] Failed to link X handle:', err);
+            logger.error('[NextAuth] Failed to link X handle:', err);
           }
         }
 
@@ -127,7 +128,7 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse) {
             (session.user as any).id = user.id;
           }
         } catch (err) {
-          console.error(
+          logger.error(
             '[NextAuth] Failed to fetch user data for session:',
             err,
           );

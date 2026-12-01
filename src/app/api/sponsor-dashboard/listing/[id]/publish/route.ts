@@ -154,7 +154,7 @@ export async function POST(
       { status: 200 },
     );
   } catch (error: any) {
-    console.log('error', error);
+    logger.info('error', error);
     logger.error(
       `User ${typeof error?.userId !== 'undefined' ? error.userId : ''} unable to publish a listing: ${safeStringify(error)}`,
     );

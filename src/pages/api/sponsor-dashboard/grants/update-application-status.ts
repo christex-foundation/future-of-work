@@ -403,7 +403,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     }
 
     if (result[0]?.grant.airtableId) {
-      console.log('is an airtable grant');
+      logger.info('is an airtable grant');
       try {
         const config = airtableConfig(process.env.AIRTABLE_API_TOKEN!);
         const url = airtableUrl(

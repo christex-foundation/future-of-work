@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { skillsArraySchema } from '@/interface/skills';
+import logger from '@/lib/logger';
 
 import { getEmailEstimate } from '@/features/listing-builder/components/Form/Boost/server-queries';
 
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     const count = await getEmailEstimate(skills, region);
     return NextResponse.json({ count });
   } catch (error) {
-    console.error('email-estimate error', error);
+    logger.error('email-estimate error', error);
     return NextResponse.json({ error: 'Bad Request' }, { status: 400 });
   }
 }

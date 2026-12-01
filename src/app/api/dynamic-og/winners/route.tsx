@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import type { SubmissionWithUser } from '@/interface/submission';
+import logger from '@/lib/logger';
 import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
 import { nthLabelGenerator } from '@/utils/rank';
@@ -330,7 +331,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (err: any) {
-    console.log(`${err.message}`);
+    logger.info(`${err.message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });

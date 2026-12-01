@@ -155,7 +155,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.log('error', error);
+    logger.info('error', error);
     logger.error('Error saving draft:', error);
     return NextResponse.json(
       { error: 'Failed to save draft' },

@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto';
 
+import logger from '@/lib/logger';
+
 import { RedisUnavailableError } from './rate-limit-unavailable';
 import { redis } from './redis';
 
@@ -41,8 +43,8 @@ export async function withRedisLock<TResult>(
         await redis.del(key);
       }
     } catch (releaseError) {
-      console.error(
-        `Failed to release Redis lock for key="${key}":`,
+      logger.error(
+        `Failed to release Redis lock for key="${key}"`,
         releaseError,
       );
     }

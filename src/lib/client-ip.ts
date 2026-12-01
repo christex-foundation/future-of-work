@@ -1,5 +1,7 @@
 import { isIP } from 'node:net';
 
+import logger from '@/lib/logger';
+
 type HeaderBag =
   | { readonly get: (name: string) => string | null }
   | Readonly<Record<string, string | readonly string[] | undefined>>;
@@ -62,7 +64,7 @@ export function warnIfClientIpHeadersUntrusted(): void {
     return;
   }
   store[WARNING_KEY] = true;
-  console.warn(closedWarning(mode.reason));
+  logger.warn(closedWarning(mode.reason));
 }
 
 function readClientIpMode(env: NodeJS.ProcessEnv): ClientIpMode {
