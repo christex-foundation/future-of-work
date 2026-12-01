@@ -1,7 +1,9 @@
+import type { Resend } from 'resend';
+
 import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 
-import { resend } from './resend';
+import { getResend } from './resend';
 
 export const SEND_TIMEOUT_MS = 5_000;
 
@@ -25,6 +27,11 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
       );
       return;
     }
+    const client = getResend();
+    if (client === undefined) {
+      logger.error(`Email skipped: type=${email.type}, userId=${userId}`);
+      return;
+    }
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true },
@@ -35,7 +42,7 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
       );
       return;
     }
-    await sendWithTimeout(user.email, email);
+    await sendWithTimeout(client, user.email, email);
     logger.info(`Inline email sent: type=${email.type}, userId=${userId}`);
   } catch (error: unknown) {
     const reason = (
@@ -47,7 +54,11 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
   }
 }
 
-async function sendWithTimeout(to: string, email: QueuedEmail): Promise<void> {
+async function sendWithTimeout(
+  client: Resend,
+  to: string,
+  email: QueuedEmail,
+): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   const timeout = new Promise<never>((_resolve, reject) => {
@@ -56,7 +67,7 @@ async function sendWithTimeout(to: string, email: QueuedEmail): Promise<void> {
     });
   });
   try {
-    const send = resend.emails.send({
+    const send = client.emails.send({
       from: 'Earn <notifications@superteamearn.com>',
       to,
       subject: `${email.type} ${email.id}`,

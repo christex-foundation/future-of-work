@@ -9,7 +9,7 @@ import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { WelcomeTalentTemplate } from '@/features/emails/components/welcomeTalentTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { resend } from '@/features/emails/utils/resend';
+import { getResend } from '@/features/emails/utils/resend';
 
 export async function handler(
   req: NextApiRequestWithUser,
@@ -24,7 +24,7 @@ export async function handler(
 
   const user = await prisma.user.findUnique({
     where: { privyDid },
-    select: { email: true },
+    select: { id: true, email: true },
   });
 
   if (!user) {
@@ -41,6 +41,12 @@ export async function handler(
 
   if (isBlocked) {
     return res.status(400).json({ error: 'Blocked Email' });
+  }
+
+  const resend = getResend();
+  if (resend === undefined) {
+    logger.error(`Email skipped: type=welcome-talent, userId=${user.id}`);
+    return res.status(500).json({ error: 'Something went wrong.' });
   }
 
   try {
