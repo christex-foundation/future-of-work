@@ -1,0 +1,182 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+const send = vi.hoisted(() => vi.fn());
+const findUnique = vi.hoisted(() => vi.fn());
+
+vi.mock('resend', () => {
+  class Resend {
+    readonly emails = { send };
+    constructor(key?: string) {
+      if (key === undefined || key.length === 0) {
+        throw new Error(
+          'Missing API key. Pass it to the constructor `new Resend("re_123")`',
+        );
+      }
+    }
+  }
+  return { Resend };
+});
+
+vi.mock('@/prisma', () => ({
+  prisma: {
+    user: {
+      findUnique,
+    },
+  },
+}));
+
+vi.mock('@/lib/privy', () => ({
+  privy: {},
+}));
+
+import logger from '@/lib/logger';
+
+const ADDRESS = 'person@example.com';
+const SKIPPED = 'Email skipped: type=application, userId=user-1';
+
+const emailModules = [
+  '@/features/emails/utils/resend',
+  '@/features/emails/utils/deliver-queued-email',
+  '@/features/emails/utils/queueEmail',
+  '@/pages/api/email/manual/support',
+  '@/pages/api/email/manual/welcome-sponsor',
+  '@/pages/api/email/manual/welcome-talent',
+  '@/pages/api/member-invites/send',
+] as const;
+
+function joinedLogs(
+  spies: readonly { mock: { calls: readonly (readonly unknown[])[] } }[],
+): string {
+  return spies
+    .flatMap((spy) => spy.mock.calls.map((call) => String(call[0])))
+    .join('\n');
+}
+
+let errorLog: ReturnType<typeof vi.spyOn>;
+let infoLog: ReturnType<typeof vi.spyOn>;
+
+beforeAll(() => {
+  process.env.APP_ENV = 'test';
+  process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
+});
+
+beforeEach(() => {
+  delete process.env.REDIS_URL;
+  delete process.env.RESEND_API_KEY;
+  send.mockReset();
+  send.mockResolvedValue({ data: { id: 'message-1' }, error: null });
+  findUnique.mockReset();
+  findUnique.mockResolvedValue({ email: ADDRESS });
+  errorLog = vi
+    .spyOn(logger, 'error')
+    .mockImplementation(() => undefined as never);
+  infoLog = vi
+    .spyOn(logger, 'info')
+    .mockImplementation(() => undefined as never);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function queueApplication(): Promise<void> {
+  const { queueEmail } = await import('./queueEmail');
+  await queueEmail({
+    type: 'application',
+    id: 'record-1',
+    userId: 'user-1',
+    triggeredBy: 'user-9',
+  });
+}
+
+describe('resend client', () => {
+  it('imports the email modules when RESEND_API_KEY is unset', async () => {
+    for (const path of emailModules) {
+      await expect(import(path)).resolves.toBeDefined();
+    }
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('resolves inline queueEmail and sends nothing when the key is unset', async () => {
+    await expect(queueApplication()).resolves.toBeUndefined();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith(SKIPPED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
+  });
+
+  it('resolves inline queueEmail and sends nothing when the key is empty', async () => {
+    process.env.RESEND_API_KEY = '';
+
+    await expect(queueApplication()).resolves.toBeUndefined();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith(SKIPPED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
+  });
+
+  it('sends through Resend when the key is set', async () => {
+    process.env.RESEND_API_KEY = 'test-key';
+
+    await expect(queueApplication()).resolves.toBeUndefined();
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ADDRESS,
+        subject: 'application record-1',
+      }),
+    );
+  });
+
+  it('returns the support send-error response when the key is unset', async () => {
+    const supportAddress = 'person@superteam.fun';
+    const { default: handler } =
+      await import('@/pages/api/email/manual/support');
+    const res = {
+      statusCode: 0,
+      payload: undefined as unknown,
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body: unknown) {
+        this.payload = body;
+        return this;
+      },
+      setHeader() {
+        return this;
+      },
+    };
+
+    await handler(
+      {
+        method: 'POST',
+        body: {
+          email: supportAddress,
+          subject: 'QA synthetic',
+          description: 'Synthetic QA message only.',
+        },
+        headers: {},
+        socket: { remoteAddress: '127.0.0.1' },
+      } as unknown as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.payload).toEqual({ error: 'Failed to send email' });
+    expect(send).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith(
+      'Email skipped: type=support, userId=undefined',
+    );
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(supportAddress);
+  });
+});
