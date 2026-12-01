@@ -1,6 +1,8 @@
 import { Ratelimit, type Duration } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
+import logger from '@/lib/logger';
+
 import { createMemoryFixedWindowLimiter } from './memory-rate-limit';
 
 const UPSTASH_REDIS_REST_URL = 'UPSTASH_REDIS_REST_URL';
@@ -108,7 +110,7 @@ function warnInMemoryFallbackOncePerProcess(): void {
     return;
   }
   store[MEMORY_WARNING_KEY] = true;
-  console.warn(
+  logger.warn(
     'Upstash Redis is not configured. Using in-memory cache and rate limits for this process. Restore Upstash after launch.',
   );
 }

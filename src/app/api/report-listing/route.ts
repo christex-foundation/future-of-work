@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
 
 import earncognitoClient from '@/lib/earncognitoClient';
+import logger from '@/lib/logger';
 
 const reportListingSchema = z.object({
   listingTitle: z.string().min(1, 'Listing title is required'),
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    console.error(error);
+    logger.error(error);
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 },

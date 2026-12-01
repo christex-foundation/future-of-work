@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 import {
   type JsonValue,
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    console.log('queryData', queryData);
+    logger.info('queryData', queryData);
     const { where, take } = await buildGrantsQuery(queryData, user);
 
     const grants = await prisma.grants.findMany({
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error in API handler:', error);
+    logger.error('Error in API handler:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (error instanceof PrismaClientKnownRequestError) {
-      console.error('Prisma error:', error.code, error.message);
+      logger.error('Prisma error:', error.code, error.message);
       return NextResponse.json({ message: 'Database error' }, { status: 500 });
     }
 

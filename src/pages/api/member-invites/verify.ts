@@ -1,5 +1,6 @@
 import { type NextApiRequest, type NextApiResponse } from 'next';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 
 export default async function handler(
@@ -37,7 +38,7 @@ export default async function handler(
       invitedEmail: invite.email,
     });
   } catch (error) {
-    console.error('Error verifying invite:', error);
+    logger.error('Error verifying invite:', error);
     res
       .status(500)
       .json({ error: 'An error occurred while verifying the invitation' });

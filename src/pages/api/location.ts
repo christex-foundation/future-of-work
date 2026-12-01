@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/logger';
+
 type LocationResponse = Record<string, unknown> & {
   country_code?: string;
 };
@@ -47,7 +49,7 @@ export default async function handler(
     const data = (await response.json()) as LocationResponse;
     return res.status(200).json(data);
   } catch (error) {
-    console.error('Location lookup failed', error);
+    logger.error('Location lookup failed', error);
     return res.status(502).json({ error: 'Failed to fetch location' });
   }
 }

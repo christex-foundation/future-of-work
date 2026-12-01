@@ -8,12 +8,12 @@ import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
 import { plainTextFromHtmlTurndown } from '@/utils/plainTextFromHtml';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
-import { getURL } from '@/utils/validUrl';
 
 function getGoogleAuthClient() {
   const clientId = process.env.GA_LISTINGS_SHEET_CLIENT_ID;
@@ -406,7 +406,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       url: spreadsheetUrl,
     });
   } catch (error: any) {
-    console.error(error);
+    logger.error(error);
     logger.error(
       `User ${userId} unable to export to Google Sheets: ${safeStringify(error)}`,
     );

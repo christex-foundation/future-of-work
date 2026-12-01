@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/logger';
 import { getChapterRegions } from '@/utils/chapterRegion';
 
 export default async function handler(
@@ -25,7 +26,7 @@ export default async function handler(
 
     return res.status(200).json({ chapters });
   } catch (error) {
-    console.error('Error fetching chapters:', error);
+    logger.error('Error fetching chapters:', error);
     return res.status(500).json({ error: 'Failed to fetch chapters' });
   }
 }

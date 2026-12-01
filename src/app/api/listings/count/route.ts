@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 import {
   type JsonValue,
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
           const count = await prisma.bounties.count({ where });
           return { category, count };
         } catch (error) {
-          console.error(`Error counting category ${category}:`, error);
+          logger.error(`Error counting category ${category}:`, error);
           return { category, count: 0 };
         }
       }),
@@ -104,7 +105,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error in count API handler:', error);
+    logger.error('Error in count API handler:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -114,7 +115,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (error instanceof PrismaClientKnownRequestError) {
-      console.error('Prisma error:', error.code, error.message);
+      logger.error('Prisma error:', error.code, error.message);
       return NextResponse.json({ message: 'Database error' }, { status: 500 });
     }
 

@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { createHash } from 'node:crypto';
 import { Resend } from 'resend';
 import { z } from 'zod';
 
@@ -7,6 +7,8 @@ import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import { enterRequestId } from '@/lib/request-context';
+import { requestIdFromNodeHeader } from '@/lib/request-id';
 
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
 
@@ -70,6 +72,7 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<SuccessResponse | ErrorResponse>,
 ) {
+  enterRequestId(requestIdFromNodeHeader(req.headers['x-request-id']));
   if (req.method !== 'POST') {
     return res.status(405).json({ error: `Method ${req.method} Not Allowed` });
   }

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import logger from '@/lib/logger';
+
 interface PriceV3Response {
   [key: string]: {
     usdPrice: number;
@@ -66,7 +68,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ price });
   } catch (error) {
-    console.error('Error fetching token price:', error);
+    logger.error('Error fetching token price:', error);
     return NextResponse.json(
       { error: 'Failed to fetch token price' },
       { status: 500 },

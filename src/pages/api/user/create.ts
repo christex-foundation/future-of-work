@@ -97,7 +97,7 @@ export default async function createUser(
       }
 
       logger.warn(
-        `User exists with email ${normalizedEmail} but different privyDid. Existing: ${existingUserByEmail.privyDid}, New: ${privyDid}`,
+        'User exists for this email with a different login. Refusing to attach it.',
       );
       return res.status(409).json({
         error:
@@ -122,7 +122,7 @@ export default async function createUser(
         createError.code === 'P2002'
       ) {
         logger.warn(
-          `User creation prevented due to existing email ${normalizedEmail}`,
+          'User creation prevented because the email is already registered',
         );
 
         return res.status(409).json({

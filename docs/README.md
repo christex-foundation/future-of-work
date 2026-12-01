@@ -46,6 +46,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
 | [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted |
+| [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
 
 The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019 and 0021 through 0024. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
 

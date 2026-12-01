@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clientIp, warnIfClientIpHeadersUntrusted } from './client-ip';
+import logger from './logger';
 
 const originalVercel = process.env.VERCEL;
 const originalTrustedIps = process.env.TRUSTED_PROXY_IPS;
@@ -246,7 +247,7 @@ describe('clientIp', () => {
 describe('warnIfClientIpHeadersUntrusted', () => {
   beforeEach(() => {
     Reflect.deleteProperty(globalThis, '__futureOfWorkClientIpProxyWarning');
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(logger, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -263,8 +264,8 @@ describe('warnIfClientIpHeadersUntrusted', () => {
     const reloaded = await import('./client-ip');
     reloaded.warnIfClientIpHeadersUntrusted();
 
-    expect(console.warn).toHaveBeenCalledTimes(1);
-    expect(String(vi.mocked(console.warn).mock.calls[0]?.[0])).toMatch(
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(String(vi.mocked(logger.warn).mock.calls[0]?.[0])).toMatch(
       /TRUSTED_PROXY_IPS is unset/,
     );
   });
@@ -279,7 +280,7 @@ describe('warnIfClientIpHeadersUntrusted', () => {
     delete process.env.TRUSTED_PROXY_HEADER;
     warnIfClientIpHeadersUntrusted();
 
-    expect(console.warn).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it('warns when the header name or the proxy list is unusable', () => {
@@ -293,11 +294,11 @@ describe('warnIfClientIpHeadersUntrusted', () => {
     delete process.env.TRUSTED_PROXY_HEADER;
     warnIfClientIpHeadersUntrusted();
 
-    expect(console.warn).toHaveBeenCalledTimes(2);
-    expect(String(vi.mocked(console.warn).mock.calls[0]?.[0])).toMatch(
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+    expect(String(vi.mocked(logger.warn).mock.calls[0]?.[0])).toMatch(
       /TRUSTED_PROXY_HEADER must be/,
     );
-    expect(String(vi.mocked(console.warn).mock.calls[1]?.[0])).toMatch(
+    expect(String(vi.mocked(logger.warn).mock.calls[1]?.[0])).toMatch(
       /comma-separated list of addresses/,
     );
   });

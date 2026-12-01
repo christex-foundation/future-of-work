@@ -80,7 +80,7 @@ async function sendInvites(
     const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const token = crypto.randomBytes(32).toString('hex');
 
-    logger.debug(`Creating user invite for email: ${normalizedEmail}`);
+    logger.debug('Creating user invite');
     await prisma.userInvites.create({
       data: {
         email: normalizedEmail,
@@ -92,7 +92,7 @@ async function sendInvites(
       },
     });
 
-    logger.debug(`Sending invite email to: ${normalizedEmail}`);
+    logger.debug('Sending invite email');
     await resend.emails.send({
       from: pratikEmail,
       to: [normalizedEmail],
@@ -105,9 +105,7 @@ async function sendInvites(
       replyTo: replyToEmail,
     });
 
-    logger.info(
-      `Invite sent successfully to ${normalizedEmail} by user ${userId}`,
-    );
+    logger.info(`Invite sent by user ${userId}`);
     return res.status(200).json({ message: 'Invite sent successfully.' });
   } catch (error: any) {
     logger.error(

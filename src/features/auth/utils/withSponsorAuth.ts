@@ -1,6 +1,8 @@
 import { type NextApiHandler, type NextApiResponse } from 'next';
 
 import logger from '@/lib/logger';
+import { enterRequestId } from '@/lib/request-context';
+import { requestIdFromNodeHeader } from '@/lib/request-id';
 import { prisma } from '@/prisma';
 
 import { type NextApiRequestWithSponsor } from '../types';
@@ -13,6 +15,7 @@ type Handler = (
 
 export const withSponsorAuth = (handler: Handler): NextApiHandler => {
   return async (req: NextApiRequestWithSponsor, res: NextApiResponse) => {
+    enterRequestId(requestIdFromNodeHeader(req.headers['x-request-id']));
     const privyDid = await getPrivyToken(req);
 
     if (!privyDid) {

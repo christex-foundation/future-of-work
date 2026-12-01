@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/logger';
 import {
   addVerifiedJupiterToken,
   getTokenList,
@@ -41,7 +42,7 @@ async function searchJupiterTokens(
 }
 
 const handleError = (error: unknown, res: NextApiResponse) => {
-  console.error('Failed to load token metadata', error);
+  logger.error('Failed to load token metadata', error);
   return res.status(500).json({ error: 'Failed to load token metadata' });
 };
 

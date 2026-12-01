@@ -1,5 +1,7 @@
 import { type NextRequest } from 'next/server';
 
+import logger from '@/lib/logger';
+
 export const runtime = 'nodejs';
 
 export async function GET(_request: NextRequest) {
@@ -29,7 +31,7 @@ export async function GET(_request: NextRequest) {
         timezone: 'UTC',
       });
     } catch (error) {
-      console.error(
+      logger.error(
         'External time service failed, falling back to system time:',
         error,
       );

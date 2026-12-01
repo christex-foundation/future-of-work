@@ -4,6 +4,7 @@ import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { type WebhookRequiredHeaders } from 'svix';
 
+import logger from '@/lib/logger';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
 import { getURL } from '@/utils/validUrl';
@@ -35,9 +36,7 @@ interface WebhookEvent {
 }
 
 async function deleteEmailSettings(recipientEmail: string) {
-  console.log(
-    `Deleting all EmailSettings for this user with email: ${recipientEmail}`,
-  );
+  logger.info('Deleting email settings after a bounce or complaint');
 
   const users = await prisma.user.findMany({
     where: { email: recipientEmail },
@@ -49,10 +48,10 @@ async function deleteEmailSettings(recipientEmail: string) {
       await prisma.emailSettings.deleteMany({
         where: { userId: user.id },
       });
-      console.log(`Deleted EmailSettings for user ID: ${user.id}`);
+      logger.info(`Deleted email settings for user ID: ${user.id}`);
     }
   } else {
-    console.log(`No users found with email ${recipientEmail}`);
+    logger.info('No user found for the email recipient');
   }
 }
 
@@ -94,9 +93,7 @@ async function handleEmailBounce(recipientEmail: string, isValid: boolean) {
   if (lastThreeAreBounced || highFailureTrend || allDelays || highBounceRatio) {
     await deleteEmailSettings(recipientEmail);
   } else {
-    console.log(
-      `History for ${recipientEmail} does not meet unsubscribe criteria. No action taken.`,
-    );
+    logger.info('Bounce history did not meet unsubscribe criteria');
   }
 }
 
@@ -122,10 +119,9 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
         const normalizedEmail = recipientEmail.toLowerCase();
 
         if (event.type === 'email.bounced') {
-          const { data } = await axios.post(
-            `${getURL()}api/email/validate`,
-            { email: normalizedEmail },
-          );
+          const { data } = await axios.post(`${getURL()}api/email/validate`, {
+            email: normalizedEmail,
+          });
           const isValid = data?.isValid ?? false;
           await handleEmailBounce(normalizedEmail, isValid);
         } else if (event.type === 'email.complained') {

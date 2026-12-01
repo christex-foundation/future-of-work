@@ -11,6 +11,6 @@ These diagrams are the architecture source of truth. **Update them in the same p
 
 Facts under **Current** were checked against `integration` at `b6c208cf6` on 27 Nov 2026. Sections marked **Planned** are the March 2027 beta. They are decisions, and they are not in the tree yet.
 
-The project stack is [ADR-0019](../adr/0019-future-of-work-project-stack.md).
+The project stack is [ADR-0019](../adr/0019-future-of-work-project-stack.md). Server logs are JSON lines on stdout and stderr ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)).
 
 The earlier `current-state.md` and `target-state.md` drafts are folded into the four documents above.

@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import logger from '@/lib/logger';
 import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatNumber, formatString, loadGoogleFont } from '@/utils/ogHelpers';
 
@@ -304,7 +305,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (e: any) {
-    console.log(`${e.message}`);
+    logger.info(`${e.message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });

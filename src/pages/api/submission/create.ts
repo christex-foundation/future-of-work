@@ -165,7 +165,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       logger.error(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
-      console.log(
+      logger.info(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
     }

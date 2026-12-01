@@ -2,6 +2,7 @@ import { address } from '@solana/kit';
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
@@ -45,7 +46,7 @@ export async function GET(
     );
     return NextResponse.json(activities);
   } catch (error) {
-    console.error('Error fetching activity:', error);
+    logger.error('Error fetching activity:', error);
     return NextResponse.json(
       { error: 'Failed to fetch activity' },
       { status: 500 },

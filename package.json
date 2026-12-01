@@ -154,7 +154,6 @@
     "svix": "^1.81.0",
     "tailwind-merge": "^3.4.0",
     "textarea-caret": "^3.1.0",
-    "tslog": "^4.10.2",
     "turndown": "^7.2.2",
     "typescript-cookie": "^1.0.6",
     "unfurl.js": "^6.4.0",

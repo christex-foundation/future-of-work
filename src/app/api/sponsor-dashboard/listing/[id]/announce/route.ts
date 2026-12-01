@@ -488,7 +488,7 @@ export async function POST(
       throw lockError;
     }
   } catch (error: any) {
-    console.log(
+    logger.info(
       `Error announcing winners for bounty ID: ${params.id}: ${safeStringify(error)}`,
     );
     logger.error(

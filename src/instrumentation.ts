@@ -2,8 +2,16 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === 'edge') {
     return;
   }
+  await loadRequestLog();
   await loadRedisSeam();
   await loadClientIpCheck();
+}
+
+async function loadRequestLog(): Promise<void> {
+  const { installNextRequestIdReader } = await import('./lib/request-context');
+  const { bindNextRequestIdReader } =
+    await import('./lib/request-context-next');
+  await bindNextRequestIdReader(installNextRequestIdReader);
 }
 
 async function loadRedisSeam(): Promise<void> {
