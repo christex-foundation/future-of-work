@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { maskLogString } from './log-mask';
 import logger from './logger';
 import { enterRequestId, runWithRequestId } from './request-context';
 
@@ -113,5 +114,19 @@ describe('logger', () => {
     expect(line.msg).toContain('[ip]');
     expect(line.msg).toContain('[token]');
     expect(line.data).toEqual({ email: '[redacted]', note: '[ip]' });
+  });
+
+  it('masks ipv6 forms and leaves clock times', () => {
+    expect(maskLogString('failed at 10:38:05.')).toBe('failed at 10:38:05.');
+    expect(maskLogString('stamp 2026-12-01T10:38:05.540Z done')).toBe(
+      'stamp 2026-12-01T10:38:05.540Z done',
+    );
+    expect(maskLogString('2026-12-01T10:38:05Z')).toBe('2026-12-01T10:38:05Z');
+    expect(maskLogString('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe(
+      '[ip]',
+    );
+    expect(maskLogString('from 2001:db8::1 end')).toBe('from [ip] end');
+    expect(maskLogString('::ffff:192.0.2.1')).toBe('[ip]');
+    expect(maskLogString('::1')).toBe('[ip]');
   });
 });
