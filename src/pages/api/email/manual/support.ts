@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { Resend } from 'resend';
 import { z } from 'zod';
@@ -6,7 +7,6 @@ import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/logger';
 import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
-import { safeStringify } from '@/utils/safeStringify';
 
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
 
@@ -48,6 +48,17 @@ type ErrorResponse = {
   retryAfter?: number;
 };
 
+function hashEmail(email: string): string {
+  return createHash('sha256').update(email).digest('hex');
+}
+
+function fieldNames(body: unknown): string {
+  if (body === null || typeof body !== 'object') {
+    return 'none';
+  }
+  return Object.keys(body).sort().join(',');
+}
+
 function getRequestIp(req: NextApiRequest): string {
   return clientIp({
     headers: req.headers,
@@ -65,7 +76,7 @@ export default async function handler(
 
   try {
     const body = req.body;
-    logger.debug(`Request body: ${safeStringify(req.body)}`);
+    logger.debug(`Support request fields: ${fieldNames(body)}`);
 
     const ip = getRequestIp(req);
 
@@ -80,7 +91,7 @@ export default async function handler(
 
     const emailRateLimitAllowed = await checkAndApplyRateLimitPages({
       limiter: supportEmailRateLimiter,
-      identifier: `email:${email}`,
+      identifier: `email:${hashEmail(email)}`,
       routeName: 'support_email_email',
       res,
     });
@@ -96,18 +107,18 @@ export default async function handler(
     });
 
     if (error) {
-      logger.error('Error sending email:', error);
+      logger.error('Error sending support email');
       return res.status(500).json({ error: 'Failed to send email' });
     }
 
     return res.status(200).json({ success: true, messageId: data?.id });
   } catch (error) {
-    logger.error('Error in support email API:', safeStringify(error));
-
     if (error instanceof z.ZodError) {
+      logger.error('Invalid support email request');
       return res.status(400).json({ error: error.errors });
     }
 
+    logger.error('Error in support email API');
     return res.status(500).json({ error: 'Internal server error' });
   }
 }

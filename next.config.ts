@@ -4,6 +4,7 @@ const APP_ENV_VALUES = [
   'development',
   'test',
   'staging',
+  'preview',
   'production',
 ] as const;
 
@@ -19,9 +20,7 @@ function readBuildAppEnv(): (typeof APP_ENV_VALUES)[number] {
   return value as (typeof APP_ENV_VALUES)[number];
 }
 
-function resolveBuildSiteUrl(
-  appEnv: (typeof APP_ENV_VALUES)[number],
-): string {
+function resolveBuildSiteUrl(appEnv: (typeof APP_ENV_VALUES)[number]): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) {
     const withProtocol = /^https?:\/\//i.test(configured)

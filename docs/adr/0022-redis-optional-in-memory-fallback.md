@@ -39,7 +39,7 @@ When Upstash is configured and the REST call throws, the request does not fall b
 
 Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
 
-The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel it is the socket address, including when the request carries a forwarded header.
+The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`. Off Vercel, Pages routes use the socket address, including when the request carries a forwarded header. App Router routes, including `GET /api/og/get`, have no socket address, so they are keyed `unknown`. That is accepted because production is Vercel only. Hosting off Vercel needs trusted-proxy IP configuration first, or every caller behind one proxy shares one limit.
 
 The choice is the comment in `src/lib/redis.ts`:
 
@@ -47,7 +47,7 @@ The choice is the comment in `src/lib/redis.ts`:
 
 `src/instrumentation.ts` imports that module on Node server start so the warning is at boot. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
 
-Email and agent queues are outside this seam. `src/features/emails/utils/queueEmail.ts` and `src/features/agents/utils/queueAgent.ts` still construct `ioredis` from `REDIS_URL` and `AGENT_REDIS_URL` at import. They are not the Upstash fallback.
+When `REDIS_URL` is unset, `queueEmail` does not construct ioredis or BullMQ. It sends through Resend from the request, with a 5 second abort. Each send is logged with the user id and the email type, never the address. A timeout or send error uses the same fields, and the caller's request still succeeds. The inline path has no limiter of its own. That is accepted for launch, because every caller needs a session. The worker that renders these types is not in this repository, so the inline message names the type and the record id. When `AGENT_REDIS_URL` is unset, `queueAgent` does not enqueue and logs one line per skipped job. When either URL is set, that queue is constructed on first use and the previous enqueue path stays.
 
 ### Revisit when Redis is restored
 

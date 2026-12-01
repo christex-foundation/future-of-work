@@ -3,6 +3,8 @@ import Redis from 'ioredis';
 
 import logger from '@/lib/logger';
 
+import { deliverQueuedEmail } from './deliver-queued-email';
+
 type EmailType =
   | 'addPayment'
   | 'announceWinners'
@@ -41,8 +43,19 @@ interface EmailNotificationParams {
   delay?: number;
 }
 
-const redis = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
-const logicQueue = new Queue('logicQueue', { connection: redis });
+let emailQueue: Queue | undefined;
+
+function getEmailQueue(): Queue {
+  const url = process.env.REDIS_URL;
+  if (url === undefined || url.length === 0) {
+    throw new Error('REDIS_URL is unset');
+  }
+  if (emailQueue === undefined) {
+    const connection = new Redis(url, { maxRetriesPerRequest: null });
+    emailQueue = new Queue('logicQueue', { connection });
+  }
+  return emailQueue;
+}
 
 export async function queueEmail({
   type,
@@ -56,8 +69,17 @@ export async function queueEmail({
     `Queueing email notification: type=${type}, userId=${userId}, id=${id}, triggeredBy=${triggeredBy}`,
   );
 
+  if (
+    process.env.REDIS_URL === undefined ||
+    process.env.REDIS_URL.length === 0
+  ) {
+    // Redis disabled for launch; inline Resend. Restore queue after launch.
+    await deliverQueuedEmail({ type, id, userId });
+    return;
+  }
+
   try {
-    const job = await logicQueue.add(
+    const job = await getEmailQueue().add(
       'processLogic',
       {
         type,
