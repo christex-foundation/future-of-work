@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import logger from './logger';
+import logger from '@/lib/server/log';
 import { enterRequestId } from './request-context';
 
 describe('enterRequestId', () => {

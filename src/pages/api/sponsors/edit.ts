@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import {
   airtableConfig,

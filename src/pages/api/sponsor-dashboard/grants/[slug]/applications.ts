@@ -1,7 +1,7 @@
 import type { NextApiResponse } from 'next';
 
 import { type PrismaUserWithoutKYC } from '@/interface/user';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import {
   PrismaClientInitializationError,

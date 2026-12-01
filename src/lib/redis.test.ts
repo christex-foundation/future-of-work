@@ -42,7 +42,7 @@ beforeEach(async () => {
   vi.resetModules();
   clearEnv();
   Reflect.deleteProperty(globalThis, '__futureOfWorkRedisMemoryWarning');
-  const { default: logger } = await import('./logger');
+  const { default: logger } = await import('@/lib/server/log');
   vi.spyOn(logger, 'warn').mockImplementation(() => {});
 });
 
@@ -56,7 +56,7 @@ afterEach(() => {
 describe('redis selection', () => {
   it('boots with an in-memory cache when neither Upstash variable is set', async () => {
     const redisModule = await loadRedis();
-    const { default: logger } = await import('./logger');
+    const { default: logger } = await import('@/lib/server/log');
 
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(String(vi.mocked(logger.warn).mock.calls[0]?.[0])).toMatch(
@@ -76,13 +76,13 @@ describe('redis selection', () => {
   });
 
   it('warns once when the module evaluates twice in one process', async () => {
-    const firstLogger = (await import('./logger')).default;
+    const firstLogger = (await import('@/lib/server/log')).default;
     const firstWarn = vi.spyOn(firstLogger, 'warn');
     await loadRedis();
     expect(firstWarn).toHaveBeenCalledTimes(1);
 
     vi.resetModules();
-    const secondLogger = (await import('./logger')).default;
+    const secondLogger = (await import('@/lib/server/log')).default;
     const secondWarn = vi.spyOn(secondLogger, 'warn');
     await loadRedis();
     expect(secondWarn).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe('redis selection', () => {
     await expect(
       redisModule.redis.set('lock', 'token-a', { nx: true, ex: 30 }),
     ).resolves.toBe('OK');
-    const { default: logger } = await import('./logger');
+    const { default: logger } = await import('@/lib/server/log');
     expect(String(vi.mocked(logger.warn).mock.calls[0]?.[0])).toMatch(
       /in-memory/,
     );
@@ -176,7 +176,7 @@ describe('redis selection', () => {
       redisModule.redis.set('lock', 'token-a', { nx: true, ex: 30 }),
     ).rejects.toThrow(/network down/);
     expect(fetchMock).toHaveBeenCalled();
-    const { default: logger } = await import('./logger');
+    const { default: logger } = await import('@/lib/server/log');
     expect(
       vi
         .mocked(logger.warn)

@@ -1,7 +1,7 @@
 import { Ratelimit, type Duration } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 import { createMemoryFixedWindowLimiter } from './memory-rate-limit';
 

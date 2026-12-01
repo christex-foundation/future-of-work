@@ -42,7 +42,9 @@ src/features/auth/components/SignIn.tsx
 
 # --- Platform utilities
 ~src/prisma.ts
-src/lib/logger.ts
+src/lib/server/log/index.ts
+src/lib/server/log/logger.ts
+src/lib/server/log/log-mask.ts
 src/lib/domPurify.ts
 src/utils/cn.ts
 src/utils/dayjs.ts

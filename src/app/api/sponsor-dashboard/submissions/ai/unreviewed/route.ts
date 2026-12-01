@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';

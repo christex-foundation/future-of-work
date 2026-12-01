@@ -1,6 +1,6 @@
 import { type NextApiHandler, type NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
 import { prisma } from '@/prisma';

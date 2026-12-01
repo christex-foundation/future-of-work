@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { type GrantApplicationModel } from '@/prisma/models/GrantApplication';
 import {
   airtableConfig,

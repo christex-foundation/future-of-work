@@ -1,6 +1,6 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { agentCommentRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { createComment } from '@/pages/api/comment/create';

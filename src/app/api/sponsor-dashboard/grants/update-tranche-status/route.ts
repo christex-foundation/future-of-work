@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,

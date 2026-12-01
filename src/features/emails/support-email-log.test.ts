@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import handler from '@/pages/api/email/manual/support';
 
 const ADDRESS = 'person@superteam.fun';

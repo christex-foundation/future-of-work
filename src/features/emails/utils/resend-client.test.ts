@@ -48,7 +48,7 @@ vi.mock('@/features/auth/utils/getPrivyToken', () => ({
   getPrivyToken: async () => 'did:privy:user-1',
 }));
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 const ADDRESS = 'person@example.com';
 const SKIPPED = 'Email skipped: type=application, userId=user-1';

@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 type HeaderBag =
   | { readonly get: (name: string) => string | null }

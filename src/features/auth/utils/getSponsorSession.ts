@@ -2,7 +2,7 @@ import type { ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapte
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getPrivyToken } from './getPrivyToken';

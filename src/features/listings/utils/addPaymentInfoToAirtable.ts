@@ -2,7 +2,7 @@ import axios from 'axios';
 import lookup from 'country-code-lookup';
 import { z } from 'zod';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import {
   airtableConfig,
   airtableInsert,

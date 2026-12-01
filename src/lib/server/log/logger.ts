@@ -1,4 +1,4 @@
-import { maskLogString, maskLogValue } from '@/lib/log-mask';
+import { maskLogString, maskLogValue } from './log-mask';
 import { acceptedRequestId } from '@/lib/request-id';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';

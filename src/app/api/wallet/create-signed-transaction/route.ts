@@ -35,7 +35,7 @@ import bs58 from 'bs58';
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import { prisma } from '@/prisma';
 import { getTokenByMintAddress } from '@/server/tokenList';

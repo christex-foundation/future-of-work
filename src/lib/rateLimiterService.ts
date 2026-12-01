@@ -1,7 +1,7 @@
 import { type NextApiResponse } from 'next';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { RATE_LIMIT_UNAVAILABLE } from '@/lib/rate-limit-unavailable';
 import type { RateLimiter } from '@/lib/redis';
 import { safeStringify } from '@/utils/safeStringify';

@@ -28,7 +28,7 @@ Option 2.
 
 `src/lib/sentry-server.ts` calls `Sentry.init` only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. `@sentry/nextjs` 11 has no `sendDefaultPii` option. The same switch is `dataCollection`, and this init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is non-empty. `tracesSampleRate` is `0.01`.
 
-`beforeSend` runs `scrubSentryEvent`. That function deletes cookies, `Authorization`, `Cookie`, `Proxy-Authorization`, `Set-Cookie`, `X-Api-Key`, `X-Forwarded-For`, `X-Real-Ip`, and `X-Vercel-Forwarded-For`. It clears `user.email` and `user.ip_address`. Messages and other string fields go through `maskLogString` and `maskLogValue` in `src/lib/log-mask.ts`, the same mask the logger uses.
+`beforeSend` runs `scrubSentryEvent`. That function deletes cookies, `Authorization`, `Cookie`, `Proxy-Authorization`, `Set-Cookie`, `X-Api-Key`, `X-Forwarded-For`, `X-Real-Ip`, and `X-Vercel-Forwarded-For`. It clears `user.email` and `user.ip_address`. Messages and other string fields go through `maskLogString` and `maskLogValue` in `src/lib/server/log/log-mask.ts`, the same mask the logger uses.
 
 `src/instrumentation.ts` calls this from `register` on the Node.js runtime. The Edge runtime returns before that import. `onRequestError` returns without loading `@sentry/nextjs` when the DSN is missing or not an EU host.
 

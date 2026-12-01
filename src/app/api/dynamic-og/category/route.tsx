@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
 
 import {

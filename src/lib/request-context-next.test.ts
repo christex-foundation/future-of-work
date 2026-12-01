@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import logger from './logger';
+import logger from '@/lib/server/log';
 import { installNextRequestIdReader } from './request-context';
 import { bindNextRequestIdReader } from './request-context-next';
 

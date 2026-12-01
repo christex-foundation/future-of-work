@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 import { RedisUnavailableError } from './rate-limit-unavailable';
 import { redis } from './redis';

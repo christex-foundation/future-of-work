@@ -3,7 +3,7 @@ import { type IncomingMessage } from 'http';
 import { type NextApiRequest } from 'next';
 import { type NextApiRequestCookies } from 'next/dist/server/api-utils';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 

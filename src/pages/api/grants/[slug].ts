@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getGrantBySlug } from '@/features/grants/queries/get-grant-by-slug';

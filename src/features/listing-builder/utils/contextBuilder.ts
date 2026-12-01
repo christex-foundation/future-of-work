@@ -1,5 +1,5 @@
 // used for api route, dont add use client here.
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { type UserModel } from '@/prisma/models/User';

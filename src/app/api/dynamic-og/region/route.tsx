@@ -4,7 +4,7 @@ import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { CUSTOM_FLAGS } from '@/constants/CUSTOM_FLAGS';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { findChapterByRegionInput } from '@/utils/chapterRegion';
 import { loadGoogleFont } from '@/utils/ogHelpers';
 

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { setTimeout } from 'timers/promises';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { SUMSUB_BASE_URL } from '../constants/SUMSUB_BASE_URL';

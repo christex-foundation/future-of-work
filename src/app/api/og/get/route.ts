@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';

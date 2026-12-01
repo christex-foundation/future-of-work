@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { Decimal } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';

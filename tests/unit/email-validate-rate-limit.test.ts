@@ -33,7 +33,7 @@ vi.mock('axios', () => ({
   },
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/log', () => ({
   default: {
     error: (...args: readonly unknown[]) => {
       logged.messages.push(

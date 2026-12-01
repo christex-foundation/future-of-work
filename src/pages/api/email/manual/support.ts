@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { enterRequestId } from '@/lib/request-context';

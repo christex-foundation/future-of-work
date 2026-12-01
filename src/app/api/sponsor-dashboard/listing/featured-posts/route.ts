@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { buildFeaturedAvailabilityWhere } from '@/features/listing-builder/utils/featured-availability';
