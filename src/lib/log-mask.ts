@@ -22,6 +22,10 @@ const STRING_PATTERNS: readonly {
   readonly replacement: string;
 }[] = [
   {
+    pattern: /([?&](?:api_key|apikey)=)[^&#\s]*/gi,
+    replacement: '$1[redacted]',
+  },
+  {
     pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
     replacement: '[token]',
   },
