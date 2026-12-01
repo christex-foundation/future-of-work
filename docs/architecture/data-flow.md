@@ -31,6 +31,10 @@ sequenceDiagram
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
 
+## Planned reads and writes
+
+[ADR-0028](../adr/0028-data-access-layer.md) inserts `src/lib/server/data/` between the handler and the client. The handler builds an auth context from the Privy token, or it is on the public route list. The data function applies the owner or sponsor predicate and returns `null` when the row is missing or not owned. The handler maps `null` to 404. The login diagram above stays as it is until the wrappers stop querying `User` themselves.
+
 ## Planned login
 
 [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md). Email one-time code for every role. Google comes out of `loginMethods`. An admin who attempts a privileged action receives a Privy email-MFA code. Our API checks that code with `POST /v1/users/{user_id}/mfa/email/verification/verify`. The action proceeds when that call returns an MFA token. A missing or wrong code is blocked. A hub manager uses the same step-up. No authenticator-app TOTP and no SMS (amendment of 28 Nov 2026).

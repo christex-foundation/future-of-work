@@ -8,8 +8,11 @@ These diagrams are the architecture source of truth. **Update them in the same p
 | [components.md](components.md) | Processes, modules, and where code lives |
 | [data-flow.md](data-flow.md) | Login, offline sync, and the domain model |
 | [deployment.md](deployment.md) | Where the app runs |
+| [data-access-inventory.md](data-access-inventory.md) | Every current database client import, and the pull request sequence |
 
 Facts under **Current** were checked against `integration` at `b6c208cf6` on 27 Nov 2026. Sections marked **Planned** are the March 2027 beta. They are decisions, and they are not in the tree yet.
+
+[ADR-0028](../adr/0028-data-access-layer.md) is the proposed move of database access into `src/lib/server/data/`. The inventory is the file list for that move. The component diagram's planned section shows the new boundary.
 
 The project stack is [ADR-0019](../adr/0019-future-of-work-project-stack.md). Server logs are JSON lines on stdout and stderr ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)).
 

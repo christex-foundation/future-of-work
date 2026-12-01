@@ -106,3 +106,20 @@ flowchart TB
 ```
 
 `auth` maps a Privy token to `User` and a role. `learning` owns courses, quizzes, sync, and certificates. `jobs` owns employers, opportunities, applications, and matching. `hubs` owns the roster, CSV import, and attendance. `platform` owns the database client, env, mail, audit, i18n, and media URLs.
+
+## Planned data access
+
+[ADR-0028](../adr/0028-data-access-layer.md) puts every read and write behind `src/lib/server/data/`. Route handlers, pages, jobs, and scripts stop importing `src/prisma.ts`. `platform` does not exist yet, so the functions stay in `src/lib/server/` until that module lands. The current diagram above stays true until those pull requests merge.
+
+```mermaid
+flowchart LR
+  pages["Pages and App Router handlers"]
+  jobs["BullMQ producers and scripts"]
+  data["src/lib/server/data"]
+  client["src/prisma.ts"]
+  db[("Database")]
+  pages --> data
+  jobs --> data
+  data --> client
+  client --> db
+```
