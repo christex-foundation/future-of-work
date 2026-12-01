@@ -22,12 +22,21 @@ const dns = vi.hoisted(() => ({
 
 type CapturedRequest = {
   readonly host: string | undefined;
+  readonly family: number | undefined;
   readonly servername: string | undefined;
   readonly headerHost: string | undefined;
+  readonly accept: string | undefined;
+};
+
+type ScriptedReply = {
+  readonly status: number;
+  readonly headers: Record<string, string>;
+  readonly body: string;
 };
 
 const sockets = vi.hoisted(() => ({
   requests: [] as CapturedRequest[],
+  replies: [] as ScriptedReply[],
 }));
 
 function fakeIncoming(
@@ -47,9 +56,12 @@ function fakeIncoming(
   return incoming;
 }
 
-function headerHost(headers: RequestOptions['headers']): string | undefined {
+function headerValue(
+  headers: RequestOptions['headers'],
+  name: 'host' | 'accept',
+): string | undefined {
   if (!headers || Array.isArray(headers)) return undefined;
-  const value = (headers as OutgoingHttpHeaders).host;
+  const value = (headers as OutgoingHttpHeaders)[name];
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) return value[0];
   return undefined;
@@ -61,22 +73,23 @@ function fakeClientRequest(
 ) {
   sockets.requests.push({
     host: options.host ?? undefined,
+    family: options.family,
     servername: options.servername,
-    headerHost: headerHost(options.headers),
+    headerHost: headerValue(options.headers, 'host'),
+    accept: headerValue(options.headers, 'accept'),
   });
   const request = new EventEmitter() as EventEmitter & {
     end: () => void;
     destroy: () => void;
   };
   request.end = () => {
+    const reply = sockets.replies.shift() ?? {
+      status: 200,
+      headers: { 'content-type': 'image/png' },
+      body: 'png',
+    };
     callback?.(
-      fakeIncoming(
-        200,
-        {
-          'content-type': 'image/png',
-        },
-        Buffer.from('png'),
-      ),
+      fakeIncoming(reply.status, reply.headers, Buffer.from(reply.body)),
     );
   };
   request.destroy = () => undefined;
@@ -115,11 +128,14 @@ import { safeRemoteFetch } from '@/utils/safeRemoteFetch';
 function pagesResponse(): NextApiResponse & {
   statusCode: number;
   body: unknown;
+  headers: Record<string, string>;
 } {
   const response = {
     statusCode: 0,
     body: undefined as unknown,
-    setHeader() {
+    headers: {} as Record<string, string>,
+    setHeader(name: string, value: string) {
+      this.headers[name] = value;
       return this;
     },
     status(code: number) {
@@ -138,6 +154,7 @@ function pagesResponse(): NextApiResponse & {
   return response as unknown as NextApiResponse & {
     statusCode: number;
     body: unknown;
+    headers: Record<string, string>;
   };
 }
 
@@ -146,6 +163,7 @@ describe('pinned remote fetch', () => {
     dns.answers = [];
     dns.calls = 0;
     sockets.requests = [];
+    sockets.replies = [];
   });
 
   it('connects to the validated address when a later lookup is private', async () => {
@@ -185,7 +203,61 @@ describe('pinned remote fetch', () => {
     );
 
     expect(response.statusCode).toBe(200);
+    expect(response.headers['X-Content-Type-Options']).toBe('nosniff');
     expect(sockets.requests[0]?.host).toBe('1.1.1.1');
     expect(sockets.requests[0]?.servername).toBe('icons.example');
+    expect(sockets.requests[0]?.accept).not.toContain('image/svg+xml');
+  });
+
+  it('does not follow a redirect onto a private address', async () => {
+    dns.answers = [[{ address: '1.1.1.1', family: 4 }]];
+    sockets.replies = [
+      {
+        status: 302,
+        headers: { location: 'http://10.0.0.8/secret' },
+        body: '',
+      },
+    ];
+
+    await expect(
+      safeRemoteFetch('https://icons.example/start'),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(1);
+    expect(sockets.requests[0]?.host).toBe('1.1.1.1');
+  });
+
+  it('pins an IPv6 address and keeps the original hostname', async () => {
+    dns.answers = [[{ address: '2606:4700:4700::1111', family: 6 }]];
+
+    const response = await safeRemoteFetch('https://icons.example/icon.png');
+    expect(await response.text()).toBe('png');
+    expect(sockets.requests).toHaveLength(1);
+    expect(sockets.requests[0]?.host).toBe('2606:4700:4700::1111');
+    expect(sockets.requests[0]?.family).toBe(6);
+    expect(sockets.requests[0]?.servername).toBe('icons.example');
+    expect(sockets.requests[0]?.headerHost).toBe('icons.example');
+  });
+
+  it('refuses an SVG body from the icon proxy', async () => {
+    dns.answers = [[{ address: '1.1.1.1', family: 4 }]];
+    sockets.replies = [
+      {
+        status: 200,
+        headers: { 'content-type': 'image/svg+xml' },
+        body: '<svg></svg>',
+      },
+    ];
+    const response = pagesResponse();
+
+    await handler(
+      {
+        method: 'GET',
+        query: { url: 'https://icons.example/icon.svg' },
+      } as unknown as NextApiRequest,
+      response,
+    );
+
+    expect(response.statusCode).toBe(415);
+    expect(response.body).toBeUndefined();
   });
 });
