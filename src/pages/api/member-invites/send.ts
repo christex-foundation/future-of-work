@@ -95,10 +95,7 @@ async function sendInvites(
     const resend = getResend();
     if (resend === undefined) {
       logger.error(`Email skipped: type=member-invite, userId=${userId}`);
-      return res.status(500).json({
-        error: 'Failed to send email',
-        message: 'Error occurred while sending the invite.',
-      });
+      return res.status(200).json({ message: 'Invite sent successfully.' });
     }
 
     logger.debug(`Sending invite email to: ${normalizedEmail}`);

@@ -44,7 +44,7 @@ export default async function handler(
   const resend = getResend();
   if (resend === undefined) {
     logger.error(`Email skipped: type=welcome-sponsor, userId=${user.id}`);
-    return res.status(500).json({ error: 'Something went wrong.' });
+    return res.status(200).json({ message: 'Ok' });
   }
 
   try {

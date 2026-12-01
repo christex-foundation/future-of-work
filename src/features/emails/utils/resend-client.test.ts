@@ -31,11 +31,21 @@ vi.mock('@/prisma', () => ({
     user: {
       findUnique,
     },
+    blockedEmail: {
+      findUnique: async () => null,
+    },
+    userInvites: {
+      create: async () => ({ id: 'invite-1' }),
+    },
   },
 }));
 
 vi.mock('@/lib/privy', () => ({
   privy: {},
+}));
+
+vi.mock('@/features/auth/utils/getPrivyToken', () => ({
+  getPrivyToken: async () => 'did:privy:user-1',
 }));
 
 import logger from '@/lib/logger';
@@ -75,7 +85,7 @@ beforeEach(() => {
   send.mockReset();
   send.mockResolvedValue({ data: { id: 'message-1' }, error: null });
   findUnique.mockReset();
-  findUnique.mockResolvedValue({ email: ADDRESS });
+  findUnique.mockResolvedValue({ id: 'user-1', email: ADDRESS });
   errorLog = vi
     .spyOn(logger, 'error')
     .mockImplementation(() => undefined as never);
@@ -178,5 +188,101 @@ describe('resend client', () => {
       'Email skipped: type=support, userId=undefined',
     );
     expect(joinedLogs([errorLog, infoLog])).not.toContain(supportAddress);
+  });
+
+  it('returns the welcome sponsor response when the key is unset', async () => {
+    const { default: handler } =
+      await import('@/pages/api/email/manual/welcome-sponsor');
+    const res = {
+      statusCode: 0,
+      payload: undefined as unknown,
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body: unknown) {
+        this.payload = body;
+        return this;
+      },
+      setHeader() {
+        return this;
+      },
+    };
+
+    await handler(
+      { headers: {}, cookies: {} } as unknown as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toEqual({ message: 'Ok' });
+    expect(send).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith(
+      'Email skipped: type=welcome-sponsor, userId=user-1',
+    );
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
+  });
+
+  it('returns the member invite response when the key is unset', async () => {
+    findUnique.mockImplementation(
+      async (args: { readonly select?: Readonly<Record<string, boolean>> }) => {
+        const select = args.select ?? {};
+        if ('currentSponsor' in select) {
+          return {
+            id: 'user-1',
+            email: ADDRESS,
+            firstName: 'Pat',
+            lastName: 'Lee',
+            role: 'ADMIN',
+            currentSponsor: { id: 'sponsor-1', name: 'Acme' },
+            UserSponsors: [{ sponsorId: 'sponsor-1', role: 'ADMIN' }],
+          };
+        }
+        return {
+          id: 'user-1',
+          email: ADDRESS,
+          currentSponsorId: 'sponsor-1',
+          role: 'ADMIN',
+          hackathonId: null,
+          isBlocked: false,
+        };
+      },
+    );
+    const { default: handler } =
+      await import('@/pages/api/member-invites/send');
+    const res = {
+      statusCode: 0,
+      payload: undefined as unknown,
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body: unknown) {
+        this.payload = body;
+        return this;
+      },
+      setHeader() {
+        return this;
+      },
+    };
+
+    await handler(
+      {
+        body: { email: 'person@superteam.fun', memberType: 'MEMBER' },
+        headers: {},
+        cookies: {},
+      } as unknown as NextApiRequest,
+      res as unknown as NextApiResponse,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toEqual({ message: 'Invite sent successfully.' });
+    expect(send).not.toHaveBeenCalled();
+    expect(errorLog).toHaveBeenCalledWith(
+      'Email skipped: type=member-invite, userId=user-1',
+    );
+    expect(String(errorLog.mock.calls.at(-1)?.[0])).not.toContain(
+      'person@superteam.fun',
+    );
   });
 });
