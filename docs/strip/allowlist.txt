@@ -90,8 +90,11 @@ public/favicon.ico
 
 # --- Schema (replaced by the FND-09 baseline)
 # Models are not paths. This file is kept, then the strip PR replaces it.
-# The stub keeps User, model Comment (refType, refId, replyToId, isPinned, isActive),
-# and enums CommentRefType and CommentType. See the Q&A section and strip-map step 3.
+# The stub's Comment keeps its columns (refType, refId, replyToId, isPinned, isActive)
+# and enums CommentRefType and CommentType, and drops the relations to Bounties,
+# Submission, PoW and GrantApplication. refId stays a plain string column with no
+# foreign key, so prisma validate passes, and User.Comment stays. Lane G later adds
+# a course value to CommentRefType. See strip-map step 3.
 prisma/schema.prisma
 
 # --- Q&A boards (spec v0.2 §20.6 lane G): job-board comments
@@ -100,6 +103,9 @@ prisma/schema.prisma
 # "~" means the strip PR rewrites the file. Those files import modules the strip deletes
 # (User type, talent USERNAME_PATTERN, agent/pro/talent UI, Cloudinary, the external-link
 # dialog, auth request types, queueEmail).
+# Ownership checks in create.ts and [id]/pin.ts (listing pocId, prisma.bounties) are
+# rewritten in the strip PR to check course ownership, and comment emails go through
+# whatever notification path survives the strip.
 src/features/comments/**
 src/pages/api/comment/**
 ~src/interface/comments.ts
