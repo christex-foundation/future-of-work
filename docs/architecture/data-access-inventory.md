@@ -117,6 +117,7 @@ Gaps:
 
 - `src/features/auth/utils/checkGrantSponsorAuth.ts:17` returns 404 for a missing grant and 403 for another sponsor (line 24). The 403 object includes `sponsorId` (line 32). Current route callers return `error.message` only. The field is still on the object.
 - `src/app/api/grants/route.ts:19` reads the `user-id-hint` cookie and loads that user's `location` and `skills` with no session (line 40). The grant list is public. The cookie is not a caller.
+- `src/features/grants/queries/get-grant-by-slug.ts:4` loads a grant by `slug` only. `src/pages/api/grants/[slug].ts:22` serves that result with no session. The list query forces a public grant. This detail query does not. The payload includes `sponsorId`, `questions`, `references`, and `airtableId` for an unpublished grant when the slug is known. The route stays public. The query has to require the published public grant.
 
 Files: 24. Call sites: 61. Lines: 3828.
 
@@ -152,6 +153,14 @@ Active listings are a public catalog. Draft, publish, update, delete, unpublish,
 `src/app/api/sponsor-dashboard/listing/[id]/scout/route.ts` opens a transaction and runs `$executeRawUnsafe` (line 489) with MySQL `ON DUPLICATE KEY UPDATE`. New functions do not add raw SQL. `src/pages/api/listings/category-earnings.ts:36` and `src/pages/api/listings/[listingId]/related.ts:132` also use MySQL-shaped raw queries. `src/pages/earn/t/[slug]/index.tsx` has three `$queryRaw` calls.
 
 `GET /api/listings/live` calls `getPrivyToken` and continues when the token is missing (`src/pages/api/listings/live.ts:33`). It is a public route with an optional session. It is on the draft list.
+
+The dashboard listing read returns 403 when `sponsorId` does not equal `currentSponsorId` (`src/pages/api/sponsor-dashboard/[slug]/listing.ts`). The publish route is the GOD bypass named above.
+
+Gaps:
+
+- `getListingDetailsBySlug` filters on `slug` and `isActive` only (`src/pages/api/listings/details/[slug].ts:12`). It does not require `isPublished` or `isPrivate: false`. The list query does. A private or unpublished listing is readable by slug with no session. The route stays public. The query has to match the list filter.
+- `GET /api/sponsor-dashboard/listing/check-slug` has no session. `checkSlug` in `src/features/listing-builder/utils/getValidSlug.ts:17` reports whether any bounty uses that slug, including a draft. The route file does not import the client. It is not on the public list.
+- `POST /api/sponsor-dashboard/listing/email-estimate` has no session. It calls `getEmailEstimate` in `src/features/listing-builder/components/Form/Boost/server-queries.ts`, which does import the client, and returns a count. It is not on the public list.
 
 Files: 46. Call sites: 106. Lines: 10276.
 
@@ -302,7 +311,7 @@ Files: 5. Call sites: 13. Lines: 438.
 
 `POST /api/agents` creates a user and an agent with no session (`src/pages/api/agents/index.ts:66`). That is open registration. It is on the public list. The write is `registerAgent`, which takes no auth context. ADR-0028 names it next to the Privy lookup and the health ping. A job does not call it.
 
-`GET /api/agents` returns a short description and is public. Claim (`src/pages/api/agents/claim.ts`) is a signed-in user and opens a transaction. Listing and status routes under `src/pages/api/agents/` import an auth helper. There is no `Worker` in this tree. `queueAgent.ts` does not import the client.
+`GET /api/agents` returns a short description and is public. Claim (`src/pages/api/agents/claim.ts`) is a signed-in user and opens a transaction. Listing and status routes under `src/pages/api/agents/` import an auth helper. The agent listing detail still filters on `isActive` and agent access, not on `isPublished` (`src/pages/api/agents/listings/details/[slug].ts:15`). There is no `Worker` in this tree. `queueAgent.ts` does not import the client.
 
 Files: 5. Call sites: 7. Lines: 535.
 
@@ -609,7 +618,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | --- | --- | --- |
 | GET | `/api/listings/live` | Catalog. Optional session for region |
 | GET | `/api/listings/live-opportunities` | Catalog |
-| GET | `/api/listings/details/[slug]` | Active listing by slug |
+| GET | `/api/listings/details/[slug]` | Public listing page. The query must also require published and not private |
 | GET | `/api/listings/[listingId]/winners` | Announced winners |
 | GET | `/api/listings/[listingId]/submission-count` | Count |
 | GET | `/api/listings/submissions/[slug]` | Announced winners, public columns |
@@ -618,6 +627,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/api/sponsor-dashboard/templates` | Active templates |
 | GET | `/api/sponsor-dashboard/templates/[slug]` | One template |
 | GET | `/api/grants` | Published grants. Stop trusting `user-id-hint` |
+| GET | `/api/grants/[slug]` | Public grant page. `src/pages/api/grants/[slug].ts` does not import the client. The query must require a published grant |
 | GET | `/api/grants/live` | Catalog. Optional session for region (`src/pages/api/grants/live.ts:30`) |
 | GET | `/api/hackathon` | Catalog. Stop trusting `user-id-hint` |
 | GET | `/api/hackathon/[slug]` | One hackathon |
@@ -629,6 +639,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/api/homepage/stats` | Aggregate |
 | GET | `/api/homepage/user-count` | Aggregate |
 | GET | `/api/homepage/feed` | Five recent submissions. Filter unannounced rows in that pull request |
+| GET | `/api/comment/[id]` | Public comments. `src/pages/api/comment/[id]/index.ts` calls `fetchComments` and does not import the client |
 | GET | `/api/feed/get` | Feed. Optional session (`src/pages/api/feed/get.ts:34`) |
 | GET | `/api/feed/[type]/[id]` | Public post. Confirm selected columns in that pull request |
 | GET | `/api/user/pfps` | `id` and `photo` only |
@@ -641,6 +652,10 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | POST | `/api/agents` | Open registration |
 | GET | `/api/member-invites/verify` | Invite token |
 | GET | `/healthz` | `SELECT 1` |
+| GET | `/api/hello` | Static response. No database |
+| GET | `/api/server-time` | Timestamp. No database |
+| GET | `/api/wallet/price` | Token price. No database |
+| POST | `/api/report-listing` | Report form. No database |
 | GET | `/sitemap` | Sitemap |
 | GET | `/api/auth/[...nextauth]` | OAuth callback |
 | POST | `/api/auth/[...nextauth]` | OAuth callback |
