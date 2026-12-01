@@ -263,7 +263,6 @@ export default async function handler(
 
     res.setHeader('Cache-Control', CACHE_CONTROL);
     res.setHeader('Content-Type', contentType);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(icon);
   } catch (error) {
     logger.error(`Failed to proxy token icon: ${safeStringify(error)}`);

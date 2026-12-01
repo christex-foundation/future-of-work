@@ -44,8 +44,9 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0019](adr/0019-future-of-work-project-stack.md) | Future of Work project stack | Accepted |
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
+| [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019 and 0021. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021, 0022, and 0023. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
