@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-mrhx-c7xc-m3w5"
+effectiveUntil = 2027-02-28
+reason = "No zod 3 fix. See docs/security/audit-allowlist.md."

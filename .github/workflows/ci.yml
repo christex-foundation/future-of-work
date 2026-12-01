@@ -63,11 +63,10 @@ jobs:
             --to-schema prisma/schema.prisma \
             --exit-code
 
-  # Non-blocking while the lockfile still has high and critical advisories.
+  # pnpm audit fails the job. osv-scanner reports and does not.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
   audit:
     runs-on: ubuntu-latest
-    continue-on-error: true
     env:
       HUSKY: 0
       DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
@@ -81,7 +80,6 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: pnpm audit
-        continue-on-error: true
         run: pnpm audit --audit-level=high
       - name: osv-scanner
         continue-on-error: true
@@ -89,7 +87,20 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
             https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           chmod +x "$RUNNER_TEMP/osv-scanner"
-          "$RUNNER_TEMP/osv-scanner" --lockfile pnpm-lock.yaml
+          set +e
+          "$RUNNER_TEMP/osv-scanner" \
+            --config osv-scanner.toml \
+            --lockfile pnpm-lock.yaml \
+            --format markdown \
+            > "$RUNNER_TEMP/osv.md"
+          status=$?
+          set -e
+          {
+            echo "## osv-scanner"
+            echo
+            cat "$RUNNER_TEMP/osv.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   # Build only. Not a required check. Do not push the image.
   image:

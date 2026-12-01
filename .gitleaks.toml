@@ -1,0 +1,16 @@
+title = "future-of-work"
+
+[extend]
+useDefault = true
+
+# These files hold build placeholders and one fake token in a unit test.
+# A real secret added to one of them will not be reported until this list is narrowed.
+[allowlist]
+description = "Known placeholder hits"
+paths = [
+  '''(^|/)Dockerfile$''',
+  '''(^|/)\.github/workflows/ci\.yml$''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)src/lib/logger\.test\.ts$''',
+  '''(^|/)src/lib/server/log/logger\.test\.ts$''',
+]
