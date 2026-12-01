@@ -1,9 +1,19 @@
 # ADR-0007: Delete, don't flag; strip by an explicit allowlist with an automated reachability check
 
-- Status: Accepted. Delete, don't flag (David). Allowlist strip instead of the three subsystem strips (FND-06/07/08), plus the reachability check (CTO, 27 Nov 2026, YAGNI cut C1).
+- Status: Accepted. Delete, don't flag (David). Allowlist strip instead of the three subsystem strips (FND-06/07/08), plus the reachability check (CTO, 27 Nov 2026, YAGNI cut C1). Amended 2026-12-01. Job-board comments stay on the allowlist for per-course Q&A boards (spec v0.2 §20.6 lane G).
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan FND-03, FND-06 to FND-08, FND-10; CTO tools/deleted-paths.example
+
+## Amendment (2026-12-01)
+
+Spec v0.2 §20.6 lane G keeps the job-board comment thread so it can become per-course Q&A boards. This amends the decision sentence that deletes all of `src/features` and the schema. The strip stub keeps `User` and `Comment`.
+
+The allowlist section is [`docs/strip/allowlist.txt`](../strip/allowlist.txt). It keeps `src/features/comments/**`, `src/interface/comments.ts`, and `src/pages/api/comment/**` (get, create, pin, delete). Reply is `create.ts` via `replyToId`. Agent comment routes under `src/pages/api/agents/comments/` stay deleted.
+
+`prisma/schema.prisma` is still one kept file. The checker does not see models. The strip stub keeps `User`, model `Comment` (`refType`, `refId`, `replyToId`, `isPinned`, `isActive`), and enums `CommentRefType` and `CommentType`. `~` cannot mark a model inside that file.
+
+Files that import deleted modules are marked `~` and rewritten in the strip PR. The plan check does not add problems for those files. `--strict` still does not run before the strip PR (ADR-0018).
 
 ## Context and problem statement
 
