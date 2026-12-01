@@ -10,7 +10,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [architecture/system-context.md](architecture/system-context.md) | People and external systems, current and planned |
 | [architecture/components.md](architecture/components.md) | Processes and `src/sldtp/` modules |
 | [architecture/data-flow.md](architecture/data-flow.md) | Login, offline sync, domain model, API |
-| [architecture/deployment.md](architecture/deployment.md) | Where it runs today, and the on-prem plan |
+| [architecture/deployment.md](architecture/deployment.md) | Where it runs today, and the self-hosted image |
 | [strip-map.md](strip-map.md) | Allowlist strip from Superteam Earn to the SLDTP base |
 | [strip/](strip/) | `allowlist.txt`, `check-strip.mjs`, and the checker output from `97bfeeb8e`. Docs tooling only. Not a CI job. |
 | [data-model-final.md](data-model-final.md) | The 19-table model |
@@ -26,8 +26,8 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0001](adr/0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](adr/0002-fork-code-rules.md) | Fork code rules | Accepted. Amended by ADR-0018 |
 | [0003](adr/0003-nextjs-fork-is-the-whole-platform.md) | The Next.js fork is the whole platform | Accepted. G1 pending |
-| [0004](adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md) | On-prem primary, cloud standby, CDN for lesson media | Accepted |
-| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MariaDB 10.11, migrations only, real foreign keys | Accepted |
+| [0004](adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md) | On-prem primary, cloud standby, CDN for lesson media | Superseded by ADR-0024 |
+| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MySQL 8.4 LTS, migrations only, real foreign keys | Accepted. Amended 2026-12-01 |
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
 | [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Accepted |
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
@@ -35,7 +35,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
 | [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted |
 | [0012](adr/0012-i18n-next-intl.md) | next-intl, English and Krio, no locale in the URL | Accepted. Locale routing proposed off |
-| [0013](adr/0013-no-queue-no-redis.md) | No queue, no Redis | Accepted. Launch fallback is [ADR-0022](adr/0022-redis-optional-in-memory-fallback.md) |
+| [0013](adr/0013-no-queue-no-redis.md) | No queue, no Redis | Superseded by ADR-0022. Mail is Resend |
 | [0014](adr/0014-pages-router-only.md) | Pages Router only | Accepted |
 | [0015](adr/0015-content-and-text-as-markdown.md) | Markdown and textareas | Proposed |
 | [0016](adr/0016-privacy-audit-and-data-residency.md) | Consent, audit log, named exceptions | Proposed |
@@ -45,8 +45,9 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
+| [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021, 0022, and 0023. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019 and 0021 through 0024. 0020 is the journey-tests record on PR #8 and is not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
@@ -55,7 +56,7 @@ The draft ADR-0018 was not copied. The copy already in this repository is the on
 | 001 Single Next.js platform, Moodle as contingency | ADR-0003 |
 | 002 Fork policy | ADR-0002 for code rules, ADR-0008 for no-merge |
 | 003 Session and auth | ADR-0006 and ADR-0017 |
-| 004 Hosting | ADR-0004 |
+| 004 Hosting | ADR-0004, superseded by ADR-0024 |
 | 005 Data model and `src/sldtp/` | ADR-0005 and ADR-0009 |
 | 006 Content and video | Media in ADR-0004, content format in ADR-0015 |
 | 007 Assessment | Dropped as its own ADR. Scoring is in ADR-0011 and [data-flow](architecture/data-flow.md) |

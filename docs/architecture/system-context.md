@@ -76,11 +76,11 @@ flowchart TB
 
 Design rules for that beta:
 
-1. One Next.js app, one MariaDB, one Node process per site. No Redis, no queue, no worker ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Until that removal, launch keeps the Upstash client and uses the in-memory fallback when it is unset ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
+1. One Next.js app, one MySQL 8.4 database, one Node process per site. Redis is optional ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Without it, run one app container. Mail goes through Resend.
 2. Pages Router for pages and API routes ([ADR-0014](../adr/0014-pages-router-only.md)).
 3. Product code lives in `src/sldtp/`. Inherited code off the allowlist is deleted ([ADR-0007](../adr/0007-delete-not-flag-allowlist-strip.md)).
 4. Opportunity and Application are new tables ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
 5. Scoring, completion, certificates, and matching run on the server.
 6. A new package needs a reason a small file cannot meet.
-7. Operations stay on systemd, Nginx, `mariadb-dump`, rclone, and a shell deploy script.
-8. Personal data stays at MoCTI, except Privy and the encrypted standby copies ([ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md), [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md)).
+7. The process is the Next.js standalone server in one container, behind a reverse proxy ([ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md)). Kubernetes is not used.
+8. The current host is Vercel in `fra1`, with MySQL 8.4 in Western Europe. A later self-hosted data centre uses the same image. Privy remains the identity service outside that database ([ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md)).

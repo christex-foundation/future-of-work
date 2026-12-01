@@ -13,10 +13,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     env:
       HUSKY: 0
-      # prisma generate reads this from prisma.config.ts. It does not connect.
-      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
+      DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,10 +42,26 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm check-types
+      - name: Create empty databases
+        run: |
+          printf 'CREATE DATABASE IF NOT EXISTS ci_migrate;\nCREATE DATABASE IF NOT EXISTS ci_shadow;\n' \
+            | pnpm exec prisma db execute --stdin
+      - name: Push schema for tests
+        run: pnpm exec prisma db push --accept-data-loss
       - name: Unit tests
         run: pnpm test
       - name: Ledger paths still imported
         run: python3 scripts/sldtp/upstream-triage.py --check-imported
+      - name: Apply migrations and check drift
+        env:
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci_migrate
+          SHADOW_DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci_shadow
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm exec prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema prisma/schema.prisma \
+            --exit-code
 
   # Non-blocking while the lockfile still has high and critical advisories.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
@@ -62,3 +90,49 @@ jobs:
             https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           chmod +x "$RUNNER_TEMP/osv-scanner"
           "$RUNNER_TEMP/osv-scanner" --lockfile pnpm-lock.yaml
+
+  # Build only. Not a required check. Do not push the image.
+  image:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: image-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build app image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: app
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=development
+            NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+            DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+            NEXT_PUBLIC_PRIVY_APP_ID=build-placeholder-0000000
+            PRIVY_APP_SECRET=build-placeholder
+            PRIVY_VERIFICATION_KEY=build-placeholder
+            WEBHOOK_SECRET=whsec_YnVpbGQtcGxhY2Vob2xkZXI=
+            RESEND_API_KEY=build-placeholder
+            NEXT_PUBLIC_RPC_URL=example.invalid
+            NEXT_PUBLIC_RPC_WS_URL=wss://example.invalid
+            GIT_SHA=${{ github.sha }}
+      - name: Build migrate image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrate
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=development
+            NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+            DATABASE_URL=mysql://build:build@127.0.0.1:3306/build

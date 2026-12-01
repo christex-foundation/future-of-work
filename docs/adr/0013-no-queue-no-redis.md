@@ -1,6 +1,8 @@
 # ADR-0013: No queue and no Redis; mail in the request, rate limits at Nginx
 
-- Status: Accepted.
+- Status: Superseded by ADR-0022. Mail is Resend.
+
+Superseded on 2026-12-01. Launch keeps Redis optional, with an in-memory fallback, in [ADR-0022](0022-redis-optional-in-memory-fallback.md). Mail goes through Resend. The Nginx `limit_req` note in the outcome below was not built and is not revived here.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-012; FND-08; AUT-03

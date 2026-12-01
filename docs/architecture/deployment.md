@@ -1,18 +1,20 @@
 # Deployment
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections are [ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md). Nothing in this repository deploys an on-prem site yet.
+[ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md) is the hosting decision. It supersedes [ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md). Baseline response headers stay [ADR-0023](../adr/0023-baseline-security-headers.md).
 
 ## Current
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `integration`. Both jobs use Node 24 and pnpm 10, and install with `pnpm install --frozen-lockfile`. The `check` job lints, typechecks, runs `pnpm test`, and runs `scripts/sldtp/upstream-triage.py --check-imported`. The `audit` job is non-blocking.
+The app runs on Vercel in `fra1`. MySQL 8.4 is in Western Europe. The vendor is not chosen here. Postgres is not used.
 
-`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party CDNs. The Content Security Policy names Privy, Solana, PostHog, Sumsub, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. `src/lib/security-headers.ts` owns the baseline response headers, and `next.config.ts` `headers()` sends them on `/:path*`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `integration`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, pushes the Prisma schema to an empty MySQL 8.4, runs `pnpm test`, applies `prisma/migrations` to a second empty database, and runs `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code`. Prisma 7.4 reads the shadow database from `SHADOW_DATABASE_URL` in `prisma.config.ts`. This CLI rejects a `--shadow-database-url` flag. `prisma db push` is only that empty test database. `audit` is non-blocking.
 
-Environment is `APP_ENV` (`development`, `test`, `staging`, or `production`) and the public origin is `NEXT_PUBLIC_SITE_URL`. Both are required. `src/lib/env.ts` throws at Node boot when either is missing, and when `APP_ENV` is `production` and `SKIP_EMAIL_VALIDATION=true`. Robots and the sitemap allow indexing only in production. Other values send `X-Robots-Tag: noindex`. See [ADR-0021](../adr/0021-app-env-helper.md). Each environment runs its own `next build`. Do not promote a build across environments.
+`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `integration`. It does not push to a registry. It is not a required check.
 
-There is no `Dockerfile`, Compose file, `deploy.sh`, `.nvmrc`, or `ops/` tree. `next.config.ts` does not set `output: 'standalone'` or `images.unoptimized`.
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, Sumsub, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
 
-`docs/strip/check-strip.mjs` is not a CI job.
+`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
+
+Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 
 ### Rate limit client address
 
@@ -35,79 +37,67 @@ App Router routes, including `GET /api/og/get`, have no socket address. When `TR
 
 Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address, and App Router routes share the key `unknown`.
 
-## Planned normal operation
+## Image
 
-Primary site at the MoCTI data centre. One app VM and one database VM. Public lesson media on object storage behind a CDN. Nightly encrypted dumps and private files go to a standby bucket. The standby VM stays stopped or minimal and runs the same release tag.
+`Dockerfile` has two targets. Both use `node:24-bookworm-slim` and pnpm from corepack.
+
+| Target | Command | When it exits |
+| --- | --- | --- |
+| `app` (default) | `node server.js` | When the process is stopped |
+| `migrate` | `prisma migrate deploy` | After the command finishes |
+
+The `app` stage copies `.next/standalone`, `.next/static`, and `public`. It runs as `node`. `PORT` defaults to 3000 and `HOSTNAME` is `0.0.0.0`. `NODE_OPTIONS` is `--max-old-space-size=1536`. A `HEALTHCHECK` calls `GET /healthz`.
+
+Pass runtime config with `-e` or an env file. Do not bake secrets into the image. `NEXT_PUBLIC_*` is already inlined, so build one image per environment. The CI image build passes placeholders for Privy, Resend, the webhook secret, and the Solana RPC URLs (`example.invalid`, `wss://example.invalid`). `next build` constructs those clients while it collects routes.
+
+On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docker network, publish the proxy port and do not publish the app port. Set `TRUSTED_PROXY_IPS` to the proxy address the app socket reports. Run the app container read-only, with tmpfs on `/tmp` and `/app/.next/cache`.
+
+`GET /healthz` needs no auth. It returns 200 `{"status":"ok","version":"<git sha>"}` when `SELECT 1` finishes within 1 second. It returns 503 when the check fails. `Cache-Control` is `no-store`. Set `GIT_SHA` to the commit at build or at run.
 
 ```mermaid
-flowchart TB
+flowchart LR
   users(["Users"])
-  subgraph dc ["MoCTI data centre, primary"]
-    subgraph appvm ["app VM"]
-      nginx["nginx, TLS"]
-      nodeapp["sldtp.service<br>Next.js standalone, Node 24"]
-      disk["private files on disk"]
-    end
-    subgraph dbvm ["db VM"]
-      maria[("MariaDB 10.11")]
-      dump["nightly encrypted dump"]
-    end
-    smtp[["MoCTI SMTP"]]
+  subgraph vercel ["Vercel, fra1"]
+    web["Next.js"]
   end
-  subgraph cloud ["Cloud standby and media"]
-    obj[("public lesson media")]
-    cdn["CDN"]
-    standby[("encrypted dumps, 30 days")]
-    standbyvm["standby VM, same release"]
+  subgraph dc ["Self-hosted data centre"]
+    proxy["Reverse proxy"]
+    app["app container"]
+    migrate["migrate container"]
   end
-  privy[["Privy"]]
-  ci["GitHub Actions, release tarball"]
-  users --> nginx --> nodeapp
-  nodeapp --> maria
-  nodeapp --> disk
-  nodeapp --> smtp
-  users --> cdn --> obj
-  users -.-> privy
-  dump --> standby
-  disk -.-> standby
-  ci -.-> nodeapp
+  db[("MySQL 8.4")]
+  redis["Redis 7 and HTTP proxy, optional"]
+  users --> web
+  users --> proxy --> app
+  web --> db
+  app --> db
+  migrate --> db
+  app -.-> redis
 ```
 
-ADR-0004 names Node 24 LTS for `sldtp.service`. On 27 Nov 2026 Node 24 is Maintenance LTS. Active LTS is Node 26. CI on this head is Node 22. The plan stays Node 24 until ADR-0004 changes. See [ADR-0019](../adr/0019-future-of-work-project-stack.md).
+## Migrations
 
-Rejected for production: Docker, Kubernetes, PM2, a load balancer, and live replication. Compose is for local development only.
+`prisma/migrations/0_init` is the baseline generated from the current schema. It is not a data copy.
 
-## Planned failover
+For a database that already has the tables, including production, the operator marks the baseline as applied and does not execute it:
 
-Manual, by runbook. Proposed targets for the Inception Report: RPO 24 hours, RTO 8 hours in working hours. Restore is tested before UAT and then each quarter. Active-active is rejected.
-
-```mermaid
-sequenceDiagram
-  participant Ops as On-call
-  participant VM as Standby VM
-  participant Bucket as Standby bucket
-  participant DNS as DNS
-  Ops->>Ops: Declare the primary outage
-  Ops->>VM: Start the VM and install the release tag
-  VM->>Bucket: Fetch the latest encrypted dump and files
-  VM->>VM: Decrypt, restore MariaDB, migrate deploy
-  VM->>VM: Smoke test health and a learner journey
-  Ops->>DNS: Point the hostname at the standby
-  Ops->>Ops: Fail back with a fresh dump once the DC is healthy
+```bash
+prisma migrate resolve --applied 0_init
 ```
 
-Media keeps serving during failover because it is already on the CDN.
+After that mark, run schema changes with the `migrate` image:
 
-`deploy.sh` unpacks the CI tarball into `releases/<tag>`, runs `prisma migrate deploy`, switches the `current` symlink, restarts the service, and curls `/api/health`. Rollback is the previous symlink. Migrations stay additive inside a release.
+```bash
+docker build --target migrate -t fow-migrate .
+docker run --rm -e DATABASE_URL="$DATABASE_URL" fow-migrate
+```
 
-## Planned data residency
+The app container never runs migrations. Rollback is the previous Vercel deployment, or the previous image digest at the data centre. Neither path runs a down migration.
 
-| Data | Where | Personal data | Safeguard |
-| --- | --- | --- | --- |
-| Learner, employer, application, attendance, audit | MoCTI MariaDB | Yes | Primary home |
-| CVs, employer logos, certificate PDFs | App VM disk | Yes for CVs and certificates | Never on the CDN |
-| Lesson video, captions, lesson PDFs | Object storage and CDN | No | Public course content. The import script refuses other files |
-| Nightly dumps and private-file copies | Standby bucket | Yes, encrypted | Encrypted before upload. MoCTI holds the key outside the cloud account |
-| Email address, Privy user id, login metadata | Privy | Yes | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
+## Recovery
 
-Provider, region, and the standby quote are still open. Privy's Core tier is about $299 a month at 500 to 2,499 monthly active users, from the pricing page cited in ADR-0017 on 27 Nov 2026.
+Failover from the data centre to the cloud standby targets an RPO of 15 minutes and an RTO of 2 hours. ADR-0004's 24-hour RPO and 8-hour RTO are superseded.
+
+## Follow-ups
+
+JSON request logs are not in this change.
