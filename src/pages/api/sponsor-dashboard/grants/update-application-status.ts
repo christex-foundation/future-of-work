@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import logger from '@/lib/logger';
+import { isPostLaunchFeatureDisabled } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
@@ -60,6 +61,10 @@ const checkAndUpdateKYCStatus = async (
   userId: string,
   grantApplicationId: string,
 ) => {
+  if (isPostLaunchFeatureDisabled()) {
+    return;
+  }
+
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
   });

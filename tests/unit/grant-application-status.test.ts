@@ -26,6 +26,26 @@ vi.mock('@/features/emails/utils/queueEmail', () => ({
   queueEmail: async () => undefined,
 }));
 
+const trancheCalls = vi.hoisted(() => ({ count: 0 }));
+
+vi.mock('@/features/grants/utils/createTranche', () => ({
+  createTranche: async () => {
+    trancheCalls.count += 1;
+  },
+}));
+
+vi.mock('@/server/tokenList', () => ({
+  getTokenBySymbol: async () => ({ mintAddress: 'mint' }),
+}));
+
+vi.mock('@/features/wallet/utils/fetchTokenUSDValue', () => ({
+  fetchTokenUSDValue: async () => 1,
+}));
+
+vi.mock('@/features/credits/utils/allocateCredits', () => ({
+  addGrantWinBonusCredit: async () => undefined,
+}));
+
 vi.mock('@/prisma', () => {
   const sponsorUser = {
     id: 'sponsor-user',
@@ -143,11 +163,24 @@ function statusRequest() {
   };
 }
 
+function approvalRequest() {
+  return {
+    method: 'POST',
+    body: {
+      data: [{ id: 'app-1', approvedAmount: 100 }],
+      applicationStatus: 'Approved',
+    },
+    headers: { authorization: 'Bearer test' },
+    cookies: {},
+  };
+}
+
 beforeEach(() => {
   state.applicationStatus = 'Pending';
   state.stalePending = false;
   state.holdReads = false;
   state.readers = 0;
+  trancheCalls.count = 0;
   state.readsHeld = new Promise<void>((resolve) => {
     state.releaseReads = resolve;
   });
@@ -179,5 +212,20 @@ describe('grant application status compare-and-set', () => {
     const statuses = [first.statusCode, second.statusCode].sort();
     expect(statuses).toEqual([200, 409]);
     expect(state.applicationStatus).toBe('Rejected');
+  });
+
+  it('creates no tranche when two concurrent approvals race', async () => {
+    state.holdReads = true;
+    const first = pagesResponse();
+    const second = pagesResponse();
+
+    await Promise.all([
+      updateStatus(approvalRequest() as never, first),
+      updateStatus(approvalRequest() as never, second),
+    ]);
+
+    const statuses = [first.statusCode, second.statusCode].sort();
+    expect(statuses).toEqual([200, 409]);
+    expect(trancheCalls.count).toBe(0);
   });
 });

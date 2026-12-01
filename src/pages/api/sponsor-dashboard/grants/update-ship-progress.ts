@@ -50,11 +50,24 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         .json({ error: 'Only approved grant applications can be completed' });
     }
 
-    const result = await prisma.grantApplication.update({
-      where: { id },
+    const written = await prisma.grantApplication.updateMany({
+      where: {
+        id,
+        applicationStatus: currentApplication.applicationStatus,
+      },
       data: {
         applicationStatus: 'Completed',
       },
+    });
+
+    if (written.count === 0) {
+      return res.status(409).json({
+        error: 'Grant application status changed',
+      });
+    }
+
+    const result = await prisma.grantApplication.findUnique({
+      where: { id },
       include: {
         user: true,
         grant: true,
