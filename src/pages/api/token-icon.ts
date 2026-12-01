@@ -11,6 +11,21 @@ const UPSTREAM_FETCH_TIMEOUT_MS = 5000;
 const CACHE_CONTROL =
   'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800';
 
+const RASTER_ICON_TYPES: ReadonlySet<string> = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+]);
+
+export function rasterIconContentType(header: string | null): string | null {
+  const mediaType = header?.split(';')[0]?.trim().toLowerCase() ?? '';
+  return RASTER_ICON_TYPES.has(mediaType) ? mediaType : null;
+}
+
 const IPV4_BLOCKED_RANGES: Array<[number, number]> = [
   [0x00000000, 8], // 0.0.0.0/8
   [0x0a000000, 8], // 10.0.0.0/8
@@ -246,8 +261,10 @@ export default async function handler(
       return res.status(404).end();
     }
 
-    const contentType = iconResponse.headers.get('content-type') || '';
-    if (!contentType.toLowerCase().startsWith('image/')) {
+    const contentType = rasterIconContentType(
+      iconResponse.headers.get('content-type'),
+    );
+    if (!contentType) {
       return res.status(415).end();
     }
 
@@ -263,6 +280,7 @@ export default async function handler(
 
     res.setHeader('Cache-Control', CACHE_CONTROL);
     res.setHeader('Content-Type', contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(icon);
   } catch (error) {
     logger.error(`Failed to proxy token icon: ${safeStringify(error)}`);
