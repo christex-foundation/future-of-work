@@ -102,12 +102,12 @@ Media keeps serving during failover because it is already on the CDN.
 
 ## Planned data residency
 
-| Data                                              | Where                  | Personal data                | Safeguard                                                                                                   |
-| ------------------------------------------------- | ---------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Learner, employer, application, attendance, audit | MoCTI MariaDB          | Yes                          | Primary home                                                                                                |
-| CVs, employer logos, certificate PDFs             | App VM disk            | Yes for CVs and certificates | Never on the CDN                                                                                            |
-| Lesson video, captions, lesson PDFs               | Object storage and CDN | No                           | Public course content. The import script refuses other files                                                |
-| Nightly dumps and private-file copies             | Standby bucket         | Yes, encrypted               | Encrypted before upload. MoCTI holds the key outside the cloud account                                      |
-| Email address, Privy user id, login metadata      | Privy                  | Yes                          | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
+| Data | Where | Personal data | Safeguard |
+| --- | --- | --- | --- |
+| Learner, employer, application, attendance, audit | MoCTI MariaDB | Yes | Primary home |
+| CVs, employer logos, certificate PDFs | App VM disk | Yes for CVs and certificates | Never on the CDN |
+| Lesson video, captions, lesson PDFs | Object storage and CDN | No | Public course content. The import script refuses other files |
+| Nightly dumps and private-file copies | Standby bucket | Yes, encrypted | Encrypted before upload. MoCTI holds the key outside the cloud account |
+| Email address, Privy user id, login metadata | Privy | Yes | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
 
 Provider, region, and the standby quote are still open. Privy's Core tier is about $299 a month at 500 to 2,499 monthly active users, from the pricing page cited in ADR-0017 on 27 Nov 2026.
