@@ -2,10 +2,6 @@
   "name": "superteam",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.34.9",
-  "engines": {
-    "node": ">=24 <25"
-  },
   "scripts": {
     "dev": "cross-env NODE_ENV=development next dev",
     "build": "prisma generate && next build",
@@ -195,6 +191,10 @@
     "Safari >= 16.8",
     "iOS >= 16.8"
   ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "pnpm@10.34.9",
   "pnpm": {
     "overrides": {
       "@babel/plugin-transform-modules-systemjs": "7.29.4",
@@ -205,7 +205,7 @@
       "@privy-io/react-auth>uuid": "11.1.1",
       "@solflare-wallet/metamask-sdk>uuid": "11.1.1",
       "@solflare-wallet/sdk>uuid": "11.1.1",
-      "@react-native/dev-middleware>ws": "7.5.11",
+      "@react-native/dev-middleware>ws": "7.5.14",
       "@rollup/plugin-babel@5>rollup": "2.80.0",
       "@rollup/plugin-node-resolve@11>rollup": "2.80.0",
       "@rollup/plugin-replace@2>rollup": "2.80.0",
@@ -225,16 +225,16 @@
       "image-size": "2.0.3",
       "js-cookie": "3.0.7",
       "js-yaml@3": "3.15.2",
-      "isomorphic-ws>ws": "7.5.11",
+      "isomorphic-ws>ws": "7.5.14",
       "jayson>uuid": "11.1.1",
-      "jayson>ws": "7.5.11",
+      "jayson>ws": "7.5.14",
       "jws@4": "4.0.1",
       "knip>js-yaml": "4.3.2",
       "knip>picomatch": "4.0.4",
       "knip>smol-toml": "1.9.1",
       "knip>zod": "4.6.6",
       "lodash": "4.18.1",
-      "metro>ws": "7.5.11",
+      "metro>ws": "7.5.14",
       "minimatch@10": "10.2.3",
       "minimatch@3": "3.1.5",
       "minimatch@5": "5.1.8",
@@ -246,8 +246,8 @@
       "posthog-js>fflate": "0.4.9",
       "postcss@8.4": "8.5.34",
       "protobufjs": "7.6.6",
-      "react-devtools-core>ws": "7.5.11",
-      "react-native>ws": "7.5.11",
+      "react-devtools-core>ws": "7.5.14",
+      "react-native>ws": "7.5.14",
       "rollup-plugin-terser>rollup": "2.80.0",
       "serialize-javascript": "7.0.3",
       "svix>uuid": "11.1.1",
@@ -255,11 +255,19 @@
       "socket.io-parser": "4.2.7",
       "source-map-js": "1.2.4",
       "workbox-build>rollup": "2.80.0",
-      "ws@8": "8.21.0",
-      "@walletconnect/jsonrpc-ws-connection>ws": "7.5.11"
+      "engine.io-client>ws": "8.23.0",
+      "isows>ws": "8.23.0",
+      "jsdom>ws": "8.23.0",
+      "rpc-websockets>ws": "8.23.0",
+      "@solana/rpc-subscriptions-channel-websocket>ws": "8.23.0",
+      "viem>ws": "8.23.0",
+      "ws@8": "8.23.0",
+      "@walletconnect/jsonrpc-ws-connection>ws": "7.5.14"
     },
     "auditConfig": {
-      "ignoreGhsas": ["GHSA-mrhx-c7xc-m3w5"]
+      "ignoreGhsas": [
+        "GHSA-mrhx-c7xc-m3w5"
+      ]
     }
   }
 }
