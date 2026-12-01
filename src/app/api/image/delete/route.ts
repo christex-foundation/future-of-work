@@ -8,6 +8,7 @@ import {
   ImageUploadError,
   UPLOAD_CONFIGS,
 } from '@/lib/image-upload';
+import type { ImageSource } from '@/lib/image-upload/types';
 import logger from '@/lib/logger';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -21,12 +22,49 @@ function escapeLikePattern(str: string): string {
   return str.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
 }
 
-function validatePublicIdFolder(
+const GRANT_IMAGE_SOURCES: ReadonlySet<ImageSource> = new Set([
+  'grant-event-pictures',
+  'grant-event-receipts',
+  'grant-agentic-receipts',
+]);
+
+type GrantImageReference = {
+  readonly applicationUserId: string;
+  readonly sponsorId: string;
+};
+
+function imagePublicIdInSourceFolder(
   publicId: string,
-  source: 'user' | 'sponsor' | 'description',
+  source: ImageSource,
 ): boolean {
-  const config = UPLOAD_CONFIGS[source];
-  return publicId.startsWith(config.folder + '/');
+  return publicId.startsWith(`${UPLOAD_CONFIGS[source].folder}/`);
+}
+
+function callerMayDeleteGrantImage(
+  userId: string,
+  sponsorIds: readonly string[],
+  references: readonly GrantImageReference[],
+): boolean {
+  return references.every(
+    (reference) =>
+      reference.applicationUserId === userId ||
+      sponsorIds.includes(reference.sponsorId),
+  );
+}
+
+async function findGrantImageReferences(
+  publicId: string,
+): Promise<readonly GrantImageReference[]> {
+  const pattern = `%${escapeLikePattern(publicId)}%`;
+  return prisma.$queryRaw<GrantImageReference[]>`
+    SELECT ga.userId AS applicationUserId, g.sponsorId AS sponsorId
+    FROM GrantTranche gt
+    INNER JOIN GrantApplication ga ON ga.id = gt.applicationId
+    INNER JOIN Grants g ON g.id = gt.grantId
+    WHERE CAST(gt.eventPictures AS CHAR) LIKE ${pattern}
+       OR CAST(gt.eventReceipts AS CHAR) LIKE ${pattern}
+       OR CAST(gt.aiReceipts AS CHAR) LIKE ${pattern}
+  `;
 }
 
 export async function DELETE(request: NextRequest) {
@@ -90,17 +128,17 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    if (source === 'description') {
-      if (!validatePublicIdFolder(publicId, source)) {
-        logger.warn(
-          `Public ID ${publicId} does not match expected folder for source ${source}`,
-        );
-        return NextResponse.json(
-          { error: 'Invalid public ID for the specified source' },
-          { status: 400 },
-        );
-      }
+    if (!imagePublicIdInSourceFolder(publicId, source)) {
+      logger.warn(
+        `Public ID ${publicId} does not match expected folder for source ${source}`,
+      );
+      return NextResponse.json(
+        { error: 'Invalid public ID for the specified source' },
+        { status: 400 },
+      );
+    }
 
+    if (source === 'description') {
       if (!user.currentSponsorId && user.UserSponsors.length === 0) {
         logger.warn(
           `User ${userId} attempted to delete description image without sponsor access`,
@@ -111,13 +149,10 @@ export async function DELETE(request: NextRequest) {
         );
       }
 
-      const escapedPublicId = escapeLikePattern(publicId);
       const bountyWithImage = await prisma.bounties.findFirst({
         where: {
-          isActive: true,
-          isArchived: false,
           description: {
-            contains: escapedPublicId,
+            contains: publicId,
           },
         },
         select: {
@@ -136,6 +171,29 @@ export async function DELETE(request: NextRequest) {
               'Cannot delete image: Image is currently being used in a listing description',
             bountyTitle: bountyWithImage.title,
             bountyId: bountyWithImage.id,
+          },
+          { status: 409 },
+        );
+      }
+
+      const grantWithImage = await prisma.grants.findFirst({
+        where: {
+          OR: [
+            { description: { contains: publicId } },
+            { shortDescription: { contains: publicId } },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (grantWithImage) {
+        logger.warn(
+          `Cannot delete image: Image is referenced in grant ${grantWithImage.id}`,
+        );
+        return NextResponse.json(
+          {
+            error:
+              'Cannot delete image: Image is currently being used in a listing description',
           },
           { status: 409 },
         );
@@ -211,6 +269,20 @@ export async function DELETE(request: NextRequest) {
         );
         return NextResponse.json(
           { error: 'You do not have permission to delete sponsor images' },
+          { status: 403 },
+        );
+      }
+    } else if (GRANT_IMAGE_SOURCES.has(source)) {
+      const references = await findGrantImageReferences(publicId);
+      const sponsorIds = user.UserSponsors.map(
+        (membership) => membership.sponsorId,
+      );
+      if (!callerMayDeleteGrantImage(userId, sponsorIds, references)) {
+        logger.warn(
+          `User ${userId} attempted to delete grant image ${publicId} owned by another account`,
+        );
+        return NextResponse.json(
+          { error: 'You do not have permission to delete this image' },
           { status: 403 },
         );
       }

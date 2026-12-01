@@ -2048,6 +2048,20 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  const caller = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (caller?.role !== 'GOD') {
+    logger.warn(`Forbidden privy did resolution by user ${userId}`);
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
   if (PRIVY_DIDS.length === 0) {
     logger.warn('No privyDids configured in resolve-privy-dids endpoint');
     return res.status(400).json({
