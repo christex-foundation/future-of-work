@@ -44,7 +44,7 @@ function pagesResponse(): NextApiResponse & {
       return this;
     },
   };
-  return response as NextApiResponse & {
+  return response as unknown as NextApiResponse & {
     statusCode: number;
     body: unknown;
     headers: Record<string, string>;
@@ -101,6 +101,7 @@ describe('GET /api/token-icon', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['Content-Type']).toBe('image/png');
+    expect(response.headers['X-Content-Type-Options']).toBe('nosniff');
     expect(Buffer.isBuffer(response.body)).toBe(true);
   });
 });
