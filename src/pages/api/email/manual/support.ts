@@ -10,7 +10,7 @@ import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
 
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
-import { resend } from '@/features/emails/utils/resend';
+import { getResend } from '@/features/emails/utils/resend';
 
 const blockedEmailDomains = new Set([
   'example.com',
@@ -97,6 +97,12 @@ export default async function handler(
       res,
     });
     if (!emailRateLimitAllowed) return;
+
+    const resend = getResend();
+    if (resend === undefined) {
+      logger.error('Email skipped: type=support, userId=undefined');
+      return res.status(500).json({ error: 'Failed to send email' });
+    }
 
     logger.info('Sending Support Request Email');
     const { data, error } = await resend.emails.send({

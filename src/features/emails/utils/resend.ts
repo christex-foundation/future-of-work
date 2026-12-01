@@ -1,7 +1,14 @@
 import { Resend } from 'resend';
 
-const apiKey = process.env.RESEND_API_KEY?.trim();
+let resendClient: Resend | undefined;
 
-export const resend = new Resend(
-  apiKey !== undefined && apiKey.length > 0 ? apiKey : 're_unset',
-);
+export function getResend(): Resend | undefined {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (apiKey === undefined || apiKey.length === 0) {
+    return undefined;
+  }
+  if (resendClient === undefined) {
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}

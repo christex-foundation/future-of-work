@@ -12,11 +12,11 @@ vi.mock('@/prisma', () => ({
 }));
 
 vi.mock('./resend', () => ({
-  resend: {
+  getResend: () => ({
     emails: {
       send,
     },
-  },
+  }),
 }));
 
 import logger from '@/lib/logger';
