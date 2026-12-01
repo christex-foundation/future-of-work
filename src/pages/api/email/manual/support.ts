@@ -1,6 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createHash } from 'node:crypto';
-import { Resend } from 'resend';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
@@ -11,8 +10,7 @@ import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
 
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { resend } from '@/features/emails/utils/resend';
 
 const blockedEmailDomains = new Set([
   'example.com',
