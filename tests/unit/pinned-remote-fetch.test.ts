@@ -113,7 +113,10 @@ function pagesResponse(): NextApiResponse & {
       return this;
     },
   };
-  return response as NextApiResponse & { statusCode: number; body: unknown };
+  return response as unknown as NextApiResponse & {
+    statusCode: number;
+    body: unknown;
+  };
 }
 
 describe('pinned remote fetch', () => {
