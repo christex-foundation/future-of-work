@@ -1,6 +1,6 @@
 import { type NextRequest } from 'next/server';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 export async function GET(_request: NextRequest) {
   if (process.env.IS_LOCAL === 'true') {

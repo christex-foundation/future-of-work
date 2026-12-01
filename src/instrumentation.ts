@@ -3,8 +3,14 @@ export async function register(): Promise<void> {
     return;
   }
   await loadRedisSeam();
+  await loadClientIpCheck();
 }
 
 async function loadRedisSeam(): Promise<void> {
   await import('./lib/redis');
+}
+
+async function loadClientIpCheck(): Promise<void> {
+  const { warnIfClientIpHeadersUntrusted } = await import('./lib/client-ip');
+  warnIfClientIpHeadersUntrusted();
 }
