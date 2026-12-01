@@ -36,6 +36,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import logger from '@/lib/logger';
+import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import { prisma } from '@/prisma';
 import { getTokenByMintAddress } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
@@ -195,6 +196,11 @@ async function createFeePayerATA(
 }
 
 export async function POST(request: NextRequest) {
+  const disabled = featureDisabledAppResponse();
+  if (disabled) {
+    return disabled;
+  }
+
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/logger';
+import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
@@ -20,6 +21,11 @@ import {
 } from '@/features/grants/utils/walletAddressOwnership.constants';
 
 export async function POST(request: Request) {
+  const disabled = featureDisabledAppResponse();
+  if (disabled) {
+    return disabled;
+  }
+
   try {
     const session = await getUserSession(await headers());
 

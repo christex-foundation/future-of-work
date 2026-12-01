@@ -1,4 +1,8 @@
 import logger from '@/lib/logger';
+import {
+  FEATURE_DISABLED,
+  isPostLaunchFeatureDisabled,
+} from '@/lib/post-launch-feature';
 import { prisma } from '@/prisma';
 
 import { addPaymentInfoToAirtable } from './addPaymentInfoToAirtable';
@@ -8,6 +12,14 @@ type CreatePaymentProps = {
 };
 
 export async function createPayment({ userId }: CreatePaymentProps) {
+  if (isPostLaunchFeatureDisabled()) {
+    return {
+      processed: 0,
+      submissions: [],
+      disabled: FEATURE_DISABLED,
+    };
+  }
+
   const ANNOUNCEMENT_CUTOFF_DATE = new Date('2025-08-06');
 
   const submissions = await prisma.submission.findMany({
