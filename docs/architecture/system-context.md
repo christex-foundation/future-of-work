@@ -44,10 +44,11 @@ Checked details:
 - `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party hosts.
 - There is no `middleware.ts`. `prisma/schema.prisma` has 42 models, `relationMode = "prisma"`, and no `prisma/migrations` directory.
 - There is no test runner.
+- OpenRouter is used for AI help when writing and reviewing tasks. Prompts carry task text only. The rules are in [ADR-0037](../adr/0037-ai-help.md).
 
 ## Planned
 
-One Next.js app. Privy is the only third party that sees personal data ([ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md)). Lesson media is public and lives on a CDN ([ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md)). Mail goes to an SMTP relay. SMS, SSO, Matomo, and national job APIs are gaps. Each would be one module under `src/sldtp/` and its own ADR.
+One Next.js app. Privy is the only third party that sees personal data ([ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md)). Lesson media is public and lives on a CDN ([ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md)). Mail goes to an SMTP relay. OpenRouter provides AI help for task writing and review. Prompts carry task text only ([ADR-0037](../adr/0037-ai-help.md)). SMS, SSO, Matomo, and national job APIs are gaps. Each would be one module under `src/sldtp/` and its own ADR.
 
 ```mermaid
 flowchart TB
@@ -59,6 +60,7 @@ flowchart TB
   privy[["Privy<br>email one-time code"]]
   cdn[["CDN<br>public lesson media"]]
   smtp[["SMTP relay"]]
+  openrouter[["OpenRouter<br>task text only"]]
   src[["Public source repo"]]
   learner --> sldtp
   employer --> sldtp
@@ -71,6 +73,7 @@ flowchart TB
   learner --> cdn
   sldtp --> privy
   sldtp --> smtp
+  sldtp --> openrouter
   sldtp -.-> src
 ```
 

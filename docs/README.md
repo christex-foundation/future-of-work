@@ -50,8 +50,9 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
 | [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
+| [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, and 0028. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0029 through 0036 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
