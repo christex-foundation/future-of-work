@@ -25,7 +25,7 @@ Routes use the Pages Router only (ADR-0014, accepted by the CTO on 27 Nov 2026).
 
 ### Adapt by moving, not by editing in place
 
-If we would change more than about a third of an upstream module (for example `features/listings` into opportunities), `git mv` it into `src/sldtp/`, rewrite it there, and add an `old/** -> src/sldtp/new/` line to [`.sldtp/deleted-paths`](../../.sldtp/deleted-paths). A small edit (a field or a guard) stays in place and follows the marker rule.
+If we would change more than about a third of an upstream module (for example `features/listings` into opportunities), `git mv` it into `src/sldtp/`, rewrite it there, and add an `old/** -> src/sldtp/new/` line to [`docs/archive/strip/deleted-paths`](../archive/strip/deleted-paths). A small edit (a field or a guard) stays in place and follows the marker rule.
 
 ### Mark every edit to an upstream file
 
@@ -58,13 +58,15 @@ ADR-0018 drops the touch-budget report. A reviewer still greps `SLDTP-BEGIN` whe
 
 ### Deletion ledger
 
-[`.sldtp/deleted-paths`](../../.sldtp/deleted-paths) is the ledger.
+Updated (ADR-0029): the ledger file is [`docs/archive/strip/deleted-paths`](../archive/strip/deleted-paths). CI no longer runs `upstream-triage.py --check-imported`. The required check is `node scripts/cleanup/check-remove-list.mjs`.
+
+[`docs/archive/strip/deleted-paths`](../archive/strip/deleted-paths) is the ledger.
 
 - One glob per line. `#` starts a comment.
 - A move is `old/glob/** -> src/sldtp/new/`.
 - The commit that deletes or moves a path updates the ledger in that same commit.
 - The file lists the paths the Daybreak line removed that nothing on `main` still imports. Planned strip globs are not listed while that code is still live. `src/features/stfun/**` is not an entry.
-- `upstream-triage.py --check-imported` fails when a ledger entry still exists and is imported. CI runs it after `pnpm install --frozen-lockfile`.
+- Updated (ADR-0029): CI runs `node scripts/cleanup/check-remove-list.mjs` after typecheck. It does not run `upstream-triage.py --check-imported`. The triage script still reads the archived ledger when someone runs it by hand.
 - Removed env vars go in `.sldtp/deleted-env`. Removed Prisma models are listed in the baseline migration's README. Upstream's `.github/workflows/lockfile.yml` and `schema-sync-notify.yml` go in the ledger too. `schema-sync-notify` posts outside our control, so delete it during FND-02.
 - Delete, don't flag. The ledger is what makes deletion cheap at triage time.
 

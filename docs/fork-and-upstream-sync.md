@@ -138,7 +138,7 @@ flowchart LR
     FB["feature/* , strip/*<br/>short-lived PR branches"]
     UP["port/upstream-&lt;sha&gt;<br/>one upstream fix per PR"]
     T["tags sldtp/rc-N, sldtp/beta-1, sldtp/vX.Y<br/>= what runs at MoCTI"]
-    L[".sldtp/ ledger<br/>upstream-baseline<br/>deleted-paths<br/>upstream-log.tsv"]
+    L[".sldtp/ upstream-baseline<br/>deleted-paths archived<br/>upstream-log.tsv"]
   end
   subgraph CI["GitHub Actions"]
     D["weekly drift report<br/>upstream-triage.py --check"]
@@ -196,7 +196,7 @@ The first diagram is the branch and remote model. Upstream is fetch-only. There 
 | `release/<tag>` | Only if a hotfix is needed on what is deployed while `main` has moved on. Branch from the tag, fix, tag `…-1`, merge back to `main` |
 | Tags `sldtp/rc-N`, `sldtp/beta-1`, `sldtp/vX.Y` | Annotated and immutable. **Production is only ever installed from a tag.** The footer Source link points at that tag. There is no `sldtp/sync-0` |
 | `.sldtp/upstream-baseline` | Full SHA of the last upstream commit we triaged. D1 sets it to the fork point `4b9492b9d`, because nothing upstream has been triaged. The weekly triage PR advances it |
-| `.sldtp/deleted-paths` | Deletion ledger (section 7.3). Commented template until the first strip |
+| [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths) | Deletion ledger (section 7.3). Updated (ADR-0029): moved out of `.sldtp/`. |
 | `.sldtp/upstream-log.tsv` | One row per upstream change we decided on: `upstream_sha`, `decision`, `our_sha`, `who`, `note`, separated by tabs |
 
 Retire the old names `sldtp/prod` (use tags) and `sldtp/security` (use `port/upstream-*`).
@@ -273,10 +273,10 @@ The regex classifier gives a **suggestion, not a verdict**. For example, `#1346 
 
 ### The triage script
 
-`scripts/sldtp/upstream-triage.py` walks upstream and classifies each change. The ledger it reads is [`.sldtp/deleted-paths`](../.sldtp/deleted-paths).
+`scripts/sldtp/upstream-triage.py` walks upstream and classifies each change. The ledger it reads is [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths). Updated (ADR-0029): that file used to be `.sldtp/deleted-paths`.
 
 - It walks the upstream **first-parent** history from the baseline, so each upstream PR merge is one row.
-- It diffs each change against its first parent and classifies every file as kept (exists in our tree and is not in the ledger), deleted (matches `.sldtp/deleted-paths`), moved (matches an `old -> new` ledger line), or new-upstream.
+- It diffs each change against its first parent and classifies every file as kept (exists in our tree and is not in the ledger), deleted (matches `docs/archive/strip/deleted-paths`), moved (matches an `old -> new` ledger line), or new-upstream.
 - It prints a markdown table and exits 1 with `--check` if a kept-path change has no decision in `.sldtp/upstream-log.tsv`.
 - Run on 27 November 2026 with `--base 4b9492b9d` and the committed ledger (every glob commented out, so nothing counts as deleted or moved): 95 first-parent commits, 6 SECURITY, 41 BUGFIX-KEPT, 41 FEATURE-KEPT, 7 IRRELEVANT. No DEPS or MOVED rows, and 88 of the 95 are untriaged because `.sldtp/upstream-log.tsv` does not exist yet.
 - An earlier sample that treated the draft globs as active reported the same 95 changes as 6 SECURITY, 37 BUGFIX-KEPT, 39 FEATURE-KEPT, 12 IRRELEVANT, and 1 MOVED. That is the shape after a strip PR uncomments the globs. The script only puts work in front of people where we still ship the code.
@@ -337,8 +337,10 @@ The touch-budget report (section 8) counts `SLDTP-BEGIN` markers and changed ups
 
 ### 7.3 Deletion ledger: `.sldtp/deleted-paths`
 
+Updated (ADR-0029): the ledger file is [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths). `upstream-triage.py` reads that path by default. CI no longer runs `--check-imported`. The required check is `node scripts/cleanup/check-remove-list.mjs` ([docs/cleanup/](cleanup/README.md)).
+
 - Every strip PR adds the paths it deletes, **in the same commit**. Moves use `old -> new`. The committed file lists the files the Daybreak line removed (`3da3094d2`..`97bfeeb8e`) that nothing on `main` still imports. It does not list planned strip globs. `src/features/stfun/**` stays out: that tree is live.
-- `scripts/sldtp/upstream-triage.py --check-imported` fails when a ledger entry still exists and another file imports it. `.github/workflows/ci.yml` runs that check. It installs with `pnpm install --frozen-lockfile` before `tsc`.
+- Updated (ADR-0029): `.github/workflows/ci.yml` does not run `scripts/sldtp/upstream-triage.py --check-imported`. The `check` job runs `node scripts/cleanup/check-remove-list.mjs` after typecheck. The install is still `pnpm install --frozen-lockfile` before `tsc`.
 - The ledger also covers non-code items: removed env vars go in `.sldtp/deleted-env` and removed Prisma models are listed in the baseline migration's README. Upstream's `.github/workflows/lockfile.yml` and `schema-sync-notify.yml` go in the ledger too; `schema-sync-notify` posts outside our control, so delete it during FND-02.
 - Delete, don't flag. The ledger is what makes deletion cheap at triage time.
 
@@ -418,7 +420,7 @@ The triage owner only routes.
 Agents are good at this work: it is high-volume, mechanical, and each step is checkable. The rules:
 
 - **What agents may do:** run the triage script; for each row, read the upstream diff and our current file and write a one-paragraph assessment ("affected / not affected / why") with a proposed decision; open draft `port/upstream-*` PRs that include the test; draft the weekly triage PR.
-- **What agents may not do:** push to `main`, merge anything, push to or open PRs or issues on `SuperteamDAO/earn` (the push URL is disabled; see D4), run `db push` against any shared database, or change `.sldtp/deleted-paths` without a human approving the strip PR.
+- **What agents may not do:** push to `main`, merge anything, push to or open PRs or issues on `SuperteamDAO/earn` (the push URL is disabled; see D4), run `db push` against any shared database, or change `docs/archive/strip/deleted-paths` without a human approving the strip PR. Updated (ADR-0029): that ledger used to be `.sldtp/deleted-paths`.
 - **Human review:** every agent PR gets the `ai-port` label and is reviewed by the area owner. For SECURITY rows, **the reviewer reads the upstream diff themselves** and does not rely on the agent's summary. The triage owner signs the weekly log PR.
 - **Prompt for an agent port.** Put a copy at `scripts/sldtp/port-prompt.md` when the first agent port is set up. The prompt is: "Upstream change `<sha>` classified `<class>`. Our files: `<list>`. Decide whether our code has the same defect. If yes, write a failing test, apply the minimal fix following `docs/fork-and-upstream-sync.md` section 9, and add `Ported-from:`. If no, explain why in two sentences. Do not touch deleted paths. Do not change dependencies."
 
@@ -479,8 +481,9 @@ No effort figures here. The sequencing change is:
 - `docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md`
 - `docs/triage-4b9492b-6544345.md`
 - `scripts/sldtp/upstream-triage.py`
-- `.sldtp/deleted-paths` (files Daybreak removed that nothing still imports)
-- `.github/workflows/ci.yml` (`pnpm install --frozen-lockfile`, typecheck, ledger import check)
+- `docs/archive/strip/deleted-paths` (files Daybreak removed that nothing still imports). Updated (ADR-0029): moved from `.sldtp/deleted-paths`.
+- `docs/cleanup/` (remove-list, keep-guard, checker)
+- `.github/workflows/ci.yml` (`pnpm install --frozen-lockfile`, typecheck, remove-list check)
 
 Not in this repository: rendered diagram images, the sample triage table, `.sldtp/upstream-log.tsv`, and `NOTICE.md`. `.sldtp/upstream-baseline` is the fork point.
 
