@@ -4,7 +4,6 @@ import { z } from 'zod';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type CommentFindManyArgs } from '@/prisma/models/Comment';
-import { type GrantApplicationInclude } from '@/prisma/models/GrantApplication';
 import { type PoWGetPayload, type PoWInclude } from '@/prisma/models/PoW';
 import { type SubmissionInclude } from '@/prisma/models/Submission';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
@@ -221,72 +220,6 @@ export default async function handler(
             ogImage: getCloudinaryFetchUrl(pow.ogImage),
             commentCount: pow._count.Comments,
             recentCommenters: pow.Comments,
-          }));
-        }
-        break;
-      }
-      case 'grant-application': {
-        const grantApplicationInclude: GrantApplicationInclude = {
-          user: {
-            select: {
-              firstName: true,
-              lastName: true,
-              photo: true,
-              username: true,
-            },
-          },
-          grant: {
-            select: {
-              id: true,
-              title: true,
-              slug: true,
-              token: true,
-              sponsor: {
-                select: {
-                  name: true,
-                  logo: true,
-                  slug: true,
-                },
-              },
-            },
-          },
-          Comments: commentsInclude,
-          _count: {
-            select: {
-              Comments: commentsCountInclude,
-            },
-          },
-        };
-        const grantApplication = await prisma.grantApplication.findUnique({
-          where: {
-            id,
-          },
-          include: grantApplicationInclude,
-        });
-        if (grantApplication) {
-          feedPost = [grantApplication].map((ga) => ({
-            id: ga.id,
-            createdAt: ga.decidedAt || ga.createdAt,
-            firstName: ga.user.firstName,
-            lastName: ga.user.lastName,
-            photo: ga.user.photo,
-            username: ga.user.username,
-            listingId: ga.grant.id,
-            listingTitle: ga.grant.title,
-            listingSlug: ga.grant.slug,
-            token: ga.grant.token,
-            //@ts-expect-error prisma ts error, this exists based on above include
-            sponsorName: ga.grant.sponsor.name,
-            //@ts-expect-error prisma ts error, this exists based on above include
-            sponsorLogo: ga.grant.sponsor.logo,
-            //@ts-expect-error prisma ts error, this exists based on above include
-            sponsorSlug: ga.grant.sponsor.slug,
-            type: 'grant-application',
-            grantApplicationAmount: ga.approvedAmount,
-            like: ga.like,
-            likeCount: ga.likeCount,
-            commentCount: ga._count.Comments,
-            recentCommenters: ga.Comments,
           }));
         }
         break;

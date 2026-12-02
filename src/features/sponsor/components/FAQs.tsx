@@ -13,7 +13,7 @@ import { maxW, maxW2 } from '../utils/styles';
 const faqs = [
   {
     question: 'Who qualifies to be a sponsor?',
-    answer: `Any team or project that is building in the Solana ecosystem can sponsor a listing on Superteam Earn. Size of the team or operations don't matter — you can be a tokenised project or a small grantee; as long as you are building on the Solana blockchain, you can add a listing on Earn.`,
+    answer: `Any team or project that is building in the Solana ecosystem can sponsor a listing on Superteam Earn. Size of the team or operations don't matter — you can be a tokenised project or a small team; as long as you are building on the Solana blockchain, you can add a listing on Earn.`,
   },
   {
     question: 'How much money do I need to put up?',

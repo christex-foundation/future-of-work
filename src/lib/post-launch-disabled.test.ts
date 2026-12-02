@@ -30,12 +30,8 @@ vi.mock('@/features/emails/utils/queueEmail', () => ({
   queueEmail: async () => undefined,
 }));
 
-import { POST as requestTranche } from '@/app/api/grant-application/request-tranche/route';
-import { POST as updateTrancheStatus } from '@/app/api/sponsor-dashboard/grants/update-tranche-status/route';
 import { POST as createSignedTransaction } from '@/app/api/wallet/create-signed-transaction/route';
 import { FEATURE_DISABLED } from '@/lib/post-launch-feature';
-import grantKyc from '@/pages/api/grant-application/kyc/verify-completion';
-import addTranche from '@/pages/api/sponsor-dashboard/grants/add-tranche';
 import verifyExternalPayment from '@/pages/api/sponsor-dashboard/listings/verify-external-payment';
 import addPayment from '@/pages/api/sponsor-dashboard/submission/add-payment';
 import submissionKyc from '@/pages/api/submission/kyc/verify-completion';
@@ -81,14 +77,10 @@ beforeEach(() => {
 
 describe('disabled money and verification routes', () => {
   it('returns 503 feature_disabled from each gated handler', async () => {
-    await expectAppDisabled(requestTranche);
-    await expectAppDisabled(updateTrancheStatus);
     await expectAppDisabled(createSignedTransaction);
     await expectPagesDisabled(submissionKyc);
-    await expectPagesDisabled(grantKyc);
     await expectPagesDisabled(addPayment);
     await expectPagesDisabled(verifyExternalPayment);
-    await expectPagesDisabled(addTranche);
     expect(mocks.submissionFindMany).not.toHaveBeenCalled();
   });
 

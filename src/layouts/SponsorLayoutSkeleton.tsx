@@ -58,10 +58,6 @@ function getContentSkeleton(path: string) {
     return <SubmissionsPageSkeleton />;
   }
 
-  if (/\/grants\/[^/]+\/applications/.test(cleanPath)) {
-    return <SubmissionsPageSkeleton />;
-  }
-
   if (cleanPath.includes('/team-settings')) {
     return (
       <>

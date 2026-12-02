@@ -14,7 +14,6 @@ export type { LiveBounty };
 export const TYPE_LABELS: Record<string, string> = {
   bounty: 'Bounty',
   project: 'Project',
-  grant: 'Quest',
   hackathon: 'Hackathon',
 };
 

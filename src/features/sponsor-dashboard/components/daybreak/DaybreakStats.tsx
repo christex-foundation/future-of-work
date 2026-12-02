@@ -57,7 +57,7 @@ function StatCard({
         {label}
       </p>
       {ready ? (
-        <p className="font-serif mt-3 text-[32px] leading-none font-semibold tracking-[-0.02em] text-[#221A14]">
+        <p className="mt-3 font-serif text-[32px] leading-none font-semibold tracking-[-0.02em] text-[#221A14]">
           {money && <span className="text-[18px] text-[#5C5147]">$</span>}
           {Math.round(animated).toLocaleString('en-US')}
         </p>
@@ -93,7 +93,7 @@ export function DaybreakStats({
           <p className="font-secondary text-[9.5px] font-bold tracking-[0.16em] text-[#F2EAD9] uppercase">
             Review progress
           </p>
-          <p className="font-serif mt-1.5 text-[24px] leading-none font-semibold">
+          <p className="mt-1.5 font-serif text-[24px] leading-none font-semibold">
             {ready ? counts.completed : '—'}
             <span className="text-[15px] font-medium text-[#F2EAD9]">
               {' '}
@@ -117,7 +117,7 @@ export function DaybreakStats({
       <StatCard
         dot="#8FA37E"
         label="Listings"
-        value={stats?.totalListingsAndGrants}
+        value={stats?.totalListings}
         meta={`${counts.live} live · ${counts.inReview} in review`}
         ready={ready}
       />

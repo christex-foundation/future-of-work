@@ -12,7 +12,6 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { dayjs } from '@/utils/dayjs';
 
-import { grantAmount } from '@/features/grants/utils/grantAmount';
 import { sponsorStageQuery } from '@/features/home/queries/sponsor-stage';
 import { SponsorStage } from '@/features/home/types/sponsor-stage';
 import { submissionCountQuery } from '@/features/listings/queries/submission-count';
@@ -115,14 +114,6 @@ export function SponsorListing() {
                   symbol={listing.token}
                 />
 
-                {listing?.type === 'grant' && (
-                  <span className="text-base font-semibold whitespace-nowrap text-slate-900">
-                    {grantAmount({
-                      maxReward: listing?.maxRewardAsk!,
-                      minReward: listing?.minRewardAsk!,
-                    })}
-                  </span>
-                )}
                 <SponsorPrize
                   compensationType={listing?.compensationType}
                   maxRewardAsk={listing?.maxRewardAsk}

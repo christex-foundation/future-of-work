@@ -35,7 +35,7 @@ export interface Listing {
   pocId?: string;
   poc?: User;
   source?: string;
-  type?: BountyType | 'grant';
+  type?: BountyType;
   applicationType?: 'fixed';
   totalWinnersSelected?: number;
   region?: string;

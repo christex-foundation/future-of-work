@@ -10,7 +10,6 @@ interface SearchListingsParams {
   status?: SearchStatus[];
   skills?: SearchSkills[];
   bountiesLimit?: number;
-  grantsLimit?: number;
   userRegion?: string[];
   initialData?: SearchListingsResponse | null;
 }
@@ -19,7 +18,6 @@ interface SearchListingsResponse {
   results: SearchResult[];
   count: string;
   bountiesCount: number;
-  grantsCount: number;
 }
 
 export const fetchSearchListings = async ({
@@ -27,17 +25,13 @@ export const fetchSearchListings = async ({
   status = [],
   skills = [],
   bountiesLimit = 10,
-  grantsLimit = 5,
   bountiesOffset = 0,
-  grantsOffset = 0,
   userRegion,
 }: SearchListingsParams & {
   bountiesOffset?: number;
-  grantsOffset?: number;
 }): Promise<SearchListingsResponse> => {
   const queryParams = new URLSearchParams({
     bountiesLimit: bountiesLimit.toString(),
-    grantsLimit: grantsLimit.toString(),
   });
 
   if (status.length > 0) {
@@ -50,10 +44,6 @@ export const fetchSearchListings = async ({
 
   if (bountiesOffset > 0) {
     queryParams.set('bountiesOffset', bountiesOffset.toString());
-  }
-
-  if (grantsOffset > 0) {
-    queryParams.set('grantsOffset', grantsOffset.toString());
   }
 
   if (userRegion && userRegion.length > 0) {
@@ -72,7 +62,6 @@ export function useSearchListings({
   status,
   skills,
   bountiesLimit = 10,
-  grantsLimit = 5,
   userRegion,
   initialData,
 }: SearchListingsParams) {
@@ -83,19 +72,16 @@ export function useSearchListings({
       status,
       skills,
       bountiesLimit,
-      grantsLimit,
       userRegion,
     ],
-    queryFn: ({ pageParam = { bountiesOffset: 0, grantsOffset: 0 } }) =>
+    queryFn: ({ pageParam = { bountiesOffset: 0 } }) =>
       fetchSearchListings({
         query,
         status,
         skills,
         bountiesLimit,
-        grantsLimit,
         userRegion,
         bountiesOffset: pageParam.bountiesOffset,
-        grantsOffset: pageParam.grantsOffset,
       }),
     getNextPageParam: (lastPage, allPages) => {
       const totalLoadedResults = allPages.reduce(
@@ -113,23 +99,18 @@ export function useSearchListings({
         (sum, page) => sum + page.bountiesCount,
         0,
       );
-      const currentGrantsOffset = allPages.reduce(
-        (sum, page) => sum + page.grantsCount,
-        0,
-      );
 
       return {
         bountiesOffset: currentBountiesOffset,
-        grantsOffset: currentGrantsOffset,
       };
     },
     enabled: Boolean(query?.trim()),
-    initialPageParam: { bountiesOffset: 0, grantsOffset: 0 },
+    initialPageParam: { bountiesOffset: 0 },
     placeholderData: keepPreviousData,
     ...(initialData && {
       initialData: {
         pages: [initialData],
-        pageParams: [{ bountiesOffset: 0, grantsOffset: 0 }],
+        pageParams: [{ bountiesOffset: 0 }],
       },
     }),
   });

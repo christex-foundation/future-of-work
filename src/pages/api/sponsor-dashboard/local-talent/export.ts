@@ -7,10 +7,10 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
-import { getURL } from '@/utils/validUrl';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
@@ -91,12 +91,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           },
         },
       },
-      GrantApplication: {
-        select: {
-          approvedAmountInUSD: true,
-          applicationStatus: true,
-        },
-      },
     } satisfies Prisma.UserSelect;
 
     const BATCH_SIZE = 10000;
@@ -131,18 +125,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         (s) => s.isWinner && s.listing.isWinnersAnnounced,
       ).length;
 
-      const listingWinnings = talent.Submission.filter(
+      const totalEarnings = talent.Submission.filter(
         (s) => s.isWinner && s.listing.isWinnersAnnounced,
       ).reduce((sum, submission) => sum + (submission.rewardInUSD || 0), 0);
-
-      const grantWinnings = talent.GrantApplication.filter(
-        (g) => g.applicationStatus === 'Approved',
-      ).reduce(
-        (sum, application) => sum + (application.approvedAmountInUSD || 0),
-        0,
-      );
-
-      const totalEarnings = listingWinnings + grantWinnings;
 
       return { ...talent, totalSubmissions, wins, totalEarnings };
     });

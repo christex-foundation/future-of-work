@@ -11,7 +11,7 @@ import {
   getCombinedRegion,
   getParentRegions,
 } from '@/features/listings/utils/region';
-import { type GrantsSearch, type ListingSearch } from '@/features/search/types';
+import { type ListingSearch } from '@/features/search/types';
 
 // GOTTA SAVE FROM SQL INJECTION
 function checkInvalidItems(obj: object, arr: string[]): boolean {
@@ -37,9 +37,7 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
   );
 
   const bountiesLimit = (req.query.bountiesLimit as string) || 5;
-  const grantsLimit = (req.query.grantsLimit as string) || 2;
   const bountiesOffset = (req.query.bountiesOffset as string) || null;
-  const grantsOffset = (req.query.grantsOffset as string) || null;
 
   let userRegion = req.query.userRegion
     ? (req.query.userRegion as string).split(',')
@@ -77,7 +75,7 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     });
 
     if (user?.isBlocked) {
-      logger.warn('Blocked user attempted listing/grant search');
+      logger.warn('Blocked user attempted listing search');
       return res.status(403).json({ error: 'User is blocked' });
     }
   }
@@ -187,23 +185,6 @@ s.name LIKE CONCAT('%', ?, '%')
     ) as subquery;
     `;
 
-  const grantsCountQuery = `
-    SELECT COUNT(*) as totalCount
-    FROM (
-    SELECT DISTINCT b.id
-    FROM Grants b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE (1=1) AND (
-    b.isPublished = 1 AND
-    b.isActive = 1 AND
-    b.isArchived = 0 AND
-    b.isPrivate = 0 AND
-    ${combinedWordClause}
-    ) ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ) as subquery;
-  `;
-
   const bountiesQuery = `
     SELECT DISTINCT b.id, 
     b.status,
@@ -267,40 +248,6 @@ s.name LIKE CONCAT('%', ?, '%')
     LIMIT ? ${bountiesOffset ? `OFFSET ?` : ''}
     `;
 
-  const grantsQuery = `
-    SELECT DISTINCT b.id, 
-    b.title, 
-    b.slug, 
-    b.description,
-    b.minReward,
-    b.maxReward,
-    b.token,
-    b.link,
-    b.region,
-    b.createdAt,
-    b.updatedAt,
-    b.historicalApplications,
-    JSON_OBJECT('name', s.name, 'logo', s.logo, 'isVerified', s.isVerified, 'slug', s.slug) as sponsor,
-    (
-      SELECT COALESCE(SUM(ga.approvedAmountInUSD), 0)
-      FROM GrantApplication ga
-      WHERE ga.grantId = b.id AND (ga.applicationStatus = 'Approved' OR ga.applicationStatus = 'Completed')
-    ) as approvedAmountTotal,
-    (
-      SELECT COUNT(*)
-      FROM GrantApplication ga
-      WHERE ga.grantId = b.id AND (ga.applicationStatus = 'Approved' OR ga.applicationStatus = 'Completed')
-    ) as approvedApplications
-    FROM Grants b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE b.isPublished = 1 AND b.isActive = 1 AND b.isArchived = 0 AND b.isPrivate = 0
-    AND (${combinedWordClause})
-    ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ORDER BY b.createdAt DESC
-    LIMIT ? ${grantsOffset ? `OFFSET ?` : ''}
-  `;
-
   let bountiesValues: (string | number)[] = duplicateElements(words, 2);
   if (hackathonId) bountiesValues.push(hackathonId);
   if (skills) bountiesValues = bountiesValues.concat(skillsFlattened);
@@ -308,46 +255,7 @@ s.name LIKE CONCAT('%', ?, '%')
     bountiesValues = bountiesValues.concat(userRegion);
   }
 
-  let grantsValues: (string | number)[] = duplicateElements(words, 2);
-  if (skills) grantsValues = grantsValues.concat(skillsFlattened);
-  if (userRegion?.length) {
-    grantsValues = grantsValues.concat(userRegion);
-  }
-
   try {
-    let grantsCount: [{ totalCount: bigint }] = [{ totalCount: BigInt(0) }];
-    let grants: GrantsSearch[] = [];
-    if (statusList.length === 0 || statusList.includes(Status.OPEN)) {
-      logger.debug(
-        `Executing grants table countQuery with values: ${grantsValues}`,
-      );
-      grantsCount = await prisma.$queryRawUnsafe<[{ totalCount: bigint }]>(
-        grantsCountQuery,
-        ...grantsValues,
-      );
-
-      grantsValues.push(Number(grantsLimit));
-      if (grantsOffset) grantsValues.push(Number(grantsOffset));
-
-      logger.debug(
-        `Executing grants table sqlQuery with values: ${grantsValues}`,
-      );
-      grants = await prisma.$queryRawUnsafe<GrantsSearch[]>(
-        grantsQuery,
-        ...grantsValues,
-      );
-
-      grants = grants.map((g) => ({
-        ...g,
-        approvedAmountTotal: Number(g.approvedAmountTotal),
-        approvedApplications: Number(g.approvedApplications),
-        _count: {
-          GrantApplication: Number(g.approvedApplications),
-        },
-        searchType: 'grants',
-      }));
-    }
-
     logger.debug(
       `Executing bounties table countQuery with values: ${bountiesValues}`,
     );
@@ -355,7 +263,7 @@ s.name LIKE CONCAT('%', ?, '%')
       [{ totalCount: bigint }]
     >(bountiesCountQuery, ...bountiesValues);
 
-    bountiesValues.push(Number(bountiesLimit) - grants.length);
+    bountiesValues.push(Number(bountiesLimit));
     if (bountiesOffset) bountiesValues.push(Number(bountiesOffset));
 
     logger.debug(
@@ -366,29 +274,18 @@ s.name LIKE CONCAT('%', ?, '%')
       ...bountiesValues,
     );
 
-    bounties = bounties.map((b) => ({
-      ...b,
-      searchType: 'listing',
+    bounties = bounties.map((bounty) => ({
+      ...bounty,
+      searchType: 'listing' as const,
     }));
-
-    const grantsWithTotalApplications = grants.map((grant) => ({
-      ...grant,
-      totalApplications:
-        grant.approvedApplications + grant.historicalApplications,
-    }));
-
-    const results = [...bounties, ...grantsWithTotalApplications];
 
     res.status(200).json({
-      results,
-      count: (
-        bountiesCount[0].totalCount + grantsCount[0].totalCount
-      ).toString(),
+      results: bounties,
+      count: bountiesCount[0].totalCount.toString(),
       bountiesCount: bounties.length,
-      grantsCount: grantsWithTotalApplications.length,
     });
   } catch (err: any) {
-    logger.error('Error fetching bounties or grants:', err);
+    logger.error('Error fetching bounties:', err);
     res
       .status(500)
       .json({ error: 'Internal server error', details: err.message });

@@ -5,7 +5,10 @@ const Sumbissions = () => {
 };
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
-  const { subid } = context.query;
+  const { subid, type } = context.query;
+  if (type === 'grants') {
+    return { notFound: true };
+  }
   return {
     redirect: {
       destination: `/earn/feed/submission/${subid}/`,

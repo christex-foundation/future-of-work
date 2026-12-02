@@ -11,9 +11,6 @@ import {
 } from '@/features/listings/utils/toLiveBounty';
 
 function dashboardHref(listing: ListingWithSubmissions): string {
-  if (listing.type === 'grant') {
-    return `/earn/dashboard/grants/${listing.slug}/applications/`;
-  }
   if (listing.isPublished) {
     return `/earn/dashboard/listings/${listing.slug}/submissions/`;
   }

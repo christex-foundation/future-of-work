@@ -216,7 +216,7 @@ export default function UpdateSponsor() {
           </h1>
           <p className="mt-2.5 max-w-[54ch] text-[15.5px] leading-relaxed text-[#5C5147]">
             Keep your public sponsor page current. These details shape how
-            talent sees your organization across listings and grant pages.
+            talent sees your organization across listings.
           </p>
 
           <div className="mt-8">

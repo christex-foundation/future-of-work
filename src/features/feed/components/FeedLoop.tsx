@@ -2,7 +2,6 @@ import { forwardRef } from 'react';
 
 import { type FeedDataProps } from '../types';
 import { FeedCardContainerSkeleton } from './FeedCardContainer';
-import { GrantCard } from './grantCard';
 import { PowCard } from './powCard';
 import { SubmissionCard } from './submissionCard';
 
@@ -44,16 +43,6 @@ export const FeedLoop = forwardRef<HTMLDivElement, Omit<Props, 'ref'>>(
                   return (
                     <div {...itemProps}>
                       <PowCard key={item.id} type={type} pow={item as any} />
-                    </div>
-                  );
-                case 'grant-application':
-                  return (
-                    <div {...itemProps}>
-                      <GrantCard
-                        type={type}
-                        grant={item as any}
-                        key={item.id}
-                      />
                     </div>
                   );
                 default:

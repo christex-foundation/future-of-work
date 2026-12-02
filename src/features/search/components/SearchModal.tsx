@@ -13,7 +13,6 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { chaptersQuery } from '@/features/chapters/queries/chapters';
-import { GrantsCard } from '@/features/grants/components/GrantsCard';
 import { ListingCard } from '@/features/listings/components/ListingCard';
 
 import {
@@ -67,7 +66,6 @@ export function SearchModal({ isOpen, onClose }: Props) {
     status: [],
     skills: [],
     bountiesLimit: 5,
-    grantsLimit: 2,
     userRegion: userRegion || undefined,
   });
 
@@ -81,27 +79,17 @@ export function SearchModal({ isOpen, onClose }: Props) {
       router.prefetch(`/earn/search?q=${encodeURIComponent(query)}`);
       if (query.trim()) {
         queryClient.prefetchInfiniteQuery({
-          queryKey: [
-            'search-listings',
-            query.trim(),
-            [],
-            [],
-            10,
-            3,
-            userRegion,
-          ],
-          queryFn: ({ pageParam = { bountiesOffset: 0, grantsOffset: 0 } }) =>
+          queryKey: ['search-listings', query.trim(), [], [], 10, userRegion],
+          queryFn: ({ pageParam = { bountiesOffset: 0 } }) =>
             fetchSearchListings({
               query: query.trim(),
               status: [],
               skills: [],
               bountiesLimit: 10,
-              grantsLimit: 3,
               userRegion: userRegion || undefined,
               bountiesOffset: pageParam.bountiesOffset,
-              grantsOffset: pageParam.grantsOffset,
             }),
-          initialPageParam: { bountiesOffset: 0, grantsOffset: 0 },
+          initialPageParam: { bountiesOffset: 0 },
         });
       }
     },
@@ -113,7 +101,7 @@ export function SearchModal({ isOpen, onClose }: Props) {
       <DialogContent
         hideCloseIcon
         className={cn(
-          ' border border-[#E6DCC9] bg-[#FBF7EF] p-0  backdrop-blur-md sm:max-w-xl',
+          'border border-[#E6DCC9] bg-[#FBF7EF] p-0 backdrop-blur-md sm:max-w-xl',
           'fixed top-20 left-1/2 -translate-x-1/2',
           'block! translate-y-0!',
         )}
@@ -131,7 +119,7 @@ export function SearchModal({ isOpen, onClose }: Props) {
           <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5C5147]" />
           <Input
             className={cn(
-              ' border-none bg-[#FBF7EF] pr-10 pl-10 text-[#221A14] placeholder:text-[#5C5147]/60',
+              'border-none bg-[#FBF7EF] pr-10 pl-10 text-[#221A14] placeholder:text-[#5C5147]/60',
               'text-sm md:text-base',
               'focus-visible:ring-0 focus-visible:ring-offset-0',
             )}
@@ -163,12 +151,7 @@ export function SearchModal({ isOpen, onClose }: Props) {
                   key={listing.id}
                   className="flex w-full justify-between p-0"
                 >
-                  {listing.searchType === 'listing' && (
-                    <ListingCard bounty={listing} />
-                  )}
-                  {listing.searchType === 'grants' && (
-                    <GrantsCard grant={listing} />
-                  )}
+                  <ListingCard bounty={listing} />
                 </div>
               ))}
             </div>
@@ -181,7 +164,7 @@ export function SearchModal({ isOpen, onClose }: Props) {
                 variant="ghost"
                 className={cn(
                   'w-full gap-2 text-sm font-normal text-[#221A14] hover:bg-[#C4502E] hover:text-[#221A14]',
-                  ' border-t border-[#E6DCC9]',
+                  'border-t border-[#E6DCC9]',
                 )}
               >
                 View All Results <ArrowRight className="h-4 w-4" />

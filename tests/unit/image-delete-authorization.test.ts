@@ -13,11 +13,6 @@ vi.hoisted(() => {
 
 const state = vi.hoisted(() => ({
   bountyDescription: '',
-  grantDescription: '',
-  grantReferences: [] as ReadonlyArray<{
-    readonly applicationUserId: string;
-    readonly sponsorId: string;
-  }>,
   deleteImage: vi.fn(async () => true),
 }));
 
@@ -55,41 +50,20 @@ vi.mock('@/prisma', () => ({
         return null;
       },
     },
-    grants: {
-      findFirst: async ({
-        where,
-      }: {
-        readonly where: {
-          readonly OR: ReadonlyArray<{
-            readonly description?: { readonly contains: string };
-            readonly shortDescription?: { readonly contains: string };
-          }>;
-        };
-      }) => {
-        const needle = where.OR[0]?.description?.contains;
-        if (needle && state.grantDescription.includes(needle)) {
-          return { id: 'grant-1' };
-        }
-        return null;
-      },
-    },
-    $queryRaw: async () => state.grantReferences,
   },
 }));
 
 vi.mock('@/lib/image-upload', async () => {
-  const actual = await vi.importActual<typeof ImageUploadModule>(
-    '@/lib/image-upload',
-  );
+  const actual =
+    await vi.importActual<typeof ImageUploadModule>('@/lib/image-upload');
   return {
     ...actual,
     deleteImage: state.deleteImage,
   };
 });
 
-import { UPLOAD_CONFIGS } from '@/lib/image-upload';
-
 import { DELETE } from '@/app/api/image/delete/route';
+import { UPLOAD_CONFIGS } from '@/lib/image-upload';
 
 function deleteRequest(publicId: string, source: string): NextRequest {
   return new NextRequest('http://localhost/api/image/delete', {
@@ -102,64 +76,15 @@ function deleteRequest(publicId: string, source: string): NextRequest {
 describe('DELETE /api/image/delete', () => {
   beforeEach(() => {
     state.bountyDescription = '';
-    state.grantDescription = '';
-    state.grantReferences = [];
     state.deleteImage.mockClear();
   });
 
-  it('refuses a profile photo when the source is a grant folder', async () => {
+  it('rejects an unknown image source', async () => {
     const response = await DELETE(
-      deleteRequest(
-        `${UPLOAD_CONFIGS.user.folder}/victim`,
-        'grant-event-pictures',
-      ),
+      deleteRequest(`${UPLOAD_CONFIGS.user.folder}/victim`, 'unknown-source'),
     );
 
     expect(response.status).toBe(400);
-    expect(state.deleteImage).not.toHaveBeenCalled();
-  });
-
-  it('refuses a grant receipt that belongs to someone else', async () => {
-    state.grantReferences = [
-      { applicationUserId: 'user-2', sponsorId: 'sponsor-2' },
-    ];
-
-    const response = await DELETE(
-      deleteRequest(
-        `${UPLOAD_CONFIGS['grant-event-receipts'].folder}/receipt`,
-        'grant-event-receipts',
-      ),
-    );
-
-    expect(response.status).toBe(403);
-    expect(state.deleteImage).not.toHaveBeenCalled();
-  });
-
-  it('deletes a grant picture the caller uploaded', async () => {
-    state.grantReferences = [
-      { applicationUserId: 'user-1', sponsorId: 'sponsor-2' },
-    ];
-
-    const response = await DELETE(
-      deleteRequest(
-        `${UPLOAD_CONFIGS['grant-event-pictures'].folder}/mine`,
-        'grant-event-pictures',
-      ),
-    );
-
-    expect(response.status).toBe(200);
-    expect(state.deleteImage).toHaveBeenCalledWith(
-      `${UPLOAD_CONFIGS['grant-event-pictures'].folder}/mine`,
-    );
-  });
-
-  it('refuses a description image that is still used by a grant', async () => {
-    const publicId = `${UPLOAD_CONFIGS.description.folder}/grant-pic`;
-    state.grantDescription = `See https://res.cloudinary.com/demo/image/upload/${publicId}.png`;
-
-    const response = await DELETE(deleteRequest(publicId, 'description'));
-
-    expect(response.status).toBe(409);
     expect(state.deleteImage).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,15 @@
-import { type BountyType } from '@/prisma/enums';
+import type { BountyType } from '@/prisma/enums';
 
-export const labelMenuOptions = (type: BountyType | 'grant' | undefined) => [
+type LabelMenuOption = {
+  readonly label: string;
+  readonly value: string;
+  readonly hidden?: boolean;
+  readonly aiOnly?: boolean;
+};
+
+export const labelMenuOptions = (
+  type: BountyType | undefined,
+): LabelMenuOption[] => [
   { label: 'Unreviewed', value: 'Unreviewed' },
   ...(type !== 'project' ? [{ label: 'Reviewed', value: 'Reviewed' }] : []),
   { label: 'Shortlisted', value: 'Shortlisted' },
@@ -27,20 +36,4 @@ export const labelMenuOptions = (type: BountyType | 'grant' | undefined) => [
         },
       ]
     : []),
-];
-
-export const labelMenuOptionsGrants = [
-  { label: 'Pending', value: 'Pending' },
-  {
-    label: 'Low Quality',
-    value: 'Low_Quality',
-  },
-  {
-    label: 'Mid Quality',
-    value: 'Mid_Quality',
-  },
-  {
-    label: 'High Quality',
-    value: 'High_Quality',
-  },
 ];

@@ -5,7 +5,10 @@ const Bounty: NextPage = () => {
 };
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
-  const { slug } = context.params as { slug: string };
+  const { slug, type } = context.params as { slug: string; type: string };
+  if (type === 'grants') {
+    return { notFound: true };
+  }
 
   return {
     redirect: {

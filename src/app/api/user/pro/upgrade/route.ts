@@ -9,7 +9,7 @@ import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 
-export async function POST() {
+export async function POST(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -52,15 +52,11 @@ export async function POST() {
 
     const stats = await prisma.$queryRaw<
       Array<{
-        listingWinnings: number;
-        grantWinnings: number;
         totalWinnings: number;
       }>
     >`
       SELECT 
-        COALESCE(submission_stats.listing_winnings, 0) as listingWinnings,
-        COALESCE(grant_stats.grant_winnings, 0) as grantWinnings,
-        COALESCE(submission_stats.listing_winnings, 0) + COALESCE(grant_stats.grant_winnings, 0) as totalWinnings
+        COALESCE(submission_stats.listing_winnings, 0) as totalWinnings
       FROM User u
       LEFT JOIN (
         SELECT 
@@ -71,14 +67,6 @@ export async function POST() {
         WHERE s.userId = ${userId}
         GROUP BY s.userId
       ) submission_stats ON u.id = submission_stats.userId
-      LEFT JOIN (
-        SELECT 
-          ga.userId,
-          COALESCE(SUM(CASE WHEN ga.applicationStatus IN ('Approved', 'Completed') THEN ga.approvedAmountInUSD ELSE 0 END), 0) as grant_winnings
-        FROM GrantApplication ga
-        WHERE ga.userId = ${userId}
-        GROUP BY ga.userId
-      ) grant_stats ON u.id = grant_stats.userId
       WHERE u.id = ${userId}
     `;
 

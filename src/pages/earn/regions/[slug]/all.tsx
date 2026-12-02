@@ -62,8 +62,8 @@ export default function AllRegionsPage({
         meta={
           <>
             <Meta
-              title={`Welcome to Superteam Earn ${displayName} | Discover Bounties and Grants`}
-              description={`Welcome to Superteam ${displayName}'s page — Discover bounties and grants and become a part of the global crypto community`}
+              title={`Welcome to Superteam Earn ${displayName} | Discover Bounties and Projects`}
+              description={`Welcome to Superteam ${displayName}'s page — Discover bounties and projects and become a part of the global crypto community`}
               canonical={`${getURL()}earn/regions/${slug}/all/`}
               og={ogImage.toString()}
             />
@@ -105,8 +105,8 @@ export default function AllRegionsPage({
         meta={
           <>
             <Meta
-              title={`Welcome to Superteam Earn ${countryName} | Discover Bounties and Grants`}
-              description={`Welcome to Superteam ${countryName}'s page — Discover bounties and grants and become a part of the global crypto community`}
+              title={`Welcome to Superteam Earn ${countryName} | Discover Bounties and Projects`}
+              description={`Welcome to Superteam ${countryName}'s page — Discover bounties and projects and become a part of the global crypto community`}
               canonical={`${getURL()}earn/regions/${slug}/all/`}
               og={ogImage.toString()}
             />

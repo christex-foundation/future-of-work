@@ -4,7 +4,7 @@ import { findCategoryBySlug, getAllCategorySlugs } from './category';
 import { generateSlug, getAllRegionSlugs } from './region';
 import { findSkillBySlug, getAllSkillSlugs } from './skill';
 
-const OPPORTUNITY_TYPES = ['bounties', 'projects', 'grants'] as const;
+const OPPORTUNITY_TYPES = ['bounties', 'projects'] as const;
 type OpportunityType = (typeof OPPORTUNITY_TYPES)[number];
 
 export interface ParsedOpportunityTags {
@@ -290,11 +290,11 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
 
   // Single tag cases
   if (hasSkill && !hasCategory && !hasRegion && !hasType) {
-    return `Find top ${skillName} opportunities in web3 — explore remote Solana bounties, grants, and projects on Superteam Earn`;
+    return `Find top ${skillName} opportunities in web3 — explore remote Solana bounties and projects on Superteam Earn`;
   }
 
   if (!hasSkill && !hasCategory && hasRegion && !hasType) {
-    return `Explore ${regionName}'s best remote web3 bounties, projects and grants — earn crypto by working on real Solana projects through Superteam Earn`;
+    return `Explore ${regionName}'s best remote web3 bounties and projects — earn crypto by working on real Solana projects through Superteam Earn`;
   }
 
   if (!hasSkill && !hasCategory && !hasRegion && hasType) {
@@ -302,12 +302,12 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   }
 
   if (!hasSkill && hasCategory && !hasRegion && !hasType) {
-    return `Find top ${categoryName} opportunities in web3 — explore remote Solana bounties, grants, and projects on Superteam Earn`;
+    return `Find top ${categoryName} opportunities in web3 — explore remote Solana bounties and projects on Superteam Earn`;
   }
 
   // Two tag combinations
   if (hasSkill && hasRegion && !hasType && !hasCategory) {
-    return `Find top remote ${skillName} opportunities in ${regionName} — explore Solana bounties, grants, and projects on Superteam Earn`;
+    return `Find top remote ${skillName} opportunities in ${regionName} — explore Solana bounties and projects on Superteam Earn`;
   }
 
   if (hasSkill && hasType && !hasRegion && !hasCategory) {
@@ -315,7 +315,7 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   }
 
   if (hasSkill && hasCategory && !hasRegion && !hasType) {
-    return `Find top remote ${skillName} ${categoryName?.toLowerCase()} opportunities in web3 — explore Solana bounties, grants, and projects on Superteam Earn`;
+    return `Find top remote ${skillName} ${categoryName?.toLowerCase()} opportunities in web3 — explore Solana bounties and projects on Superteam Earn`;
   }
 
   if (hasRegion && hasType && !hasSkill && !hasCategory) {
@@ -323,7 +323,7 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   }
 
   if (hasRegion && hasCategory && !hasSkill && !hasType) {
-    return `Explore ${regionName}'s best remote web3 ${categoryName?.toLowerCase()} bounties, projects and grants — earn crypto by working on real Solana projects through Superteam Earn`;
+    return `Explore ${regionName}'s best remote web3 ${categoryName?.toLowerCase()} bounties and projects — earn crypto by working on real Solana projects through Superteam Earn`;
   }
 
   if (hasType && hasCategory && !hasSkill && !hasRegion) {
@@ -336,7 +336,7 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   }
 
   if (hasSkill && hasRegion && hasCategory && !hasType) {
-    return `Find top remote ${skillName} ${categoryName?.toLowerCase()} opportunities in ${regionName} — explore Solana bounties, grants, and projects on Superteam Earn`;
+    return `Find top remote ${skillName} ${categoryName?.toLowerCase()} opportunities in ${regionName} — explore Solana bounties and projects on Superteam Earn`;
   }
 
   if (hasSkill && hasType && hasCategory && !hasRegion) {
@@ -353,7 +353,7 @@ export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   }
 
   // Fallback (no tags or just global)
-  return `Find top remote web3 opportunities — explore Solana bounties, grants, and projects to earn crypto through Superteam Earn`;
+  return `Find top remote web3 opportunities — explore Solana bounties and projects to earn crypto through Superteam Earn`;
 }
 
 export function getCategoryNameFromTags(

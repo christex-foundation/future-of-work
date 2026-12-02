@@ -7,8 +7,8 @@ import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
 import { getChapterRegions } from '@/utils/chapterRegion';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import {
   generateCanonicalSlug,
@@ -21,14 +21,13 @@ import {
   validateOpportunityTags,
 } from '@/features/listings/utils/parse-opportunity-tags';
 import { getAllRegionSlugs } from '@/features/listings/utils/region';
-import { getURL } from '@/utils/validUrl';
 
 interface OpportunitiesPageProps {
   readonly parsedTags: {
     readonly region?: string;
     readonly skill?: string;
     readonly category?: string;
-    readonly type?: 'bounties' | 'projects' | 'grants';
+    readonly type?: 'bounties' | 'projects';
   };
 }
 
@@ -76,23 +75,12 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
       }
     >
       <div className="w-full">
-        {parsedTags.type !== 'grants' && (
-          <ListingsSection
-            type="opportunity"
-            region={regionName}
-            skill={skillName}
-            category={categoryName}
-          />
-        )}
-        {(!parsedTags.type || parsedTags.type === 'grants') && (
-          <GrantsSection
-            type="opportunity"
-            region={regionName}
-            skill={skillName}
-            category={categoryName}
-            hideWhenEmpty
-          />
-        )}
+        <ListingsSection
+          type="opportunity"
+          region={regionName}
+          skill={skillName}
+          category={categoryName}
+        />
       </div>
     </Home>
   );

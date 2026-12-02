@@ -5,6 +5,8 @@
 - Deciders: Pending review
 - Relates to: [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0009](0009-src-sldtp-module-boundary.md), [ADR-0014](0014-pages-router-only.md), [data-access inventory](../architecture/data-access-inventory.md)
 
+Updated: grants removed (cleanup PR 2).
+
 0028 is the next free number. 0027 is Sentry. 0020 and 0025 are reserved and are not in this tree.
 
 ## Context and problem statement

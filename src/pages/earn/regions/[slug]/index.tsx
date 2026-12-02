@@ -13,7 +13,6 @@ import {
 import { getURL } from '@/utils/validUrl';
 
 import { RegionPop } from '@/features/conversion-popups/components/RegionPop';
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 
 interface RegionsPageProps {
@@ -60,8 +59,8 @@ const RegionsPage = ({ slug, st, countryData }: RegionsPageProps) => {
         meta={
           <>
             <Meta
-              title={`Welcome to Superteam Earn ${displayName} | Discover Bounties and Grants`}
-              description={`Welcome to Superteam Earn ${displayName}'s page — Discover bounties and grants and become a part of the global crypto community`}
+              title={`Welcome to Superteam Earn ${displayName} | Discover Bounties and Projects`}
+              description={`Welcome to Superteam Earn ${displayName}'s page — Discover bounties and projects and become a part of the global crypto community`}
               canonical={`${getURL()}earn/regions/${slug}/`}
               og={ogImage.toString()}
             />
@@ -72,8 +71,6 @@ const RegionsPage = ({ slug, st, countryData }: RegionsPageProps) => {
         <div className="w-full">
           <RegionPop st={st} />
           <ListingsSection type="region" region={st.region} />
-
-          <GrantsSection type="region" region={st.region} />
         </div>
       </Home>
     );
@@ -106,8 +103,8 @@ const RegionsPage = ({ slug, st, countryData }: RegionsPageProps) => {
         meta={
           <>
             <Meta
-              title={`Welcome to Superteam Earn ${countryName} | Discover Bounties and Grants`}
-              description={`Welcome to Superteam Earn ${countryName}'s page — Discover bounties and grants and become a part of the global crypto community`}
+              title={`Welcome to Superteam Earn ${countryName} | Discover Bounties and Projects`}
+              description={`Welcome to Superteam Earn ${countryName}'s page — Discover bounties and projects and become a part of the global crypto community`}
               canonical={`${getURL()}earn/regions/${slug}/`}
               og={ogImage.toString()}
             />
@@ -117,8 +114,6 @@ const RegionsPage = ({ slug, st, countryData }: RegionsPageProps) => {
       >
         <div className="w-full">
           <ListingsSection type="region" region={countryName} />
-
-          <GrantsSection type="region" region={countryName} />
         </div>
       </Home>
     );

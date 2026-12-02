@@ -19,7 +19,6 @@ interface ExtraInfoSectionProps {
   region?: string | undefined;
   commitmentDate?: string | undefined;
   Hackathon?: ListingHackathon;
-  isGrant?: boolean;
   hideWinnerAnnouncement?: boolean;
   isFndnPaying?: boolean;
 }
@@ -35,7 +34,6 @@ export function ExtraInfoSection({
   pocSocials,
   region,
   commitmentDate,
-  isGrant = false,
   hideWinnerAnnouncement = false,
   isFndnPaying = false,
 }: ExtraInfoSectionProps) {
@@ -61,9 +59,9 @@ export function ExtraInfoSection({
     <div className="flex w-full flex-col gap-7 rounded-2xl border border-[#E6DCC9] bg-white p-5">
       {hasRegion && (
         <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>REGIONAL {isGrant ? 'GRANT' : 'LISTING'}</p>
+          <p className={labelClass}>REGIONAL LISTING</p>
           <p className={bodyClass}>
-            This {isGrant ? 'grant' : 'listing'} is only open for people in{' '}
+            This listing is only open for people in{' '}
             <Link
               href={`/earn/regions/${getRegionSlug(region!, chapters)}`}
               className="font-semibold text-[#C4502E] hover:underline"
@@ -159,8 +157,8 @@ export function ExtraInfoSection({
         <div className="flex w-full flex-col items-start gap-2">
           <p className={labelClass}>WINNER ANNOUNCEMENT BY</p>
           <p className={bodyClass}>
-            {dayjs(commitmentDate).format('MMMM DD, YYYY')} — as scheduled by the
-            sponsor.
+            {dayjs(commitmentDate).format('MMMM DD, YYYY')} — as scheduled by
+            the sponsor.
           </p>
         </div>
       )}

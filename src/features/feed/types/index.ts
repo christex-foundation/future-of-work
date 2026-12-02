@@ -35,7 +35,6 @@ export interface FeedDataProps {
   userId: string;
   likeCount: number;
   ogImage: string;
-  grantApplicationAmount: number;
   commentCount: number;
   recentCommenters: {
     author: {
@@ -46,10 +45,6 @@ export interface FeedDataProps {
   isPrivate?: boolean;
 }
 
-export const FeedPostTypeSchema = z.enum([
-  'pow',
-  'grant-application',
-  'submission',
-]);
+export const FeedPostTypeSchema = z.enum(['pow', 'submission']);
 
 export type FeedPostType = z.infer<typeof FeedPostTypeSchema>;

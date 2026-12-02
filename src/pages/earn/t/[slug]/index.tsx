@@ -249,7 +249,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
           <p className="text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
             Project
           </p>
-          <h3 className="font-serif mt-1 truncate text-[20px] leading-tight text-[#221A14]">
+          <h3 className="mt-1 truncate font-serif text-[20px] leading-tight text-[#221A14]">
             {item.title}
           </h3>
           <p className="mt-0.5 text-[13.5px] text-[#5C5147]">Self-published</p>
@@ -281,7 +281,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
         <p className="text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
           {item.type} · {won ? 'Winner' : 'Submitted'}
         </p>
-        <h3 className="font-serif mt-1 truncate text-[20px] leading-tight text-[#221A14]">
+        <h3 className="mt-1 truncate font-serif text-[20px] leading-tight text-[#221A14]">
           {item.title}
         </h3>
         {item.sponsorName && (
@@ -302,7 +302,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
           {resultText}
         </span>
         {won && (item.rewardInUSD ?? 0) > 0 && (
-          <span className="font-serif mt-2 block text-[22px] text-[#C4502E]">
+          <span className="mt-2 block font-serif text-[22px] text-[#C4502E]">
             $
             {new Intl.NumberFormat('en-US', {
               maximumFractionDigits: 0,
@@ -640,8 +640,7 @@ function TalentProfile({
                     @
                     {isMD
                       ? talent?.username
-                      : talent?.username?.length &&
-                          talent?.username.length > 24
+                      : talent?.username?.length && talent?.username.length > 24
                         ? `${talent?.username.slice(0, 24)}...`
                         : talent?.username}
                     {talent?.location && (
@@ -654,7 +653,7 @@ function TalentProfile({
                     )}
                   </p>
                   {workPreferenceText && (
-                    <p className="font-serif mt-2 text-[16px] leading-snug text-[#C4502E] italic">
+                    <p className="mt-2 font-serif text-[16px] leading-snug text-[#C4502E] italic">
                       Looking for {workPreferenceText}
                     </p>
                   )}
@@ -705,7 +704,7 @@ function TalentProfile({
                     <p className="text-[12px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
                       Total earned
                     </p>
-                    <p className="font-serif mt-2 text-[48px] leading-none text-[#C4502E]">
+                    <p className="mt-2 font-serif text-[48px] leading-none text-[#C4502E]">
                       ${earnedStr}
                     </p>
                   </div>
@@ -825,7 +824,7 @@ function TalentProfile({
                       >
                         <span
                           className={cn(
-                            'font-serif grid size-[26px] shrink-0 place-items-center rounded-full text-[13px]',
+                            'grid size-[26px] shrink-0 place-items-center rounded-full font-serif text-[13px]',
                             r.isMe
                               ? 'bg-[#C4502E] text-white'
                               : 'bg-[#F2EAD9] text-[#2C3A2E]',
@@ -867,7 +866,7 @@ function TalentProfile({
               {/* MAIN COLUMN */}
               <main className="min-w-0">
                 {/* Editorial intro */}
-                <p className="font-serif mb-12 text-[22px] leading-[1.45] text-[#332b23] [&::first-letter]:float-left [&::first-letter]:pt-1.5 [&::first-letter]:pr-3 [&::first-letter]:font-medium [&::first-letter]:text-[58px] [&::first-letter]:leading-[0.78] [&::first-letter]:text-[#C4502E]">
+                <p className="mb-12 font-serif text-[22px] leading-[1.45] text-[#332b23] [&::first-letter]:float-left [&::first-letter]:pt-1.5 [&::first-letter]:pr-3 [&::first-letter]:text-[58px] [&::first-letter]:leading-[0.78] [&::first-letter]:font-medium [&::first-letter]:text-[#C4502E]">
                   {introText}
                 </p>
 
@@ -910,7 +909,7 @@ function TalentProfile({
                       alt={'talent empty'}
                       src={'/bg/talent-empty.svg'}
                     />
-                    <p className="font-serif mx-auto mt-5 w-64 text-[16px] text-[#5C5147] italic">
+                    <p className="mx-auto mt-5 w-64 font-serif text-[16px] text-[#5C5147] italic">
                       {isOwner
                         ? 'Add some proof of work to build your profile'
                         : 'Nothing to see here yet …'}
@@ -949,7 +948,9 @@ function TalentProfile({
                         {isOwner ? (
                           <>
                             Share your profile to get{' '}
-                            <em className="text-[#8FA37E] not-italic">hired.</em>
+                            <em className="text-[#8FA37E] not-italic">
+                              hired.
+                            </em>
                           </>
                         ) : (
                           <>
@@ -1037,10 +1038,6 @@ interface SubmissionStats {
   listingWinnings: number | null;
 }
 
-interface GrantStats {
-  grantWinnings: number | null;
-}
-
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
   try {
@@ -1054,7 +1051,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
-    const [talent, submissionStats, grantStats] = await Promise.all([
+    const [talent, submissionStats] = await Promise.all([
       prisma.user.findUnique({
         where: { username },
         select: {
@@ -1088,13 +1085,6 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         WHERE s.userId = u.id
           OR (a.id IS NOT NULL AND s.agentId = a.id)
       `,
-      prisma.$queryRaw<GrantStats[]>`
-        SELECT COALESCE(SUM(ga.approvedAmountInUSD), 0) as grantWinnings
-        FROM GrantApplication ga
-        INNER JOIN User u ON ga.userId = u.id
-        WHERE u.username = ${username}
-          AND ga.applicationStatus IN ('Approved', 'Completed')
-      `,
     ]);
 
     if (!talent) {
@@ -1106,13 +1096,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       wins: 0n,
       listingWinnings: 0,
     };
-    const gStats = grantStats[0] || { grantWinnings: 0 };
-
     const participations = Number(subStats.participations);
     const wins = Number(subStats.wins);
-    const listingWinnings = subStats.listingWinnings || 0;
-    const grantWinnings = gStats.grantWinnings || 0;
-    const totalWinnings = listingWinnings + grantWinnings;
+    const totalWinnings = subStats.listingWinnings || 0;
 
     const stats = { participations, wins, totalWinnings };
 
@@ -1242,22 +1228,13 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     const isOnLeaderboard = totalWinnings > 0;
     const hasRecentActivity = isOnLeaderboard
       ? false
-      : await Promise.all([
-          prisma.submission.findFirst({
-            where: {
-              userId: talent.id,
-              createdAt: { gte: threeMonthsAgo },
-            },
-            select: { id: true },
-          }),
-          prisma.grantApplication.findFirst({
-            where: {
-              userId: talent.id,
-              createdAt: { gte: threeMonthsAgo },
-            },
-            select: { id: true },
-          }),
-        ]).then(([submission, grantApp]) => !!submission || !!grantApp);
+      : !!(await prisma.submission.findFirst({
+          where: {
+            userId: talent.id,
+            createdAt: { gte: threeMonthsAgo },
+          },
+          select: { id: true },
+        }));
     const shouldNoIndex = !isOnLeaderboard && !hasRecentActivity;
 
     const bgIndex = talent?.id ? hashStringToInt(talent.id) % 5 : 0;

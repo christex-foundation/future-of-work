@@ -6,7 +6,6 @@ import { FeedPageLayout } from '@/layouts/Feed';
 import { fetchFeedPostQuery } from '../queries/feed-post';
 import { type FeedPostType } from '../types';
 import { FeedCardContainerSkeleton } from './FeedCardContainer';
-import { GrantCard } from './grantCard';
 import { PowCard } from './powCard';
 import { SubmissionCard } from './submissionCard';
 
@@ -57,10 +56,6 @@ export const FeedPost = ({ type, id }: Props) => {
               case 'pow':
                 return (
                   <PowCard key={index} pow={item as any} type="activity" />
-                );
-              case 'grant-application':
-                return (
-                  <GrantCard type="activity" grant={item as any} key={index} />
                 );
               default:
                 return null;

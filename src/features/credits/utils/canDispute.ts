@@ -2,17 +2,17 @@ import { toast } from 'sonner';
 
 import { dayjs } from '@/utils/dayjs';
 
-import { type CreditEntry } from '../components/CreditLog';
+import type { CreditEntry } from '../components/CreditLog';
 
-const isSpamEntry = (entry: CreditEntry) => {
-  return entry.type === 'SPAM_PENALTY' || entry.type === 'GRANT_SPAM_PENALTY';
+const isSpamEntry = (entry: CreditEntry): boolean => {
+  return entry.type === 'SPAM_PENALTY';
 };
 
 export const canDispute = (
   entry: CreditEntry,
   allEntries: CreditEntry[],
   showToast: boolean = false,
-) => {
+): boolean => {
   if (!isSpamEntry(entry)) return false;
 
   const createdAt = dayjs(entry.createdAt);
@@ -29,8 +29,7 @@ export const canDispute = (
   const hasExistingDispute = allEntries.some(
     (existingEntry) =>
       existingEntry.submission?.id === entry.submission?.id &&
-      (existingEntry.type === 'SPAM_DISPUTE' ||
-        existingEntry.type === 'GRANT_SPAM_DISPUTE'),
+      existingEntry.type === 'SPAM_DISPUTE',
   );
 
   if (hasExistingDispute) {

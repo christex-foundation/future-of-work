@@ -176,7 +176,7 @@ export const SubmissionActionButton = ({
 
   const { serverTime, manualSync } = useServerTimeSync();
 
-  const regionTooltipLabel = getRegionTooltipLabel(region, false, chapters);
+  const regionTooltipLabel = getRegionTooltipLabel(region, chapters);
 
   const bountyDraftStatus = getListingDraftStatus(status, isPublished);
 

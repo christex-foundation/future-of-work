@@ -7,10 +7,10 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { CreditEventType } from '@/prisma/enums';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { addCreditDispute } from '@/features/credits/utils/allocateCredits';
-import { getURL } from '@/utils/validUrl';
 
 const spamDisputeSchema = z.object({
   description: z.string().min(10),
@@ -52,21 +52,11 @@ export async function POST(request: NextRequest) {
     const { description, submissionId, listingType } =
       spamDisputeSchema.parse(body);
 
-    const isGrantDispute = listingType === 'GRANT';
-    const idFilter = isGrantDispute
-      ? { applicationId: submissionId }
-      : { submissionId };
-
     const existingDispute = await prisma.creditLedger.findFirst({
       where: {
-        ...idFilter,
+        submissionId,
         userId,
-        type: {
-          in: [
-            CreditEventType.SPAM_DISPUTE,
-            CreditEventType.GRANT_SPAM_DISPUTE,
-          ],
-        },
+        type: CreditEventType.SPAM_DISPUTE,
       },
     });
 
@@ -82,14 +72,9 @@ export async function POST(request: NextRequest) {
 
     const spamEntry = await prisma.creditLedger.findFirst({
       where: {
-        ...idFilter,
+        submissionId,
         userId,
-        type: {
-          in: [
-            CreditEventType.SPAM_PENALTY,
-            CreditEventType.GRANT_SPAM_PENALTY,
-          ],
-        },
+        type: CreditEventType.SPAM_PENALTY,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -119,24 +104,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let listingTitle;
-    let listingUrl;
-
-    if (listingType === 'GRANT') {
-      const listing = await prisma.grantApplication.findFirst({
-        where: { id: submissionId, userId },
-        select: { grant: { select: { title: true, slug: true } } },
-      });
-      listingTitle = listing?.grant?.title;
-      listingUrl = `${getURL()}earn/grants/${listing?.grant?.slug}`;
-    } else {
-      const listing = await prisma.submission.findFirst({
-        where: { id: submissionId, userId },
-        select: { listing: { select: { title: true, slug: true } } },
-      });
-      listingTitle = listing?.listing?.title;
-      listingUrl = `${getURL()}earn/listing/${listing?.listing?.slug}`;
-    }
+    const listing = await prisma.submission.findFirst({
+      where: { id: submissionId, userId },
+      select: { listing: { select: { title: true, slug: true } } },
+    });
+    const listingTitle = listing?.listing?.title;
+    const listingUrl = `${getURL()}earn/listing/${listing?.listing?.slug}`;
 
     const payload = {
       listingTitle,
@@ -169,12 +142,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const creditEventType =
-      listingType === 'GRANT'
-        ? CreditEventType.GRANT_SPAM_DISPUTE
-        : CreditEventType.SPAM_DISPUTE;
-
-    await addCreditDispute(user?.id, creditEventType, submissionId);
+    await addCreditDispute(
+      user?.id,
+      CreditEventType.SPAM_DISPUTE,
+      submissionId,
+    );
 
     return NextResponse.json({
       success: true,
