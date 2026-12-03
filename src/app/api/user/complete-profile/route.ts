@@ -13,7 +13,6 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { refreshUserMembershipLevel } from '@/features/membership/utils/refreshUserMembershipLevel';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import {
   profileSchema,
@@ -272,12 +271,6 @@ export async function POST(request: NextRequest) {
         walletAddress,
         referralCode,
       },
-    });
-
-    await refreshUserMembershipLevel({
-      userId,
-      email: user.email,
-      currentPeopleId: user.peopleId ?? null,
     });
 
     const result = await prisma.user.findUnique({

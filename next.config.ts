@@ -186,6 +186,16 @@ const nextConfig: NextConfig = {
         destination: '/api/email/unsubscribe/:path*',
         permanent: true,
       },
+      {
+        source: '/earn/regions/:slug/all',
+        destination: '/earn/opportunities/:slug',
+        permanent: true,
+      },
+      {
+        source: '/earn/regions/:slug',
+        destination: '/earn/opportunities/:slug',
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

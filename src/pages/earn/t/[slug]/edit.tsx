@@ -39,7 +39,6 @@ import type { PoW } from '@/interface/pow';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
-import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -259,17 +258,15 @@ function LivePreview({
 }
 
 interface EditProfilePageProps {
-  slug: string;
-  chapterNames: string[];
+  readonly slug: string;
 }
 
 export default function EditProfilePage({
   slug,
-  chapterNames,
 }: EditProfilePageProps) {
   const { user, refetchUser } = useUser();
   const { authenticated, ready } = usePrivy();
-  const communityDropdown: Option[] = [...chapterNames, ...CommunityList].map(
+  const communityDropdown: Option[] = CommunityList.map(
     (name) => ({
       value: name,
       label: name,
@@ -1088,20 +1085,10 @@ export default function EditProfilePage({
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
-  const chapters = await prisma.chapter.findMany({
-    where: { active: true },
-    select: {
-      name: true,
-    },
-    orderBy: {
-      name: 'asc',
-    },
-  });
 
   return {
     props: {
       slug,
-      chapterNames: chapters.map((chapter) => chapter.name),
     },
   };
 };

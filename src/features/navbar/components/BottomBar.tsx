@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 
 import GoHome from '@/components/icons/GoHome';
-import IoNewspaperOutline from '@/components/icons/IoNewspaperOutline';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
 import IoWalletOutline from '@/components/icons/IoWalletOutline';
 import { Button } from '@/components/ui/button';
@@ -93,25 +92,6 @@ export function BottomBar({
             strokeWidth: 1.5,
           }}
         />
-      </Button>
-
-      <Button
-        variant="ghost"
-        className={cn(
-          setColor('/earn/feed/', router.asPath),
-          'relative w-12 hover:bg-transparent active:bg-transparent',
-        )}
-        asChild
-      >
-        <Link href="/earn/feed/" style={linkStyle}>
-          <IoNewspaperOutline
-            style={{
-              width: '1.55rem',
-              height: '1.55rem',
-            }}
-          />
-          <div className="absolute top-1 right-3 h-2.5 w-2.5 rounded-full bg-red-500" />
-        </Link>
       </Button>
 
       {authenticated && user?.isTalentFilled ? (

@@ -3,8 +3,6 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
-import { getChapterRegions } from '@/utils/chapterRegion';
-
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { listingSelect } from '@/features/listings/constants/schema';
 import { liveListingType } from '@/features/listings/utils/listing-type-filter';
@@ -33,7 +31,6 @@ export default async function listings(
   let userRegion;
   let userLocation;
   if (privyDid) {
-    const chapterRegions = await getChapterRegions();
     const user = await prisma.user.findFirst({
       where: { privyDid },
       select: { id: true, location: true, isBlocked: true },
@@ -45,7 +42,7 @@ export default async function listings(
     }
 
     userRegion = user?.location
-      ? getCombinedRegion(user?.location, true, chapterRegions)
+      ? getCombinedRegion(user.location)
       : undefined;
     userLocation = user?.location;
   }
@@ -68,7 +65,7 @@ export default async function listings(
           ? [
               'Global',
               userRegion.name,
-              ...(filterRegionCountry(userRegion, userLocation || '').country ||
+              ...(filterRegionCountry(userRegion, userLocation || '')?.country ||
                 []),
               ...(getParentRegions(userRegion) || []),
             ]

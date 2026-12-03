@@ -7,8 +7,6 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
-
 export async function POST(): Promise<NextResponse> {
   try {
     const headersList = await headers();
@@ -32,12 +30,6 @@ export async function POST(): Promise<NextResponse> {
       where: { id: userId },
       select: {
         isPro: true,
-        peopleId: true,
-        people: {
-          select: {
-            type: true,
-          },
-        },
       },
     });
 
@@ -76,11 +68,8 @@ export async function POST(): Promise<NextResponse> {
     }
 
     const totalWinnings = stats[0].totalWinnings;
-    const hasEligibleMembership = isEligiblePeopleType(
-      existingUser?.people?.type,
-    );
 
-    if (totalWinnings < 1000 && !hasEligibleMembership) {
+    if (totalWinnings < 1000) {
       logger.warn(
         `User ${userId} attempted to upgrade to pro but only earned $${totalWinnings}`,
       );

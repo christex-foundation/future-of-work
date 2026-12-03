@@ -1,16 +1,13 @@
 import dayjs from 'dayjs';
 
-import type { ChapterRegionData } from '@/interface/chapter';
-
 import { userRegionEligibilty } from './region';
 
 export const LOCATION_COOLDOWN_DAYS = 21;
 
 interface LocationCooldownInput {
-  locationUpdatedAt: Date | string | null | undefined;
-  listingRegion: string | null | undefined;
-  userLocation: string | null | undefined;
-  chapters: ChapterRegionData[];
+  readonly locationUpdatedAt: Date | string | null | undefined;
+  readonly listingRegion: string | null | undefined;
+  readonly userLocation: string | null | undefined;
 }
 
 interface LocationCooldownResult {
@@ -22,7 +19,6 @@ export function getLocationCooldown({
   locationUpdatedAt,
   listingRegion,
   userLocation,
-  chapters,
 }: LocationCooldownInput): LocationCooldownResult {
   if (!locationUpdatedAt) return { inCooldown: false, daysRemaining: 0 };
 
@@ -34,7 +30,6 @@ export function getLocationCooldown({
   const matchesNewLocation = userRegionEligibilty({
     region,
     userLocation: userLocation || '',
-    chapters,
   });
   if (!matchesNewLocation) return { inCooldown: false, daysRemaining: 0 };
 

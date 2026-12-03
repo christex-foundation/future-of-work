@@ -90,15 +90,13 @@ export const CommentParser = ({
     return (
       <>
         {value} -{' '}
-        <Link
-          href={`/earn/feed/submission/${submissionId}`}
+        <span
           className={cn(
-            'hover:underline',
             isListingAndUserPro ? 'text-zinc-800' : 'text-brand-purple',
           )}
         >
           check it out!
-        </Link>
+        </span>
       </>
     );
   }

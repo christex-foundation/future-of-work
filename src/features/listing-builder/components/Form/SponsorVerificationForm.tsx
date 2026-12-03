@@ -1,13 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import type * as z from 'zod';
 
 import MdPendingActions from '@/components/icons/MdPendingActions';
-import { SuperteamCombobox } from '@/components/shared/SuperteamCombobox';
 import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,27 +18,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SideDrawer, SideDrawerContent } from '@/components/ui/side-drawer';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { SocialInput } from '@/features/social/components/SocialInput';
 import { sponsorVerificationSchema } from '@/features/sponsor/utils/sponsorVerificationSchema';
 
 import { useListingForm } from '../../hooks';
-
-type CoreMember = {
-  id: string;
-  name: string;
-};
 
 export const SponsorVerificationForm = () => {
   const { refetchUser } = useUser();
@@ -67,34 +52,6 @@ export const SponsorVerificationForm = () => {
   });
 
   const commitToDeadline = form.watch('commitToDeadline');
-  const superteamName = useWatch({
-    control: form.control,
-    name: 'superteamName',
-  });
-
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-  const selectedChapter = useMemo(
-    () => chapters.find((chapter) => chapter.name === superteamName),
-    [chapters, superteamName],
-  );
-  const hasNoAssociation = superteamName === 'No association';
-
-  const { data: coreMembers = [], isLoading: isLoadingCoreMembers } = useQuery({
-    queryKey: ['chapter-core-members', selectedChapter?.id],
-    queryFn: async () => {
-      const response = await api.get<{ coreMembers: CoreMember[] }>(
-        `/api/chapters/${selectedChapter?.id}/core-members`,
-      );
-      return response.data.coreMembers;
-    },
-    enabled: Boolean(selectedChapter?.id) && !hasNoAssociation,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-  });
-
-  useEffect(() => {
-    form.setValue('superteamLead', '');
-  }, [form, superteamName]);
 
   const onSubmit = async (
     values: z.infer<typeof sponsorVerificationSchema>,
@@ -166,18 +123,10 @@ export const SponsorVerificationForm = () => {
                         Which Superteam are you associated with?
                       </FormLabel>
                       <FormControl>
-                        <SuperteamCombobox
-                          value={field.value || null}
-                          onChange={(value) => {
-                            field.onChange(value || '');
-                          }}
-                          placeholder="Select a Superteam"
-                          className="w-full"
-                          classNames={{
-                            popoverContent:
-                              'w-[var(--radix-popper-anchor-width)]',
-                          }}
-                          showNoAssociation
+                        <Input
+                          placeholder="Organisation or region"
+                          {...field}
+                          value={field.value || ''}
                         />
                       </FormControl>
                       <FormMessage />
@@ -194,58 +143,11 @@ export const SponsorVerificationForm = () => {
                         Is there a Superteam lead that can vouch for you?
                       </FormLabel>
                       <FormControl>
-                        {hasNoAssociation ? (
-                          <Input
-                            placeholder="Enter their name"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        ) : !selectedChapter ? (
-                          <Input
-                            disabled
-                            placeholder="Select a Superteam first"
-                            value=""
-                          />
-                        ) : isLoadingCoreMembers ? (
-                          <Input
-                            disabled
-                            placeholder="Loading Leads..."
-                            value=""
-                          />
-                        ) : coreMembers.length === 0 ? (
-                          <Input
-                            disabled
-                            placeholder="No Leads found for this Superteam"
-                            value=""
-                          />
-                        ) : (
-                          <Select
-                            value={
-                              coreMembers.find(
-                                (member) => member.name === field.value,
-                              )?.id
-                            }
-                            onValueChange={(memberId) => {
-                              const selectedMember = coreMembers.find(
-                                (member) => member.id === memberId,
-                              );
-                              field.onChange(selectedMember?.name || '');
-                            }}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a Lead" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {coreMembers.map((member) => (
-                                <SelectItem key={member.id} value={member.id}>
-                                  <div className="flex flex-col">
-                                    <span>{member.name}</span>
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
+                        <Input
+                          placeholder="Enter their name"
+                          {...field}
+                          value={field.value || ''}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

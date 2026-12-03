@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import debounce from 'lodash.debounce';
 import { ArrowRight, Search } from 'lucide-react';
 import Link from 'next/link';
@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { ListingCard } from '@/features/listings/components/ListingCard';
 
 import {
@@ -32,12 +31,11 @@ export function SearchModal({ isOpen, onClose }: Props) {
   const queryClient = useQueryClient();
 
   const { user } = useUser();
-  const { data: chapters = [] } = useQuery(chaptersQuery);
 
   const userRegion = useMemo(() => {
     if (!user) return null;
-    return getUserRegion(user.location, chapters);
-  }, [chapters, user]);
+    return getUserRegion(user.location);
+  }, [user]);
 
   const searchParams = useSearchParams();
 

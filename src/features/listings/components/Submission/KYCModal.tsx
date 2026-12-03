@@ -15,8 +15,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
-
 import { userSubmissionQuery } from '../../queries/user-submission-status';
 import { getCombinedRegion } from '../../utils/region';
 
@@ -118,15 +116,14 @@ export const KYCModal = ({
   });
 
   const queryClient = useQueryClient();
-  const { data: chapters = [] } = useQuery(chaptersQuery);
 
   const regionDisplayName = useMemo(() => {
     if (!region || region === 'Global') {
       return 'the geo-locked country';
     }
-    const regionObject = getCombinedRegion(region, false, chapters);
+    const regionObject = getCombinedRegion(region);
     return regionObject?.displayValue || regionObject?.name || region;
-  }, [chapters, region]);
+  }, [region]);
 
   const config = {
     lang: 'en',

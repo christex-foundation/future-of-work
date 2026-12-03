@@ -85,11 +85,6 @@ export const listingSelect = {
       slug: true,
       logo: true,
       isVerified: true,
-      chapter: {
-        select: {
-          id: true,
-        },
-      },
     },
   },
 } satisfies BountiesSelect;

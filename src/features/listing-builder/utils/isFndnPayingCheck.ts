@@ -4,25 +4,17 @@ import { type SponsorsModel } from '@/prisma/models/Sponsors';
 import { type ListingFormData } from '../types';
 
 interface IsFndnPayingCheckProps {
-  sponsor: SponsorsModel & {
-    chapter?: {
-      id: string;
-    } | null;
-  };
-  validatedListing: ListingFormData;
+  readonly sponsor: SponsorsModel;
+  readonly validatedListing: ListingFormData;
 }
 export const isFndnPayingCheck = ({
   sponsor,
   validatedListing,
-}: IsFndnPayingCheckProps) => {
+}: IsFndnPayingCheckProps): boolean => {
   const { type, isFndnPaying: rawIsFndnPaying } = validatedListing;
-  const isEligibleSponsor = !!sponsor?.chapter;
-  const isFndnPaying =
-    isEligibleSponsor && type !== 'project' ? rawIsFndnPaying : false;
+  const isFndnPaying = false;
   logger.info('Is Foundation Paying', {
     isFndnPaying,
-    isEligibleSponsor,
-    hasChapter: !!sponsor?.chapter,
     sponsorSlug: sponsor?.slug,
     type,
     rawIsFndnPaying,

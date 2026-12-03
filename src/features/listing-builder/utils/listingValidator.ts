@@ -16,11 +16,7 @@ import { checkSlug } from './getValidSlug';
 
 interface ListingValidatorParams {
   listing: ListingWithSponsor;
-  sponsor: SponsorsModel & {
-    chapter?: {
-      id: string;
-    } | null;
-  };
+  sponsor: SponsorsModel;
   user: UserModel;
   isEditing: boolean;
   formData: any;
@@ -33,9 +29,10 @@ export const validateListing = async ({
   formData,
 }: ListingValidatorParams): Promise<ListingFormData> => {
   try {
-    const isST = !!sponsor?.chapter;
+    const isST = false;
     logger.info('Processing Listings ZOD Validation ', {
       id: listing.id,
+      sponsorSlug: sponsor.slug,
       isGod: user?.role === 'GOD',
       isEditing,
       isST,

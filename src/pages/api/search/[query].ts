@@ -3,8 +3,6 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { status as Status } from '@/prisma/enums';
-import { getChapterRegions } from '@/utils/chapterRegion';
-
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import {
   filterRegionCountry,
@@ -81,16 +79,13 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
   }
 
   if (privyDid && !userRegion) {
-    const chapterRegions = await getChapterRegions();
     if (user?.location) {
-      const matchedRegion = user.location
-        ? getCombinedRegion(user.location, true, chapterRegions)
-        : undefined;
+      const matchedRegion = getCombinedRegion(user.location);
       if (matchedRegion?.name) {
         userRegion = [
           matchedRegion.name,
           'Global',
-          ...(filterRegionCountry(matchedRegion, user.location || '').country ||
+          ...(filterRegionCountry(matchedRegion, user.location)?.country ||
             []),
           ...(getParentRegions(matchedRegion) || []),
         ];

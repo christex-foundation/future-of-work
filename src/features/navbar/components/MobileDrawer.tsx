@@ -20,7 +20,6 @@ import { useLogout, useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { userStatsQuery } from '@/features/home/queries/user-stats';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 import { ProIntro } from '@/features/pro/components/ProIntro';
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 import { EmailSettingsModal } from '@/features/talent/components/EmailSettingsModal';
@@ -72,7 +71,6 @@ export const MobileDrawer = ({
   const { isOpen, onClose, onOpen } = useDisclosure();
 
   const { user } = useUser();
-  const hasEligibleMembership = isEligiblePeopleType(user?.people?.type);
 
   const isLoggedIn = !!user && authenticated && ready;
 
@@ -80,8 +78,8 @@ export const MobileDrawer = ({
     !user?.isPro &&
     user?.isTalentFilled &&
     !isStatsLoading &&
-    ((stats?.totalWinnings && stats.totalWinnings >= 1000) ||
-      hasEligibleMembership)
+    stats?.totalWinnings &&
+    stats.totalWinnings >= 1000
   );
 
   return (
@@ -264,10 +262,6 @@ export const MobileDrawer = ({
               </CollapsibleContent>
             </Collapsible>
 
-            <NavItem
-              label="Activity Feed"
-              onClick={() => router.push(`/earn/feed`)}
-            />
             <NavItem
               label="Leaderboard"
               onClick={() => router.push(`/earn/leaderboard`)}

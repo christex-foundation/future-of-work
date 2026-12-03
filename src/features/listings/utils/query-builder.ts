@@ -1,17 +1,10 @@
 import type { z } from 'zod';
 
-import { countries } from '@/constants/country';
 import { type JsonValue } from '@/prisma/internal/prismaNamespace';
 import {
   type BountiesOrderByWithRelationInput,
   type BountiesWhereInput,
 } from '@/prisma/models/Bounties';
-import {
-  findChapterByRegionInput,
-  getRegionsForChapterPage,
-  getRegionsForCountryPageUsingChapters,
-  getRegionsForMultiCountryRegionPageUsingChapters,
-} from '@/utils/chapterRegion';
 
 import {
   type ListingCategorySchema,
@@ -19,7 +12,7 @@ import {
   type QueryParamsSchema,
 } from '@/features/listings/constants/schema';
 
-import { getCountryNameFromSlug } from './parse-opportunity-tags';
+import { getRegionsForListingFilter } from './region';
 import { findSkillBySlug } from './skill';
 
 type BuildListingQueryArgs = z.infer<typeof QueryParamsSchema>;
@@ -227,80 +220,16 @@ export async function buildListingQuery(
   }
 
   if ((context === 'region' || context === 'region-all') && region) {
-    const chapter = await findChapterByRegionInput(region);
-
-    if (chapter) {
-      const regionList = await getRegionsForChapterPage(chapter.region);
-      andConditions.push({
-        OR: [
-          {
-            region: {
-              in: regionList,
-            },
+    const regionList = getRegionsForListingFilter(region);
+    andConditions.push({
+      OR: [
+        {
+          region: {
+            in: regionList,
           },
-          {
-            sponsor: {
-              name: chapter.name,
-            },
-          },
-        ],
-      });
-    } else {
-      const country = countries.find(
-        (c) => c.name.toLowerCase() === region.toLowerCase(),
-      );
-
-      if (country) {
-        if (
-          country.region &&
-          country.regions &&
-          Array.isArray(country.regions)
-        ) {
-          // Multi-country region page (EU, GCC, etc.)
-          const regionList =
-            await getRegionsForMultiCountryRegionPageUsingChapters(
-              country.name,
-            );
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: regionList,
-                },
-              },
-            ],
-          });
-        } else {
-          // Regular country page
-          const regionList = await getRegionsForCountryPageUsingChapters(
-            country.name,
-          );
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: regionList,
-                },
-              },
-            ],
-          });
-        }
-      } else {
-        // Fallback for unknown region
-        andConditions.push({
-          OR: [
-            {
-              region: {
-                in: [
-                  region.charAt(0).toUpperCase() + region.slice(1),
-                  'Global',
-                ],
-              },
-            },
-          ],
-        });
-      }
-    }
+        },
+      ],
+    });
   }
 
   if (context === 'sponsor' && sponsor) {
@@ -364,80 +293,16 @@ export async function buildListingQuery(
   if (context === 'opportunity') {
     // Region filter (same logic as region context)
     if (region) {
-      // Convert slug to proper name for lookup (e.g., 'european-union' -> 'European Union')
-      const regionName = getCountryNameFromSlug(region);
-
-      const chapter = await findChapterByRegionInput(region);
-
-      if (chapter) {
-        const regionList = await getRegionsForChapterPage(chapter.region);
-        andConditions.push({
-          OR: [
-            {
-              region: {
-                in: regionList,
-              },
+      const regionList = getRegionsForListingFilter(region);
+      andConditions.push({
+        OR: [
+          {
+            region: {
+              in: regionList,
             },
-            {
-              sponsor: {
-                name: chapter.name,
-              },
-            },
-          ],
-        });
-      } else {
-        const country = countries.find(
-          (c) => c.name.toLowerCase() === regionName.toLowerCase(),
-        );
-
-        if (country) {
-          if (
-            country.region &&
-            country.regions &&
-            Array.isArray(country.regions)
-          ) {
-            // Multi-country region page (EU, GCC, etc.)
-            const regionList =
-              await getRegionsForMultiCountryRegionPageUsingChapters(
-                country.name,
-              );
-            andConditions.push({
-              OR: [
-                {
-                  region: {
-                    in: regionList,
-                  },
-                },
-              ],
-            });
-          } else {
-            // Regular country page
-            const regionList = await getRegionsForCountryPageUsingChapters(
-              country.name,
-            );
-            andConditions.push({
-              OR: [
-                {
-                  region: {
-                    in: regionList,
-                  },
-                },
-              ],
-            });
-          }
-        } else {
-          // Fallback for unknown region - use the converted name
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: [regionName, 'Global'],
-                },
-              },
-            ],
-          });
-        }
-      }
+          },
+        ],
+      });
     }
 
     // Skill filter (same logic as skill context)

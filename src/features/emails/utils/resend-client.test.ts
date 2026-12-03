@@ -60,7 +60,7 @@ const emailModules = [
   '@/pages/api/email/manual/support',
   '@/pages/api/email/manual/welcome-sponsor',
   '@/pages/api/email/manual/welcome-talent',
-  '@/pages/api/member-invites/send',
+  '@/pages/api/sponsor-dashboard/members/invite',
 ] as const;
 
 function joinedLogs(
@@ -248,7 +248,7 @@ describe('resend client', () => {
       },
     );
     const { default: handler } =
-      await import('@/pages/api/member-invites/send');
+      await import('@/pages/api/sponsor-dashboard/members/invite');
     const res = {
       statusCode: 0,
       payload: undefined as unknown,
@@ -278,7 +278,7 @@ describe('resend client', () => {
     expect(res.payload).toEqual({ message: 'Invite sent successfully.' });
     expect(send).not.toHaveBeenCalled();
     expect(errorLog).toHaveBeenCalledWith(
-      'Email skipped: type=member-invite, userId=user-1',
+      'Email skipped: type=team-invite, userId=user-1',
     );
     expect(String(errorLog.mock.calls.at(-1)?.[0])).not.toContain(
       'person@superteam.fun',

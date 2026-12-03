@@ -4,17 +4,8 @@ const Sumbissions = () => {
   return null;
 };
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
-  const { subid, type } = context.query;
-  if (type === 'grants') {
-    return { notFound: true };
-  }
-  return {
-    redirect: {
-      destination: `/earn/feed/submission/${subid}/`,
-      permanent: true,
-    },
-  };
+export const getServerSideProps: GetServerSideProps = async () => {
+  return { notFound: true };
 };
 
 export default Sumbissions;

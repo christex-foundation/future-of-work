@@ -49,11 +49,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             name: true,
             logo: true,
             isVerified: true,
-            chapter: {
-              select: {
-                id: true,
-              },
-            },
           },
         },
         poc: {

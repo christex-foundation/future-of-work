@@ -70,8 +70,6 @@ export async function getSubmissionsData(
       link: true,
       isWinner: true,
       winnerPosition: true,
-      like: true,
-      likeCount: true,
       rewardInUSD: true,
       createdAt: true,
       user: {
