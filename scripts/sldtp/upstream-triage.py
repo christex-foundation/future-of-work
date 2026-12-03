@@ -6,7 +6,7 @@
 Lives at scripts/sldtp/upstream-triage.py. See docs/fork-and-upstream-sync.md.
 Reads:
   .sldtp/upstream-baseline   one line: last upstream SHA fully triaged
-  .sldtp/deleted-paths       deletion ledger, one glob per line ('#' comments), e.g. src/features/credits/**
+  docs/archive/strip/deleted-paths   deletion ledger, one glob per line ('#' comments)
                              a line "old/glob/** -> src/sldtp/new/" records a MOVE: upstream edits to the old
                              path are still reported (class MOVED) because the code lives on under src/sldtp/
   .sldtp/upstream-log.tsv    decisions, tab-separated: upstream_sha, decision, our_sha or -, who, note
@@ -112,7 +112,7 @@ def main():
     ap.add_argument("--upstream", default="upstream/main")
     ap.add_argument("--ours", default="HEAD")
     ap.add_argument("--base", help="override .sldtp/upstream-baseline")
-    ap.add_argument("--ledger", default=".sldtp/deleted-paths")
+    ap.add_argument("--ledger", default="docs/archive/strip/deleted-paths")
     ap.add_argument("--log", default=".sldtp/upstream-log.tsv")
     ap.add_argument("--all", action="store_true", help="also list IRRELEVANT rows")
     ap.add_argument("--check", action="store_true", help="exit 1 on untriaged commits touching kept paths")

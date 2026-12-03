@@ -13,7 +13,7 @@ rg -l -g '*.ts' -g '*.tsx' -g '*.js' -g '*.mjs' -g '*.cjs' -g '!node_modules/**'
 
 That command prints 205 paths. `src/app/healthz/route.ts` is the 206th. It loads the client with `import('@/prisma')`, which the static pattern misses. Call sites are matches of `prisma.` plus an identifier in those 206 files. The total is 488. Inner writes inside a `$transaction` callback use the callback argument and are not in the 488. Six files open `$transaction`. ADR-0028 lists them.
 
-`docs/strip/check-strip.mjs` mentions `prisma.config` in a string. It does not load the client. It is not in the 206.
+Updated (ADR-0029): `scripts/cleanup/check-remove-list.mjs` scans `prisma.config.ts` for imports. It does not load the client. It is not in the 206. The old `docs/strip/check-strip.mjs` only mentioned `prisma.config` in a string.
 
 There is no `src/lib/server/data/` directory yet.
 
