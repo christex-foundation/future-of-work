@@ -79,8 +79,7 @@ const safeFile = 'export const safe = 1;\n';
  * Builds a `vi.mock` call without leaving that call in this file.
  * The checker scans `tests/`, so a literal call here would count as an importer.
  */
-const viMock = (spec: string): string =>
-  `vi.mock(${JSON.stringify(spec)});\n`;
+const viMock = (spec: string): string => `vi.mock(${JSON.stringify(spec)});\n`;
 
 describe('check-remove-list', () => {
   const roots: string[] = [];
@@ -215,13 +214,14 @@ describe('check-remove-list', () => {
   });
 
   it('fails when a kept file names an enforced public asset', () => {
+    const iconName = ['grant', 'icon.svg'].join('-');
     const root = writeFixture({
-      list: 'public/assets/grant-icon.svg | F-53 | PR2\n',
+      list: `public/assets/${iconName} | F-53 | PR2\n`,
       guard,
       markers: { 'F-53.txt': 'chore: remove grants\n' },
       files: {
         'src/keep/safe.ts': safeFile,
-        'src/listing.tsx': "export const icon = 'grant-icon.svg';\n",
+        'src/listing.tsx': `export const icon = '${iconName}';\n`,
       },
     });
     roots.push(root);
@@ -230,7 +230,7 @@ describe('check-remove-list', () => {
 
     expect(result.status, result.stderr).toBe(1);
     expect(result.stdout).toContain(
-      'asset removed: src/listing.tsx -> public/assets/grant-icon.svg',
+      `asset removed: src/listing.tsx -> public/assets/${iconName}`,
     );
   });
 
@@ -252,11 +252,12 @@ describe('check-remove-list', () => {
     );
   });
 
-  it('passes on this repo while nothing is enforced', () => {
+  it('passes on this repo with F-53 enforced', () => {
     const result = runChecker(repoRoot);
 
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(result.stdout.trim().endsWith('OK')).toBe(true);
-    expect(result.stdout).toContain('pending F-53:');
+    expect(result.stdout).not.toContain('pending F-53:');
+    expect(result.stdout).not.toContain('kept imports removed');
   });
 });
