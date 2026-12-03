@@ -22,18 +22,6 @@ const ListingsHeader = () => (
   </div>
 );
 
-const HackathonHeader = () => (
-  <div className="mb-4 flex w-full justify-between">
-    <div className="flex items-center gap-3">
-      <p className="text-lg font-semibold text-slate-800">All Tracks</p>
-      <div className="mx-1 h-[60%] border-r border-slate-200" />
-      <p className="text-slate-500">
-        Review hackathon tracks and submissions here
-      </p>
-    </div>
-  </div>
-);
-
 const TeamSettingsHeader = () => (
   <div className="mb-4 flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
     <div className="flex min-w-0 shrink-0 items-start gap-3 lg:items-center">
@@ -54,10 +42,6 @@ function getContentSkeleton(path: string) {
     return <SubmissionsPageSkeleton />;
   }
 
-  if (/\/hackathon\/[^/]+\/submissions/.test(cleanPath)) {
-    return <SubmissionsPageSkeleton />;
-  }
-
   if (cleanPath.includes('/team-settings')) {
     return (
       <>
@@ -70,16 +54,6 @@ function getContentSkeleton(path: string) {
 
   if (cleanPath.includes('/local-profiles')) {
     return <UserTableSkeleton />;
-  }
-
-  if (cleanPath.endsWith('/hackathon') || cleanPath.endsWith('/hackathon/')) {
-    return (
-      <>
-        <BannerSkeleton />
-        <HackathonHeader />
-        <ListingTableSkeleton rows={10} />
-      </>
-    );
   }
 
   if (cleanPath.endsWith('/listings') || cleanPath.endsWith('/listings/')) {

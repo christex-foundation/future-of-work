@@ -39,14 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = await autoGenerateChatSchema.parseAsync(await req.json());
-    const {
-      messages,
-      listingType,
-      company,
-      token,
-      tokenUsdAmount,
-      hackathonName,
-    } = parsed;
+    const { messages, listingType, company, token, tokenUsdAmount } = parsed;
     logger.debug('Request body: ', safeStringify(parsed));
 
     const tokenMetadata = await getTokenBySymbol(token, {
@@ -58,7 +51,6 @@ export async function POST(req: NextRequest) {
       token,
       tokenName: tokenMetadata?.tokenName,
       tokenUsdAmount,
-      hackathonName,
     });
 
     const result = streamText({

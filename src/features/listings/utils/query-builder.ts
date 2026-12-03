@@ -13,7 +13,6 @@ import {
   getRegionsForMultiCountryRegionPageUsingChapters,
 } from '@/utils/chapterRegion';
 
-import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
 import {
   type ListingCategorySchema,
   type ListingStatusSchema,
@@ -467,32 +466,16 @@ export async function buildListingQuery(
     }
   }
 
-  const standardTabs = ['all', 'bounties', 'projects'];
-
-  if (standardTabs.includes(tab)) {
-    switch (tab) {
-      case 'bounties':
-        where.type = 'bounty';
-        break;
-      case 'projects':
-        where.type = 'project';
-        break;
-      case 'all':
-        if (context === 'agents') {
-          where.type = { in: ['bounty', 'project', 'hackathon'] };
-        } else {
-          where.OR = [
-            { type: { not: 'hackathon' } },
-            { type: 'hackathon', isFeatured: true },
-          ];
-        }
-        break;
-    }
-  } else if (HACKATHONS.some((hackathon) => hackathon.slug === tab)) {
-    where.type = 'hackathon';
-    where.Hackathon = {
-      slug: tab,
-    };
+  switch (tab) {
+    case 'bounties':
+      where.type = 'bounty';
+      break;
+    case 'projects':
+      where.type = 'project';
+      break;
+    default:
+      where.type = { in: ['bounty', 'project'] };
+      break;
   }
 
   const statusWhereClauses = getStatusSpecificWhereClauses(status);

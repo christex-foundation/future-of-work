@@ -3,7 +3,6 @@ import { Calendar } from 'lucide-react';
 import FaRegClock from '@/components/icons/FaRegClock';
 import TbBriefcase2 from '@/components/icons/TbBriefcase2';
 
-import { type HackathonSortOption } from '../../hackathon/hooks/useHackathons';
 import {
   type ListingSortOption,
   type ListingStatus,
@@ -14,15 +13,6 @@ interface SortOption {
   readonly label: string;
   readonly params: {
     readonly sortBy: ListingSortOption;
-    readonly order: OrderDirection;
-  };
-  readonly icon: React.ReactNode;
-}
-
-interface HackathonSortOptions {
-  readonly label: string;
-  readonly params: {
-    readonly sortBy: HackathonSortOption;
     readonly order: OrderDirection;
   };
   readonly icon: React.ReactNode;
@@ -112,38 +102,3 @@ export const getListingSortOptions = (
     },
   ];
 };
-
-export const HACKATHON_SORT_OPTIONS: readonly HackathonSortOptions[] = [
-  {
-    label: 'Prize: High to Low',
-    params: { sortBy: 'Prize', order: 'desc' },
-    icon: (
-      <img
-        alt={'USDC'}
-        src={'/cdn/coinmarketcap/static/img/coins/128x128/3408.png'}
-        className="size-4"
-      />
-    ),
-  },
-  {
-    label: 'Prize: Low to High',
-    params: { sortBy: 'Prize', order: 'asc' },
-    icon: (
-      <img
-        alt={'USDC'}
-        src={'/cdn/coinmarketcap/static/img/coins/128x128/3408.png'}
-        className="size-4"
-      />
-    ),
-  },
-  {
-    label: 'Submissions: High to Low',
-    params: { sortBy: 'Submissions', order: 'desc' },
-    icon: <TbBriefcase2 className="size-4.5" />,
-  },
-  {
-    label: 'Submissions: Low to High',
-    params: { sortBy: 'Submissions', order: 'asc' },
-    icon: <TbBriefcase2 className="size-4.5" />,
-  },
-];

@@ -3,7 +3,6 @@ import { ExternalLink } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import { type Listing } from '@/features/listings/types';
@@ -14,7 +13,6 @@ import { Notes } from './Notes';
 
 interface Props {
   bounty: Listing | undefined;
-  isHackathonPage?: boolean;
 }
 
 const FieldLabel = ({ children }: { children: ReactNode }) => (
@@ -44,17 +42,14 @@ const LinkCard = ({ label, href }: { label: string; href?: string | null }) => (
   </div>
 );
 
-export const Details = ({ bounty, isHackathonPage }: Props) => {
+export const Details = ({ bounty }: Props) => {
   const selectedSubmission = useAtomValue(selectedSubmissionAtom);
   const isProject = bounty?.type === 'project';
 
   return (
     <div className="flex max-h-[39.7rem] w-full">
       <ScrollArea
-        className={cn(
-          'flex flex-1 flex-col overflow-y-auto p-4',
-          !isHackathonPage ? 'w-2/3' : 'w-full',
-        )}
+        className="flex w-2/3 flex-1 flex-col overflow-y-auto p-4"
         type="auto"
       >
         {!isProject && (
@@ -104,13 +99,11 @@ export const Details = ({ bounty, isHackathonPage }: Props) => {
           isHtml
         />
       </ScrollArea>
-      {!isHackathonPage && (
-        <div className="w-1/3 max-w-[22.5rem] p-4">
-          {selectedSubmission && !isHackathonPage && (
-            <Notes key={selectedSubmission.id} slug={bounty?.slug} />
-          )}
-        </div>
-      )}
+      <div className="w-1/3 max-w-[22.5rem] p-4">
+        {selectedSubmission && (
+          <Notes key={selectedSubmission.id} slug={bounty?.slug} />
+        )}
+      </div>
     </div>
   );
 };

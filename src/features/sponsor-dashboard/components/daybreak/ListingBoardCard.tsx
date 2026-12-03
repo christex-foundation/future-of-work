@@ -41,18 +41,16 @@ import { UnpublishModal } from '../Modals/UnpublishModal';
 import { VerifyPaymentModal } from '../Modals/VerifyPayment';
 import { SponsorPrize } from '../SponsorPrize';
 
-type ListingType = 'bounty' | 'project' | 'hackathon';
+type ListingType = 'bounty' | 'project';
 
 const TYPE_LABEL: Record<ListingType, string> = {
   bounty: 'Bounty',
   project: 'Project',
-  hackathon: 'Hackathon',
 };
 
 const POOL_LABEL: Record<ListingType, string> = {
   bounty: 'Prize Pool',
   project: 'Budget',
-  hackathon: 'Prize Pool',
 };
 
 export function fowStatus(status: string): {
@@ -134,7 +132,7 @@ export function ListingBoardCard({
     return () => window.clearTimeout(id);
   }, [index]);
 
-  const type = (listing.type ?? 'bounty') as ListingType;
+  const type: ListingType = listing.type === 'project' ? 'project' : 'bounty';
   const status = getListingStatus(listing);
   const st = fowStatus(status);
   const deadline = formatDeadline(listing.deadline);

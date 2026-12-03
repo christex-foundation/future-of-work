@@ -14,7 +14,6 @@ type SessionResponse = {
     userId: string;
     userSponsorId: string;
     role: string;
-    hackathonId?: string;
   } | null;
 };
 
@@ -52,7 +51,6 @@ export async function getSponsorSession(
       select: {
         currentSponsorId: true,
         role: true,
-        hackathonId: true,
         id: true,
         isBlocked: true,
       },
@@ -87,7 +85,6 @@ export async function getSponsorSession(
         userId: user.id,
         userSponsorId: user.currentSponsorId,
         role: user.role,
-        hackathonId: user.hackathonId || undefined,
       },
     };
   } catch (error) {

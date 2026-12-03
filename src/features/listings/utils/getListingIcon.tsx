@@ -1,4 +1,3 @@
-import BsFillLaptopFill from '@/components/icons/BsFillLaptopFill';
 import TbBriefcase2Filled from '@/components/icons/TbBriefcase2Filled';
 
 import { cn } from '../../../utils/cn';
@@ -27,8 +26,6 @@ export const getListingIcon = (type: string, className?: string) => {
       return <BountyIcon className={iconClassName} />;
     case 'project':
       return <TbBriefcase2Filled className={iconClassName} />;
-    case 'hackathon':
-      return <BsFillLaptopFill className={iconClassName} />;
     default:
       return <BountyIcon className={iconClassName} />;
   }

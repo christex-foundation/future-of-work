@@ -28,7 +28,7 @@ export async function createPayment({ userId }: CreatePaymentProps) {
       paymentSynced: false,
       winnerPosition: { not: null },
       listing: {
-        type: { in: ['bounty', 'hackathon'] },
+        type: { in: ['bounty'] },
         isWinnersAnnounced: true,
         isFndnPaying: true,
         winnersAnnouncedAt: { gte: ANNOUNCEMENT_CUTOFF_DATE },
@@ -151,8 +151,7 @@ export async function createPayment({ userId }: CreatePaymentProps) {
       }
 
       if (
-        submission.listing.type !== 'bounty' &&
-        submission.listing.type !== 'hackathon'
+        submission.listing.type !== 'bounty'
       ) {
         const errorMessage = `Listing type "${submission.listing.type}" is not supported for payment.`;
         logger.error(errorMessage);

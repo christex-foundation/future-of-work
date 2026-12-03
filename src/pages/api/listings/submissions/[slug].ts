@@ -49,11 +49,6 @@ export async function getSubmissionsData(
           lastName: true,
         },
       },
-      Hackathon: {
-        select: {
-          altLogo: true,
-        },
-      },
     },
   });
 

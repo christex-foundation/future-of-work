@@ -8,7 +8,6 @@ export interface NextApiRequestWithSponsor extends NextApiRequest {
   userId?: string;
   role?: string;
   userSponsorId?: string;
-  hackathonId?: string;
 }
 
 export interface NextApiRequestWithAgent extends NextApiRequest {

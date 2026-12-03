@@ -1,3 +1,5 @@
+import type { BountyType } from '@/prisma/enums';
+
 interface Suggestions {
   tokens: string[];
   suggestions: {
@@ -49,8 +51,6 @@ const bountySuggestions: Suggestions[] = [
 
 const projectSuggestions: Suggestions[] = [];
 
-const hackathonSuggestions: Suggestions[] = [];
-
 function calculateSuggestions(suggestions: Suggestions[], input: string) {
   return suggestions
     .filter((row) =>
@@ -63,7 +63,7 @@ function calculateSuggestions(suggestions: Suggestions[], input: string) {
 
 export function getSuggestions(
   input: string | undefined,
-  type: 'bounty' | 'project' | 'hackathon',
+  type: BountyType,
 ) {
   if (!input) return [];
   if (type === 'bounty') {
@@ -71,9 +71,6 @@ export function getSuggestions(
   }
   if (type === 'project') {
     return calculateSuggestions(projectSuggestions, input);
-  }
-  if (type === 'hackathon') {
-    return calculateSuggestions(hackathonSuggestions, input);
   }
   return [];
 }

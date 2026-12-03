@@ -1,6 +1,6 @@
 # Data access inventory
 
-Updated: grants removed (cleanup PR 2).
+Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3).
 
 Reference for [ADR-0028](../adr/0028-data-access-layer.md). The generation note below is the count on the tree that added this file. The domain table is the list after that removal.
 
@@ -34,7 +34,6 @@ There is no `src/lib/server/data/` directory yet.
 | agents | 5 | 7 | Public registration. Signed-in user for claim |
 | auth | 8 | 18 | Builds the context. Not a product domain |
 | feed | 7 | 22 | Public feed. User-owned PoW and likes |
-| hackathons | 15 | 34 | Public catalog. User-owned subscribe |
 | credits | 3 | 22 | Ledger owner |
 | wallet | 3 | 4 | The user |
 | homepage | 7 | 17 | Public aggregates |
@@ -46,7 +45,7 @@ There is no `src/lib/server/data/` directory yet.
 | scripts | 10 | 0 | System context. `mysql2` today |
 | client | 1 | 0 | `src/prisma.ts` only |
 
-179 files. 408 call sites. Line counts below are `wc -l` of the current file, not the future diff.
+164 files. 374 call sites. The hackathon domain (15 files, 34 call sites) is gone. Line counts below are `wc -l` of the current file, not the future diff.
 
 ## Images
 
@@ -206,7 +205,7 @@ Files: 22. Call sites: 49. Lines: 2304.
 
 ## Users
 
-Profile reads and writes are user-owned. GOD may set `currentSponsorId` and `hackathonId` (`src/pages/api/user/update.ts:36`). `src/pages/api/user/resolve-privy-dids.ts:2060` rejects any caller whose role is not `GOD` before it reads. That file is 2110 lines because it holds a hardcoded id list. The list stays out of this inventory. The pull request that moves it edits the two queries, not the list.
+Profile reads and writes are user-owned. GOD may set `currentSponsorId` (`src/pages/api/user/update.ts`). `hackathonId` is no longer an allowed update field. `src/pages/api/user/resolve-privy-dids.ts:2060` rejects any caller whose role is not `GOD` before it reads. That file is 2110 lines because it holds a hardcoded id list. The list stays out of this inventory. The pull request that moves it edits the two queries, not the list.
 
 `src/pages/api/user/pfps.ts` returns `id` and `photo` for any id, with no session (line 22). Profile photos are already public on listings. It is on the draft public list.
 
@@ -318,34 +317,6 @@ Files: 7. Call sites: 22. Lines: 1100.
 - `src/pages/api/pow/edit.ts` (4 calls, 132 lines)
 - `src/pages/api/pow/get.ts` (1 call, 48 lines)
 - `src/services/likeService.ts` (6 calls, 100 lines)
-
-## Hackathons
-
-Catalog, slug, public stats, and the hackathon pages are public reads. Subscribe toggle is user-owned. `src/app/api/hackathon/route.ts:14` uses an unsigned `user-id-hint` cookie.
-
-Gap:
-
-- `src/pages/api/hackathon/subscribe/get.ts:27` returns every `SubscribeHackathon` row for the slug, including `userId` (the model has no `select`). There is no session. This route is not on the public list.
-
-`src/pages/earn/hackathon/talent-olympics.tsx:1161` uses `$queryRaw`. The hackathon page files are large. Each page that is over 400 lines is its own pull request, and the diff is the query.
-
-Files: 15. Call sites: 34. Lines: 3946.
-
-- `src/app/api/hackathon/route.ts` (2 calls, 70 lines)
-- `src/pages/api/hackathon/[slug].ts` (1 call, 48 lines)
-- `src/pages/api/hackathon/list.ts` (3 calls, 97 lines)
-- `src/pages/api/hackathon/listings.ts` (4 calls, 138 lines)
-- `src/pages/api/hackathon/public-stats.ts` (3 calls, 53 lines)
-- `src/pages/api/hackathon/stats.ts` (6 calls, 88 lines)
-- `src/pages/api/hackathon/subscribe/get.ts` (2 calls, 42 lines)
-- `src/pages/api/hackathon/subscribe/toggle.ts` (4 calls, 69 lines)
-- `src/pages/api/sponsor-dashboard/active-hackathons.ts` (1 call, 48 lines)
-- `src/pages/earn/hackathon/breakout.tsx` (1 call, 415 lines)
-- `src/pages/earn/hackathon/cypherpunk.tsx` (1 call, 407 lines)
-- `src/pages/earn/hackathon/frontier.tsx` (1 call, 409 lines)
-- `src/pages/earn/hackathon/mobius.tsx` (1 call, 542 lines)
-- `src/pages/earn/hackathon/redacted.tsx` (1 call, 260 lines)
-- `src/pages/earn/hackathon/talent-olympics.tsx` (3 calls, 1260 lines)
 
 ## Credits
 
@@ -526,14 +497,6 @@ Reads follow, still one domain per pull request, binned under 400 file-lines. Fi
 | 74 | feed | `pow/get.ts`, `homepage/feed/route.ts` | 48 + 33 = 81 |
 | 75 | feed | `feed/[type]/[id]/get.ts` | 272 |
 | 76 | feed | `feed/get.ts` | 427, query only |
-| 77 | hackathons | `hackathon/route.ts`, `[slug].ts`, `public-stats.ts`, `subscribe/get.ts`, `subscribe/toggle.ts`, `active-hackathons.ts` | 70 + 48 + 53 + 42 + 69 + 48 = 330 |
-| 78 | hackathons | `hackathon/list.ts`, `hackathon/listings.ts`, `hackathon/stats.ts` | 97 + 138 + 88 = 323 |
-| 79 | hackathons | `earn/hackathon/redacted.tsx` | 260 |
-| 80 | hackathons | `earn/hackathon/breakout.tsx` | 415, query only |
-| 81 | hackathons | `earn/hackathon/cypherpunk.tsx` | 407, query only |
-| 82 | hackathons | `earn/hackathon/frontier.tsx` | 409, query only |
-| 83 | hackathons | `earn/hackathon/mobius.tsx` | 542, query only |
-| 84 | hackathons | `earn/hackathon/talent-olympics.tsx` | 1260, query only |
 | 85 | credits | `user/credit/history/route.ts` | 165 |
 | 86 | wallet | `wallet/activity/route.ts`, `wallet/assets/route.ts` | 55 + 53 = 108 |
 | 87 | agents | `agents/listings/details/[slug].ts`, `agents/listings/live.ts`, `agents/status.ts` | 108 + 61 + 39 = 208 |
@@ -570,9 +533,6 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | POST | `/api/sponsor-dashboard/listing/featured-posts` | Returns a count |
 | GET | `/api/sponsor-dashboard/templates` | Active templates |
 | GET | `/api/sponsor-dashboard/templates/[slug]` | One template |
-| GET | `/api/hackathon` | Catalog. Stop trusting `user-id-hint` |
-| GET | `/api/hackathon/[slug]` | One hackathon |
-| GET | `/api/hackathon/public-stats` | Aggregates |
 | GET | `/api/sponsors/check-name` | Name availability |
 | GET | `/api/sponsors/check-slug` | Slug availability |
 | GET | `/api/homepage/recent-earners` | Aggregate |
@@ -593,7 +553,6 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | POST | `/api/agents` | Open registration |
 | GET | `/api/member-invites/verify` | Invite token |
 | GET | `/healthz` | `SELECT 1` |
-| GET | `/api/hello` | Static response. No database |
 | GET | `/api/server-time` | Timestamp. No database |
 | GET | `/api/wallet/price` | Token price. No database |
 | POST | `/api/report-listing` | Report form. No database |
@@ -603,7 +562,6 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 
 These routes have no session and are not on the list. Their pull requests add a real owner check or a real aggregate. They do not get a public entry to silence the test.
 
-- `POST` body on `src/pages/api/hackathon/subscribe/get.ts`. Returns every subscriber `userId`.
 - `GET /api/pow/get`. Returns PoW rows for any `userId` query parameter.
 
 `src/pages/api/listings/live.ts` is listed even though it calls `getPrivyToken`. The token is optional. The public list is the source of truth, not the presence of an auth import.

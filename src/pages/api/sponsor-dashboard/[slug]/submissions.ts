@@ -10,7 +10,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const params = req.query;
 
   const slug = params.slug as string;
-  const isHackathon = params.isHackathon === 'true';
 
   try {
     if (!req.userSponsorId) {
@@ -18,22 +17,12 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const sponsorScope = { sponsor: { id: req.userSponsorId } };
-    const hackathonScope = req.hackathonId
-      ? { hackathonId: req.hackathonId }
-      : null;
-
-    const listingScope =
-      isHackathon && hackathonScope
-        ? { OR: [sponsorScope, hackathonScope] }
-        : sponsorScope;
-
     const query = await prisma.submission.findMany({
       where: {
         listing: {
           slug,
           isActive: true,
-          ...listingScope,
+          sponsor: { id: req.userSponsorId },
         },
         isActive: true,
         isArchived: false,

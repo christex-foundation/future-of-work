@@ -11,9 +11,6 @@ vi.mock('@/prisma', () => ({
   prisma: {
     $queryRawUnsafe: async (sql: string) => {
       queries.sql.push(sql);
-      if (sql.includes('FROM Hackathon')) {
-        return [];
-      }
       if (sql.includes('as totalCount')) {
         return [{ totalCount: 1n }];
       }
@@ -90,5 +87,6 @@ describe('GET /api/search/[query]', () => {
     expect(payload).not.toHaveProperty('grants');
     expect(payload).not.toHaveProperty('grantsCount');
     expect(queries.sql.join('\n')).not.toMatch(/Grants|GrantApplication/);
+    expect(queries.sql.join('\n')).not.toMatch(/Hackathon/);
   });
 });

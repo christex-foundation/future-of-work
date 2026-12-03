@@ -243,7 +243,6 @@ describe('resend client', () => {
           email: ADDRESS,
           currentSponsorId: 'sponsor-1',
           role: 'ADMIN',
-          hackathonId: null,
           isBlocked: false,
         };
       },

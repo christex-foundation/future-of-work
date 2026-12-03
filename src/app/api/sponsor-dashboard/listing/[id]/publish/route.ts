@@ -69,17 +69,15 @@ export async function POST(
       return publishNotAllowed;
     }
 
-    const { hackathon, sponsor, user } = await buildListingContext({
+    const { sponsor, user } = await buildListingContext({
       listing,
       userId,
-      hackathonId: body.hackathonId,
     });
 
     const validatedData = await validateListing({
       listing,
       sponsor,
       user,
-      hackathon,
       isEditing: false,
       formData: body,
     });
@@ -88,7 +86,6 @@ export async function POST(
       sponsor,
       listing,
       user,
-      validatedListing: validatedData,
     });
 
     logger.info(

@@ -46,7 +46,6 @@ async function transformToPrismaData(
     isPrivate,
     skills,
     isFndnPaying,
-    hackathonId,
     referredBy,
   } = formData as Partial<ListingFormData>;
 
@@ -84,7 +83,6 @@ async function transformToPrismaData(
     language,
     sponsorId: userSponsorId,
     isFndnPaying,
-    hackathonId,
     referredBy,
     pocId: existingListing?.pocId || userId,
   };

@@ -34,27 +34,6 @@ export async function getListingDetailsBySlug(slug: string): Promise<any> {
           photo: true,
         },
       },
-      Hackathon: {
-        select: {
-          logo: true,
-          altLogo: true,
-          startDate: true,
-          name: true,
-          description: true,
-          slug: true,
-          announceDate: true,
-          sponsorId: true,
-          Sponsor: {
-            select: {
-              name: true,
-              logo: true,
-              entityName: true,
-              isVerified: true,
-              isCaution: true,
-            },
-          },
-        },
-      },
     },
   });
 

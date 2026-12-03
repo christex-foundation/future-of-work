@@ -1,6 +1,5 @@
 import { TooltipArrow } from '@radix-ui/react-tooltip';
 import { useMutation } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import {
   AlertTriangle,
   Check,
@@ -57,7 +56,6 @@ import AiReviewProjectApplicationsModal from './Modals/AiReviewProjects';
 
 interface Props {
   bounty: Listing | undefined;
-  isHackathonPage?: boolean;
   remainings: { podiums: number; bonus: number } | null;
   submissions: SubmissionWithUser[];
   onWinnersAnnounceOpen: () => void;
@@ -66,7 +64,6 @@ interface Props {
 
 export const SubmissionHeader = ({
   bounty,
-  isHackathonPage = false,
   remainings,
   submissions,
   onWinnersAnnounceOpen,
@@ -101,11 +98,6 @@ export const SubmissionHeader = ({
 
   const bountyStatus = getListingStatus(bounty);
   const isProject = bounty?.type === 'project';
-
-  const afterAnnounceDate =
-    bounty?.type === 'hackathon'
-      ? dayjs().isAfter(bounty?.Hackathon?.announceDate)
-      : true;
 
   const exportMutation = useMutation({
     mutationFn: async () => {
@@ -184,7 +176,6 @@ export const SubmissionHeader = ({
   const getEditText = () => {
     if (bounty?.type === 'bounty') return 'Edit Bounty';
     if (bounty?.type === 'project') return 'Edit Project';
-    if (bounty?.type === 'hackathon') return 'Edit Track';
     return 'Edit';
   };
 
@@ -248,35 +239,31 @@ export const SubmissionHeader = ({
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 text-[#6B5E50]">
-              {!isHackathonPage && (
-                <>
-                  <DropdownMenuItem
-                    disabled={exportMutation.isPending}
-                    onClick={() => exportSubmissionsCsv()}
-                    className="cursor-pointer"
-                  >
-                    {exportMutation.isPending ? (
-                      <>
-                        <span className="loading loading-spinner" />
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="size-4" />
-                        Export CSV
-                      </>
-                    )}
-                  </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={exportMutation.isPending}
+                onClick={() => exportSubmissionsCsv()}
+                className="cursor-pointer"
+              >
+                {exportMutation.isPending ? (
+                  <>
+                    <span className="loading loading-spinner" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="size-4" />
+                    Export CSV
+                  </>
+                )}
+              </DropdownMenuItem>
 
-                  <DropdownMenuItem
-                    onClick={exportSheetsOnOpen}
-                    className="cursor-pointer"
-                  >
-                    <Sheet className="size-4" />
-                    Export to Google Sheets
-                  </DropdownMenuItem>
-                </>
-              )}
+              <DropdownMenuItem
+                onClick={exportSheetsOnOpen}
+                className="cursor-pointer"
+              >
+                <Sheet className="size-4" />
+                Export to Google Sheets
+              </DropdownMenuItem>
 
               <DropdownMenuItem
                 onClick={() =>
@@ -301,13 +288,12 @@ export const SubmissionHeader = ({
                 (bounty?.isPublished && !pastDeadline) ||
                 canCoreMemberEditInReview
               ) &&
-                !isHackathonPage &&
                 getEditText() && (
                   <DropdownMenuItem className="cursor-pointer" asChild>
                     <Link
                       href={
                         bounty
-                          ? `/earn/dashboard/${isHackathonPage ? 'hackathon' : 'listings'}/${bounty.slug}/edit/`
+                          ? `/earn/dashboard/listings/${bounty.slug}/edit/`
                           : ''
                       }
                     >
@@ -357,7 +343,6 @@ export const SubmissionHeader = ({
             <>
               <div className="flex items-center gap-3">
                 {!!remainings &&
-                  !isHackathonPage &&
                   !!(remainings.bonus > 0 || remainings.podiums > 0) && (
                     <p className="flex items-center gap-1.5 rounded-full border border-[#e6a12b]/40 bg-[#e6a12b]/15 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#6e4f12]">
                       <AlertTriangle className="h-3.5 w-3.5" />
@@ -384,8 +369,6 @@ export const SubmissionHeader = ({
                 >
                   <ShinyButton
                     disabled={
-                      !afterAnnounceDate ||
-                      isHackathonPage ||
                       remainings?.podiums !== 0 ||
                       (remainings?.bonus > 0 &&
                         submissions.filter((s) => !s.isWinner).length > 0)
@@ -480,7 +463,6 @@ export const SubmissionHeader = ({
         listing={bounty}
         isOpen={verifyPaymentIsOpen}
         onClose={verifyPaymentOnClose}
-        isHackathonPage={isHackathonPage}
       />
 
       <UnpublishModal

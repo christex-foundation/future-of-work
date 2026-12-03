@@ -67,9 +67,7 @@ export async function getSponsorStats(
         sponsorId,
         isPublished: true,
         isPrivate: false,
-        type: {
-          in: ['bounty', 'hackathon'],
-        },
+        type: 'bounty',
         deadline: {
           lt: new Date(),
         },

@@ -1,6 +1,5 @@
 // used for api route, dont add use client here.
 import logger from '@/lib/server/log';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { type SponsorsModel } from '@/prisma/models/Sponsors';
 import { type UserModel } from '@/prisma/models/User';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -23,7 +22,6 @@ interface ListingValidatorParams {
     } | null;
   };
   user: UserModel;
-  hackathon: HackathonModel | undefined;
   isEditing: boolean;
   formData: any;
 }
@@ -31,7 +29,6 @@ export const validateListing = async ({
   listing,
   sponsor,
   user,
-  hackathon,
   isEditing,
   formData,
 }: ListingValidatorParams): Promise<ListingFormData> => {
@@ -42,14 +39,12 @@ export const validateListing = async ({
       isGod: user?.role === 'GOD',
       isEditing,
       isST,
-      hackathonId: hackathon?.id,
       pastListing: listing,
     });
     const listingSchema = createListingFormSchema({
       isGod: user?.role === 'GOD',
       isEditing,
       isST,
-      hackathons: hackathon ? [hackathon] : [],
       pastListing: isEditing ? (listing as any) : undefined,
     });
     const innerSchema = listingSchema._def.schema.omit({
@@ -62,7 +57,7 @@ export const validateListing = async ({
       sponsorId: true,
     });
     const superValidator = innerSchema.superRefine(async (data, ctx) => {
-      await createListingRefinements(data, ctx, hackathon ? [hackathon] : []);
+      await createListingRefinements(data, ctx);
       await backendListingRefinements(data, ctx, checkSlug, async (token) =>
         Boolean(await getTokenBySymbol(token)),
       );

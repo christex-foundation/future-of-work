@@ -5,7 +5,7 @@
 - Deciders: Pending review
 - Relates to: [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0009](0009-src-sldtp-module-boundary.md), [ADR-0014](0014-pages-router-only.md), [data-access inventory](../architecture/data-access-inventory.md)
 
-Updated: grants removed (cleanup PR 2).
+Updated: grants removed (cleanup PR 2). Hackathon pages and `/api/hello` are removed (cleanup PR 3).
 
 0028 is the next free number. 0027 is Sentry. 0020 and 0025 are reserved and are not in this tree.
 
@@ -104,7 +104,7 @@ Each function documents its scope by the `where` it uses. There are four.
 
 **Sponsor-team-owned.** The row's `sponsorId` must equal `ctx.currentSponsorId`. Listings (`Bounties.sponsorId`), grants, sponsor members, and review actions on submissions use this. When the action needs a team role, the function loads `UserSponsors` for that pair and allows `ADMIN` or `MEMBER` as that action does today. Invite send is `GOD` or team `ADMIN` (`src/pages/api/member-invites/send.ts`).
 
-**GOD.** `ctx.kind === "user" && ctx.role === "GOD"` may act on a sponsor-owned row without `currentSponsorId` matching. Publish already does this (`isNotGodUser` in the listing publish route). `src/pages/api/user/update.ts` lets GOD set `currentSponsorId` and `hackathonId`. `src/pages/api/user/resolve-privy-dids.ts` is GOD-only. Agent and system contexts are not GOD. A function that implements the bypass says so in its name, or in the one line above the check. A function that does not need the bypass does not gain a GOD branch.
+**GOD.** `ctx.kind === "user" && ctx.role === "GOD"` may act on a sponsor-owned row without `currentSponsorId` matching. Publish already does this (`isNotGodUser` in the listing publish route). `src/pages/api/user/update.ts` lets GOD set `currentSponsorId`. Updated: `hackathonId` is no longer an allowed field (cleanup PR 3). `src/pages/api/user/resolve-privy-dids.ts` is GOD-only. Agent and system contexts are not GOD. A function that implements the bypass says so in its name, or in the one line above the check. A function that does not need the bypass does not gain a GOD branch.
 
 **Public read.** Catalog functions take no owner filter. Only a route on the public list may call them. They return the public columns only.
 
@@ -187,7 +187,7 @@ The order is the inventory's pull request sequence. Domain order is fixed.
 
 1. Images, then OG, then submissions. Those are the areas the security review already touched.
 2. Mutations that change money, winners, membership, or profile role. Credits, grant status, listing publish and delete, sponsor members, comments, PoW, user updates, wallet, agent claim.
-3. Reads. Public catalogs, dashboards, pages, search, homepage, hackathon pages.
+3. Reads. Public catalogs, dashboards, pages, search, homepage. Updated: hackathon pages are removed (cleanup PR 3).
 4. Scripts. Last, because they use `mysql2` and the engine is not chosen.
 
 Each pull request is one domain and stays under about 400 non-test lines of diff. A file longer than that is its own pull request, and the diff edits the query rather than the whole file. The pull request deletes the client import from the files it moves. It does not re-export `prisma`.

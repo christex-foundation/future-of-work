@@ -22,7 +22,7 @@ General Rules for Generated Questions:
 - Keeping the core of the question, keep the question to minimum characters 
 `;
 
-  if (type === 'bounty' || type === 'hackathon') {
+  if (type === 'bounty') {
     prompt += `
 ${type}-Specific Rules:
 - Bounty submissions already have a required 'Submission Link' field and an optional 'Tweet Link' field.

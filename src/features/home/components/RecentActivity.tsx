@@ -15,7 +15,7 @@ interface ActivityCardProps {
   lastName: string;
   username: string;
   createdAt: string;
-  listingType: 'bounty' | 'hackathon' | 'project';
+  listingType: 'bounty' | 'project';
   isWinner: boolean;
   isWinnersAnnounced: boolean;
   type: FeedPostType;
@@ -45,13 +45,11 @@ const ActivityCard = ({
   const getActionText = () => {
     const defaultActionText = {
       bounty: 'just submitted a bounty',
-      hackathon: 'just submitted to a hackathon',
       project: 'just applied to a project',
     };
 
     const winnerActionText = {
       bounty: 'just won a bounty',
-      hackathon: 'just won a hackathon track',
       project: 'just got selected for a project',
     };
 
@@ -124,7 +122,7 @@ export const RecentActivity = () => {
             lastName={act.user.lastName}
             username={act.user.username}
             createdAt={act.createdAt}
-            listingType={act.listing.type as 'bounty' | 'hackathon' | 'project'}
+            listingType={act.listing.type as 'bounty' | 'project'}
             isWinner={act.isWinner}
             isWinnersAnnounced={act.listing.isWinnersAnnounced}
             type={'submission'}

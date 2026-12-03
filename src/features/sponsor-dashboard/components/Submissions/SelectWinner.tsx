@@ -25,7 +25,6 @@ import { RejectSubmissionModal } from './Modals/RejectModal';
 interface Props {
   bounty: Listing | undefined;
   usedPositions: number[];
-  isHackathonPage?: boolean;
   onWinnersAnnounceOpen: () => void;
   isMultiSelectOn: boolean;
 }
@@ -33,7 +32,6 @@ interface Props {
 export const SelectWinner = ({
   bounty,
   usedPositions,
-  isHackathonPage,
   onWinnersAnnounceOpen,
   isMultiSelectOn,
 }: Props) => {
@@ -118,9 +116,7 @@ export const SelectWinner = ({
                     <Button
                       variant="outline"
                       disabled={
-                        !!bounty?.isWinnersAnnounced ||
-                        isHackathonPage ||
-                        isMultiSelectOn
+                        !!bounty?.isWinnersAnnounced || isMultiSelectOn
                       }
                       className="w-full justify-between rounded-lg border border-[#123a33] bg-[#123a33]/10 py-4 text-[#123a33] transition-all duration-300 ease-out hover:bg-[#123a33]/20 hover:text-[#123a33] disabled:opacity-50 data-[state=open]:rounded-b-none data-[state=open]:border-[#1d1815]/12"
                     >
@@ -203,11 +199,7 @@ export const SelectWinner = ({
               <div className="relative flex">
                 <Button
                   variant="outline"
-                  disabled={
-                    !!bounty?.isWinnersAnnounced ||
-                    isHackathonPage ||
-                    isMultiSelectOn
-                  }
+                  disabled={!!bounty?.isWinnersAnnounced || isMultiSelectOn}
                   className="w-full justify-between rounded-lg border border-[#1d1815]/12 bg-[#FBF7EE] py-4 transition-all duration-300 ease-out hover:bg-[#ECE2D2] disabled:opacity-50"
                 >
                   <div className="flex items-center">

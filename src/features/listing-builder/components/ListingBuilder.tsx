@@ -12,7 +12,6 @@ import { useUser } from '@/store/user';
 import { Login } from '@/features/auth/components/Login';
 import { Header } from '@/features/navbar/components/Header';
 import { useAutoSwitchSponsor } from '@/features/sponsor-dashboard/hooks/use-auto-switch-sponsor';
-import { activeHackathonsQuery } from '@/features/sponsor-dashboard/queries/active-hackathons';
 import { sponsorDashboardListingQuery } from '@/features/sponsor-dashboard/queries/listing';
 
 import { AUTO_GENERATE_STORAGE_KEY } from '../constants';
@@ -29,11 +28,6 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
   const { authenticated, ready } = usePrivy();
   const router = useRouter();
   const queryClient = useQueryClient();
-
-  const { data: hackathons, isLoading: isHackathonLoading } = useQuery({
-    ...activeHackathonsQuery(),
-    enabled: !!user,
-  });
 
   const {
     data: listing,
@@ -123,7 +117,6 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
     !showContent ||
     !ready ||
     isListingLoading ||
-    isHackathonLoading ||
     isSwitchingSponsor ||
     is403Error
   ) {
@@ -164,16 +157,6 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
           : listing
       }
       isEditing={!!listing?.publishedAt}
-      hackathons={
-        listing?.type === 'hackathon'
-          ? ([
-              listing?.Hackathon,
-              ...(hackathons
-                ? hackathons.filter((s) => s.slug !== listing?.Hackathon?.slug)
-                : []),
-            ] as any)
-          : hackathons
-      }
     />
   );
 }

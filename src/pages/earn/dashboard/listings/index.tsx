@@ -32,11 +32,10 @@ import { ListingBoard } from '@/features/sponsor-dashboard/components/daybreak/L
 import { ListingBoardList } from '@/features/sponsor-dashboard/components/daybreak/ListingBoardList';
 import { SponsorSwitcherPill } from '@/features/sponsor-dashboard/components/daybreak/SponsorSwitcherPill';
 import { ListingTableSkeleton } from '@/features/sponsor-dashboard/components/ListingTableSkeleton';
-import { activeHackathonsQuery } from '@/features/sponsor-dashboard/queries/active-hackathons';
 import { dashboardQuery } from '@/features/sponsor-dashboard/queries/dashboard';
 import { sponsorStatsQuery } from '@/features/sponsor-dashboard/queries/sponsor-stats';
 
-type DashboardTab = 'all' | 'bounty' | 'project' | 'hackathon';
+type DashboardTab = 'all' | 'bounty' | 'project';
 type DashboardStatus =
   | 'Draft'
   | 'In Progress'
@@ -63,17 +62,10 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
   const listingsPerPage = 15;
-  const { data: hackathons } = useQuery({
-    ...activeHackathonsQuery(),
-    enabled: !!user,
-  });
 
   const activeTab = useMemo((): DashboardTab => {
     const tabParam = searchParams.get('tab');
-    if (
-      tabParam &&
-      ['all', 'bounty', 'project', 'hackathon'].includes(tabParam)
-    ) {
+    if (tabParam && ['all', 'bounty', 'project'].includes(tabParam)) {
       return tabParam as DashboardTab;
     }
     return DEFAULT_TAB;
@@ -191,10 +183,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
     );
   }, [filteredListings, currentPage, listingsPerPage]);
 
-  const hasHackathons = useMemo(() => {
-    return allListings?.some((listing) => listing.type === 'hackathon');
-  }, [allListings]);
-
   const ALL_FILTERS = useMemo(() => {
     const filters: DashboardStatus[] = [
       'Draft',
@@ -221,7 +209,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
         all: 'all' as const,
         bounties: 'bounty' as const,
         projects: 'project' as const,
-        hackathons: 'hackathon' as const,
       };
 
       const tabType = valueToType[value as keyof typeof valueToType] || 'all';
@@ -293,16 +280,13 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
     { value: 'all', label: 'All' },
     { value: 'bounties', label: 'Bounties' },
     { value: 'projects', label: 'Projects' },
-    ...(hasHackathons ? [{ value: 'hackathons', label: 'Hackathons' }] : []),
   ];
   const activeTabValue =
     activeTab === 'bounty'
       ? 'bounties'
       : activeTab === 'project'
         ? 'projects'
-        : activeTab === 'hackathon'
-          ? 'hackathons'
-          : 'all';
+        : 'all';
 
   return (
     <SponsorLayout>
@@ -545,7 +529,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
       </div>
 
       <CreateListingModal
-        hackathons={hackathons}
         isOpen={isOpenCreateListing}
         onClose={onCloseCreateListing}
       />

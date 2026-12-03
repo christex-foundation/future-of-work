@@ -97,8 +97,8 @@ export function FilterRow({
                 }}
                 content={
                   <p>
-                    All data here is based on wins from public bounties,
-                    projects, and hackathon tracks.
+                    All data here is based on wins from public bounties and
+                    projects.
                   </p>
                 }
               >

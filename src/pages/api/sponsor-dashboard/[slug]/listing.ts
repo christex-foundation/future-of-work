@@ -12,7 +12,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
   const params = req.query;
   const slug = params.slug as string;
-  const type = params.type as 'bounty' | 'project' | 'hackathon';
+  const type = params.type as 'bounty' | 'project';
 
   logger.debug(`Request query: ${safeStringify(params)}`);
 
@@ -62,19 +62,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             firstName: true,
             lastName: true,
             email: true,
-          },
-        },
-        Hackathon: {
-          select: {
-            altLogo: true,
-            startDate: true,
-            name: true,
-            description: true,
-            slug: true,
-            announceDate: true,
-            deadline: true,
-            id: true,
-            eligibility: true,
           },
         },
       },

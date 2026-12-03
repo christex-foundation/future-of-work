@@ -44,6 +44,7 @@ Checked details:
 - `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party hosts.
 - There is no `middleware.ts`. `prisma/schema.prisma` has 42 models, `relationMode = "prisma"`, and no `prisma/migrations` directory.
 - There is no test runner.
+- Hackathon pages, the Superteam marketing pages (`/branding`, `/collaborate`, `/fast-track`, `/member-perks`, `/projects`), and `/api/hello` are not in this tree. `/earn/projects` stays. `/api/server-time` stays.
 - OpenRouter is used for AI help when writing and reviewing tasks. Prompts carry task text only. The rules are in [ADR-0037](../adr/0037-ai-help.md).
 
 ## Planned

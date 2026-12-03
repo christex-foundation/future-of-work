@@ -11,7 +11,6 @@ import { useServerTimeSync } from '@/hooks/use-server-time';
 import { cn } from '@/utils/cn';
 
 import { chaptersQuery } from '@/features/chapters/queries/chapters';
-import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
 import { sponsorStageQuery } from '@/features/home/queries/sponsor-stage';
 import { SponsorStage } from '@/features/home/types/sponsor-stage';
 import { getRegionSlug } from '@/features/listings/utils/region';
@@ -442,9 +441,6 @@ export const ListingsSection = ({
   });
 
   const viewAllLink = () => {
-    if (HACKATHONS.some((hackathon) => hackathon.slug === activeTab)) {
-      return `/earn/hackathon/${activeTab}`;
-    }
     let basePath: string;
     if (type === 'home') {
       basePath = '/earn/all';
@@ -746,7 +742,6 @@ export const ListingsSection = ({
                   <Separator orientation="vertical" className="mx-3 h-6" />
                   <ListingTabs
                     isPro={isProContext}
-                    type={type}
                     activeTab={activeTab}
                     handleTabChange={handleTabChange}
                   />
@@ -766,7 +761,6 @@ export const ListingsSection = ({
           </div>
           <div className="mt-2 mb-1 md:hidden">
             <ListingTabs
-              type={type}
               activeTab={activeTab}
               handleTabChange={handleTabChange}
             />

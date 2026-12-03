@@ -7,7 +7,6 @@ import { type TTokenGenerateResponse } from '@/app/api/sponsor-dashboard/ai-gene
 import { type BountyType } from '@/generated/prisma/enums';
 import { type Skills } from '@/interface/skills';
 import { api } from '@/lib/api';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { convertUndefinedToNull } from '@/utils/undefinedToNull';
 
 import {
@@ -34,7 +33,6 @@ const isSTAtom = atom<boolean>(false);
 const isEditingAtom = atom<boolean>(false);
 const listingStatusAtom = atom<ListingStatus | undefined>(undefined);
 const isDraftSavingAtom = atom(false);
-const hackathonsAtom = atom<HackathonModel[] | undefined>(undefined);
 const hideAutoSaveAtom = atom<boolean>(true);
 const descriptionKeyAtom = atom<string | number>(1);
 const skillsKeyAtom = atom<string | number>(1);
@@ -103,7 +101,6 @@ export {
   descriptionKeyAtom,
   draftQueueAtom,
   generatedListingAtom,
-  hackathonsAtom,
   hideAutoSaveAtom,
   isAutoGenerateOpenAtom,
   isDraftSavingAtom,

@@ -223,14 +223,6 @@
     height: 3px;
   }
 
-  /* Fast-track hero-bg variant */
-  .fast-track-hero-bg {
-    width: calc(100% + 80px);
-    height: calc(100% + 72px);
-    transform: translateX(-40px) translateY(-72px);
-    z-index: 1;
-  }
-
   /* Stars without fadeIn animation (for pages without GSAP fade) */
   .stars-no-fade {
     width: 1px;
@@ -611,12 +603,6 @@
     font-weight: 700;
   }
 
-  /* ==================== FastTrackContainer Component ==================== */
-  .fast-track-hero-content {
-    z-index: 20;
-    margin-top: calc((100vh / 290) * 160);
-  }
-
   /* ==================== HeroContainer Component ==================== */
   .hero-content {
     z-index: 20;
@@ -907,12 +893,6 @@
 @media (min-width: 768px) {
   .hero-bg {
     height: calc(100% + 72px);
-    width: calc(100% + 144px);
-    transform: translateY(-72px) translateX(-72px);
-  }
-
-  .fast-track-hero-bg {
-    height: calc(100% + 190px);
     width: calc(100% + 144px);
     transform: translateY(-72px) translateX(-72px);
   }

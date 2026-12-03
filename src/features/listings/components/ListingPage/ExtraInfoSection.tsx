@@ -9,7 +9,6 @@ import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import { chaptersQuery } from '@/features/chapters/queries/chapters';
 
-import type { ListingHackathon } from '../../types';
 import { getCombinedRegion, getRegionSlug } from '../../utils/region';
 
 interface ExtraInfoSectionProps {
@@ -18,7 +17,6 @@ interface ExtraInfoSectionProps {
   pocSocials?: string | undefined;
   region?: string | undefined;
   commitmentDate?: string | undefined;
-  Hackathon?: ListingHackathon;
   hideWinnerAnnouncement?: boolean;
   isFndnPaying?: boolean;
 }
@@ -29,7 +27,6 @@ const bodyClass = 'text-[14px] leading-relaxed text-[#3a322a]';
 
 export function ExtraInfoSection({
   skills,
-  Hackathon,
   requirements,
   pocSocials,
   region,
@@ -46,7 +43,6 @@ export function ExtraInfoSection({
   const hasSkills = !!skills && skills.length > 0;
   const hasContent =
     hasRegion ||
-    !!Hackathon ||
     !!requirements ||
     hasSkills ||
     isFndnPaying ||
@@ -69,22 +65,6 @@ export function ExtraInfoSection({
               {region}
             </Link>
           </p>
-        </div>
-      )}
-
-      {Hackathon && (
-        <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>{Hackathon.name?.toUpperCase()} TRACK</p>
-          <p className={bodyClass}>{Hackathon.description}</p>
-          <a
-            className="flex items-center font-medium text-[#C4502E]"
-            href={`/earn/hackathon/${Hackathon.name?.toLowerCase()}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View all tracks
-            <ExternalLink className="mx-1 mb-0.5 inline h-4 w-4" />
-          </a>
         </div>
       )}
 

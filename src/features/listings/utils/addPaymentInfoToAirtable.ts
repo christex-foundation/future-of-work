@@ -42,7 +42,7 @@ const AirtableInputSchema = z.object({
       id: z.string(),
       title: z.string().min(1, 'Listing Title is required'),
       rewards: z.record(z.string(), z.number()),
-      type: z.enum(['bounty', 'hackathon']),
+      type: z.enum(['bounty']),
       slug: z.string().min(1, 'Listing Slug is required'),
     }),
   }),
@@ -103,8 +103,6 @@ function submissionToAirtable(
     switch (listingType) {
       case 'bounty':
         return 'rec3Z9YjIC94bWD1n';
-      case 'hackathon':
-        return 'rec8j28zCH5yl2r5T';
       default: {
         throw new Error(`Unhandled listing type: ${listingType}`);
       }
