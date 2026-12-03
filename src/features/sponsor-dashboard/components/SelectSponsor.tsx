@@ -1,4 +1,3 @@
-import { atom, useSetAtom } from 'jotai';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { components } from 'react-select';
@@ -21,13 +20,9 @@ interface SponsorOption {
   sponsor: SponsorOptionType;
 }
 
-export const hackathonSponsorAtom = atom<string | null>(null);
-
 export function SelectSponsor({
-  type,
   isExpanded = false,
 }: {
-  type?: string;
   isExpanded?: boolean;
 }) {
   const { user } = useUser();
@@ -38,10 +33,9 @@ export function SelectSponsor({
     null,
   );
   const [isSwitchingSponsor, setIsSwitchingSponsor] = useState(false);
-  const setHackathonSponsor = useSetAtom(hackathonSponsorAtom);
 
   useEffect(() => {
-    if (type !== 'hackathon' && user?.currentSponsor?.id) {
+    if (user?.currentSponsor?.id) {
       setSelectedSponsor({
         value: user?.currentSponsor?.id,
         label: user?.currentSponsor?.name,
@@ -81,21 +75,16 @@ export function SelectSponsor({
   const handleChange = async (option?: any) => {
     if (!option || isSwitchingSponsor) return;
 
-    if (type === 'hackathon') {
-      setHackathonSponsor(option.value);
-      setSelectedSponsor(option);
-    } else {
-      setSelectedSponsor(option);
-      const didSwitch = await updateSponsor(option.value);
-      if (!didSwitch) return;
+    setSelectedSponsor(option);
+    const didSwitch = await updateSponsor(option.value);
+    if (!didSwitch) return;
 
-      if (router.asPath.startsWith('/earn/dashboard/')) {
-        window.location.assign('/earn/dashboard/listings/');
-        return;
-      }
-
-      window.location.reload();
+    if (router.asPath.startsWith('/earn/dashboard/')) {
+      window.location.assign('/earn/dashboard/listings/');
+      return;
     }
+
+    window.location.reload();
   };
 
   const SingleValue = (props: any) => {

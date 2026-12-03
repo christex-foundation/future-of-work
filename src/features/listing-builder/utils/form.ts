@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-import { type BountyType, type CompensationType } from '@/prisma/enums';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
+import { BountyType, type CompensationType } from '@/prisma/enums';
 import { dayjs } from '@/utils/dayjs';
 
 import { type Listing } from '@/features/listings/types';
@@ -18,8 +17,6 @@ interface ListingDefaults {
   isEditing: boolean;
   isST: boolean;
   type?: BountyType;
-  hackathons?: HackathonModel[];
-  hackathonId?: string;
   generatedListing?: GeneratedListingData;
 }
 
@@ -28,15 +25,12 @@ export const getListingDefaults = ({
   isEditing,
   isST,
   type = 'bounty',
-  hackathons,
-  hackathonId,
   generatedListing,
 }: ListingDefaults) => {
   const schema = createListingFormSchema({
     isGod,
     isEditing,
     isST,
-    hackathons,
   });
 
   // Get the inner schema by unwrapping the ZodEffects
@@ -84,19 +78,7 @@ export const getListingDefaults = ({
     }
   }
 
-  defaults['type'] = type;
-  if (type === 'hackathon') {
-    const currentHackathon = hackathons?.find((s) => s.id === hackathonId);
-    if (!currentHackathon) defaults['type'] = 'bounty';
-    else {
-      defaults['type'] = type;
-      if (currentHackathon.eligibility)
-        defaults['eligibility'] = currentHackathon.eligibility;
-      if (currentHackathon.deadline)
-        defaults['deadline'] = currentHackathon.deadline;
-      defaults['hackathonId'] = hackathonId;
-    }
-  }
+  defaults['type'] = type === BountyType.hackathon ? 'bounty' : type;
   defaults['isFndnPaying'] = false;
 
   // Seed a brand-new brief with the three section headings so companies open a
@@ -107,7 +89,10 @@ export const getListingDefaults = ({
   }
 
   if (generatedListing) {
-    if (generatedListing.type) {
+    if (
+      generatedListing.type &&
+      generatedListing.type !== BountyType.hackathon
+    ) {
       defaults['type'] = generatedListing.type;
     }
     if (generatedListing.description) {
@@ -141,7 +126,7 @@ export const getListingDefaults = ({
     if (generatedListing.skills) {
       defaults['skills'] = generatedListing.skills;
     }
-    if (generatedListing.eligibilityQuestions && type !== 'hackathon') {
+    if (generatedListing.eligibilityQuestions) {
       defaults['eligibility'] = generatedListing.eligibilityQuestions;
     }
   }
@@ -174,7 +159,6 @@ export const cleanTemplate = (
   reTemplate.isPrivate = prevValues.isPrivate;
   reTemplate.agentAccess = prevValues.agentAccess;
   reTemplate.isFndnPaying = prevValues.isFndnPaying;
-  reTemplate.hackathonId = prevValues.hackathonId || undefined;
   reTemplate.eligibility = (prevValues.eligibility as any) || undefined;
   reTemplate.token = prevValues.token || reTemplate.token;
 
@@ -222,7 +206,7 @@ export function transformListingToFormListing(
         .format(DEADLINE_FORMAT)
         .replace('Z', ''),
     slug: listing.slug || '',
-    type: (listing.type as BountyType) || 'bounty',
+    type: (listing.type || 'bounty') as ListingFormData['type'],
     title: listing.title || '',
     description: listing.description || '',
     eligibility: listing.eligibility as any,
@@ -237,7 +221,6 @@ export function transformListingToFormListing(
     token: listing.token || (isST ? 'USDG' : 'USDC'),
     isFndnPaying: listing.isFndnPaying || false,
     skills: listing.skills || [],
-    hackathonId: listing.hackathonId,
     status: listing.status,
     isPrivate: listing.isPrivate || false,
     isPro: listing.isPro || false,

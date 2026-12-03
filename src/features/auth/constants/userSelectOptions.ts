@@ -12,7 +12,6 @@ export const userSelectOptions: UserSelect = {
   currentSponsorId: true,
   walletAddress: true,
   skills: true,
-  hackathonId: true,
   surveysShown: true,
   featureModalShown: true,
   interests: true,
@@ -85,12 +84,6 @@ export const userSelectOptions: UserSelect = {
     select: {
       sponsorId: true,
       role: true,
-    },
-  },
-  Hackathon: {
-    select: {
-      id: true,
-      name: true,
     },
   },
   Submission: {

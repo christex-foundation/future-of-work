@@ -119,16 +119,11 @@ export function RightSideBar({
     compensationType,
     maxRewardAsk,
     minRewardAsk,
-    Hackathon,
     isWinnersAnnounced,
   } = listing;
 
   const { serverTime, isSync } = useServerTimeSync();
   const router = useRouter();
-
-  const hasHackathonStarted = Hackathon?.startDate
-    ? dayjs().isAfter(Hackathon.startDate)
-    : true;
 
   const submissionRange = useMemo(() => {
     if (submissionNumber === undefined) return '';
@@ -144,11 +139,6 @@ export function RightSideBar({
   const isProject = type === 'project';
   const inReview =
     isDeadlineOver(deadline, serverTime()) && !isWinnersAnnounced;
-
-  const countdownDate = hasHackathonStarted ? deadline : Hackathon?.startDate;
-  const countdownLabel = hasHackathonStarted
-    ? 'Time remaining'
-    : 'Until submissions open';
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -185,11 +175,11 @@ export function RightSideBar({
 
         <div className="mt-6">
           <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
-            {countdownLabel}
+            Time remaining
           </p>
-          {isSync && countdownDate ? (
+          {isSync && deadline ? (
             <Countdown
-              date={countdownDate}
+              date={deadline}
               now={serverTime}
               renderer={CountdownCells}
               zeroPadDays={2}
@@ -292,7 +282,6 @@ export function RightSideBar({
         region={listing.region}
         pocSocials={listing.pocSocials}
         commitmentDate={listing.commitmentDate}
-        Hackathon={listing.Hackathon}
         hideWinnerAnnouncement={inReview}
       />
     </div>

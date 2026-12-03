@@ -70,8 +70,7 @@ export const ApprovalStages = ({ listing }: Props) => {
 
   const isPaymentSynced = submission.paymentSynced ?? false;
 
-  const isHackathon = listing.type === 'hackathon';
-  const wonTitle = isHackathon ? 'Hackathon Track Won' : 'Bounty Won';
+  const wonTitle = 'Bounty Won';
 
   const token = listing.token || 'USDC';
   const rewardAmount = submission.winnerPosition

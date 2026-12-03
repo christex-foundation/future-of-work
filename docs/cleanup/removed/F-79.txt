@@ -1,0 +1,1 @@
+chore(cleanup): remove hackathons, Superteam pages and the hello route (F-34, F-79, F-81)

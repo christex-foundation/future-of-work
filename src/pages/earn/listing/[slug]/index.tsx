@@ -9,7 +9,6 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 
 import { JsonLd } from '@/components/shared/JsonLd';
-import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { ListingPageLayout } from '@/layouts/Listing';
 import { getSubmissionCount } from '@/pages/api/listings/[listingId]/submission-count';
 import { getWinningSubmissionsByListingId } from '@/pages/api/listings/[listingId]/winners';
@@ -75,13 +74,6 @@ function ListingDetails({
             <div className="mt-6 hidden w-full md:block">
               <ListingWinners bounty={initialListing} />
             </div>
-          )}
-          {initialListing?.Hackathon?.slug === 'redacted' && (
-            <ExternalImage
-              src="/hackathon/redacted/redacted-listing-banner"
-              alt="Redacted Listing Banner"
-              className="mt-4"
-            />
           )}
           <DescriptionUI
             description={initialListing?.description}

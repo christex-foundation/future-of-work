@@ -356,9 +356,7 @@ function getEntryTitle(entry: CreditEntry): string {
     case 'WIN_BONUS':
       return entry.submission.listing.type === 'project'
         ? 'Won a Project'
-        : entry.submission.listing.type === 'bounty'
-          ? 'Won a Bounty'
-          : 'Won a Hackathon Track';
+        : 'Won a Bounty';
     case 'SUBMISSION':
       return entry.submission.listing.type === 'project'
         ? 'Applied for Project'
@@ -392,9 +390,7 @@ function getEntrySubtitle(entry: CreditEntry, name: string, title: string) {
     case 'REFERRAL_INVITEE_WIN_BONUS_INVITER':
       return entry.submission.listing.type === 'project'
         ? name + ' won a project'
-        : entry.submission.listing.type === 'bounty'
-          ? name + ' won a bounty'
-          : name + ' won a hackathon track';
+        : name + ' won a bounty';
     case 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITER':
       return name + ' made an eligible submission';
     case 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITEE':

@@ -29,7 +29,7 @@ flowchart TB
   prisma --> db
 ```
 
-Counts are files on this head. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, `sitemap.ts`, and `healthz/route.ts`. None of those are pages.
+Counts are files on the head this section was checked against. Cleanup PR 3 removes the hackathon pages, the Superteam marketing pages (`/branding`, `/collaborate`, `/fast-track`, `/member-perks`, `/projects`), and `/api/hello`. `/earn/projects` stays. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, `sitemap.ts`, and `healthz/route.ts`. None of those are pages.
 
 `next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
 

@@ -12,7 +12,6 @@ import { relatedlistingsQuery } from '@/features/listings/queries/related-listin
 interface LiveListingProps {
   children: ReactNode;
   listingId: string;
-  isHackathon?: boolean;
   excludeIds?: string[];
   exclusiveSponsorId?: string;
 }
@@ -81,7 +80,6 @@ function SimCard({ listing }: { listing: Listing }) {
 export const RelatedListings = ({
   children,
   listingId,
-  isHackathon = false,
   exclusiveSponsorId,
   excludeIds: ids,
 }: LiveListingProps) => {
@@ -99,7 +97,6 @@ export const RelatedListings = ({
       take: SHOW_LIMIT,
       deadline,
       order: 'asc',
-      type: isHackathon ? 'hackathon' : undefined,
       excludeIds: ids ? ids : undefined,
       exclusiveSponsorId,
     }),

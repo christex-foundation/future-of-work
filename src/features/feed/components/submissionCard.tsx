@@ -42,10 +42,6 @@ export function SubmissionCard({ sub, type, commentCount }: SubCardProps) {
       winningText = 'won a bounty';
       submissionText = 'submitted to a bounty';
       break;
-    case 'hackathon':
-      winningText = 'won a hackathon track';
-      submissionText = 'submitted to a hackathon';
-      break;
     case 'project':
       winningText = 'got selected for a project';
       submissionText = 'applied to a project';

@@ -145,26 +145,8 @@ s.name LIKE CONCAT('%', ?, '%')
     wordClauses.push(multiWordCondition);
   });
 
-  const hackathonQuery = `
-  SELECT id
-  FROM Hackathon
-  WHERE name LIKE CONCAT('%', ?, '%')
-  LIMIT 1
-`;
-
-  let hackathonId: string | null = null;
-  const [hackathonResult] = await prisma.$queryRawUnsafe<
-    [{ id: string } | undefined]
-  >(hackathonQuery, query);
-
-  if (hackathonResult) {
-    hackathonId = hackathonResult.id;
-  }
-
   const combinedWordClause =
     wordClauses.length > 0 ? wordClauses.join(' AND ') : '1=1';
-
-  const hackathonIdQuery = 'b.hackathonId = ?';
 
   const bountiesCountQuery = `
     SELECT COUNT(*) as totalCount
@@ -176,8 +158,7 @@ s.name LIKE CONCAT('%', ?, '%')
     b.isPublished = 1 AND
     b.isPrivate = 0 AND
     (
-      ${combinedWordClause} 
-      ${hackathonId ? `OR ${hackathonIdQuery}` : ''}
+      ${combinedWordClause}
     )
       ${statusQuery.length > 0 ? ` AND ( ${statusQuery.join(' OR ')} )` : ''} 
     ) ${skills ? ` AND (${skillsQuery})` : ''}
@@ -222,7 +203,6 @@ s.name LIKE CONCAT('%', ?, '%')
     b.isPrivate = 0 AND
     (
       ${combinedWordClause}
-      ${hackathonId ? `OR ${hackathonIdQuery}` : ''}
     )
       ${statusQuery.length > 0 ? ` AND ( ${statusQuery.join(' OR ')} )` : ''} 
     ) ${skills ? ` AND (${skillsQuery})` : ''}
@@ -249,7 +229,6 @@ s.name LIKE CONCAT('%', ?, '%')
     `;
 
   let bountiesValues: (string | number)[] = duplicateElements(words, 2);
-  if (hackathonId) bountiesValues.push(hackathonId);
   if (skills) bountiesValues = bountiesValues.concat(skillsFlattened);
   if (userRegion?.length) {
     bountiesValues = bountiesValues.concat(userRegion);

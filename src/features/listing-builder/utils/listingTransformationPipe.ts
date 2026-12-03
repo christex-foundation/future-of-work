@@ -87,7 +87,6 @@ export const transformToPrismaData = async ({
     isPrivate,
     isPro,
     agentAccess,
-    hackathonId,
     referredBy,
   } = validatedListing;
 
@@ -163,8 +162,7 @@ export const transformToPrismaData = async ({
     const meetsThreshold =
       isAutoFeatureUsdThresholdMet(usdValue) &&
       hasMoreThan72HoursLeft(deadline) &&
-      compensationType === 'fixed' &&
-      type !== 'hackathon';
+      compensationType === 'fixed';
 
     if (meetsThreshold) {
       const liveFeaturedCount = await countLiveFeaturedListings();
@@ -204,7 +202,6 @@ export const transformToPrismaData = async ({
     agentAccess,
     language,
     isFndnPaying,
-    hackathonId,
     referredBy,
     sponsorId: listing.sponsorId,
     publishedBy: isEditing ? listing.publishedBy : userId,

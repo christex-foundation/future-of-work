@@ -21,9 +21,6 @@ export interface SponsorStats {
   totalRewardAmount?: number;
   totalListings?: number;
   totalSubmissionsAndApplications?: number;
-  totalHackathonTracks?: number;
-  totalHackathonSubmissions?: number;
-  totalHackathonRewards?: number;
 }
 
 const ALLOWED_URL_PREFIXES = [

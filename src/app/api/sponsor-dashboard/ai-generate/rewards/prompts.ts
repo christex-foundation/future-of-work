@@ -67,7 +67,6 @@ ${description}
 
   // --- Type-Specific Rules ---
   if (type !== 'project') {
-    // Bounty/Hackathon Rules
     prompt += `
 **3. Compensation Type (\`compensationType: 'fixed'\`):**
    *   For '${type}' listings, this MUST ALWAYS be \`'fixed'\`.

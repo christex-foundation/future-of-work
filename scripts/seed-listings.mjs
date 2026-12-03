@@ -26,7 +26,7 @@ const SPONSOR = {
   url: 'https://christex.foundation',
   industry: 'Web3',
   twitter: 'christex_fdn',
-  bio: 'Christex Foundation builds digital infrastructure for the future of work in West Africa, helping freelancers and organisations connect, collaborate, and earn.',
+  bio: 'Christex Foundation builds digital infrastructure for the future of work in West Africa, helping freelancers and organisations connect and earn.',
 };
 
 // ---------------------------------------------------------------------------

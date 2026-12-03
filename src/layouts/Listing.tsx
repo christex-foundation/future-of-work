@@ -296,7 +296,6 @@ export function ListingPageLayout({
             {!isSubmissionPage && initialListing.id && (
               <section className="border-t border-[#E6DCC9] py-16">
                 <RelatedListings
-                  isHackathon={!!initialListing.hackathonId}
                   listingId={initialListing.id}
                   excludeIds={initialListing.id ? [initialListing.id] : undefined}
                   exclusiveSponsorId={
@@ -308,9 +307,7 @@ export function ListingPageLayout({
                   }
                 >
                   <h3 className="font-serif mb-[26px] text-[32px] leading-[1.1] font-normal tracking-[-0.01em]">
-                    {initialListing.Hackathon
-                      ? 'Related tracks open now'
-                      : 'Similar bounties open now'}
+                    Similar bounties open now
                   </h3>
                 </RelatedListings>
               </section>

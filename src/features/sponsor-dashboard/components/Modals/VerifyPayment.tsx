@@ -42,14 +42,12 @@ interface VerifyPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   listing: ListingWithSubmissions | undefined;
-  isHackathonPage?: boolean;
 }
 
 export const VerifyPaymentModal = ({
   listing,
   isOpen,
   onClose,
-  isHackathonPage = false,
 }: VerifyPaymentModalProps) => {
   const { user } = useUser();
   const tokens = useTokenList();
@@ -59,7 +57,7 @@ export const VerifyPaymentModal = ({
   const [showMultiplePayments, setShowMultiplePayments] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
-    ...submissionsQuery(listing?.slug ?? '', isHackathonPage),
+    ...submissionsQuery(listing?.slug ?? ''),
     enabled: isOpen && !!listing?.slug,
   });
   const selectedToken: Token | undefined = tokens.find(
@@ -461,8 +459,7 @@ export const VerifyPaymentModal = ({
               </div>
 
               <div className="my-6 flex flex-col gap-6">
-                {(listing?.type === 'bounty' ||
-                  listing?.type === 'hackathon') &&
+                {listing?.type === 'bounty' &&
                   data
                     ?.filter((sub) => sub.winnerPosition !== null)
                     .sort(

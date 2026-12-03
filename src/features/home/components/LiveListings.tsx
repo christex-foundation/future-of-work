@@ -8,14 +8,12 @@ import { liveListingsQuery } from '@/features/listings/queries/live-listings';
 
 interface LiveListingProps {
   children: ReactNode;
-  isHackathon?: boolean;
   excludeIds?: string[];
   exclusiveSponsorId?: string;
 }
 
 export const LiveListings = ({
   children,
-  isHackathon = false,
   exclusiveSponsorId,
   excludeIds: ids,
 }: LiveListingProps) => {
@@ -26,7 +24,6 @@ export const LiveListings = ({
       take: 5,
       deadline,
       order: 'asc',
-      type: isHackathon ? 'hackathon' : undefined,
       excludeIds: ids ? ids : undefined,
       exclusiveSponsorId,
     }),

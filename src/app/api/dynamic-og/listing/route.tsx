@@ -83,8 +83,6 @@ export async function GET(request: Request) {
           return 'bounty-icon.svg';
         case 'project':
           return 'project-icon.svg';
-        case 'hackathon':
-          return 'hackathon-icon.svg';
         default:
           return 'bounty-icon.svg';
       }

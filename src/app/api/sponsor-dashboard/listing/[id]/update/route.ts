@@ -40,10 +40,9 @@ export async function POST(
     const data = await request.json();
     logger.debug(`Request body: ${safeStringify(data)}`);
 
-    const { hackathon, sponsor, user } = await buildListingContext({
+    const { sponsor, user } = await buildListingContext({
       listing,
       userId,
-      hackathonId: data.hackathonId,
     });
 
     const updateNotAllowed = validateUpdatePermissions(listing, user);
@@ -55,7 +54,6 @@ export async function POST(
       listing,
       sponsor,
       user,
-      hackathon,
       isEditing: true,
       formData: data,
     });

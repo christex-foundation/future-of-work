@@ -162,10 +162,8 @@ export const SubmissionDrawer = ({
   const queryClient = useQueryClient();
   const isProject = type === 'project';
   const isBounty = type === 'bounty';
-  const isHackathon = type === 'hackathon';
   const [isLoading, setIsLoading] = useState(false);
   const [isTOSModalOpen, setIsTOSModalOpen] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [kycAcknowledged, setKycAcknowledged] = useState(false);
   const {
     isOpen: isVerificationModalOpen,
@@ -343,7 +341,6 @@ export const SubmissionDrawer = ({
           }))
         : [],
     });
-    setTermsAccepted(false);
     setKycAcknowledged(false);
     onClose();
   };
@@ -419,7 +416,6 @@ export const SubmissionDrawer = ({
         isSubmitDisabled ||
         isTemplate ||
         !!query['preview'] ||
-        (isHackathon && !editMode && !termsAccepted) ||
         (isFndnPaying && !editMode && !kycAcknowledged) ||
         isLoading ||
         form.formState.isSubmitting ||
@@ -434,9 +430,7 @@ export const SubmissionDrawer = ({
       isSubmitDisabled,
       isTemplate,
       query,
-      isHackathon,
       editMode,
-      termsAccepted,
       isFndnPaying,
       kycAcknowledged,
       isLoading,
@@ -942,29 +936,6 @@ export const SubmissionDrawer = ({
                     </>
                   }
                 >
-                  {isHackathon && !editMode && (
-                    <div className="mb-4 flex items-start space-x-3">
-                      <Checkbox
-                        id="terms"
-                        className="mt-1 border border-[#E6DCC9] data-[state=checked]:border-[#C4502E] data-[state=checked]:bg-[#C4502E] data-[state=checked]:text-[#FBF7EF]"
-                        checked={termsAccepted}
-                        onCheckedChange={(checked) =>
-                          setTermsAccepted(checked as boolean)
-                        }
-                      />
-                      <label
-                        htmlFor="terms"
-                        className="text-sm leading-snug text-[#5C5147]"
-                      >
-                        I confirm that I have reviewed the scope of this track
-                        and that my submission adheres to the specified
-                        requirements. Submitting a project that does not meet the
-                        submission requirements, including potential spam, may
-                        result in restrictions on future submissions.
-                      </label>
-                    </div>
-                  )}
-
                   {isFndnPaying && !editMode && (
                     <div className="mb-4 flex items-center space-x-3">
                       <Checkbox

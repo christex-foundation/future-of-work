@@ -143,8 +143,7 @@ function TalentLeaderboard({
           </h1>
           <p className="mt-3.5 max-w-[60ch] text-[18px] leading-[1.5] text-[#5C5147]">
             A published ranking of every contributor by total earned — across
-            public bounties, projects and hackathon tracks. Refreshed weekly,
-            paid in USDC.
+            public bounties and projects. Refreshed weekly, paid in USDC.
           </p>
         </section>
 

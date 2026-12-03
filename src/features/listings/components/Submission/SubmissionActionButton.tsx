@@ -49,9 +49,7 @@ interface Props {
 const InfoWrapper = ({
   children,
   isUserEligibleByRegion,
-  hasHackathonStarted,
   regionTooltipLabel,
-  hackathonStartDate,
   pastDeadline,
   creditBalance,
   isProject,
@@ -64,9 +62,7 @@ const InfoWrapper = ({
 }: {
   children: React.ReactNode;
   isUserEligibleByRegion: boolean;
-  hasHackathonStarted: boolean;
   regionTooltipLabel: string;
-  hackathonStartDate: dayjs.Dayjs | null;
   pastDeadline: boolean;
   creditBalance: number;
   isProject: boolean;
@@ -84,7 +80,6 @@ const InfoWrapper = ({
         !isAuthenticated ||
         (isAuthenticated && user?.id && !user?.isTalentFilled) ||
         (!isLocationCooldown &&
-          hasHackathonStarted &&
           (isUserEligibleByRegion || pastDeadline) &&
           !(
             creditBalance === 0 &&
@@ -99,12 +94,10 @@ const InfoWrapper = ({
           ? regionTooltipLabel
           : isLocationCooldown
             ? locationCooldownLabel
-            : !hasHackathonStarted
-              ? `This track will open for submissions on ${hackathonStartDate?.format('DD MMMM, YYYY')}`
-              : creditBalance === 0 && (isProject || isBounty) && !isPro
-                ? "You don't have enough credits to" +
-                  (isProject ? ' apply' : ' submit')
-                : null
+            : creditBalance === 0 && (isProject || isBounty) && !isPro
+              ? "You don't have enough credits to" +
+                (isProject ? ' apply' : ' submit')
+              : null
       }
       contentProps={{ className: 'rounded-md z-50' }}
       triggerClassName="w-full"
@@ -127,7 +120,6 @@ export const SubmissionActionButton = ({
     type,
     isWinnersAnnounced,
     isFndnPaying,
-    Hackathon,
     isPro,
   } = listing;
 
@@ -200,14 +192,6 @@ export const SubmissionActionButton = ({
     }
   };
 
-  const hackathonStartDate = Hackathon?.startDate
-    ? dayjs(Hackathon?.startDate)
-    : null;
-
-  const hasHackathonStarted = hackathonStartDate
-    ? dayjs(serverTime()).isAfter(hackathonStartDate)
-    : true;
-
   const {
     isOpen: isReferralOpen,
     onOpen: onReferralOpen,
@@ -221,7 +205,6 @@ export const SubmissionActionButton = ({
 
   const isProject = type === 'project';
   const isBounty = type === 'bounty';
-  const isHackathon = type === 'hackathon';
 
   const isUserPro = user?.isPro;
 
@@ -350,10 +333,7 @@ export const SubmissionActionButton = ({
         }
         isBtnDisabled = Boolean(
           pastDeadline ||
-          (user?.id &&
-            user?.isTalentFilled &&
-            (!hasHackathonStarted || !isUserEligibleByRegion)) ||
-          (!isAuthenticated ? false : !hasHackathonStarted) ||
+          (user?.id && user?.isTalentFilled && !isUserEligibleByRegion) ||
           (isAuthenticated &&
             user?.id &&
             user?.isTalentFilled &&
@@ -366,9 +346,7 @@ export const SubmissionActionButton = ({
           pastDeadline ||
           (user?.id &&
             user?.isTalentFilled &&
-            (isNotPublished ||
-              !hasHackathonStarted ||
-              !isUserEligibleByRegion)),
+            (isNotPublished || !isUserEligibleByRegion)),
         );
         btnLoadingText = 'Checking Submission..';
       }
@@ -417,14 +395,6 @@ export const SubmissionActionButton = ({
     !pastDeadline &&
     isAuthenticated &&
     !isPro;
-
-  const hackathonCreditConditions =
-    isHackathon &&
-    user &&
-    !isEditMode &&
-    !isUserSubmissionLoading &&
-    !pastDeadline &&
-    isAuthenticated;
 
   return (
     <>
@@ -509,9 +479,7 @@ export const SubmissionActionButton = ({
         <div className="flex items-center gap-2">
           <InfoWrapper
             isUserEligibleByRegion={isUserEligibleByRegion}
-            hasHackathonStarted={hasHackathonStarted}
             regionTooltipLabel={regionTooltipLabel}
-            hackathonStartDate={hackathonStartDate}
             pastDeadline={pastDeadline!}
             creditBalance={creditBalance}
             isProject={isProject}
@@ -625,13 +593,6 @@ export const SubmissionActionButton = ({
                 </Button>
               </div>
             )}
-          </div>
-        )}
-        {hackathonCreditConditions && (
-          <div className="mt-1 md:my-1.5 md:flex">
-            <p className="mx-auto w-full rounded-md bg-[#62F6FF10] py-0.5 text-center text-xs font-medium text-[#1A7F86] md:text-xs">
-              Hackathon tracks do not require credits
-            </p>
           </div>
         )}
       </div>

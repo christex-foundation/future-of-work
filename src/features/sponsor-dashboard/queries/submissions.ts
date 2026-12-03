@@ -5,17 +5,14 @@ import { api } from '@/lib/api';
 
 const fetchSubmissions = async (
   slug: string,
-  isHackathon?: boolean,
 ): Promise<SubmissionWithUser[]> => {
-  const { data } = await api.get(`/api/sponsor-dashboard/${slug}/submissions`, {
-    params: { isHackathon },
-  });
+  const { data } = await api.get(`/api/sponsor-dashboard/${slug}/submissions`);
   return data;
 };
 
-export const submissionsQuery = (slug: string, isHackathon?: boolean) =>
+export const submissionsQuery = (slug: string) =>
   queryOptions({
     queryKey: ['sponsor-submissions', slug],
-    queryFn: () => fetchSubmissions(slug, isHackathon),
+    queryFn: () => fetchSubmissions(slug),
     enabled: !!slug,
   });

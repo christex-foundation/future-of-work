@@ -111,7 +111,6 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       listingId,
     );
 
-    const isHackathon = listing.type === 'hackathon';
     const isPro = listing.isPro;
 
     if (isPro && !user.isPro) {
@@ -124,7 +123,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       });
     }
 
-    if (!isHackathon && !isPro) {
+    if (!isPro) {
       const hasCredits = await canUserSubmit(userId as string);
       if (!hasCredits) {
         logger.warn(`User ${userId} has insufficient credits for submission`);
@@ -142,7 +141,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       listing,
     );
 
-    if (!isHackathon && !isPro) {
+    if (!isPro) {
       await consumeCredit(userId, result.id);
       logger.info(`Consumed 1 credit from user ${userId} for submission`);
     }

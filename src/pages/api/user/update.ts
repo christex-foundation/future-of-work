@@ -34,7 +34,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     ];
 
     if (user.role === 'GOD') {
-      allowedFields.push('currentSponsorId', 'hackathonId');
+      allowedFields.push('currentSponsorId');
     } else if (typeof req.body.currentSponsorId === 'string') {
       const sponsorMembership = await prisma.userSponsors.findFirst({
         where: {

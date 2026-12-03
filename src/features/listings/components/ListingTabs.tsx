@@ -1,8 +1,6 @@
 import { cn } from '@/utils/cn';
 
-import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
-
-import { type ListingContext, type ListingTab } from '../hooks/useListings';
+import { type ListingTab } from '../hooks/useListings';
 
 const TABS = [
   { id: 'all', title: 'All', posthog: 'all_listings' },
@@ -42,14 +40,12 @@ const ListingTabTrigger = ({
 );
 
 interface ListingTabsProps {
-  type: ListingContext;
   activeTab: ListingTab;
   handleTabChange: (tabId: ListingTab, posthog: string) => void;
   isPro?: boolean;
 }
 
 export const ListingTabs = ({
-  type,
   activeTab,
   handleTabChange,
   isPro,
@@ -66,25 +62,6 @@ export const ListingTabs = ({
           <span>{tab.title}</span>
         </ListingTabTrigger>
       ))}
-      {type === 'home' &&
-        HACKATHONS.map(
-          (hackathon) =>
-            hackathon.label !== 'Frontier' && (
-              <ListingTabTrigger
-                isPro={isPro}
-                key={hackathon.slug}
-                isActive={activeTab === hackathon.slug}
-                onClick={() =>
-                  handleTabChange(
-                    hackathon.slug as ListingTab,
-                    `${hackathon.slug}_navpill`,
-                  )
-                }
-              >
-                <span>{hackathon.label}</span>
-              </ListingTabTrigger>
-            ),
-        )}
     </div>
   );
 };
