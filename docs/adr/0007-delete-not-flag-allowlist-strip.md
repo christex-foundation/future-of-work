@@ -1,6 +1,6 @@
 # ADR-0007: Delete, don't flag; strip by an explicit allowlist with an automated reachability check
 
-- Status: Accepted. Delete, don't flag (David). Allowlist strip instead of the three subsystem strips (FND-06/07/08), plus the reachability check (CTO, 27 Nov 2026, YAGNI cut C1). Amended 2026-12-01. Job-board comments stay on the allowlist for per-course Q&A boards (spec v0.2 §20.6 lane G).
+- Status: Superseded in part by ADR-0029. Delete, don't flag stays.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan FND-03, FND-06 to FND-08, FND-10; CTO tools/deleted-paths.example
@@ -9,7 +9,9 @@
 
 Spec v0.2 §20.6 lane G keeps the job-board comment thread so it can become per-course Q&A boards. This amends the decision sentence that deletes all of `src/features` and the schema. The strip stub keeps `User` and `Comment`.
 
-The allowlist section is [`docs/strip/allowlist.txt`](../strip/allowlist.txt). It keeps `src/features/comments/**`, `src/interface/comments.ts`, and `src/pages/api/comment/**` (get, create, pin, delete). Reply is `create.ts` via `replyToId`. Agent comment routes under `src/pages/api/agents/comments/` stay deleted.
+The allowlist section is [`docs/archive/strip/allowlist.txt`](../archive/strip/allowlist.txt). It keeps `src/features/comments/**`, `src/interface/comments.ts`, and `src/pages/api/comment/**` (get, create, pin, delete). Reply is `create.ts` via `replyToId`. Agent comment routes under `src/pages/api/agents/comments/` stay deleted.
+
+Updated (ADR-0029): that sentence no longer holds. AI agents are kept (F-40), so routes under `src/pages/api/agents/comments/` stay. The keep-list cleanup replaces the allowlist strip. Delete, don't flag stays. The checker is [`scripts/cleanup/check-remove-list.mjs`](../../scripts/cleanup/check-remove-list.mjs).
 
 `prisma/schema.prisma` is still one kept file. The checker does not see models. The strip stub keeps `User`, model `Comment` (`refType`, `refId`, `replyToId`, `isPinned`, `isActive`), and enums `CommentRefType` and `CommentType`. `~` cannot mark a model inside that file.
 
@@ -35,7 +37,7 @@ About 85% of `src/` is Superteam product (bounties, grants, hackathons, credits,
 
 ## Decision outcome
 
-Option 3, with the check. The allowlist is [`docs/strip/allowlist.txt`](../strip/allowlist.txt), a file of globs (`!` excludes, `~` marks files the strip PR rewrites). [`docs/strip/check-strip.mjs`](../strip/check-strip.mjs) uses the repo's own TypeScript resolver and fails if:
+Option 3, with the check. The allowlist is [`docs/archive/strip/allowlist.txt`](../archive/strip/allowlist.txt), a file of globs (`!` excludes, `~` marks files the strip PR rewrites). [`scripts/cleanup/check-remove-list.mjs`](../../scripts/cleanup/check-remove-list.mjs) (then `docs/strip/check-strip.mjs`) uses the repo's own TypeScript resolver and fails if:
 1. a kept file imports a non-kept file;
 2. a kept import doesn't resolve;
 3. a kept file references a non-kept `public/` asset;

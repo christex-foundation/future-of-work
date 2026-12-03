@@ -1,0 +1,14 @@
+# Earlier keeps that the cleanup must not touch (see docs/adr, PR #41, Feature Decisions v0.4)
+src/features/comments/**
+src/pages/api/comment/**
+src/interface/comments.ts
+src/components/tiptap/**
+src/app/api/sponsor-dashboard/ai-generate/**
+src/pages/api/location.ts
+src/features/agents/**
+src/pages/api/agents/**
+src/features/credits/**
+src/features/wallet/**
+src/features/pro/**
+src/features/leaderboard/**
+src/lib/server/**
