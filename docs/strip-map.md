@@ -4,7 +4,7 @@
 
 The allowlist, the generated ledger, and the saved checker output now live in [`docs/archive/strip/`](archive/strip/). The checker is [`scripts/cleanup/check-remove-list.mjs`](../scripts/cleanup/check-remove-list.mjs). Paths below that say `docs/strip/` are the locations this note was written against.
 
-Status: **proposed** by the SLDTP tech lead, 27 Nov 2026. The saved checker output is from `main` at `97bfeeb8e`. Checked again against `integration` at `b6c208cf6`. Implements ADR-0007 (delete, don't flag; strip by an explicit allowlist checked by a reachability script). C1 is **agreed** by the CTO.
+Status: **proposed** by the SLDTP tech lead, 27 Nov 2026. The saved checker output is from `main` at `97bfeeb8e`. Checked again against `develop` at `b6c208cf6`. Implements ADR-0007 (delete, don't flag; strip by an explicit allowlist checked by a reachability script). C1 is **agreed** by the CTO.
 
 `docs/strip/check-strip.mjs` and `docs/strip/allowlist.txt` are docs tooling. They are not a CI job. CI still runs `scripts/sldtp/upstream-triage.py --check-imported` (ADR-0018).
 
@@ -12,7 +12,7 @@ Corrections against `b6c208cf6`:
 
 - Next.js is already 16.4.6. Step 5 below is only the remainder (image optimiser, `.nvmrc`, a few exact pins).
 - `src/app/api/dev-tool/dummy-submissions` is already deleted. `src/app/api` has 70 route handlers, plus `robots.txt/route.ts`, `.well-known/agent.json/route.ts` and `sitemap.ts` outside that folder.
-- CI already installs with `--frozen-lockfile`, typechecks, checks the deletion ledger, and runs a non-blocking `audit` job on pull requests and on pushes to `main` and `integration`. It does not lint, build, or run this checker.
+- CI already installs with `--frozen-lockfile`, typechecks, checks the deletion ledger, and runs a non-blocking `audit` job on pull requests and on pushes to `main` and `develop`. It does not lint, build, or run this checker.
 It replaces the plan's subsystem strips FND-06, FND-07 and FND-08 (120 hours) with an allowlist strip of about 50 hours. **Privy is kept and adapted, not stripped** (ADR-0006); FND-10 ("remove Privy") is dropped. Estimates are in hours. §6 keeps the subsystem order, with its import reasoning, as the fallback if David or the CTO prefer to adapt listings and sponsor-dashboard after all.
 
 ## 1. Why an allowlist and not subsystem deletes
@@ -86,7 +86,7 @@ Results at `97bfeeb8e` (27 Nov 2026). The output files were not regenerated on `
 
 ### 2.2 `src/app/api` handlers move to `src/pages/api` (ADR-0014, accepted)
 
-The App Router is gone after the strip; only `src/pages/` remains. Of the 71 `src/app/api` handlers at `97bfeeb8e` (70 on integration, because `dummy-submissions` is already gone), these five survive and are **rewritten as Pages Router API handlers** (`export default function handler(req, res)`). All other `src/app/**` is deleted, including `.well-known/agent.json` and `robots.txt` (replaced by `public/robots.txt`). `dev-tool/dummy-submissions` was the open unauthenticated route; it is not in the tree.
+The App Router is gone after the strip; only `src/pages/` remains. Of the 71 `src/app/api` handlers at `97bfeeb8e` (70 on `develop`, because `dummy-submissions` is already gone), these five survive and are **rewritten as Pages Router API handlers** (`export default function handler(req, res)`). All other `src/app/**` is deleted, including `.well-known/agent.json` and `robots.txt` (replaced by `public/robots.txt`). `dev-tool/dummy-submissions` was the open unauthenticated route; it is not in the tree.
 
 | From (`src/app/api/…/route.ts[x]`) | To (`src/pages/api/…`) | Notes |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Every step is one PR to `main`; `main` builds after each one.
 | 2 | Extract Daybreak: copy the visual components listed in §2 into `src/sldtp/ui/`, stripped of listing/grant types and `store/user`; screenshot the landing, board card and gauge for reference in `docs/design/` | 1 | nothing (copies) | 8 |
 | 3 | **The strip PR.** Delete everything not on the allowlist; clear the 13 Privy-file problems from §2.1; move the §2.2 handlers; `check-strip.mjs --strict` prints OK and becomes a required CI job. New `_app.tsx` (fonts, `globals.css`, PrivyProvider, React Query, Toaster), new `pages/index.tsx` placeholder, `pages/api/health.ts`. Rewrite `next.config.ts` (§4). Replace `prisma/schema.prisma` with a stub (`User`, `Comment`, `CommentRefType`, `CommentType`) so `prisma generate` works. The stub's `Comment` keeps its columns and drops the relations to `Bounties`, `Submission`, `PoW` and `GrantApplication`. `refId` stays a plain string column with no foreign key, so `prisma validate` passes, and `User.Comment` stays. Lane G later adds a course value to `CommentRefType`. Rewrite the `~` comment files. | 2 | Product pages disappear. Comment get, create, pin and delete stay. Agent comment routes do not. Ownership checks in `create.ts` and `[id]/pin.ts` (listing `pocId`, `prisma.bounties`) are rewritten in the strip PR to check course ownership, and comment emails go through whatever notification path survives the strip. The only SaaS left is Privy, created lazily, so `next build` works with only `DATABASE_URL`. The Privy files on the allowlist are moved to `src/sldtp/auth/` unchanged in this PR, to keep it a pure delete. | 16 |
 | 4 | Prune dependencies: remove packages for deleted code (Solana ×12, Sumsub, Upstash, ioredis, BullMQ, Resend, svix, PostHog, Axiom, GA, AI SDK, OpenRouter, googleapis, google-auth-library, jsonwebtoken, TipTap ×14, prosemirror ×3, gsap, confetti, next-pwa, next-auth, `@vercel/functions`, airtable helpers). Keep `@privy-io/react-auth`, `@privy-io/node` and `cloudinary` (the §2.2 image handlers, until object storage replaces it); run `pnpm dlx knip`; regenerate lockfile | 3 | Lockfile churn only | 4 |
-| 5 | FND-05 remainder. Done on integration: `next` 16.4.6, `react` and `react-dom` 19.2.4, `prisma` 7.4.2, and a non-blocking `pnpm audit` plus `osv-scanner` job. Still open: exact pins for `@prisma/client`, `@prisma/adapter-mariadb` and `mariadb`; `images.unoptimized: true`; `.nvmrc` for the Node 24 runtime in ADR-0004 | 4 | Should be none: the kept kit has no Next-specific APIs beyond `next/font` and `next/link` | 4 (FND-05) |
+| 5 | FND-05 remainder. Done on `develop`: `next` 16.4.6, `react` and `react-dom` 19.2.4, `prisma` 7.4.2, and a non-blocking `pnpm audit` plus `osv-scanner` job. Still open: exact pins for `@prisma/client`, `@prisma/adapter-mariadb` and `mariadb`; `images.unoptimized: true`; `.nvmrc` for the Node 24 runtime in ADR-0004 | 4 | Should be none: the kept kit has no Next-specific APIs beyond `next/font` and `next/link` | 4 (FND-05) |
 | 6 | FND-09: target `schema.prisma` ([data model](data-model-final.md)), `relationMode = "foreignKeys"`, `prisma/migrations/0000_baseline`; Compose for MariaDB 10.11 + Mailpit; CI applies migrations to an empty DB and checks drift. `User` keeps `privyDid`. `Comment` stays for Q&A boards (`refType`, `refId`, `replyToId`, `isPinned`, `isActive`, plus `CommentRefType` and `CommentType`), without relations to deleted listing models | 3 | Nothing runtime yet; feature work starts on real tables | 16 (plan had 24) |
 | 7 | Adapt Privy (AUT-01, AUT-05): `requireUser`/`requireRole`/`withPageRole` over `getPrivyToken`, role enum, first-login provisioning, dev stub that fakes `getPrivyToken` | 6 | All new routes use the new helpers from here on | in AUT-01/05 |
 | 8 | Re-introduce, deliberately, only what SLDTP needs: `nodemailer`, `next-intl`, `pdf-lib`, `qrcode`, `serwist` + `@serwist/cli` + `@serwist/next` (config mode) and `idb-keyval` (ADR-0011), `rclone` (ops, not npm), `papaparse` (kept), `marked` + `isomorphic-dompurify` (kept) | as features land | none | in feature items |
@@ -146,7 +146,7 @@ Only if ADR-0010 is rejected. Order is leaves first, by import fan-in:
 
 | Order | Delete | Why this order | Then fix in kept code |
 | --- | --- | --- | --- |
-| 1 | `dev-tools`, `app/api/dev-tool/**` | No importers except one page. `dummy-submissions` is already deleted on integration. The old guard was `VERCEL_ENV === 'production'` | none |
+| 1 | `dev-tools`, `app/api/dev-tool/**` | No importers except one page. `dummy-submissions` is already deleted on `develop`. The old guard was `VERCEL_ENV === 'production'` | none |
 | 2 | Telemetry: `instrumentation-client.ts`, PostHog calls (108 files), GA, Axiom | Touches everything but mechanically; do it early so later diffs are clean | delete calls |
 | 3 | `wallet`, `context/SolanaWallet.tsx`, `app/api/wallet/**`, `tokens`, `token-icon`, `constants/tokenList.ts`, `components/ui/token-*` | Imported by `listing-builder` (4+3), `sponsor-dashboard` (3+2), `navbar` (2), `_app` (TokenListProvider) | reward/token UI in builder and dashboard |
 | 4 | `credits`, `store/credit.ts` | Imported by `listings` (4), `navbar` (4), `submission/create.ts` | submission create, navbar |

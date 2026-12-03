@@ -8,7 +8,7 @@ on:
   push:
     branches:
       - main
-      - integration
+      - develop
 
 jobs:
   check:
@@ -104,7 +104,7 @@ jobs:
 
   # Build only. Not a required check. Do not push the image.
   image:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/integration'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     concurrency:
       group: image-${{ github.workflow }}-${{ github.ref }}

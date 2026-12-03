@@ -1,6 +1,6 @@
 # Components
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections are the beta. The delete list and the allowlist are in [strip-map.md](../strip-map.md).
+Checked against `develop` at `b6c208cf6`. **Planned** sections are the beta. The delete list and the allowlist are in [strip-map.md](../strip-map.md).
 
 ## Current
 

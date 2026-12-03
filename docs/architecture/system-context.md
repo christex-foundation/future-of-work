@@ -1,6 +1,6 @@
 # System context
 
-Checked against `integration` at `b6c208cf6` (27 Nov 2026). **Planned** sections are the March 2027 beta from the accepted ADRs. They are not built.
+Checked against `develop` at `b6c208cf6` (27 Nov 2026). **Planned** sections are the March 2027 beta from the accepted ADRs. They are not built.
 
 The inherited app is one Next.js 16.4.6 process (React 19.2.4, TypeScript 5.8.3, Tailwind 4). Every UI page is the Pages Router. Identity for login is Privy. Data is Prisma 7.4.2 on MySQL, with a MariaDB adapter and a PlanetScale adapter in `src/prisma.ts`. Around that core the tree still calls Solana, Cloudinary, Resend, Upstash, BullMQ, PostHog, Airtable, Sumsub, OpenRouter, and other SaaS. `src/sldtp/` does not exist yet.
 

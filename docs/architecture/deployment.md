@@ -6,9 +6,9 @@
 
 The app runs on Vercel in `fra1`. MySQL 8.4 is in Western Europe. The vendor is not chosen here. Postgres is not used.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `integration`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, pushes the Prisma schema to an empty MySQL 8.4, runs `pnpm test`, applies `prisma/migrations` to a second empty database, and runs `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code`. Prisma 7.4 reads the shadow database from `SHADOW_DATABASE_URL` in `prisma.config.ts`. This CLI rejects a `--shadow-database-url` flag. `prisma db push` is only that empty test database. `audit` is non-blocking.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, pushes the Prisma schema to an empty MySQL 8.4, runs `pnpm test`, applies `prisma/migrations` to a second empty database, and runs `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code`. Prisma 7.4 reads the shadow database from `SHADOW_DATABASE_URL` in `prisma.config.ts`. This CLI rejects a `--shadow-database-url` flag. `prisma db push` is only that empty test database. `audit` is non-blocking.
 
-`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `integration`. It does not push to a registry. It is not a required check.
+`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. It is not a required check.
 
 `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, Sumsub, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
 

@@ -10,7 +10,7 @@ on:
   push:
     branches:
       - main
-      - integration
+      - develop
 
 concurrency:
   group: security-${{ github.workflow }}-${{ github.ref }}

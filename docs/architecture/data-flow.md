@@ -1,6 +1,6 @@
 # Data flow
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections describe the beta. The field list is [data-model-final.md](../data-model-final.md).
+Checked against `develop` at `b6c208cf6`. **Planned** sections describe the beta. The field list is [data-model-final.md](../data-model-final.md).
 
 ## Current login
 
