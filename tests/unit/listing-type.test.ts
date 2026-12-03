@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createListingFormSchema } from '@/features/listing-builder/types/schema';
+import { getListingDefaults } from '@/features/listing-builder/utils/form';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -33,6 +34,17 @@ describe('createListingFormSchema type', () => {
     const result = schema.safeParse(bountyPayload('bounty'));
 
     expect(result.success).toBe(true);
+  });
+
+  it('seeds a bounty when the new-listing link asks for hackathon', () => {
+    const defaults = getListingDefaults({
+      isGod: false,
+      isEditing: false,
+      isST: false,
+      type: 'hackathon',
+    });
+
+    expect(defaults.type).toBe('bounty');
   });
 
   it('rejects hackathon as a listing type', () => {
