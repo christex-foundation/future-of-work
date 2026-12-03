@@ -5,6 +5,8 @@
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan FND-03, FND-06 to FND-08, FND-10; CTO tools/deleted-paths.example
 
+Updated: grants removed (cleanup PR 2).
+
 ## Amendment (2026-12-01)
 
 Spec v0.2 §20.6 lane G keeps the job-board comment thread so it can become per-course Q&A boards. This amends the decision sentence that deletes all of `src/features` and the schema. The strip stub keeps `User` and `Comment`.

@@ -43,7 +43,7 @@ export const FeedCardHeader = ({
   }
   const a = action.toLowerCase();
   let tag = { label: 'Submission', cls: 'text-[#6B7A4F]' };
-  if (a.includes('won') || a.includes('selected') || a.includes('grant')) {
+  if (a.includes('won') || a.includes('selected')) {
     tag = { label: 'Win', cls: 'text-[#A83F22]' };
   } else if (a.includes('applied')) {
     tag = { label: 'Project', cls: 'text-[#2C3A2E]' };

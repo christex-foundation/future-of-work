@@ -10,7 +10,6 @@ import {
 } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { findSkillBySlug } from '@/features/listings/utils/skill';
 
@@ -79,7 +78,6 @@ const SkillPage = ({
     >
       <div className="w-full">
         <ListingsSection type="skill" skill={slug} />
-        <GrantsSection hideWhenEmpty type="skill" skill={slug} />
       </div>
     </Home>
   );

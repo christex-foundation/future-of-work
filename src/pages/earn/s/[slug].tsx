@@ -24,7 +24,6 @@ import {
 } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import {
   type EmptySectionFilters,
   ListingsSection,
@@ -144,8 +143,8 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
       lead: true,
     },
     { k: 'Completion rate', v: completionStr },
-    stats?.totalListingsAndGrants != null
-      ? { k: 'Listings posted', v: fmtNum(stats.totalListingsAndGrants) }
+    stats?.totalListings != null
+      ? { k: 'Listings posted', v: fmtNum(stats.totalListings) }
       : null,
     stats?.totalSubmissionsAndApplications != null
       ? { k: 'Submissions', v: fmtNum(stats.totalSubmissionsAndApplications) }
@@ -280,7 +279,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
         {bio && (
           <LinkTextParser
             text={bio}
-            className="mt-9 max-w-[58ch] font-serif text-[clamp(20px,2.4vw,27px)] leading-[1.4] font-normal break-normal tracking-[-0.01em] text-[#332b23]"
+            className="mt-9 max-w-[58ch] font-serif text-[clamp(20px,2.4vw,27px)] leading-[1.4] font-normal tracking-[-0.01em] break-normal text-[#332b23]"
           />
         )}
 
@@ -319,7 +318,6 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
             sponsorIndex
             customEmptySection={customEmptySection}
           />
-          <GrantsSection hideWhenEmpty type="sponsor" sponsor={sSlug} />
         </div>
 
         {/* CTA BAND */}

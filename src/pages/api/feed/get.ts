@@ -3,7 +3,6 @@ import { type NextApiRequest, type NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type GrantApplicationInclude } from '@/prisma/models';
 import { type CommentFindManyArgs } from '@/prisma/models/Comment';
 import { type PoWGetPayload, type PoWInclude } from '@/prisma/models/PoW';
 import { type SubmissionInclude } from '@/prisma/models/Submission';
@@ -289,94 +288,8 @@ export default async function handler(
       pow.unshift(powHighlighted);
     }
 
-    logger.debug(`Fetching grants from ${startDate} to ${endDate}`);
-    const grantApplicationInclude: GrantApplicationInclude = {
-      user: {
-        select: {
-          firstName: true,
-          lastName: true,
-          photo: true,
-          username: true,
-        },
-      },
-      grant: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          token: true,
-          isPrivate: true,
-          sponsor: {
-            select: {
-              name: true,
-              logo: true,
-              slug: true,
-            },
-          },
-        },
-      },
-      Comments: commentsInclude,
-      _count: {
-        select: {
-          Comments: commentsCountInclude,
-        },
-      },
-    };
-    const grantApplications =
-      !takeOnlyType || (takeOnlyType && takeOnlyType === 'grant-application')
-        ? await prisma.grantApplication.findMany({
-            where: {
-              OR: [
-                {
-                  applicationStatus: 'Approved',
-                },
-                {
-                  applicationStatus: 'Completed',
-                },
-              ],
-              decidedAt: {
-                ...(startDate ? { gte: startDate } : {}),
-                lte: endDate,
-              },
-              ...(userId ? { userId: userId as string } : {}),
-              grant: userId ? {} : { isPrivate: false },
-            },
-            skip: parseInt(skip as string, 10),
-            take: parseInt(take as string, 10),
-            orderBy:
-              filter === 'popular'
-                ? [{ likeCount: 'desc' }, { decidedAt: 'desc' }]
-                : { decidedAt: 'desc' },
-            include: grantApplicationInclude,
-          })
-        : [];
-
-    const grantApplicationHighlighted =
-      !grantApplications.find((ga) => ga.id === highlightId) &&
-      !!highlightId &&
-      highlightType === 'grant-application'
-        ? await prisma.grantApplication.findUnique({
-            where: {
-              id: highlightId,
-              ...(userId ? { userId: userId as string } : {}),
-              OR: [
-                {
-                  applicationStatus: 'Approved',
-                },
-                {
-                  applicationStatus: 'Completed',
-                },
-              ],
-            },
-            include: grantApplicationInclude,
-          })
-        : null;
-    if (grantApplicationHighlighted) {
-      grantApplications.unshift(grantApplicationHighlighted);
-    }
-
     logger.info(
-      `Fetched ${submissions.length} submissions, ${pow.length} PoWs and ${grantApplications} grant applications`,
+      `Fetched ${submissions.length} submissions and ${pow.length} PoWs`,
     );
 
     // Some legacy rows reference a user that no longer exists; skip those so a
@@ -389,7 +302,6 @@ export default async function handler(
           sub.agentId === profileAgentId),
     );
     const safePow = pow.filter((p) => p.user);
-    const safeGrants = grantApplications.filter((ga) => ga.user);
 
     const results = [
       ...safeSubmissions.map((sub) => ({
@@ -489,40 +401,6 @@ export default async function handler(
         ogImage: getCloudinaryFetchUrl(pow.ogImage),
         commentCount: pow._count.Comments,
         recentCommenters: pow.Comments,
-      })),
-      ...safeGrants.map((ga) => ({
-        id: isOwnerProfile || !ga.grant.isPrivate ? ga.id : null,
-        createdAt: ga.decidedAt || ga.createdAt,
-        userId: ga.userId,
-        firstName: ga.user.firstName,
-        lastName: ga.user.lastName,
-        photo: ga.user.photo,
-        username: ga.user.username,
-        listingId: isOwnerProfile || !ga.grant.isPrivate ? ga.grant.id : null,
-        listingTitle:
-          isOwnerProfile || !ga.grant.isPrivate ? ga.grant.title : null,
-        listingSlug:
-          isOwnerProfile || !ga.grant.isPrivate ? ga.grant.slug : null,
-        token: ga.grant.token,
-        sponsorName:
-          isOwnerProfile || !ga.grant.isPrivate //@ts-expect-error prisma ts error, this exists based on above include
-            ? ga.grant.sponsor.name
-            : null,
-        sponsorLogo:
-          isOwnerProfile || !ga.grant.isPrivate //@ts-expect-error prisma ts error, this exists based on above include
-            ? ga.grant.sponsor.logo
-            : null,
-        sponsorSlug:
-          isOwnerProfile || !ga.grant.isPrivate //@ts-expect-error prisma ts error, this exists based on above include
-            ? ga.grant.sponsor.slug
-            : null,
-        type: 'grant-application',
-        grantApplicationAmount: ga.approvedAmount,
-        like: ga.like,
-        likeCount: ga.likeCount,
-        commentCount: ga._count.Comments,
-        recentCommenters: ga.Comments,
-        isPrivate: isOwnerProfile ? false : ga.grant.isPrivate,
       })),
     ];
 

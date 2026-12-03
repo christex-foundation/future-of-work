@@ -6,13 +6,12 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { userStatsQuery } from '@/features/home/queries/user-stats';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { ProBanner } from '@/features/pro/components/ProBanner';
 import { ProSidebar } from '@/features/pro/components/ProSidebar';
-import { getURL } from '@/utils/validUrl';
 
 interface HomePageProps {
   readonly potentialSession: boolean;
@@ -66,7 +65,6 @@ export default function ProPage({ potentialSession }: HomePageProps) {
                 potentialSession={potentialSession}
                 customEmptySection={customEmptySection}
               />
-              <GrantsSection type="pro" />
             </div>
           </div>
           <ProSidebar />

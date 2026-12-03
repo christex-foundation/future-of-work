@@ -3,7 +3,6 @@ import { dayjs } from '@/utils/dayjs';
 interface GetPayoutCopyParams {
   approvedAt?: string | Date | undefined;
   winnerAnnouncedAt?: string | Date | undefined;
-  trancheApprovedAt?: string | Date | undefined;
   kycVerifiedAt?: string | Date | null;
   now?: string;
 }
@@ -12,17 +11,11 @@ const MONDAY_INDEX = 1; // Sunday=0, Monday=1
 const CUTOFF_HOUR_UTC = 12; // 12:00 UTC
 
 function getRefTimestamp(params: GetPayoutCopyParams): dayjs.Dayjs {
-  const {
-    approvedAt,
-    winnerAnnouncedAt,
-    trancheApprovedAt,
-    kycVerifiedAt,
-    now,
-  } = params;
+  const { approvedAt, winnerAnnouncedAt, kycVerifiedAt, now } = params;
 
   const nowUtc = dayjs.utc(now ?? undefined);
 
-  const approvalDate = approvedAt ?? winnerAnnouncedAt ?? trancheApprovedAt;
+  const approvalDate = approvedAt ?? winnerAnnouncedAt;
   const approved = approvalDate ? dayjs.utc(approvalDate) : null;
 
   const kyc = kycVerifiedAt ? dayjs.utc(kycVerifiedAt) : null;

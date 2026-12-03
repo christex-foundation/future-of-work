@@ -182,7 +182,6 @@ export const SubmissionHeader = ({
   };
 
   const getEditText = () => {
-    if (bounty?.type === 'grant') return null;
     if (bounty?.type === 'bounty') return 'Edit Bounty';
     if (bounty?.type === 'project') return 'Edit Project';
     if (bounty?.type === 'hackathon') return 'Edit Track';
@@ -190,9 +189,6 @@ export const SubmissionHeader = ({
   };
 
   const getListingUrl = () => {
-    if (bounty?.type === 'grant') {
-      return `${getURL()}earn/grants/${bounty.slug}`;
-    }
     return `${getURL()}earn/listing/${bounty?.slug}`;
   };
 
@@ -202,8 +198,7 @@ export const SubmissionHeader = ({
     isCoreMember &&
     bounty?.isPublished &&
     !bounty?.isWinnersAnnounced &&
-    pastDeadline &&
-    bounty?.type !== 'grant',
+    pastDeadline,
   );
 
   const totalPodiumSpots = remainings
@@ -302,10 +297,8 @@ export const SubmissionHeader = ({
               </DropdownMenuItem>
 
               {!!(
-                (user?.role === 'GOD' && bounty?.type !== 'grant') ||
-                (bounty?.isPublished &&
-                  !pastDeadline &&
-                  bounty.type !== 'grant') ||
+                user?.role === 'GOD' ||
+                (bounty?.isPublished && !pastDeadline) ||
                 canCoreMemberEditInReview
               ) &&
                 !isHackathonPage &&

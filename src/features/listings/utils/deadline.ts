@@ -1,12 +1,6 @@
 import dayjs from 'dayjs';
 
-export const formatDeadline = (
-  deadline: string | undefined,
-  type: string | undefined,
-) => {
-  if (type === 'grant') {
-    return 'In Progress';
-  }
+export const formatDeadline = (deadline: string | undefined): string => {
   return deadline ? dayjs(deadline).format("DD MMM'YY h:mm A") : '-';
 };
 

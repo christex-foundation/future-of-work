@@ -4,7 +4,6 @@ import Redis from 'ioredis';
 import logger from '@/lib/server/log';
 
 type AgentActionType =
-  | 'autoReviewGrantApplication'
   | 'generateContextProject'
   | 'autoReviewProjectApplication'
   | 'generateContextBounty';

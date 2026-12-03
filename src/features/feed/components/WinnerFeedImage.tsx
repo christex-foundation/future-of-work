@@ -8,12 +8,10 @@ export const WinnerFeedImage = ({
   token,
   winnerPosition,
   rewards,
-  grantApplicationAmount,
 }: {
   token: string | undefined;
   winnerPosition: keyof Rewards | undefined;
   rewards: Rewards | undefined;
-  grantApplicationAmount?: number;
 }) => {
   return (
     <div className="flex h-[200px] w-full flex-col justify-center bg-[#C4502E] md:h-[350px]">
@@ -29,22 +27,12 @@ export const WinnerFeedImage = ({
           symbol={token}
         />
         <p className="font-serif text-[28px] font-normal tracking-[-0.01em] text-[#FBF7EF] md:text-[52px]">
-          {!!grantApplicationAmount ? (
-            grantApplicationAmount
-          ) : (
-            <>
-              {winnerPosition ? `${rewards?.[Number(winnerPosition)]}` : 'N/A'}
-            </>
-          )}{' '}
+          {winnerPosition ? `${rewards?.[Number(winnerPosition)]}` : 'N/A'}{' '}
           {token}
         </p>
       </div>
       <p className="mx-auto my-4 w-fit rounded-full bg-[#FBF7EF]/15 px-4 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#FBF7EF] uppercase md:text-sm">
-        {!!grantApplicationAmount ? (
-          'GRANT'
-        ) : (
-          <>{getRankLabels(Number(winnerPosition))?.toUpperCase()} PRIZE</>
-        )}
+        {getRankLabels(Number(winnerPosition))?.toUpperCase()} PRIZE
       </p>
     </div>
   );

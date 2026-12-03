@@ -47,21 +47,6 @@ export async function addWinBonusCredit(userId: string, submissionId: string) {
   }
 }
 
-export async function addGrantWinBonusCredit(
-  userId: string,
-  applicationId: string,
-) {
-  await prisma.creditLedger.create({
-    data: {
-      userId,
-      applicationId,
-      type: CreditEventType.GRANT_WIN_BONUS,
-      effectiveMonth: nextMonth,
-      change: 1,
-    },
-  });
-}
-
 export async function addSpamPenaltyCredit(submissionId: string) {
   try {
     const submission = await prisma.submission.findFirst({
@@ -91,26 +76,11 @@ export async function addSpamPenaltyCredit(submissionId: string) {
   }
 }
 
-export async function addSpamPenaltyGrant(
-  userId: string,
-  applicationId: string,
-) {
-  await prisma.creditLedger.create({
-    data: {
-      userId,
-      applicationId,
-      type: CreditEventType.GRANT_SPAM_PENALTY,
-      effectiveMonth: nextMonth,
-      change: -1,
-    },
-  });
-}
-
 export async function addCreditDispute(
   userId: string,
   type: CreditEventType,
   id: string,
-) {
+): Promise<void> {
   if (type === CreditEventType.SPAM_DISPUTE) {
     await prisma.creditLedger.create({
       data: {
@@ -119,17 +89,6 @@ export async function addCreditDispute(
         effectiveMonth: nextMonth,
         change: 0,
         submissionId: id,
-        decision: 'Pending',
-      },
-    });
-  } else if (type === CreditEventType.GRANT_SPAM_DISPUTE) {
-    await prisma.creditLedger.create({
-      data: {
-        userId,
-        type: CreditEventType.GRANT_SPAM_DISPUTE,
-        effectiveMonth: nextMonth,
-        change: 0,
-        applicationId: id,
         decision: 'Pending',
       },
     });

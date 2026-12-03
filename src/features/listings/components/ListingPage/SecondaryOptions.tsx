@@ -51,7 +51,6 @@ export function SecondaryOptions({
         </DropdownMenuContent>
       </DropdownMenu>
       <ShareListing
-        source="listing"
         listing={listing}
         open={shareOpen}
         onOpenChange={setShareOpen}

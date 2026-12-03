@@ -42,7 +42,7 @@ export const exclusiveSponsorData: Record<
     id: 'c7617065-2ff3-48db-8d1f-f040536b53c7',
     title: 'Jupiter',
     description:
-      'Exclusive opportunities for all the Catdets! Contribute to the Jupiter ecosystem through bounties, gigs, and grants available below.',
+      'Exclusive opportunities for all the Catdets! Contribute to the Jupiter ecosystem through bounties and gigs available below.',
   },
   tars: {
     id: '001f2124-4299-4b96-ac7e-f235a07b9268',

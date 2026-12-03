@@ -38,7 +38,7 @@ export const isListingEditable = ({
   listing,
   user,
 }: IsListingEditableParams) => {
-  if (!listing || !user || listing.type === 'grant') {
+  if (!listing || !user) {
     return false;
   }
 

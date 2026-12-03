@@ -25,17 +25,10 @@ export const UnpublishModal = ({
   const { user } = useUser();
 
   const updateMutation = useMutation({
-    mutationFn: async (status: boolean) => {
-      let result;
-      if (listing?.type === 'grant') {
-        result = await api.post(`/api/grants/update/${listing.id}/`, {
-          isPublished: status,
-        });
-      } else {
-        result = await api.post(
-          `/api/sponsor-dashboard/listing/${listing?.id}/unpublish`,
-        );
-      }
+    mutationFn: async () => {
+      const result = await api.post(
+        `/api/sponsor-dashboard/listing/${listing?.id}/unpublish`,
+      );
       return result.data;
     },
     onSuccess: (data) => {
@@ -64,8 +57,8 @@ export const UnpublishModal = ({
     },
   });
 
-  const changeBountyStatus = (status: boolean) => {
-    updateMutation.mutate(status);
+  const changeBountyStatus = () => {
+    updateMutation.mutate();
   };
 
   const dialogContent: { header: string; subtext: React.ReactNode } =
@@ -95,7 +88,7 @@ export const UnpublishModal = ({
         className="m-0 border-2 border-[#1d1815] bg-[#FBF7EF] p-0 shadow-[5px_5px_0_#1d1815]"
         hideCloseIcon
       >
-        <DialogTitle className="font-serif text-md -mb-1 px-6 pt-4 font-semibold text-[#1d1815]">
+        <DialogTitle className="text-md -mb-1 px-6 pt-4 font-serif font-semibold text-[#1d1815]">
           {dialogContent.header}
         </DialogTitle>
         <Separator className="bg-[#1d1815]" />
@@ -114,7 +107,7 @@ export const UnpublishModal = ({
             <Button
               className="flex-1 rounded-lg border-2 border-[#1d1815] bg-[#ce4a2b] text-[#f4eee3] shadow-[3px_3px_0_#1d1815] hover:bg-[#A6371C]"
               disabled={updateMutation.isPending}
-              onClick={() => changeBountyStatus(false)}
+              onClick={changeBountyStatus}
             >
               {updateMutation.isPending ? (
                 <>

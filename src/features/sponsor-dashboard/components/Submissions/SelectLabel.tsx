@@ -20,7 +20,7 @@ import { colorMap } from '../../utils/statusColorMap';
 
 interface Props {
   listingSlug: string;
-  type: BountyType | 'grant' | undefined;
+  type: BountyType | undefined;
 }
 
 export const SelectLabel = ({ listingSlug, type }: Props) => {

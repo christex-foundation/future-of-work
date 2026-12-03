@@ -113,7 +113,6 @@ export const filterRegionCountry = (
 
 export const getRegionTooltipLabel = (
   region: string | undefined,
-  isGrant: boolean = false,
   chapters: ChapterRegionData[] = [],
 ) => {
   const normalizedRegion = region?.trim() || '';
@@ -139,9 +138,9 @@ export const getRegionTooltipLabel = (
     case 'global':
       return 'This listing is open to everyone in the world!';
     case 'balkan':
-      return `You need to be a resident of one of the Balkan countries to be able to participate in this ${isGrant ? 'grant' : 'listing'}`;
+      return `You need to be a resident of one of the Balkan countries to be able to participate in this listing`;
     default:
-      return `You need to be a resident of ${country} to participate in this ${isGrant ? 'grant' : 'listing'} `;
+      return `You need to be a resident of ${country} to participate in this listing`;
   }
 };
 

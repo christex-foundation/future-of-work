@@ -1,9 +1,9 @@
 'use client';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { getURL } from '@/utils/validUrl';
 
 import Accordion from '../common/Accordion';
-import { getURL } from '@/utils/validUrl';
 
 export default function CollabServices() {
   return (
@@ -23,15 +23,7 @@ export default function CollabServices() {
           btnLink={`${getURL()}earn`}
         />
         <Accordion
-          image={`${ASSET_URL}/st/images/grant_new.png`}
-          heading="Instagrants"
-          subheading="fast grants to incentivize builders"
-          content="Fund or apply for small grants to get started any projects — code, content or community for the Solana ecosystem. You might just make the next moonshot!"
-          btnText="Learn more"
-          btnLink={`${getURL()}earn/grants/`}
-        />
-        <Accordion
-          image={`${ASSET_URL}/st/images/grant_new.png`}
+          image={`${ASSET_URL}/st/images/market_new.png`}
           heading="Meetups"
           subheading="seed hyperlocal communities in every city"
           content="Organize events to bring contributors in your city and local universities to meet each other and earn together!"

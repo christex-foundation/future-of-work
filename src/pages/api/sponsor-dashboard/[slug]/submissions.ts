@@ -77,12 +77,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
                 },
               },
             },
-            GrantApplication: {
-              select: {
-                approvedAmountInUSD: true,
-                applicationStatus: true,
-              },
-            },
           },
         },
         listing: true,
@@ -91,20 +85,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     });
 
     const submissions = query.map((submission) => {
-      const listingWinnings = submission.user.Submission.filter(
+      const totalEarnings = submission.user.Submission.filter(
         (s) => s.isWinner && s.listing?.isWinnersAnnounced,
       ).reduce((sum, submission) => sum + (submission.rewardInUSD || 0), 0);
-
-      const grantWinnings = submission.user.GrantApplication.filter(
-        (g) =>
-          g.applicationStatus === 'Approved' ||
-          g.applicationStatus === 'Completed',
-      ).reduce(
-        (sum, submission) => sum + (submission.approvedAmountInUSD || 0),
-        0,
-      );
-
-      const totalEarnings = listingWinnings + grantWinnings;
 
       return { ...submission, totalEarnings };
     });

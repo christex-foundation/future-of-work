@@ -5,6 +5,8 @@
 - Deciders: CEO, via the CTO. The AUT-10 limiter exception was approved by the CTO the same day.
 - Relates to: [ADR-0013](0013-no-queue-no-redis.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [PR #17](https://github.com/christex-foundation/future-of-work/pull/17)
 
+Updated: grants removed (cleanup PR 2).
+
 ## Context and problem statement
 
 `src/lib/redis.ts` throws at import when `UPSTASH_REDIS_REST_URL` or `UPSTASH_REDIS_REST_TOKEN` is missing. Importing a rate limiter or a lock then stops `next build` and process start. Redis stays in the tree for launch, and the process has to boot when those variables are unset.

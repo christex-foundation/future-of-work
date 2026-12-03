@@ -1,10 +1,21 @@
 import { prisma } from '@/prisma';
 
+interface LikeUpdateResult<TRecord> {
+  readonly likesIncremented: boolean;
+  readonly updatedData: TRecord;
+}
+
 export async function updateLike(
-  model: 'submission' | 'poW' | 'grantApplication',
+  model: 'submission' | 'poW',
   itemId: string,
   userId: string,
-) {
+): Promise<
+  LikeUpdateResult<
+    Awaited<
+      ReturnType<typeof prisma.submission.update | typeof prisma.poW.update>
+    >
+  >
+> {
   let result;
 
   if (model === 'submission') {
@@ -13,20 +24,12 @@ export async function updateLike(
         id: itemId,
       },
     });
-  } else if (model === 'poW') {
+  } else {
     result = await prisma.poW.findFirst({
       where: {
         id: itemId,
       },
     });
-  } else if (model === 'grantApplication') {
-    result = await prisma.grantApplication.findFirst({
-      where: {
-        id: itemId,
-      },
-    });
-  } else {
-    throw new Error('Invalid model provided');
   }
 
   let newLikes = [];
@@ -71,18 +74,8 @@ export async function updateLike(
         likeCount,
       },
     });
-  } else if (model === 'poW') {
+  } else {
     updateLike = await prisma.poW.update({
-      where: {
-        id: itemId,
-      },
-      data: {
-        like: newLikes,
-        likeCount,
-      },
-    });
-  } else if (model === 'grantApplication') {
-    updateLike = await prisma.grantApplication.update({
       where: {
         id: itemId,
       },

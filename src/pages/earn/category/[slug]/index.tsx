@@ -10,7 +10,6 @@ import {
 } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { findCategoryBySlug } from '@/features/listings/utils/category';
 
@@ -70,7 +69,6 @@ const CategoryPage = ({
     >
       <div className="w-full">
         <ListingsSection type="category" category={categoryName} />
-        <GrantsSection hideWhenEmpty type="category" category={categoryName} />
       </div>
     </Home>
   );

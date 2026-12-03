@@ -213,10 +213,7 @@ export default function Hackathon() {
               </TableHeader>
               <TableBody className="w-full">
                 {bounties.map((currentBounty) => {
-                  const deadline = formatDeadline(
-                    currentBounty?.deadline,
-                    currentBounty?.type,
-                  );
+                  const deadline = formatDeadline(currentBounty?.deadline);
 
                   const bountyStatus = getListingStatus(currentBounty);
 

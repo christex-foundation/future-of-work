@@ -438,9 +438,7 @@ export default function BountySubmissions({ slug }: Props) {
               showSurvey={() => setSurveyOpen(true)}
             />
           )}
-          {surveyOpen && bounty?.type !== 'grant' && (
-            <Survey open={surveyOpen} setOpen={setSurveyOpen} />
-          )}
+          {surveyOpen && <Survey open={surveyOpen} setOpen={setSurveyOpen} />}
           <SubmissionHeader
             bounty={bounty}
             remainings={remainings}

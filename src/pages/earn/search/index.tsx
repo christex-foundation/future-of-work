@@ -10,6 +10,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { generateWebSiteSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
 import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { DropdownFilter } from '@/features/search/components/DropdownFilter';
@@ -19,7 +20,6 @@ import { Results } from '@/features/search/components/Results';
 import { useSearchListings } from '@/features/search/hooks/useSearchListings';
 import { useSearchState } from '@/features/search/hooks/useSearchState';
 import { getUserRegion } from '@/features/search/utils/userRegionSearch';
-import { getURL } from '@/utils/validUrl';
 
 interface SearchProps {
   initialQuery?: string;
@@ -59,7 +59,6 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
     status: activeStatus,
     skills: activeSkills,
     bountiesLimit: 10,
-    grantsLimit: 3,
     userRegion: userRegion || undefined,
   });
 
@@ -92,7 +91,7 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
             description={
               searchTerm
                 ? `Search results for "${searchTerm}" on Superteam Earn`
-                : 'Search for bounties, grants, and opportunities on Superteam Earn'
+                : 'Search for bounties and opportunities on Superteam Earn'
             }
             canonical={`${getURL()}earn/search/`}
             og={ASSET_URL + `/og/og.png`}

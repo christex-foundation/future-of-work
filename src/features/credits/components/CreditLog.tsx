@@ -28,10 +28,7 @@ type CreditEventType =
   | 'MONTHLY_CREDIT'
   | 'CREDIT_EXPIRY'
   | 'CREDIT_REFUND'
-  | 'GRANT_SPAM_PENALTY'
-  | 'GRANT_WIN_BONUS'
   | 'SPAM_DISPUTE'
-  | 'GRANT_SPAM_DISPUTE'
   | 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITEE'
   | 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITER'
   | 'REFERRAL_INVITEE_WIN_BONUS_INVITER';
@@ -215,8 +212,7 @@ export function CreditHistoryCard({
                   <p
                     className={`text-xs font-semibold text-slate-900 sm:text-sm`}
                   >
-                    {entry.type === 'SPAM_DISPUTE' ||
-                    entry.type === 'GRANT_SPAM_DISPUTE'
+                    {entry.type === 'SPAM_DISPUTE'
                       ? entry.decision === 'Pending'
                         ? '⏳ Pending'
                         : entry.decision === 'Approved'
@@ -226,10 +222,9 @@ export function CreditHistoryCard({
                         ? `+ ${entry.change} Credit`
                         : `- ${Math.abs(entry.change)} Credit`}
                   </p>
-                  {entry.type !== 'SPAM_DISPUTE' &&
-                    entry.type !== 'GRANT_SPAM_DISPUTE' && (
-                      <CreditIcon className="text-brand-purple size-4" />
-                    )}
+                  {entry.type !== 'SPAM_DISPUTE' && (
+                    <CreditIcon className="text-brand-purple size-4" />
+                  )}
                 </div>
                 <p className="text-xxs text-slate-500 sm:text-xs">
                   {formatDate(entry)}
@@ -246,12 +241,7 @@ export function CreditHistoryCard({
                 </div>
               ) : (
                 <Link
-                  href={
-                    entry.type === 'GRANT_SPAM_PENALTY' ||
-                    entry.type === 'GRANT_WIN_BONUS'
-                      ? `/earn/grants/${entry.submission.listing.slug}`
-                      : `/earn/listing/${entry.submission.listing.slug}`
-                  }
+                  href={`/earn/listing/${entry.submission.listing.slug}`}
                   onClick={() => {
                     posthog.capture('clicked activity_credits');
                   }}
@@ -297,7 +287,7 @@ function formatDate(entry: CreditEntry): string {
   return format(new Date(entry.createdAt), 'dd MMM, yyyy');
 }
 
-function getStatusIcon(type: CreditEventType) {
+function getStatusIcon(type: CreditEventType): ReactNode {
   if (type === 'SUBMISSION') {
     return (
       <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-3 border-white bg-emerald-600 text-white">
@@ -322,7 +312,7 @@ function getStatusIcon(type: CreditEventType) {
     );
   }
 
-  if (type === 'SPAM_PENALTY' || type === 'GRANT_SPAM_PENALTY') {
+  if (type === 'SPAM_PENALTY') {
     return (
       <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-3 border-white bg-white text-gray-700">
         <span className="text-xs">🚫</span>
@@ -330,7 +320,7 @@ function getStatusIcon(type: CreditEventType) {
     );
   }
 
-  if (type === 'WIN_BONUS' || type === 'GRANT_WIN_BONUS') {
+  if (type === 'WIN_BONUS') {
     return (
       <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-3 border-white bg-white text-gray-700">
         <span className="text-xs">🎉</span>
@@ -346,7 +336,7 @@ function getStatusIcon(type: CreditEventType) {
     );
   }
 
-  if (type === 'SPAM_DISPUTE' || type === 'GRANT_SPAM_DISPUTE') {
+  if (type === 'SPAM_DISPUTE') {
     return (
       <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-3 border-white bg-white text-white">
         <span className="text-xs">📝</span>
@@ -373,10 +363,6 @@ function getEntryTitle(entry: CreditEntry): string {
       return entry.submission.listing.type === 'project'
         ? 'Applied for Project'
         : 'Submitted to a Bounty';
-    case 'GRANT_SPAM_PENALTY':
-      return 'Application Flagged as Spam';
-    case 'GRANT_WIN_BONUS':
-      return 'Won a Grant';
     case 'MONTHLY_CREDIT':
       const now = new Date();
       const effectiveDate = new Date(entry.effectiveMonth);
@@ -392,8 +378,6 @@ function getEntryTitle(entry: CreditEntry): string {
       return `Credits Expired For ${format(new Date(entry.effectiveMonth), 'MMMM')}`;
     case 'SPAM_DISPUTE':
       return 'Spam Dispute Submitted';
-    case 'GRANT_SPAM_DISPUTE':
-      return 'Grant Spam Dispute Submitted';
     case 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITEE':
       return 'Referral Accepted Successfully';
     case 'REFERRAL_FIRST_SUBMISSION_BONUS_INVITER':

@@ -36,7 +36,7 @@ import { activeHackathonsQuery } from '@/features/sponsor-dashboard/queries/acti
 import { dashboardQuery } from '@/features/sponsor-dashboard/queries/dashboard';
 import { sponsorStatsQuery } from '@/features/sponsor-dashboard/queries/sponsor-stats';
 
-type DashboardTab = 'all' | 'bounty' | 'project' | 'grant' | 'hackathon';
+type DashboardTab = 'all' | 'bounty' | 'project' | 'hackathon';
 type DashboardStatus =
   | 'Draft'
   | 'In Progress'
@@ -72,7 +72,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
     const tabParam = searchParams.get('tab');
     if (
       tabParam &&
-      ['all', 'bounty', 'project', 'grant', 'hackathon'].includes(tabParam)
+      ['all', 'bounty', 'project', 'hackathon'].includes(tabParam)
     ) {
       return tabParam as DashboardTab;
     }
@@ -191,10 +191,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
     );
   }, [filteredListings, currentPage, listingsPerPage]);
 
-  const hasGrants = useMemo(() => {
-    return allListings?.some((listing) => listing.type === 'grant');
-  }, [allListings]);
-
   const hasHackathons = useMemo(() => {
     return allListings?.some((listing) => listing.type === 'hackathon');
   }, [allListings]);
@@ -225,7 +221,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
         all: 'all' as const,
         bounties: 'bounty' as const,
         projects: 'project' as const,
-        grants: 'grant' as const,
         hackathons: 'hackathon' as const,
       };
 
@@ -285,8 +280,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
 
   const sponsorName = user?.currentSponsor?.name ?? 'there';
   const hour = clientNow?.getHours() ?? 9;
-  const timeOfDay =
-    hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const timeOfDay = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
   const dateLabel = clientNow
     ? clientNow.toLocaleDateString('en-US', {
         weekday: 'long',
@@ -299,7 +293,6 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
     { value: 'all', label: 'All' },
     { value: 'bounties', label: 'Bounties' },
     { value: 'projects', label: 'Projects' },
-    ...(hasGrants ? [{ value: 'grants', label: 'Grants' }] : []),
     ...(hasHackathons ? [{ value: 'hackathons', label: 'Hackathons' }] : []),
   ];
   const activeTabValue =
@@ -307,11 +300,9 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
       ? 'bounties'
       : activeTab === 'project'
         ? 'projects'
-        : activeTab === 'grant'
-          ? 'grants'
-          : activeTab === 'hackathon'
-            ? 'hackathons'
-            : 'all';
+        : activeTab === 'hackathon'
+          ? 'hackathons'
+          : 'all';
 
   return (
     <SponsorLayout>
@@ -329,7 +320,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
                 <span className="inline-block h-0.5 w-6 bg-[#C4502E]" />
                 {dateLabel || 'Dashboard'}
               </div>
-              <h1 className="font-serif mt-4 text-[clamp(34px,4.6vw,56px)] leading-[0.98] font-semibold tracking-[-0.02em] text-[#221A14]">
+              <h1 className="mt-4 font-serif text-[clamp(34px,4.6vw,56px)] leading-[0.98] font-semibold tracking-[-0.02em] text-[#221A14]">
                 Good {timeOfDay},
                 <br />
                 <span className="font-medium text-[#C4502E] italic">
@@ -505,7 +496,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
                 alt="No listings yet"
                 src="/bg/talent-empty.svg"
               />
-              <p className="font-serif mt-6 text-[24px] font-semibold text-[#221A14]">
+              <p className="mt-6 font-serif text-[24px] font-semibold text-[#221A14]">
                 Create your first listing
               </p>
               <p className="mt-1 text-[#5C5147]">
@@ -531,7 +522,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
                   alt="No matches"
                   src="/bg/talent-empty.svg"
                 />
-                <p className="font-serif mt-6 text-[24px] font-semibold text-[#221A14]">
+                <p className="mt-6 font-serif text-[24px] font-semibold text-[#221A14]">
                   No matches
                 </p>
                 <p className="mt-1 text-[#5C5147]">

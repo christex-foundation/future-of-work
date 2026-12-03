@@ -110,7 +110,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           u.createdAt,
           COALESCE(submission_stats.total_submissions, 0) as totalSubmissions,
           COALESCE(submission_stats.wins, 0) as wins,
-          COALESCE(submission_stats.listing_winnings, 0) + COALESCE(grant_stats.grant_winnings, 0) as totalEarnings
+          COALESCE(submission_stats.listing_winnings, 0) as totalEarnings
         FROM User u
         LEFT JOIN (
           SELECT 
@@ -122,13 +122,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           INNER JOIN Bounties l ON s.listingId = l.id
           GROUP BY s.userId
         ) submission_stats ON u.id = submission_stats.userId
-        LEFT JOIN (
-          SELECT 
-            ga.userId,
-            COALESCE(SUM(CASE WHEN ga.applicationStatus = 'Approved' THEN ga.approvedAmountInUSD ELSE 0 END), 0) as grant_winnings
-          FROM GrantApplication ga
-          GROUP BY ga.userId
-        ) grant_stats ON u.id = grant_stats.userId
         WHERE u.location IN (${superteamCountries})
       )
       SELECT 

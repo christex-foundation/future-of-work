@@ -42,7 +42,7 @@ const StatsTooltip = ({
       {isLoading ? (
         <Skeleton className="mt-2 h-5 w-[72px]" />
       ) : (
-        <p className="font-serif text-left text-lg font-semibold text-[#1d1815]">
+        <p className="text-left font-serif text-lg font-semibold text-[#1d1815]">
           {isMonetary ? (
             <>
               $
@@ -112,7 +112,7 @@ export function Banner({
                 <div className="min-w-0">
                   <div className="flex items-center">
                     <div className="flex min-w-0 items-center gap-1">
-                      <p className="font-serif min-w-0 truncate text-lg font-semibold text-[#1d1815] group-hover:underline">
+                      <p className="min-w-0 truncate font-serif text-lg font-semibold text-[#1d1815] group-hover:underline">
                         {sponsor?.name}
                       </p>
                       {!!user?.currentSponsor?.isVerified && (
@@ -153,7 +153,7 @@ export function Banner({
               tooltipText={tooltipTextListings}
               value={
                 !isHackathon
-                  ? stats?.totalListingsAndGrants
+                  ? stats?.totalListings
                   : stats?.totalHackathonTracks
               }
               isLoading={showSkeleton}

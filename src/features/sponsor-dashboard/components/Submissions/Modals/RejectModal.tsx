@@ -22,7 +22,7 @@ export const RejectSubmissionModal = ({
 }: RejectModalProps) => {
   const [loading, setLoading] = useState<boolean>(false);
 
-  const rejectGrant = async () => {
+  const rejectSubmission = async () => {
     if (!submissionId) return;
 
     setLoading(true);
@@ -39,7 +39,7 @@ export const RejectSubmissionModal = ({
   return (
     <Dialog open={rejectIsOpen} onOpenChange={rejectOnClose}>
       <DialogContent className="m-0 p-0" hideCloseIcon>
-        <DialogTitle className="text-md font-serif -mb-1 px-6 pt-4 font-semibold text-[#1d1815]">
+        <DialogTitle className="text-md -mb-1 px-6 pt-4 font-serif font-semibold text-[#1d1815]">
           Reject Application
         </DialogTitle>
         <Separator />
@@ -57,7 +57,7 @@ export const RejectSubmissionModal = ({
             <Button
               className="flex-1 rounded-lg border-2 border-[#1d1815] bg-[#ce4a2b] text-[#f4eee3] hover:bg-[#A6371C]"
               disabled={loading}
-              onClick={rejectGrant}
+              onClick={rejectSubmission}
             >
               {loading ? (
                 <>

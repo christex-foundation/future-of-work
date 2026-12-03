@@ -39,7 +39,7 @@ interface FeedCardContainerProps {
   like: any;
   commentLink?: string;
   commentCount?: number;
-  cardType: 'submission' | 'pow' | 'grant-application';
+  cardType: 'submission' | 'pow';
   link: string;
   userId: string;
   recentCommenters?: FeedDataProps['recentCommenters'];

@@ -197,7 +197,7 @@ export async function addPaymentInfoToAirtable(
     }
     logger.debug('Airtable environment variables check passed.');
 
-    const grantsAirtableConfig = airtableConfig(airtableApiKey);
+    const paymentsAirtableConfig = airtableConfig(airtableApiKey);
     const paymentsAirtableURL = airtableUrl(paymentsBaseId, paymentsTable);
     const paymentsRegionAirtableURL = airtableUrl(paymentsBaseId, regionsTable);
 
@@ -209,7 +209,7 @@ export async function addPaymentInfoToAirtable(
       paymentsAirtableURL,
       null,
       null,
-      grantsAirtableConfig,
+      paymentsAirtableConfig,
       filterFormula,
     );
 
@@ -242,7 +242,7 @@ export async function addPaymentInfoToAirtable(
       paymentsRegionAirtableURL,
       'Country',
       regionName,
-      grantsAirtableConfig,
+      paymentsAirtableConfig,
     );
 
     if (!regionRecordId) {
@@ -276,7 +276,7 @@ export async function addPaymentInfoToAirtable(
     const response = await axios.post(
       paymentsAirtableURL,
       JSON.stringify(airtablePayload),
-      grantsAirtableConfig,
+      paymentsAirtableConfig,
     );
 
     const createdRecordId = response.data?.records?.[0]?.id;

@@ -18,53 +18,11 @@ import { getUserSession } from '@/features/auth/utils/getUserSession';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function escapeLikePattern(str: string): string {
-  return str.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
-}
-
-const GRANT_IMAGE_SOURCES: ReadonlySet<ImageSource> = new Set([
-  'grant-event-pictures',
-  'grant-event-receipts',
-  'grant-agentic-receipts',
-]);
-
-type GrantImageReference = {
-  readonly applicationUserId: string;
-  readonly sponsorId: string;
-};
-
 function imagePublicIdInSourceFolder(
   publicId: string,
   source: ImageSource,
 ): boolean {
   return publicId.startsWith(`${UPLOAD_CONFIGS[source].folder}/`);
-}
-
-function callerMayDeleteGrantImage(
-  userId: string,
-  sponsorIds: readonly string[],
-  references: readonly GrantImageReference[],
-): boolean {
-  return references.every(
-    (reference) =>
-      reference.applicationUserId === userId ||
-      sponsorIds.includes(reference.sponsorId),
-  );
-}
-
-async function findGrantImageReferences(
-  publicId: string,
-): Promise<readonly GrantImageReference[]> {
-  const pattern = `%${escapeLikePattern(publicId)}%`;
-  return prisma.$queryRaw<GrantImageReference[]>`
-    SELECT ga.userId AS applicationUserId, g.sponsorId AS sponsorId
-    FROM GrantTranche gt
-    INNER JOIN GrantApplication ga ON ga.id = gt.applicationId
-    INNER JOIN Grants g ON g.id = gt.grantId
-    WHERE CAST(gt.eventPictures AS CHAR) LIKE ${pattern}
-       OR CAST(gt.eventReceipts AS CHAR) LIKE ${pattern}
-       OR CAST(gt.aiReceipts AS CHAR) LIKE ${pattern}
-  `;
 }
 
 export async function DELETE(request: NextRequest) {
@@ -175,29 +133,6 @@ export async function DELETE(request: NextRequest) {
           { status: 409 },
         );
       }
-
-      const grantWithImage = await prisma.grants.findFirst({
-        where: {
-          OR: [
-            { description: { contains: publicId } },
-            { shortDescription: { contains: publicId } },
-          ],
-        },
-        select: { id: true },
-      });
-
-      if (grantWithImage) {
-        logger.warn(
-          `Cannot delete image: Image is referenced in grant ${grantWithImage.id}`,
-        );
-        return NextResponse.json(
-          {
-            error:
-              'Cannot delete image: Image is currently being used in a listing description',
-          },
-          { status: 409 },
-        );
-      }
     } else if (source === 'user') {
       if (!user.photo) {
         logger.info(
@@ -269,20 +204,6 @@ export async function DELETE(request: NextRequest) {
         );
         return NextResponse.json(
           { error: 'You do not have permission to delete sponsor images' },
-          { status: 403 },
-        );
-      }
-    } else if (GRANT_IMAGE_SOURCES.has(source)) {
-      const references = await findGrantImageReferences(publicId);
-      const sponsorIds = user.UserSponsors.map(
-        (membership) => membership.sponsorId,
-      );
-      if (!callerMayDeleteGrantImage(userId, sponsorIds, references)) {
-        logger.warn(
-          `User ${userId} attempted to delete grant image ${publicId} owned by another account`,
-        );
-        return NextResponse.json(
-          { error: 'You do not have permission to delete this image' },
           { status: 403 },
         );
       }
