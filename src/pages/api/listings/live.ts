@@ -2,13 +2,12 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type EnumBountyTypeFilter } from '@/prisma/commonInputTypes';
-import { type BountyType } from '@/prisma/enums';
 import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
 import { getChapterRegions } from '@/utils/chapterRegion';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { listingSelect } from '@/features/listings/constants/schema';
+import { liveListingType } from '@/features/listings/utils/listing-type-filter';
 import {
   filterRegionCountry,
   getCombinedRegion,
@@ -21,7 +20,7 @@ export default async function listings(
 ) {
   const params = req.query;
 
-  const type = params.type as EnumBountyTypeFilter | BountyType | undefined;
+  const type = liveListingType(params.type);
   const take = params.take ? parseInt(params.take as string, 10) : 10;
   const deadline = params.deadline as string;
   const exclusiveSponsorId = params.exclusiveSponsorId as string | undefined;
@@ -63,7 +62,7 @@ export default async function listings(
       agentAccess: { not: 'AGENT_ONLY' },
       status: 'OPEN',
       deadline: { gte: deadline },
-      type: type || { in: ['bounty', 'project'] },
+      type,
       region: {
         in: userRegion?.name
           ? [

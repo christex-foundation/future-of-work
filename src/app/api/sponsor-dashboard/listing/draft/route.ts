@@ -17,6 +17,7 @@ import {
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';
+import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 import { validateDraftPermissions } from '@/features/listing-builder/utils/isListingDraftable';
 
 async function transformToPrismaData(
@@ -139,6 +140,13 @@ export async function POST(request: Request) {
     const isDraftNotAllowed = validateDraftPermissions(listing);
     if (isDraftNotAllowed) {
       return isDraftNotAllowed;
+    }
+
+    if (draftTypeIsRejected(body.type as string | undefined, listing?.type)) {
+      return NextResponse.json(
+        { error: 'That listing type is not available' },
+        { status: 400 },
+      );
     }
 
     const prismaData = await transformToPrismaData(
