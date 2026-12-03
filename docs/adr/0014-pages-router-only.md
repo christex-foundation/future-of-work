@@ -5,6 +5,8 @@
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: CTO stack-review Q15; ADR-0002 (routes rule); ADR-0018 A6
 
+3 Dec 2026: the integration branch is now `develop`.
+
 ## Context and problem statement
 
 At `97bfeeb8e`, all 91 UI pages used the Pages Router, and API code was split between `src/pages/api` (117 files) and App Router handlers in `src/app/api` (71 files), with two helper families for the same auth check. On integration `b6c208cf6` the unauthenticated `dummy-submissions` route is gone, so `src/app/api` has 70 route handlers. Page files are still 91 and `src/pages/api` is still 117. There are still no App Router pages. `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts` and `sitemap.ts`. The allowlist strip (ADR-0007) deletes `src/app`.

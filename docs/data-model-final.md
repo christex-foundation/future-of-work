@@ -10,7 +10,7 @@ Machine-checked on 27 Nov 2026:
 
 ## 1. Summary
 
-**19 tables**, against 42 in `prisma/schema.prisma` on integration and about 30 in the CTO's sketch. The earlier "17" counted the boxes in an earlier relation sketch, which left out `Hub` and `CourseSkill`. Both were always in the model.
+**19 tables**, against 42 in `prisma/schema.prisma` on `develop` and about 30 in the CTO's sketch. The earlier "17" counted the boxes in an earlier relation sketch, which left out `Hub` and `CourseSkill`. Both were always in the model.
 
 | Area | Tables | Count |
 | --- | --- | --- |

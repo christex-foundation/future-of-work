@@ -452,7 +452,7 @@ Files: 1. Call sites: 0. Lines: 57.
 
 ## Pull request sequence
 
-Each row is one pull request into `integration`. One domain per pull request. The line count is the sum of current file lengths, which is the upper bound. The cap is about 400 non-test lines of diff. A file longer than 400 lines is its own pull request, and the diff changes the query.
+Each row is one pull request into `develop`. One domain per pull request. The line count is the sum of current file lengths, which is the upper bound. The cap is about 400 non-test lines of diff. A file longer than 400 lines is its own pull request, and the diff changes the query.
 
 The first row is not a domain. Images need a context type and a session reader that loads `role` and `currentSponsorId`. Putting that in a pull request with no caller would add a type nobody uses. It lands with the Semgrep rule, before the image routes, so the image pull request is the first domain and stays under the cap.
 

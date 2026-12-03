@@ -1,6 +1,6 @@
 # SLDTP platform documentation
 
-Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/future-of-work` Next.js fork (AGPL-3.0). Checked against `integration` at `b6c208cf6` on 27 Nov 2026.
+Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/future-of-work` Next.js fork (AGPL-3.0). Checked against `develop` at `b6c208cf6` on 27 Nov 2026.
 
 ## Start here
 

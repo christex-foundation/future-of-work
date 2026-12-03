@@ -5,6 +5,8 @@
 - Deciders: recorded from the integration head for the org tech-stack guide
 - Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0014](0014-pages-router-only.md), [ADR-0017](0017-privy-saas-identity-and-data-residency.md), [architecture diagrams](../architecture/README.md)
 
+3 Dec 2026: the integration branch is now `develop`.
+
 ## Context and problem statement
 
 The org tech-stack guide asks each project for one short ADR of the stack it actually uses. This is that record for `christex-foundation/future-of-work`, checked on `integration` at `b6c208cf6`.

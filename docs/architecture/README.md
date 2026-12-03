@@ -10,7 +10,7 @@ These diagrams are the architecture source of truth. **Update them in the same p
 | [deployment.md](deployment.md) | Where the app runs |
 | [data-access-inventory.md](data-access-inventory.md) | Every current database client import, and the pull request sequence |
 
-Facts under **Current** were checked against `integration` at `b6c208cf6` on 27 Nov 2026. Sections marked **Planned** are the March 2027 beta. They are decisions, and they are not in the tree yet.
+Facts under **Current** were checked against `develop` at `b6c208cf6` on 27 Nov 2026. Sections marked **Planned** are the March 2027 beta. They are decisions, and they are not in the tree yet.
 
 [ADR-0028](../adr/0028-data-access-layer.md) is the proposed move of database access into `src/lib/server/data/`. The inventory is the file list for that move. The component diagram's planned section shows the new boundary.
 
