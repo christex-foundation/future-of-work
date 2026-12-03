@@ -12,8 +12,10 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [architecture/data-flow.md](architecture/data-flow.md) | Login, offline sync, domain model, API |
 | [architecture/deployment.md](architecture/deployment.md) | Where it runs today, and the self-hosted image |
 | [security/secure-coding.md](security/secure-coding.md) | Christex Secure Coding Standard helpers and the deps-approved label |
-| [strip-map.md](strip-map.md) | Allowlist strip from Superteam Earn to the SLDTP base |
-| [strip/](strip/) | `allowlist.txt`, `check-strip.mjs`, and the checker output from `97bfeeb8e`. Docs tooling only. Not a CI job. |
+| [strip-map.md](strip-map.md) | Allowlist strip from Superteam Earn to the SLDTP base. Superseded by ADR-0029. Kept for history. |
+| [cleanup/](cleanup/) | Remove-list, keep-guard, and the checker. [ADR-0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md). |
+| [strip/](strip/) | Security-first triage sample. The allowlist tooling moved to [archive/strip/](archive/strip/). |
+| [archive/strip/](archive/strip/) | Archived allowlist, generated ledger, and the Daybreak deletion ledger. Not a CI job. |
 | [data-model-final.md](data-model-final.md) | The 19-table model |
 | [data/](data/) | `schema.prisma`, `inclusion-view.sql`, `orphan-check.mjs` |
 | [yagni-cuts.md](yagni-cuts.md) | Agreed hour cuts. ToR and bid requirements stay. |
@@ -30,7 +32,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0004](adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md) | On-prem primary, cloud standby, CDN for lesson media | Superseded by ADR-0024 |
 | [0005](adr/0005-mariadb-prisma-migrations-only.md) | MySQL 8.4 LTS, migrations only, real foreign keys | Accepted. Amended 2026-12-01 |
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
-| [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Accepted. Amended 2026-12-01: job-board comments kept for Q&A boards |
+| [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Superseded in part by ADR-0029. Delete, don't flag stays. |
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
 | [0009](adr/0009-src-sldtp-module-boundary.md) | Product code in `src/sldtp/` | Accepted. Module list proposed |
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
@@ -50,8 +52,10 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
 | [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
+| [0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md) | Keep-list cleanup replaces the allowlist strip | Accepted |
+| [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, and 0028. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0030, 0031, and 0032 are reserved for later cleanup records. 0033 through 0036 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

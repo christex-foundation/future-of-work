@@ -1,5 +1,9 @@
 # Strip map: from Superteam Earn (Daybreak) to the SLDTP base
 
+> Superseded by the keep-list cleanup (ADR-0029). Kept for history.
+
+The allowlist, the generated ledger, and the saved checker output now live in [`docs/archive/strip/`](archive/strip/). The checker is [`scripts/cleanup/check-remove-list.mjs`](../scripts/cleanup/check-remove-list.mjs). Paths below that say `docs/strip/` are the locations this note was written against.
+
 Status: **proposed** by the SLDTP tech lead, 27 Nov 2026. The saved checker output is from `main` at `97bfeeb8e`. Checked again against `integration` at `b6c208cf6`. Implements ADR-0007 (delete, don't flag; strip by an explicit allowlist checked by a reachability script). C1 is **agreed** by the CTO.
 
 `docs/strip/check-strip.mjs` and `docs/strip/allowlist.txt` are docs tooling. They are not a CI job. CI still runs `scripts/sldtp/upstream-triage.py --check-imported` (ADR-0018).
@@ -30,7 +34,7 @@ The kept asset is small and self-contained: `components/ui` imports only `utils/
 
 ## 2. Allowlist (everything else under `src/`, `public/` and `prisma/` is deleted)
 
-**The source of truth is [`docs/strip/allowlist.txt`](strip/allowlist.txt)**, a file of globs. The table below explains it; if they disagree, the file wins and the table gets fixed. A line starting with `!` removes files from the kept set, and a line starting with `~` marks a kept file that the strip PR rewrites (§2.1).
+**The source of truth is [`docs/archive/strip/allowlist.txt`](archive/strip/allowlist.txt)**, a file of globs. The table below explains it; if they disagree, the file wins and the table gets fixed. A line starting with `!` removes files from the kept set, and a line starting with `~` marks a kept file that the strip PR rewrites (§2.1).
 
 
 | Keep | Notes |
@@ -76,9 +80,9 @@ Results at `97bfeeb8e` (27 Nov 2026). The output files were not regenerated on `
 
 | Run | Result |
 | --- | --- |
-| `check-strip.mjs --allowlist strip/allowlist.txt` (plan) | 1,318 files scanned, 110 kept (including the handlers moved by §2.2), 1,208 deleted. **13 problems, all in the Privy files we adapt:** `EmailSignIn`, `Login` and `SignIn` import `auth/atoms`, `handleUserCreation`, `conversion-popups/atoms`, `TERMS_OF_USE`, `svg/google` and an icon; `withAuth` and `withSponsorAuth` import `auth/types`. These are exactly the edits step 3 must make (drop Google login, replace `handleUserCreation` with `/api/me` provisioning, inline the types). The first runs also caught `form-field-wrapper.tsx` (TipTap) and the icon helpers, which are now fixed in the allowlist. File: [docs/strip/plan-check-97bfeeb.txt](strip/plan-check-97bfeeb.txt) |
-| `--emit-ledger`, then the check with that generated ledger | 229 ledger globs ([docs/strip/deleted-paths.generated-97bfeeb.txt](strip/deleted-paths.generated-97bfeeb.txt); the §2.2 moves are added by hand as `old -> new` lines); the same 13 Privy-file problems and nothing else. The ledger for ADR-0002's triage is **generated from the allowlist**, not maintained by hand |
-| `--strict` with the CTO's `deleted-paths.example` as `--ledger` | **182 ledger problems**: the ledger deletes code still imported outside it. These include 19 `stfun` imports from `_app.tsx` (Header, Footer), `index.tsx` (`DaybreakLanding`), `home`, `listings` (`DaybreakBountyCard`), `branding`, `projects` and `fast-track`, plus `grants` 50, `pro` 17, `credits` 17, `chapters` 12, `conversion-popups` 12 and `wallet` 10. This is the subsystem-strip coupling from §1, now machine-checked. File: [docs/strip/ledger-check-cto-example-97bfeeb.txt](strip/ledger-check-cto-example-97bfeeb.txt) |
+| `check-strip.mjs --allowlist strip/allowlist.txt` (plan) | 1,318 files scanned, 110 kept (including the handlers moved by §2.2), 1,208 deleted. **13 problems, all in the Privy files we adapt:** `EmailSignIn`, `Login` and `SignIn` import `auth/atoms`, `handleUserCreation`, `conversion-popups/atoms`, `TERMS_OF_USE`, `svg/google` and an icon; `withAuth` and `withSponsorAuth` import `auth/types`. These are exactly the edits step 3 must make (drop Google login, replace `handleUserCreation` with `/api/me` provisioning, inline the types). The first runs also caught `form-field-wrapper.tsx` (TipTap) and the icon helpers, which are now fixed in the allowlist. File: [docs/archive/strip/plan-check-97bfeeb.txt](archive/strip/plan-check-97bfeeb.txt) |
+| `--emit-ledger`, then the check with that generated ledger | 229 ledger globs ([docs/archive/strip/deleted-paths.generated-97bfeeb.txt](archive/strip/deleted-paths.generated-97bfeeb.txt); the §2.2 moves are added by hand as `old -> new` lines); the same 13 Privy-file problems and nothing else. The ledger for ADR-0002's triage is **generated from the allowlist**, not maintained by hand |
+| `--strict` with the CTO's `deleted-paths.example` as `--ledger` | **182 ledger problems**: the ledger deletes code still imported outside it. These include 19 `stfun` imports from `_app.tsx` (Header, Footer), `index.tsx` (`DaybreakLanding`), `home`, `listings` (`DaybreakBountyCard`), `branding`, `projects` and `fast-track`, plus `grants` 50, `pro` 17, `credits` 17, `chapters` 12, `conversion-popups` 12 and `wallet` 10. This is the subsystem-strip coupling from §1, now machine-checked. File: [docs/archive/strip/ledger-check-cto-example-97bfeeb.txt](archive/strip/ledger-check-cto-example-97bfeeb.txt) |
 
 ### 2.2 `src/app/api` handlers move to `src/pages/api` (ADR-0014, accepted)
 
