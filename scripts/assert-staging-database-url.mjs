@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-// node scripts/assert-staging-database-url.mjs
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
