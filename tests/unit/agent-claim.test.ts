@@ -28,7 +28,6 @@ vi.mock('@/prisma', () => {
     privyDid: 'did:test',
     isBlocked: false,
     isTalentFilled: true,
-    isKYCVerified: false,
   };
   const prisma = {
     user: {

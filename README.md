@@ -84,12 +84,11 @@ The setup notes below are the upstream Earn instructions and still describe this
   DATABASE_URL_UNPOOLED='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
   ```
 
-  Until the baseline migration in PR 7, apply the schema from empty:
+  Apply migrations to an empty Postgres 17 database:
 
   ```bash
   pnpm exec prisma generate
-  pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
-    | pnpm exec prisma db execute --stdin
+  pnpm exec prisma migrate deploy
   ```
 
 - <img src="https://avatars.githubusercontent.com/u/81824329" title="Privy" alt="privy" width="28" height="28" /> [Privy](https://www.privy.io/) setup:

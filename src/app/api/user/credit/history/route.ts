@@ -2,7 +2,6 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { prisma } from '@/prisma';
-import { CreditEventType } from '@/prisma/enums';
 import { dayjs } from '@/utils/dayjs';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
@@ -51,13 +50,6 @@ export async function GET(_request: NextRequest) {
       where: {
         userId,
         effectiveMonth: { in: effectiveMonths },
-        type: {
-          notIn: [
-            CreditEventType.GRANT_WIN_BONUS,
-            CreditEventType.GRANT_SPAM_PENALTY,
-            CreditEventType.GRANT_SPAM_DISPUTE,
-          ],
-        },
       },
       orderBy: [{ effectiveMonth: 'desc' }, { createdAt: 'desc' }],
       select: {

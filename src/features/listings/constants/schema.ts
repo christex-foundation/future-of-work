@@ -66,16 +66,6 @@ export const listingSelect = {
   isPro: true,
   _count: {
     select: {
-      Comments: {
-        where: {
-          isActive: true,
-          isArchived: false,
-          replyToId: null,
-          type: {
-            not: 'SUBMISSION',
-          },
-        },
-      },
       Submission: true,
     },
   },

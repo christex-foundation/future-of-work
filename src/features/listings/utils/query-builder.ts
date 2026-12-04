@@ -177,7 +177,6 @@ export async function buildListingQuery(
     isArchived: false,
     isPrivate: false,
     agentAccess: agentAccessFilter,
-    hackathonprize: false,
   };
 
   const andConditions: BountiesWhereInput[] = [];

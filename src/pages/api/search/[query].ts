@@ -51,11 +51,11 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
   }
   if (statusList.includes(Status.REVIEW)) {
     statusQuery.push(
-      sql`b."deadline" <= CURRENT_TIMESTAMP AND b."isWinnersAnnounced" = false`,
+      sql`b."deadline" <= CURRENT_TIMESTAMP AND b."is_winners_announced" = false`,
     );
   }
   if (statusList.includes(Status.CLOSED)) {
-    statusQuery.push(sql`b."isWinnersAnnounced" = true`);
+    statusQuery.push(sql`b."is_winners_announced" = true`);
   }
 
   const privyDid = await getPrivyToken(req);
@@ -144,10 +144,10 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
       SELECT COUNT(*)::int as "totalCount"
       FROM (
         SELECT DISTINCT b."id"
-        FROM "Bounties" b
-        JOIN "Sponsors" s ON b."sponsorId" = s."id"
-        WHERE b."isPublished" = true
-          AND b."isPrivate" = false
+        FROM "bounties" b
+        JOIN "sponsors" s ON b."sponsor_id" = s."id"
+        WHERE b."is_published" = true
+          AND b."is_private" = false
           AND (${combinedWordClause})
           ${statusFilter}
           ${skillsFilter}
@@ -159,44 +159,44 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     let bounties = await prisma.$queryRaw<ListingSearch[]>`
       SELECT b."id",
         b."status",
-        b."rewardAmount",
+        b."reward_amount" as "rewardAmount",
         b."deadline",
         b."type",
-        jsonb_build_object('name', s."name", 'logo', s."logo", 'isVerified', s."isVerified", 'slug', s."slug") as sponsor,
+        jsonb_build_object('name', s."name", 'logo', s."logo", 'isVerified', s."is_verified", 'slug', s."slug") as sponsor,
         b."title",
         b."token",
         b."slug",
-        b."isWinnersAnnounced",
+        b."is_winners_announced" as "isWinnersAnnounced",
         b."description",
-        b."compensationType",
-        b."minRewardAsk",
-        b."maxRewardAsk",
-        b."updatedAt",
-        b."winnersAnnouncedAt",
-        b."isFeatured",
+        b."compensation_type" as "compensationType",
+        b."min_reward_ask" as "minRewardAsk",
+        b."max_reward_ask" as "maxRewardAsk",
+        b."updated_at" as "updatedAt",
+        b."winners_announced_at" as "winnersAnnouncedAt",
+        b."is_featured" as "isFeatured",
         jsonb_build_object(
           'Comments',
           (
             SELECT COUNT(*)::int
-            FROM "Comment" c
-            WHERE c."refId" = b."id"
-              AND c."isActive" = true
-              AND c."isArchived" = false
-              AND c."replyToId" IS NULL
+            FROM "comment" c
+            WHERE c."ref_id" = b."id"
+              AND c."is_active" = true
+              AND c."is_archived" = false
+              AND c."reply_to_id" IS NULL
               AND c."type" != 'SUBMISSION'
           )
         ) AS "_count"
-      FROM "Bounties" b
-      JOIN "Sponsors" s ON b."sponsorId" = s."id"
-      WHERE b."isPublished" = true
-        AND b."isPrivate" = false
+      FROM "bounties" b
+      JOIN "sponsors" s ON b."sponsor_id" = s."id"
+      WHERE b."is_published" = true
+        AND b."is_private" = false
         AND (${combinedWordClause})
         ${statusFilter}
         ${skillsFilter}
         ${regionFilter}
       ORDER BY
         CASE
-          WHEN b."isFeatured" = true AND b."deadline" >= CURRENT_TIMESTAMP THEN 1
+          WHEN b."is_featured" = true AND b."deadline" >= CURRENT_TIMESTAMP THEN 1
           ELSE 2
         END,
         CASE
@@ -211,7 +211,7 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
           WHEN b."deadline" < CURRENT_TIMESTAMP THEN b."deadline"
           ELSE NULL
         END DESC,
-        b."updatedAt" DESC, b."id"
+        b."updated_at" DESC, b."id"
       LIMIT ${Number(bountiesLimit)}::int
       OFFSET ${bountiesOffset ? Number(bountiesOffset) : 0}::int
     `;

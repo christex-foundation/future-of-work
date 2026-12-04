@@ -234,10 +234,8 @@ for (let i = 0; i < users.length; i++) {
       isWinner: false,
       isActive: true,
       isArchived: false,
-      likeCount: 0,
       isPaid: false,
       rewardInUSD: 0,
-      paymentSynced: false,
     },
   });
   inserted += 1;

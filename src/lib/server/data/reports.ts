@@ -1,6 +1,6 @@
 import { prisma } from '@/prisma';
 
-type ReportKind = 'LISTING' | 'SPAM_DISPUTE';
+type ReportKind = 'LISTING' | 'SPAM_DISPUTE' | 'PERSON';
 
 export type CreateReportInput = {
   readonly kind: ReportKind;

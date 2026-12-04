@@ -6,6 +6,7 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
 
 async function getBookmarks(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -46,7 +47,7 @@ async function getBookmarks(req: NextApiRequestWithUser, res: NextApiResponse) {
     });
 
     logger.info(`Fetched ${listings.length} bookmarks for user ID: ${userId}`);
-    return res.status(200).json(listings);
+    return res.status(200).json(await attachCommentCounts(listings));
   } catch (error: any) {
     logger.error(
       `Error occurred while fetching bookmarks for user ID=${req.userId}: ${safeStringify(error)}`,

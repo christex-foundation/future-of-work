@@ -16,52 +16,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
 
   try {
-    const requestingUser = await prisma.user.findUnique({
-      where: { id: userId as string },
-      select: {
-        role: true,
-        people: {
-          select: {
-            chapterId: true,
-            type: true,
-          },
-        },
-        currentSponsor: {
-          select: {
-            chapter: {
-              select: {
-                id: true,
-                region: true,
-                countries: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    const sponsorChapter = requestingUser?.currentSponsor?.chapter;
-    if (!sponsorChapter) {
-      return res.status(400).json({ error: 'Sponsor chapter not configured' });
-    }
-
-    const isCoreMember = requestingUser?.people?.type?.toUpperCase() === 'CORE';
-    const isAuthorizedCoreForChapter =
-      isCoreMember && requestingUser?.people?.chapterId === sponsorChapter.id;
-    if (requestingUser?.role !== 'GOD' && !isAuthorizedCoreForChapter) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-
-    const countriesFromChapter = Array.isArray(sponsorChapter.countries)
-      ? sponsorChapter.countries.filter(
-          (country): country is string => typeof country === 'string',
-        )
-      : [];
-    const superteamCountries = countriesFromChapter.length
-      ? countriesFromChapter
-      : [sponsorChapter.region];
-    const superteamRegion = sponsorChapter.region;
-
     logger.debug('Fetching user details with optimized query');
 
     const localTalentSelect = {
@@ -103,7 +57,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       const batch: Prisma.UserGetPayload<{
         select: typeof localTalentSelect;
       }>[] = await prisma.user.findMany({
-        where: { location: { in: superteamCountries } },
+        where: { isTalentFilled: true, isBlocked: false },
         select: localTalentSelect,
         take: BATCH_SIZE,
         ...(cursor && { skip: 1, cursor: { id: cursor } }),
@@ -168,13 +122,13 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     logger.debug('Converting JSON to CSV');
     const csv = Papa.unparse(finalJson);
-    const fileName = `${superteamRegion}-local-profiles-${Date.now()}`;
+    const fileName = `local-profiles-${Date.now()}`;
     const file = str2ab(csv, fileName);
 
     logger.debug('Uploading CSV to Cloudinary');
-    const cloudinaryDetails = await csvUpload(file, fileName, superteamRegion);
+    const cloudinaryDetails = await csvUpload(file, fileName, 'local-profiles');
 
-    logger.info(`CSV export successful for region: ${superteamRegion}`);
+    logger.info('CSV export successful for local profiles');
     return res.status(200).json({
       url: cloudinaryDetails?.secure_url || cloudinaryDetails?.url,
     });

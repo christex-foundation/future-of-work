@@ -28,13 +28,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   try {
     const comment = await prisma.comment.findUnique({
       where: { id: commentId },
-      include: {
-        listing: {
-          select: {
-            pocId: true,
-          },
-        },
-      },
     });
 
     if (!comment) {
@@ -42,7 +35,15 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       return res.status(404).json({ error: 'Comment not found' });
     }
 
-    if (comment.listing?.pocId !== userId) {
+    const listing =
+      comment.refType === 'BOUNTY'
+        ? await prisma.bounties.findUnique({
+            where: { id: comment.refId },
+            select: { pocId: true },
+          })
+        : null;
+
+    if (listing?.pocId !== userId) {
       logger.warn(`Unauthorized pin attempt by user ID: ${userId}`);
       return res
         .status(403)

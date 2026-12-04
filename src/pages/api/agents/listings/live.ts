@@ -6,6 +6,7 @@ import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
 
 import { type NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
 import { liveListingType } from '@/features/listings/utils/listing-type-filter';
 
@@ -46,7 +47,7 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
 
   try {
     const listings = await prisma.bounties.findMany(listingQueryOptions);
-    res.status(200).json(listings);
+    res.status(200).json(await attachCommentCounts(listings));
   } catch (error) {
     logger.error(error);
 

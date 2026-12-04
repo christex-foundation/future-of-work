@@ -4,6 +4,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
 import { liveListingType } from '@/features/listings/utils/listing-type-filter';
 import {
@@ -80,7 +81,7 @@ export default async function listings(
 
   try {
     const listings = await prisma.bounties.findMany(listingQueryOptions);
-    res.status(200).json(listings);
+    res.status(200).json(await attachCommentCounts(listings));
   } catch (error) {
     logger.error(error);
 
