@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -38,9 +39,6 @@ export default async function submission(
     logger.error(
       `Error occurred while fetching submission count for listing ID=${listingId}: ${safeStringify(error)}`,
     );
-    res.status(400).json({
-      error: error.message,
-      message: `Error occurred while fetching submission count of listing=${listingId}.`,
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }

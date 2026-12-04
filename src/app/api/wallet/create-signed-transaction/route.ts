@@ -35,8 +35,9 @@ import bs58 from 'bs58';
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import logger from '@/lib/server/log';
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenByMintAddress } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
@@ -450,6 +451,6 @@ export async function POST(request: NextRequest) {
     logger.error(
       `Failed to create transfer transaction: ${safeStringify(error)}`,
     );
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

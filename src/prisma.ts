@@ -1,11 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 
+import { pgAdapterConfig } from '@/lib/server/pg-ssl';
 import { PrismaClient } from '@/prisma/client';
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
-  max: 5,
-});
+const adapter = new PrismaPg(pgAdapterConfig(process.env.DATABASE_URL));
 
 const prismaClient = new PrismaClient({
   adapter,

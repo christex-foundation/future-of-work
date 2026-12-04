@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { verifyImageExists } from '@/utils/cloudinary';
@@ -117,10 +118,7 @@ async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while adding a new sponsor for user ${userId}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message || 'Internal server error',
-      message: 'Error occurred while adding a new sponsor.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

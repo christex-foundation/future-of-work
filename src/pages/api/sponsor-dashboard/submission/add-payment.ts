@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -72,7 +73,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       currentSubmission.listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const { listing, user, winnerPosition } = currentSubmission;
@@ -234,10 +236,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         error,
       )}`,
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while updating payment of a submission ${id}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

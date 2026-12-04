@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
@@ -119,9 +120,6 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching bounty with slug=${slug}: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while fetching bounty with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }

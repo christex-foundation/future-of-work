@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
@@ -45,12 +46,6 @@ export async function GET(
     logger.error(
       `Error occurred while fetching bounty template with slug=${slug}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while fetching bounty template with slug=${slug}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

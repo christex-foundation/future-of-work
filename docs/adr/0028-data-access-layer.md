@@ -7,7 +7,7 @@
 
 Updated: grants removed (cleanup PR 2). Hackathon pages and `/api/hello` are removed (cleanup PR 3).
 
-0028 is the next free number. 0027 is Sentry. 0020 and 0025 are reserved and are not in this tree.
+0028 is the next free number. 0027 is Sentry. 0020 is reserved and is not in this tree. 0025 is [Postgres TLS](0025-postgres-tls-verify.md).
 
 ## Context and problem statement
 

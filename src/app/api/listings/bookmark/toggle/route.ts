@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -58,17 +59,7 @@ export async function POST(request: NextRequest) {
       `Bookmark toggled successfully for listing ID: ${listingId} and user ID: ${userId}`,
     );
     return NextResponse.json(result, { status: 200 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(
-      `Error occurred while toggling bookmark: ${safeStringify(error)}`,
-    );
-    return NextResponse.json(
-      {
-        error: message,
-        message: 'Error occurred while toggling bookmark.',
-      },
-      { status: 400 },
-    );
+  } catch (error: unknown) {
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

@@ -2,11 +2,12 @@ import { waitUntil } from '@vercel/functions';
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import logger from '@/lib/server/log';
 import {
   RATE_LIMIT_UNAVAILABLE,
   RedisUnavailableError,
 } from '@/lib/rate-limit-unavailable';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
@@ -459,12 +460,6 @@ export async function POST(
     logger.error(
       `Error announcing winners for bounty ID: ${params.id}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while announcing bounty with id=${params.id}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

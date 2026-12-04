@@ -1,10 +1,14 @@
+import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import type { BountyType } from '@/prisma/enums';
 import { type BountiesTemplatesGetPayload } from '@/prisma/models';
 import { safeStringify } from '@/utils/safeStringify';
+
+import { validateSession } from '@/features/auth/utils/getSponsorSession';
 
 export type BountyTemplateWithSponsor = BountiesTemplatesGetPayload<{
   select: {
@@ -39,6 +43,11 @@ export type BountyTemplateWithSponsor = BountiesTemplatesGetPayload<{
 }>;
 
 export async function GET(request: NextRequest) {
+  const sessionResult = await validateSession(await headers());
+  if ('error' in sessionResult) {
+    return sessionResult.error;
+  }
+
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type') as BountyType;
 
@@ -109,16 +118,7 @@ export async function GET(request: NextRequest) {
 
     logger.info(`Successfully fetched bounty templates for type: ${type}`);
     return NextResponse.json(result, { status: 200 });
-  } catch (err: any) {
-    logger.error(
-      `Error occurred while fetching bounty templates: ${safeStringify(err)}`,
-    );
-    return NextResponse.json(
-      {
-        error: err.message,
-        message: 'Error occurred while fetching bounties.',
-      },
-      { status: 400 },
-    );
+  } catch (err: unknown) {
+    return NextResponse.json(internalErrorBody(err), { status: 500 });
   }
 }

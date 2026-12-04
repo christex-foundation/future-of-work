@@ -49,6 +49,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
 | [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted. Engine superseded by ADR-0031 |
+| [0025](adr/0025-postgres-tls-verify.md) | Postgres TLS is verified in the pool config | Accepted |
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
 | [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
@@ -58,7 +59,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0032](adr/0032-baseline-schema-rules.md) | Baseline schema rules | Accepted |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, 0030, 0031, 0032, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0033 through 0036 are not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0032, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0033 through 0036 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

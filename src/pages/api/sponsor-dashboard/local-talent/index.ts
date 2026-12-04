@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -91,10 +92,7 @@ async function handler(_req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error fetching and processing users: ${safeStringify(error)}`,
     );
-    res.status(400).json({
-      error: 'Error occurred while fetching users.',
-      details: error.message,
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }
 

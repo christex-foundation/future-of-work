@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
@@ -337,10 +338,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       `User ${userId} unable to toggle winners for batch: ${error.message}`,
       { error, submissionIds },
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while updating submissions.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

@@ -1,10 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import { anyParentSkillExists } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { status as Status } from '@/prisma/enums';
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
+
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import {
   filterRegionCountry,
@@ -83,8 +85,7 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
         userRegion = [
           matchedRegion.name,
           'Global',
-          ...(filterRegionCountry(matchedRegion, user.location)?.country ||
-            []),
+          ...(filterRegionCountry(matchedRegion, user.location)?.country || []),
           ...(getParentRegions(matchedRegion) || []),
         ];
       } else {
@@ -228,8 +229,6 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     });
   } catch (err: any) {
     logger.error('Error fetching bounties:', err);
-    res
-      .status(500)
-      .json({ error: 'Internal server error', details: err.message });
+    res.status(500).json(internalErrorBody(err));
   }
 }

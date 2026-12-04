@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
@@ -111,10 +112,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching submissions for slug=${slug}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: `Error occurred while fetching submissions with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

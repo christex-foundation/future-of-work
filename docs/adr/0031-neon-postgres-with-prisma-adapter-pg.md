@@ -31,7 +31,7 @@ Nothing carries over from the interim MySQL database (FND-01). Production starts
 
 Option 3.
 
-- Prisma `provider = "postgresql"`. The app client uses `@prisma/adapter-pg` with a small pool (`max: 5`) on the pooled `DATABASE_URL`.
+- Prisma `provider = "postgresql"`. The app client uses `@prisma/adapter-pg` with a small pool (`max: 5`) on the pooled `DATABASE_URL`. TLS is set on that pool config, not by `sslmode` ([ADR-0025](0025-postgres-tls-verify.md)).
 - Migrations and `prisma.config.ts` use the direct `DATABASE_URL_UNPOOLED`. Locally the two URLs may be the same.
 - One Neon branch per environment. Previews and staging never get the production URL.
 - `relationMode = "prisma"` stays in this PR. Real foreign keys and the indexes those keys need land in PR 7 (CTO, 2 Dec, spec v0.11).

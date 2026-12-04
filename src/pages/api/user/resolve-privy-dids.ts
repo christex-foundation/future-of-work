@@ -1,5 +1,6 @@
 import { type NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -2100,10 +2101,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error resolving userIds from privyDids: ${safeStringify(error)}`,
     );
-    return res.status(500).json({
-      error: error?.message || 'Internal server error',
-      message: 'Error occurred while resolving user IDs from privyDids.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

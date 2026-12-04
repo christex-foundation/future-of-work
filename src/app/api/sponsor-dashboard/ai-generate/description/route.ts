@@ -4,9 +4,10 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
-import logger from '@/lib/server/log';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -88,18 +89,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    logger.error('Error generating description:', safeStringify(error));
-    const errorMessage =
-      error instanceof Error ? error.message : 'An unknown error occurred';
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to generate description',
-        details: errorMessage,
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -43,7 +44,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       currentSubmission.listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     logger.debug(`Updating submission with ID: ${id} with notes`);
@@ -59,10 +61,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error occurred while updating submission with ID ${id} with notes: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while updating the submission with notes.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

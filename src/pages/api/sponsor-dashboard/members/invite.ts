@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -117,10 +118,7 @@ async function sendInvites(
     logger.error(
       `User ${userId} unable to send invite: ${safeStringify(error)}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while sending the invite.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

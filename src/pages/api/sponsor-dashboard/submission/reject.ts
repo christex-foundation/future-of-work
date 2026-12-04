@@ -1,5 +1,6 @@
 import { type NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
@@ -80,7 +81,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const result = await prisma.submission.updateMany({
@@ -115,10 +117,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error occurred while rejecting listing submission ID: ${data.map((c) => c.id)}:  ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while rejecting listing submissions',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

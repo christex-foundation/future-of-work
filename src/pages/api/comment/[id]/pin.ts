@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -80,10 +81,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while pinning/unpinning comment: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: 'Error occurred while pinning/unpinning comment.',
-      message: error.message,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

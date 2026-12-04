@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type SubmissionLabels } from '@/prisma/enums';
@@ -294,12 +295,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (error: any) {
     logger.info(error);
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while committing reviewed submissions.`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }
