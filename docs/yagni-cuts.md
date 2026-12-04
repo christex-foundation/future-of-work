@@ -1,5 +1,7 @@
 # YAGNI cuts (in hours)
 
+Hour figures in these docs are internal engineering planning estimates. They are not client-facing; official reports use the original bid estimates.
+
 Status: **reviewed by the CTO, 27 Nov 2026.** C1, C2 and C5 are agreed; C4 is **closed** (table list approved with changes, `data-model-final.md`); C3 is rejected. **Total agreed: 108 hours.**
 Purpose: remove over-built internals and nice-to-haves we invented ourselves. This is about YAGNI only, not about capacity or hiring. Engineers work alongside AI coding agents; all figures are hours, converted from the backlog's days at 8 hours a day.
 Rule: **nothing below removes a ToR, bid (tech.txt §9 compliance matrix) or agreed fit/gap requirement.** Each cut keeps the user-visible outcome.

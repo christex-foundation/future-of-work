@@ -64,7 +64,7 @@ Open point for the change notice: the bid promised argon2id passwords, a passwor
 - **Week-1 spike (3 h), with a stop rule.** Privy documents this API for wallet actions and JWT-auth apps, and doesn't say whether TOTP enrolment works for a user with **no embedded wallet**. The spike enrols and verifies one admin test user through `privy.users().mfa.totp` on our plan, with embedded wallets switched off.
   - **If enrolment or verification needs an embedded wallet, STOP and escalate to the CTO.** Do not work around it: no creating wallets for admins, no turning on wallet features, and no substitute second factor (passkey step-up, a second email code, or our own TOTP) without a new decision.
   - The spike result, pass or stop, is recorded in this ADR before AUT-10 starts.
-- **Estimate:** AUT-10 becomes about **20 h**: spike 3, enrolment page 5, step-up page + `/api/me/step-up` + signed cookie 6, admin reset of a lost authenticator (audited) 3, tests in the AUT-07 matrix 3. That is 14 h more than the 6 h assumed when the step-up was a token-age check.
+- **Estimate:** AUT-10 is about 8 h (internal planning; see yagni-cuts.md §2).
 
 ### Consequences
 
