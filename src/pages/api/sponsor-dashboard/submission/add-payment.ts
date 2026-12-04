@@ -1,5 +1,10 @@
 import type { NextApiResponse } from 'next';
 
+import {
+  PaymentError,
+  recordPayment,
+  toPaymentDetails,
+} from '@/lib/server/data/payments';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -10,12 +15,14 @@ import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSpons
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 import {
-  appendPaymentDetail,
   maxPaymentTranche,
-  totalLatestPaymentAmount,
 } from '@/features/sponsor-dashboard/utils/paymentRecord';
 import { validatePayment } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
+
+function recorderRole(role: string | undefined) {
+  return role === 'GOD' ? 'ADMIN' : 'BUSINESS_MEMBER';
+}
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
@@ -55,6 +62,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       include: {
         user: true,
         listing: true,
+        payments: true,
       },
     });
 
@@ -76,6 +84,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     }
 
     const { listing, user, winnerPosition } = currentSubmission;
+    const existingPayments = toPaymentDetails(currentSubmission.payments);
 
     const isProject = listing.type === 'project';
     if (!isProject) {
@@ -87,17 +96,11 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         });
       }
     } else {
-      const existingPayments = currentSubmission.paymentDetails;
       const newTranche = paymentDetail.tranche;
       const expectedNextTranche = maxPaymentTranche(existingPayments) + 1;
-      const trancheAlreadyRecorded =
-        Array.isArray(existingPayments) &&
-        existingPayments.some(
-          (payment) =>
-            payment &&
-            typeof payment === 'object' &&
-            (payment as { tranche?: number }).tranche === newTranche,
-        );
+      const trancheAlreadyRecorded = existingPayments.some(
+        (payment) => payment.tranche === newTranche,
+      );
 
       if (!trancheAlreadyRecorded && newTranche !== expectedNextTranche) {
         logger.warn(
@@ -164,15 +167,20 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     }
 
     const recordedBy = userId ?? '';
-    let finalPaymentDetails = appendPaymentDetail(
-      currentSubmission.paymentDetails,
-      {
-        txId: paymentDetail.txId,
-        amount: paymentDetail.amount,
-        tranche: paymentDetail.tranche,
-      },
-      recordedBy,
-    );
+    const recordedByRole = recorderRole(req.role);
+    const currency = listing.token ?? dbToken.tokenSymbol;
+
+    let recorded = await recordPayment({
+      submissionId: id,
+      tranche: paymentDetail.tranche,
+      amount: paymentDetail.amount,
+      currency,
+      method: 'CRYPTO',
+      externalRef: paymentDetail.txId,
+      recordedById: recordedBy,
+      recordedByRole,
+      status: 'CONFIRMED',
+    });
     for (const extra of paymentDetails.slice(1)) {
       if (
         !extra?.txId ||
@@ -181,33 +189,21 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       ) {
         continue;
       }
-      finalPaymentDetails = appendPaymentDetail(
-        finalPaymentDetails,
-        {
-          txId: extra.txId,
-          amount: extra.amount,
-          tranche: extra.tranche,
-        },
-        recordedBy,
-      );
+      recorded = await recordPayment({
+        submissionId: id,
+        tranche: extra.tranche,
+        amount: extra.amount,
+        currency,
+        method: 'CRYPTO',
+        externalRef: extra.txId,
+        recordedById: recordedBy,
+        recordedByRole,
+        status: 'CONFIRMED',
+      });
     }
 
-    const totalAllPayments = totalLatestPaymentAmount(finalPaymentDetails);
-    const isFullyPaid = totalAllPayments >= winnerReward;
-
-    logger.debug(`Updating submission with ID: ${id}`);
-    const result = await prisma.submission.update({
-      where: {
-        id,
-      },
-      data: {
-        isPaid: isFullyPaid,
-        paymentDetails: finalPaymentDetails,
-      },
-    });
-
-    const bountyId = result.listingId;
-    const updatedBounty: any = {};
+    const result = await prisma.submission.findUnique({ where: { id } });
+    const bountyId = result?.listingId;
 
     logger.info(`Sending payment notification email for submission ID: ${id}`);
     await queueEmail({
@@ -216,19 +212,29 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       triggeredBy: userId,
     });
 
-    logger.debug(`Updating bounty with ID: ${bountyId}`);
-    await prisma.bounties.update({
-      where: {
-        id: bountyId,
-      },
-      data: {
-        ...updatedBounty,
-      },
-    });
+    if (bountyId) {
+      logger.debug(`Updating bounty with ID: ${bountyId}`);
+      await prisma.bounties.update({
+        where: {
+          id: bountyId,
+        },
+        data: {},
+      });
+    }
 
     logger.info(`Successfully updated submission payment status for ID: ${id}`);
-    return res.status(200).json(result);
+    return res.status(200).json({
+      ...result,
+      isPaid: recorded.isPaid,
+      paymentDetails: toPaymentDetails(recorded.payments),
+    });
   } catch (error: any) {
+    if (error instanceof PaymentError) {
+      return res.status(error.statusCode).json({
+        error: error.message,
+        message: error.message,
+      });
+    }
     logger.error(
       `Error updating payment status for submission ${id}: ${safeStringify(
         error,

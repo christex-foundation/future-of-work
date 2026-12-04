@@ -1,6 +1,11 @@
 import { type NextApiResponse } from 'next';
 
 import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
+import {
+  PaymentError,
+  recordPayment,
+  toPaymentDetails,
+} from '@/lib/server/data/payments';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -13,12 +18,7 @@ import {
   type ValidatePaymentResult,
   type VerifyPaymentsFormData,
 } from '@/features/sponsor-dashboard/types';
-import {
-  appendPaymentDetail,
-  maxPaymentTranche,
-  totalLatestPaymentAmount,
-  type PaymentDetailEntry,
-} from '@/features/sponsor-dashboard/utils/paymentRecord';
+import { maxPaymentTranche } from '@/features/sponsor-dashboard/utils/paymentRecord';
 import {
   validatePayment,
   type ValidationResult,
@@ -35,9 +35,14 @@ export const config = {
   maxDuration: 300,
 };
 
+function recorderRole(role: string | undefined) {
+  return role === 'GOD' ? 'ADMIN' : 'BUSINESS_MEMBER';
+}
+
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userSponsorId = req.userSponsorId;
   const recordedBy = req.userId ?? '';
+  const recordedByRole = recorderRole(req.role);
 
   try {
     logger.debug(`Request body: ${safeStringify(req.body)}`);
@@ -71,6 +76,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       },
       include: {
         user: true,
+        payments: true,
       },
     });
 
@@ -107,31 +113,27 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       });
     }
 
-    // Check globally across ALL submissions (paid and unpaid) to prevent
-    // transaction replay attacks where a txId from a paid submission is reused
-    // for a different winner.
     if (txIds.length === 0) {
       return res.status(400).json({ error: 'No valid transaction IDs provided' });
     }
 
     const matchingPaymentIds = await submissionIdsWithPaymentTx(txIds);
-    const submissionsUsingTxIds: Array<{
-      id: string;
-      paymentDetails: unknown;
-    }> = await prisma.submission.findMany({
-      where: { id: { in: matchingPaymentIds } },
-      select: { id: true, paymentDetails: true },
-    });
-
     const alreadyUsedTxIds = [
       ...new Set(
-        submissionsUsingTxIds
-          .flatMap((sub): (string | undefined)[] =>
-            (
-              (sub.paymentDetails as Array<{ txId?: string }> | null) ?? []
-            ).map((p) => p.txId),
-          )
-          .filter((txId): txId is string => !!txId && txIds.includes(txId)),
+        matchingPaymentIds.length === 0
+          ? []
+          : (
+              await prisma.payment.findMany({
+                where: {
+                  submissionId: { in: matchingPaymentIds },
+                  externalRef: { in: [...txIds] },
+                  status: { not: 'VOIDED' },
+                },
+                select: { externalRef: true },
+              })
+            )
+              .map((row) => row.externalRef)
+              .filter((txId): txId is string => !!txId && txIds.includes(txId)),
       ),
     ];
 
@@ -185,7 +187,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         }
 
         const isProject = listing.type === 'project';
-        const existingPayments = (submission.paymentDetails as any[]) || [];
+        const existingPayments = toPaymentDetails(submission.payments);
         const totalAlreadyPaid = existingPayments.reduce(
           (sum, payment) => sum + payment.amount,
           0,
@@ -279,10 +281,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       const submission = submissions.find((s) => s.id === submissionId);
       if (!submission) continue;
 
-      const winnerReward = (listing.rewards as Record<string, any>)?.[
-        submission.winnerPosition + ''
-      ] as number;
-
       const isProject = listing.type === 'project';
       const newPayments = results.filter(
         (
@@ -292,35 +290,32 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       );
       if (newPayments.length === 0) continue;
 
-      let rolling: unknown = submission.paymentDetails;
+      let rolling = toPaymentDetails(submission.payments);
       for (const result of newPayments) {
-        rolling = appendPaymentDetail(
-          rolling,
-          {
-            txId: result.txId,
-            amount: result.actualAmount,
-            tranche: isProject ? maxPaymentTranche(rolling) + 1 : 1,
-          },
-          recordedBy,
-        );
+        const tranche = isProject ? maxPaymentTranche(rolling) + 1 : 1;
+        await recordPayment({
+          submissionId,
+          tranche,
+          amount: result.actualAmount,
+          currency: listing.token ?? dbToken.tokenSymbol,
+          method: 'CRYPTO',
+          externalRef: result.txId,
+          recordedById: recordedBy,
+          recordedByRole,
+          status: 'CONFIRMED',
+        });
+        rolling = [
+          ...rolling,
+          { txId: result.txId, amount: result.actualAmount, tranche },
+        ];
       }
-      const allPayments = rolling as PaymentDetailEntry[];
-      const totalPaidAmount = totalLatestPaymentAmount(allPayments);
-      const isFullyPaid = totalPaidAmount >= winnerReward;
-
-      await prisma.submission.update({
-        where: {
-          id: submissionId,
-        },
-        data: {
-          isPaid: isFullyPaid,
-          paymentDetails: allPayments,
-        },
-      });
     }
 
     return res.status(200).json({ validationResults });
   } catch (err: any) {
+    if (err instanceof PaymentError) {
+      return res.status(err.statusCode).json({ err: err.message });
+    }
     logger.error(
       `Error verifying external payments: ${userSponsorId}: ${err.message}`,
     );

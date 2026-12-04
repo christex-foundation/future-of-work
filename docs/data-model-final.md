@@ -1,7 +1,97 @@
 # Final data model for the March 2027 beta
 
-Status: **approved by the CTO with changes** (27 Nov 2026); the changes are applied here. C4 (data-model trims) is **closed**.
-Implements: ADR-0005 (migrations only, real foreign keys; engine superseded by [ADR-0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md)). Relations are drawn in [data-flow](architecture/data-flow.md). The runtime engine is Postgres 17. The table list below is still the planned beta model for PR 7.
+Status: **41-table Postgres baseline** (FND-09, PR 7, 2 Dec 2026). Engine: [ADR-0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md). Rules: [ADR-0032](adr/0032-baseline-schema-rules.md). The live schema is `prisma/schema.prisma`. The 19-table design in `docs/data/schema.prisma` is superseded and kept for history.
+
+## 0. Baseline (41 tables)
+
+Kept Earn (21): `Bounties`, `BountiesTemplates`, `TokenMetadata`, `Comment`, `Submission`, `Sponsors`, `User`, `Scouts`, `Agent`, `TalentRankings`, `PoW`, `EmailSettings`, `UserSponsors`, `UserInvites`, `emailLogs`, `ResendLogs`, `SubscribeBounty`, `UnsubscribedEmail`, `BlockedEmail`, `CreditLedger`, `ProPerks`.
+
+Payment (1): `Payment`.
+
+Learning (14): `Hub`, `Skill`, `UserSkill`, `Course`, `CourseSkill`, `Lesson`, `Quiz`, `Question`, `Enrolment`, `LessonProgress`, `QuizAttempt`, `Certificate`, `Attendance`, `AuditLog`.
+
+New (5): `CohortMember`, `HubStaff`, `CourseStaff`, `Placement`, `Report`.
+
+**Out of this baseline (later additive migrations, R-18):** `PracticeResult`, `ProgressEventReceipt`. Jobs tables from the 19-table design (`Employer`, `Opportunity`, `OpportunitySkill`, `Application`) stay out: FoW keeps Earn's `Sponsors` / `Bounties` / `Submission`.
+
+**`Quiz.kind`** (`PLACEMENT`, `STAGE`, `COURSE`, `PRACTICE`, default `COURSE`) is in this baseline (spec v0.13 decision 48). `courseId` is not unique, so a practice quiz can sit next to a course quiz. Programme and Track are labels, not tables. Stage is `Course.stage`. Module is `Lesson.section`.
+
+**InclusionReport** is a view (`prisma/migrations/0001_inclusion_report_view/migration.sql`, port of `docs/data/inclusion-view.sql`) over `CohortMember`. It exposes no name, email, phone or national id. `disabilityWgss` is read only through this view ([ADR-0016](adr/0016-privacy-audit-and-data-residency.md)).
+
+The 19-table field list below is historical. The live model is the 41-table baseline above.
+
+### onDelete (generated from `prisma/schema.prisma`)
+
+| Child | Field | Parent | onDelete |
+| --- | --- | --- | --- |
+| Bounties | template | BountiesTemplates | SetNull |
+| Bounties | sponsor | Sponsors | Restrict |
+| Bounties | poc | User | Restrict |
+| BountiesTemplates | sponsor | Sponsors | Restrict |
+| BountiesTemplates | poc | User | Restrict |
+| Comment | author | User | Restrict |
+| Comment | repliedTo | Comment | Cascade |
+| Submission | listing | Bounties | Restrict |
+| Submission | user | User | Restrict |
+| Submission | agent | Agent | SetNull |
+| User | currentSponsor | Sponsors | SetNull |
+| User | referredBy | User | Restrict |
+| Scouts | listing | Bounties | Cascade |
+| Scouts | user | User | Cascade |
+| Agent | user | User | Cascade |
+| Agent | claimedByUser | User | SetNull |
+| TalentRankings | user | User | Cascade |
+| PoW | user | User | Restrict |
+| EmailSettings | user | User | Cascade |
+| UserSponsors | user | User | Cascade |
+| UserSponsors | sponsor | Sponsors | Cascade |
+| UserInvites | sender | User | Cascade |
+| UserInvites | sponsor | Sponsors | Cascade |
+| emailLogs | user | User | SetNull |
+| SubscribeBounty | User | User | Cascade |
+| SubscribeBounty | Bounties | Bounties | Cascade |
+| CreditLedger | user | User | Restrict |
+| CreditLedger | submission | Submission | Restrict |
+| Payment | submission | Submission | Restrict |
+| Payment | recordedBy | User | Restrict |
+| UserSkill | user | User | Cascade |
+| UserSkill | skill | Skill | Restrict |
+| UserSkill | course | Course | SetNull |
+| UserSkill | endorsedBy | User | SetNull |
+| CourseSkill | course | Course | Cascade |
+| CourseSkill | skill | Skill | Restrict |
+| Lesson | course | Course | Cascade |
+| Quiz | course | Course | Cascade |
+| Question | quiz | Quiz | Cascade |
+| Enrolment | user | User | Cascade |
+| Enrolment | course | Course | Cascade |
+| LessonProgress | user | User | Cascade |
+| LessonProgress | lesson | Lesson | Cascade |
+| QuizAttempt | user | User | Cascade |
+| QuizAttempt | quiz | Quiz | Cascade |
+| Certificate | user | User | Restrict |
+| Certificate | course | Course | Restrict |
+| Attendance | user | User | Cascade |
+| Attendance | hub | Hub | Cascade |
+| Attendance | course | Course | Cascade |
+| Attendance | recordedBy | User | Restrict |
+| CohortMember | user | User | Cascade |
+| CohortMember | hub | Hub | Cascade |
+| HubStaff | user | User | Cascade |
+| HubStaff | hub | Hub | Cascade |
+| CourseStaff | user | User | Cascade |
+| CourseStaff | course | Course | Cascade |
+| Placement | user | User | Restrict |
+| Placement | sponsor | Sponsors | Restrict |
+| Placement | listing | Bounties | Restrict |
+| Placement | recordedBy | User | Restrict |
+| Report | reporter | User | Restrict |
+| Report | targetUser | User | Restrict |
+| Report | submission | Submission | Restrict |
+| Report | resolvedBy | User | SetNull |
+| AuditLog | actor | User | Restrict |
+
+`Comment.refId` has no row here: it is not a database foreign key.
 Machine-checked on 27 Nov 2026:
 - `data/schema.prisma` (the same schema as §4) passes `prisma validate` with the fork's Prisma 7.4.2 after the CTO's changes.
 - `prisma migrate diff --from-empty` produces **19 `CREATE TABLE` and 31 `FOREIGN KEY`** statements.

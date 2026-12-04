@@ -75,17 +75,24 @@ describe('jsonb skill and payment filters', () => {
       userId: winner.id,
       listingId: listing.id,
       isWinner: true,
-      paymentDetails: [{ txId, amount: 10 }],
+      winnerPosition: 1,
     });
-    const second = await createSubmission({
-      userId: poc.id,
-      listingId: listing.id,
-      isWinner: true,
-      paymentDetails: [{ txId, amount: 5 }],
+    await prisma.payment.create({
+      data: {
+        submissionId: first.id,
+        tranche: 1,
+        amount: 10,
+        currency: 'USDC',
+        method: 'CRYPTO',
+        externalRef: txId,
+        recordedById: poc.id,
+        recordedByRole: 'BUSINESS_MEMBER',
+        status: 'CONFIRMED',
+      },
     });
 
     const ids = await submissionIdsWithPaymentTx([txId]);
-    expect(ids.sort()).toEqual([first.id, second.id].sort());
+    expect(ids).toEqual([first.id]);
   });
 });
 

@@ -54,7 +54,7 @@ export async function listingIdsWithParentSkills(
     return [];
   }
   const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "Bounties"
+    SELECT "id" FROM "bounties"
     WHERE ${anyParentSkillExists(skillsColumn, skills)}
   `;
   return rows.map((row) => row.id);
@@ -67,7 +67,7 @@ export async function listingIdsWithSubskills(
     return [];
   }
   const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "Bounties"
+    SELECT "id" FROM "bounties"
     WHERE ${anySubskillExists(skillsColumn, subskills)}
   `;
   return rows.map((row) => row.id);
@@ -80,7 +80,7 @@ export async function userIdsWithParentSkills(
     return [];
   }
   const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "User"
+    SELECT "id" FROM "user"
     WHERE ${anyParentSkillExists(skillsColumn, skills)}
   `;
   return rows.map((row) => row.id);
@@ -93,7 +93,7 @@ export async function userIdsWithSubskills(
     return [];
   }
   const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "User"
+    SELECT "id" FROM "user"
     WHERE ${anySubskillExists(skillsColumn, subskills)}
   `;
   return rows.map((row) => row.id);
@@ -105,15 +105,11 @@ export async function submissionIdsWithPaymentTx(
   if (txIds.length === 0) {
     return [];
   }
-  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "Submission"
-    WHERE ${join(
-      txIds.map(
-        (txId) =>
-          sql`jsonb_path_exists("paymentDetails", '$[*] ? (@.txId == $t)', jsonb_build_object('t', ${txId}::text))`,
-      ),
-      ' OR ',
-    )}
+  const rows = await prisma.$queryRaw<Array<{ submission_id: string }>>`
+    SELECT DISTINCT "submission_id"
+    FROM "payment"
+    WHERE "external_ref" IN (${join(txIds.map((txId) => sql`${txId}::text`))})
+      AND "status" <> 'VOIDED'
   `;
-  return rows.map((row) => row.id);
+  return rows.map((row) => row.submission_id);
 }

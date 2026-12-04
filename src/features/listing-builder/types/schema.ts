@@ -162,13 +162,7 @@ export const createListingFormSchema = ({
           },
         ),
       description: z.string().trim().min(1, 'Required'),
-      type: z
-        .nativeEnum(BountyType)
-        .default('bounty')
-        .refine(
-          (data) => data !== BountyType.hackathon,
-          'That listing type is not available',
-        ),
+      type: z.nativeEnum(BountyType).default('bounty'),
       region: z
         .string()
         .trim()

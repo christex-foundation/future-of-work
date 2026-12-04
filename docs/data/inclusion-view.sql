@@ -1,34 +1,29 @@
--- Migration 0001_inclusion_report_view (raw SQL in a Prisma migration; ADR-0016).
--- The ONLY place that reads User.disabilityWgss for reporting. Reports and exports query this view
--- through src/sldtp/reports/inclusion.ts; nothing else parses the JSON.
--- Washington Group Short Set: each domain is answered 1 (no difficulty) .. 4 (cannot do at all).
--- A domain flag is "a lot of difficulty" or worse (>= 3). pwd = any domain flag (the WG disability cut-off).
--- NULL means "not answered" and is never counted as "no".
-CREATE OR REPLACE VIEW `InclusionReport` AS
+-- Ported to Postgres. The live definition is
+-- prisma/migrations/0001_inclusion_report_view/migration.sql (ADR-0016, ADR-0032).
+-- Points at CohortMember. Exposes no name, email, phone or national id.
+CREATE OR REPLACE VIEW "InclusionReport" AS
 SELECT
-  u.`id`        AS userId,
-  u.`hubId`     AS hubId,
-  u.`district`  AS district,
-  u.`gender`    AS gender,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.seeing')        AS UNSIGNED) >= 3 AS seeingFlag,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.hearing')       AS UNSIGNED) >= 3 AS hearingFlag,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.mobility')      AS UNSIGNED) >= 3 AS mobilityFlag,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.cognition')     AS UNSIGNED) >= 3 AS cognitionFlag,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.selfCare')      AS UNSIGNED) >= 3 AS selfCareFlag,
-  CAST(JSON_VALUE(u.`disabilityWgss`, '$.communication') AS UNSIGNED) >= 3 AS communicationFlag,
+  cm."user_id"  AS "userId",
+  cm."hub_id"   AS "hubId",
+  cm."district" AS district,
+  cm."gender"   AS gender,
+  (cm."disability_wgss"->>'seeing')::int        >= 3 AS "seeingFlag",
+  (cm."disability_wgss"->>'hearing')::int       >= 3 AS "hearingFlag",
+  (cm."disability_wgss"->>'mobility')::int      >= 3 AS "mobilityFlag",
+  (cm."disability_wgss"->>'cognition')::int     >= 3 AS "cognitionFlag",
+  (cm."disability_wgss"->>'selfCare')::int      >= 3 AS "selfCareFlag",
+  (cm."disability_wgss"->>'communication')::int >= 3 AS "communicationFlag",
   CASE
-    WHEN u.`disabilityWgss` IS NULL THEN NULL
+    WHEN cm."disability_wgss" IS NULL THEN NULL
     WHEN GREATEST(
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.seeing')        AS UNSIGNED), 0),
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.hearing')       AS UNSIGNED), 0),
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.mobility')      AS UNSIGNED), 0),
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.cognition')     AS UNSIGNED), 0),
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.selfCare')      AS UNSIGNED), 0),
-      COALESCE(CAST(JSON_VALUE(u.`disabilityWgss`, '$.communication') AS UNSIGNED), 0)
+      COALESCE((cm."disability_wgss"->>'seeing')::int, 0),
+      COALESCE((cm."disability_wgss"->>'hearing')::int, 0),
+      COALESCE((cm."disability_wgss"->>'mobility')::int, 0),
+      COALESCE((cm."disability_wgss"->>'cognition')::int, 0),
+      COALESCE((cm."disability_wgss"->>'selfCare')::int, 0),
+      COALESCE((cm."disability_wgss"->>'communication')::int, 0)
     ) >= 3 THEN TRUE
     ELSE FALSE
   END AS pwd
-FROM `User` u
-WHERE u.`role` = 'LEARNER'
-  AND u.`demographicsConsentAt` IS NOT NULL;
--- No phone, email, name or national-id columns: aggregate reports only.
+FROM "cohort_member" cm
+WHERE cm."demographics_consent_at" IS NOT NULL;

@@ -1,4 +1,4 @@
-import { BountyType } from '@/prisma/enums';
+import { type BountyType } from '@/prisma/enums';
 
 type LiveListingType = BountyType | { in: Array<'bounty' | 'project'> };
 
@@ -22,7 +22,5 @@ export function draftTypeIsRejected(
   requested: string | undefined,
   existing: string | undefined,
 ): boolean {
-  return (
-    requested === BountyType.hackathon && existing !== BountyType.hackathon
-  );
+  return requested === 'hackathon' && existing !== 'hackathon';
 }

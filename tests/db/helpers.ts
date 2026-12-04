@@ -78,8 +78,11 @@ export async function createListing(input: {
   readonly isWinnersAnnounced?: boolean;
   readonly deadline?: Date | null;
   readonly region?: string;
+  readonly type?: 'bounty' | 'project';
+  readonly rewards?: Record<string, number>;
 }) {
   const id = dbId();
+  const rewards = input.rewards ?? { '1': 10 };
   return prisma.bounties.create({
     data: {
       id,
@@ -94,12 +97,13 @@ export async function createListing(input: {
       isArchived: false,
       isWinnersAnnounced: input.isWinnersAnnounced ?? false,
       status: 'OPEN',
-      type: 'bounty',
+      type: input.type ?? 'bounty',
       region: input.region ?? 'Global',
       deadline: input.deadline ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       token: 'USDC',
-      rewardAmount: 100,
-      usdValue: 100,
+      rewardAmount: rewards['1'] ?? 100,
+      usdValue: rewards['1'] ?? 100,
+      rewards,
     },
   });
 }
@@ -108,8 +112,8 @@ export async function createSubmission(input: {
   readonly userId: string;
   readonly listingId: string;
   readonly isWinner?: boolean;
+  readonly winnerPosition?: number | null;
   readonly rewardInUSD?: number;
-  readonly paymentDetails?: unknown;
 }) {
   return prisma.submission.create({
     data: {
@@ -117,11 +121,11 @@ export async function createSubmission(input: {
       userId: input.userId,
       listingId: input.listingId,
       isWinner: input.isWinner ?? false,
+      winnerPosition: input.winnerPosition ?? (input.isWinner ? 1 : null),
       rewardInUSD: input.rewardInUSD ?? 0,
       isActive: true,
       isArchived: false,
       status: 'Pending',
-      paymentDetails: input.paymentDetails ?? undefined,
     },
   });
 }

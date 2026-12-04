@@ -41,7 +41,7 @@ describe('createListingFormSchema type', () => {
       isGod: false,
       isEditing: false,
       isST: false,
-      type: 'hackathon',
+      type: 'hackathon' as const,
     });
 
     expect(defaults.type).toBe('bounty');
@@ -51,13 +51,8 @@ describe('createListingFormSchema type', () => {
     const result = schema.safeParse(bountyPayload('hackathon'));
 
     expect(result.success).toBe(false);
-    expect(result.error?.issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: ['type'],
-          message: 'That listing type is not available',
-        }),
-      ]),
+    expect(result.error?.issues.some((issue) => issue.path[0] === 'type')).toBe(
+      true,
     );
   });
 });

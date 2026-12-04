@@ -45,7 +45,8 @@ function skillColumn(alias: string): Sql {
 }
 
 function powColumn(alias: string, column: 'skills' | 'subSkills'): Sql {
-  return raw(`"${alias}"."${column}"`);
+  const mapped = column === 'subSkills' ? 'sub_skills' : column;
+  return raw(`"${alias}"."${mapped}"`);
 }
 
 function subskillPreds(subskills: string[], alias: string): Sql[] {
@@ -225,14 +226,14 @@ export async function GET(
       ];
       return sql`
         SELECT
-          "u"."id" as "userId",
-          SUM(s."rewardInUSD")::float8 as "dollarsEarned"
+          "u"."id" as "user_id",
+          SUM(s."reward_in_usd")::float8 as "dollars_earned"
           ${extraSelect.length > 0 ? join(extraSelect, '') : empty}
-        FROM "User" u
-        LEFT JOIN "Submission" s ON s."userId" = u."id"
-        LEFT JOIN "Bounties" bs ON s."listingId" = bs."id"
-        LEFT JOIN "EmailSettings" es ON es."userId" = u."id"
-        WHERE s."isWinner" = true AND s."rewardInUSD" > 0
+        FROM "user" u
+        LEFT JOIN "submission" s ON s."user_id" = u."id"
+        LEFT JOIN "bounties" bs ON s."listing_id" = bs."id"
+        LEFT JOIN "email_settings" es ON es."user_id" = u."id"
+        WHERE s."is_winner" = true AND s."reward_in_usd" > 0
           AND es."category" = 'scoutInvite'
           AND ${listingSkillMatch}
           ${regionFilter}
@@ -247,26 +248,26 @@ export async function GET(
 
     const matchingSkillsPoWQuery = sql`
       SELECT
-        u."id" as "userId",
+        u."id" as "user_id",
         ${sumMatchCases(powLikePreds(subskills, 'p', 'subSkills'), 'matchedProjectSubSkills')},
         ${sumMatchCases(powLikePreds(devSkills, 'p', 'skills'), 'matchedProjectSkills')},
-        t1."dollarsEarned"
-      FROM "User" u
-      LEFT JOIN "PoW" p ON p."userId" = u."id"
-      LEFT JOIN "EmailSettings" es ON es."userId" = u."id"
+        t1."dollars_earned"
+      FROM "user" u
+      LEFT JOIN "pow" p ON p."user_id" = u."id"
+      LEFT JOIN "email_settings" es ON es."user_id" = u."id"
       LEFT JOIN (
         ${userWithMatchingSubmissionsQuery()}
-      ) as t1 ON u."id" = t1."userId"
+      ) as t1 ON u."id" = t1."user_id"
       WHERE ${orPreds(powPreds)}
-        AND t1."dollarsEarned" > 0
+        AND t1."dollars_earned" > 0
         AND es."category" = 'scoutInvite'
-      GROUP BY u."id", t1."dollarsEarned"
+      GROUP BY u."id", t1."dollars_earned"
     `;
 
     const minMaxSubmissionsQuery = sql`
       SELECT
-        COALESCE(MAX(t."dollarsEarned"), 0)::float8 as "maxDollarsEarned",
-        COALESCE(MIN(t."dollarsEarned"), 0)::float8 as "minDollarsEarned",
+        COALESCE(MAX(t."dollars_earned"), 0)::float8 as "maxDollarsEarned",
+        COALESCE(MIN(t."dollars_earned"), 0)::float8 as "minDollarsEarned",
         COALESCE(MAX(t."matchingSubSkills"), 0)::int as "maxMatchingSubSkills",
         COALESCE(MIN(t."matchingSubSkills"), 0)::int as "minMatchingSubSkills",
         COALESCE(MAX(t."matchingSkills"), 0)::int as "maxMatchingSkills",
@@ -289,13 +290,13 @@ export async function GET(
 
     const normalizeQuery = sql`
       SELECT
-        u."id" as "userId",
-        t1."dollarsEarned" as "dollarsEarned",
+        u."id" as "user_id",
+        t1."dollars_earned" as "dollars_earned",
         t3."maxDollarsEarned",
         t3."minDollarsEarned",
         (CASE
           WHEN (t3."maxDollarsEarned" - t3."minDollarsEarned") = 0 THEN 0
-          ELSE (0.9 * (t1."dollarsEarned" - t3."minDollarsEarned") / (t3."maxDollarsEarned" - t3."minDollarsEarned")) + 0.1
+          ELSE (0.9 * (t1."dollars_earned" - t3."minDollarsEarned") / (t3."maxDollarsEarned" - t3."minDollarsEarned")) + 0.1
         END) AS "normalizedDollarsEarned",
         t1."matchingSubSkills",
         t3."maxMatchingSubSkills",
@@ -326,14 +327,14 @@ export async function GET(
           ELSE COALESCE((0.9 * (t2."matchedProjectSkills" - t4."minMatchedProjectSkills") / (t4."maxMatchedProjectSkills" - t4."minMatchedProjectSkills")) + 0.1, 0)
         END) AS "normalizedMatchedProjectSkills",
         t1."matchedSkillsArray",
-        u."stRecommended"
-      FROM "User" u
+        u."st_recommended"
+      FROM "user" u
       LEFT JOIN (
         ${userWithMatchingSubmissionsQuery(true, true)}
-      ) t1 ON u."id" = t1."userId"
+      ) t1 ON u."id" = t1."user_id"
       LEFT JOIN (
         ${matchingSkillsPoWQuery}
-      ) t2 ON u."id" = t2."userId"
+      ) t2 ON u."id" = t2."user_id"
       CROSS JOIN (
         ${minMaxSubmissionsQuery}
       ) t3
@@ -409,31 +410,31 @@ export async function GET(
       .map((weight) => {
         if (weight.name === 'stRecommended') {
           const accessor = weight.diffAccessor ?? weight.name;
-          return sql`(CASE WHEN t."stRecommended" = true THEN (t.${raw(`"${accessor}"`)} * ${weight.weight}::float8) ELSE 0 END)`;
+          return sql`(CASE WHEN t."st_recommended" = true THEN (t.${raw(`"${accessor}"`)} * ${weight.weight}::float8) ELSE 0 END)`;
         }
         return sql`(t.${raw(`"${weight.name}"`)} * ${weight.weight}::float8)`;
       });
 
     const insertQuery = sql`
-      INSERT INTO "Scouts" ("id", "userId", "listingId", "dollarsEarned",
-        "score", "skills", "invited", "createdAt")
+      INSERT INTO "scouts" ("id", "user_id", "listing_id", "dollars_earned",
+        "score", "skills", "invited", "created_at")
       SELECT
         gen_random_uuid()::text AS "id",
-        t."userId" as "userId",
-        ${scoutBounty.id}::text as "listingId",
-        t."dollarsEarned" as "dollarsEarned",
+        t."user_id" as "user_id",
+        ${scoutBounty.id}::text as "listing_id",
+        t."dollars_earned" as "dollars_earned",
         (((${join(scoreParts, ' + ')}) * 5) + 5) AS "score",
         t."matchedSkillsArray" as "skills",
         false as "invited",
-        CURRENT_TIMESTAMP AS "createdAt"
+        CURRENT_TIMESTAMP AS "created_at"
       FROM (
         ${normalizeQuery}
       ) as t
       WHERE t."matchedSkillsArray" IS NOT NULL
       ORDER BY "score" desc
       LIMIT ${LIMIT}::int
-      ON CONFLICT ("userId", "listingId") DO UPDATE SET
-        "dollarsEarned" = EXCLUDED."dollarsEarned",
+      ON CONFLICT ("user_id", "listing_id") DO UPDATE SET
+        "dollars_earned" = EXCLUDED."dollars_earned",
         "score" = EXCLUDED."score",
         "skills" = EXCLUDED."skills",
         "invited" = EXCLUDED."invited"

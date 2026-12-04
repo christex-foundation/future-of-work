@@ -5,15 +5,13 @@ const state = vi.hoisted(() => ({
   privyDid: 'did:test' as string | null,
   sponsorId: 'sponsor-a',
   listingSponsorId: 'sponsor-a',
-  paymentDetails: [
-    { txId: 'old-tx', amount: 4, tranche: 1 },
-  ] as Array<{ txId: string; amount: number; tranche: number }>,
   listingType: 'bounty' as 'bounty' | 'project',
-  updatedPayment: null as unknown,
+  recordCalls: [] as unknown[],
 }));
 
 const mocks = vi.hoisted(() => ({
   validatePayment: vi.fn(),
+  recordPayment: vi.fn(),
 }));
 
 vi.hoisted(() => {
@@ -45,6 +43,32 @@ vi.mock('@/features/sponsor-dashboard/utils/paymentRPCValidation', () => ({
   validatePayment: mocks.validatePayment,
 }));
 
+vi.mock('@/lib/server/data/payments', () => ({
+  PaymentError: class PaymentError extends Error {
+    statusCode: number;
+    constructor(statusCode: number, message: string) {
+      super(message);
+      this.statusCode = statusCode;
+    }
+  },
+  toPaymentDetails: (
+    payments: Array<{
+      externalRef: string | null;
+      amount: number;
+      tranche: number;
+      status: string;
+    }>,
+  ) =>
+    payments
+      .filter((row) => row.status !== 'VOIDED')
+      .map((row) => ({
+        txId: row.externalRef ?? '',
+        amount: row.amount,
+        tranche: row.tranche,
+      })),
+  recordPayment: mocks.recordPayment,
+}));
+
 vi.mock('@/prisma', () => ({
   prisma: {
     $queryRaw: async () => [],
@@ -64,8 +88,8 @@ vi.mock('@/prisma', () => ({
         id: 'sub-1',
         listingId: 'listing-1',
         winnerPosition: 1,
-        paymentDetails: state.paymentDetails,
         isPaid: false,
+        payments: [],
         user: { walletAddress: 'winner-wallet' },
         listing: {
           id: 'listing-1',
@@ -81,15 +105,14 @@ vi.mock('@/prisma', () => ({
           id: 'sub-1',
           listingId: 'listing-1',
           winnerPosition: 1,
-          paymentDetails: state.paymentDetails,
           isPaid: false,
+          payments: [],
           user: { walletAddress: 'winner-wallet' },
         },
       ],
-      update: async ({ data }: { data: { paymentDetails: unknown } }) => {
-        state.updatedPayment = data;
-        return { id: 'sub-1', ...data };
-      },
+    },
+    payment: {
+      findMany: async () => [],
     },
     bounties: {
       findUnique: async () => ({
@@ -144,11 +167,26 @@ describe('payment recording', () => {
     state.privyDid = 'did:test';
     state.sponsorId = 'sponsor-a';
     state.listingSponsorId = 'sponsor-a';
-    state.paymentDetails = [{ txId: 'old-tx', amount: 4, tranche: 1 }];
     state.listingType = 'bounty';
-    state.updatedPayment = null;
+    state.recordCalls = [];
     mocks.validatePayment.mockReset();
-    mocks.validatePayment.mockResolvedValue({ isValid: true });
+    mocks.validatePayment.mockResolvedValue({ isValid: true, actualAmount: 10 });
+    mocks.recordPayment.mockReset();
+    mocks.recordPayment.mockImplementation(async (input: unknown) => {
+      state.recordCalls.push(input);
+      return {
+        isPaid: true,
+        payment: { id: 'pay-1' },
+        payments: [
+          {
+            externalRef: (input as { externalRef: string }).externalRef,
+            amount: (input as { amount: number }).amount,
+            tranche: (input as { tranche: number }).tranche,
+            status: 'CONFIRMED',
+          },
+        ],
+      };
+    });
     vi.useRealTimers();
   });
 
@@ -164,7 +202,7 @@ describe('payment recording', () => {
     );
     expect(res.statusCode).toBe(401);
     expect(res.statusCode).not.toBe(503);
-    expect(state.updatedPayment).toBeNull();
+    expect(state.recordCalls).toEqual([]);
   });
 
   it('rejects a member of business A recording a payment for business B', async () => {
@@ -180,10 +218,10 @@ describe('payment recording', () => {
     );
     expect(res.statusCode).toBe(403);
     expect(mocks.validatePayment).not.toHaveBeenCalled();
-    expect(state.updatedPayment).toBeNull();
+    expect(state.recordCalls).toEqual([]);
   });
 
-  it('appends a payment and keeps the earlier entry', async () => {
+  it('records a confirmed crypto payment after on-chain validation', async () => {
     const res = pagesResponse();
     await addPayment(
       request({
@@ -193,26 +231,16 @@ describe('payment recording', () => {
       res,
     );
     expect(res.statusCode).toBe(200);
-    const written = state.updatedPayment as {
-      isPaid: boolean;
-      paymentDetails: Array<{
-        txId: string;
-        amount: number;
-        correction?: { previousTxId: string };
-      }>;
-    };
-    expect(written.isPaid).toBe(true);
-    expect(written.paymentDetails).toHaveLength(2);
-    expect(written.paymentDetails[0]).toEqual({
-      txId: 'old-tx',
-      amount: 4,
-      tranche: 1,
+    expect(mocks.validatePayment).toHaveBeenCalled();
+    expect(state.recordCalls[0]).toMatchObject({
+      submissionId: 'sub-1',
+      method: 'CRYPTO',
+      status: 'CONFIRMED',
+      externalRef: 'new-tx',
     });
-    expect(written.paymentDetails[1]?.txId).toBe('new-tx');
-    expect(written.paymentDetails[1]?.correction?.previousTxId).toBe('old-tx');
   });
 
-  it('appends an external payment without replacing the earlier entry', async () => {
+  it('records an external payment after validation', async () => {
     vi.useFakeTimers();
     const res = pagesResponse();
     const pending = verifyExternalPayment(
@@ -233,12 +261,11 @@ describe('payment recording', () => {
     await pending;
     expect(res.statusCode).toBe(200);
     expect(res.statusCode).not.toBe(503);
-    const written = state.updatedPayment as {
-      paymentDetails: Array<{ txId: string }>;
-    };
-    expect(written.paymentDetails.map((entry) => entry.txId)).toEqual([
-      'old-tx',
-      'ext-tx',
-    ]);
+    expect(state.recordCalls[0]).toMatchObject({
+      submissionId: 'sub-1',
+      method: 'CRYPTO',
+      status: 'CONFIRMED',
+      externalRef: 'ext-tx',
+    });
   });
 });

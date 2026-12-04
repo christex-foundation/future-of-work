@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { toPaymentDetails } from '@/lib/server/data/payments';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
@@ -42,12 +43,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             discord: true,
             telegram: true,
             website: true,
-            peopleId: true,
-            people: {
-              select: {
-                id: true,
-              },
-            },
             Submission: {
               select: {
                 isWinner: true,
@@ -62,6 +57,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           },
         },
         listing: true,
+        payments: true,
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -71,7 +67,11 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         (s) => s.isWinner && s.listing?.isWinnersAnnounced,
       ).reduce((sum, submission) => sum + (submission.rewardInUSD || 0), 0);
 
-      return { ...submission, totalEarnings };
+      return {
+        ...submission,
+        totalEarnings,
+        paymentDetails: toPaymentDetails(submission.payments),
+      };
     });
 
     const submissionsWithSortKey = submissions.map((submission) => {

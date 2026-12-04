@@ -27,7 +27,7 @@ sequenceDiagram
 
 ## Current data
 
-`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so Postgres does not enforce foreign keys yet ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). Real foreign keys land in PR 7. There are no migrations until that baseline.
+`prisma/schema.prisma` is the 41-table Postgres baseline ([ADR-0032](../adr/0032-baseline-schema-rules.md)). `relationMode = "foreignKeys"`. Migrations are `0000_baseline` and `0001_inclusion_report_view`. Staging and previews are reset to that baseline after merge; production starts empty.
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
 

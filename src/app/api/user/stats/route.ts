@@ -37,18 +37,18 @@ export async function GET(): Promise<NextResponse> {
         COALESCE(submission_stats.total_submissions, 0)::int as participations,
         COALESCE(submission_stats.wins, 0)::int as wins,
         COALESCE(submission_stats.listing_winnings, 0)::float8 as "totalWinnings"
-      FROM "User" u
+      FROM "user" u
       LEFT JOIN (
         SELECT
-          s."userId",
+          s."user_id",
           COUNT(*)::int as total_submissions,
-          COUNT(CASE WHEN s."isWinner" = true AND l."isWinnersAnnounced" = true THEN 1 END)::int as wins,
-          COALESCE(SUM(CASE WHEN s."isWinner" = true AND l."isWinnersAnnounced" = true THEN s."rewardInUSD" ELSE 0 END), 0)::float8 as listing_winnings
-        FROM "Submission" s
-        INNER JOIN "Bounties" l ON s."listingId" = l."id"
-        WHERE s."userId" = ${userId}::text
-        GROUP BY s."userId"
-      ) submission_stats ON u."id" = submission_stats."userId"
+          COUNT(CASE WHEN s."is_winner" = true AND l."is_winners_announced" = true THEN 1 END)::int as wins,
+          COALESCE(SUM(CASE WHEN s."is_winner" = true AND l."is_winners_announced" = true THEN s."reward_in_usd" ELSE 0 END), 0)::float8 as listing_winnings
+        FROM "submission" s
+        INNER JOIN "bounties" l ON s."listing_id" = l."id"
+        WHERE s."user_id" = ${userId}::text
+        GROUP BY s."user_id"
+      ) submission_stats ON u."id" = submission_stats."user_id"
       WHERE u."id" = ${userId}::text
     `;
 

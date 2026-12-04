@@ -175,13 +175,7 @@ export const SubmissionHeader = ({
   };
 
   const pastDeadline = isDeadlineOver(bounty?.deadline);
-  const isCoreMember = user?.people?.type?.toUpperCase() === 'CORE';
-  const canCoreMemberEditInReview = Boolean(
-    isCoreMember &&
-    bounty?.isPublished &&
-    !bounty?.isWinnersAnnounced &&
-    pastDeadline,
-  );
+  const canCoreMemberEditInReview = false;
 
   const totalPodiumSpots = remainings
     ? remainings.podiums + remainings.bonus

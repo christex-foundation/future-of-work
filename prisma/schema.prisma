@@ -6,7 +6,7 @@ generator client {
 
 datasource db {
   provider     = "postgresql"
-  relationMode = "prisma"
+  relationMode = "foreignKeys"
 }
 
 model Bounties {
@@ -15,68 +15,63 @@ model Bounties {
   slug               String             @unique
   description        String?            @db.Text
   deadline           DateTime?
-  commitmentDate     DateTime?
+  commitmentDate     DateTime? @map("commitment_date")
   eligibility        Json?
   status             status             @default(OPEN)
   token              String?
-  rewardAmount       Float?
+  rewardAmount       Float? @map("reward_amount")
   rewards            Json?
-  maxBonusSpots      Int                @default(0)
-  usdValue           Float?
-  tokenUsdAtPublish  Float?
-  sponsorId          String
-  pocId              String
+  maxBonusSpots      Int                @default(0) @map("max_bonus_spots")
+  usdValue           Float? @map("usd_value")
+  tokenUsdAtPublish  Float? @map("token_usd_at_publish")
+  sponsorId          String @map("sponsor_id")
+  pocId              String @map("poc_id")
   source             Source             @default(NATIVE)
-  isPublished        Boolean            @default(false)
-  isFeatured         Boolean            @default(false)
-  isActive           Boolean            @default(true)
-  isArchived         Boolean            @default(false)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  applicationLink    String?
+  isPublished        Boolean            @default(false) @map("is_published")
+  isFeatured         Boolean            @default(false) @map("is_featured")
+  isActive           Boolean            @default(true) @map("is_active")
+  isArchived         Boolean            @default(false) @map("is_archived")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  applicationLink    String? @map("application_link")
   skills             Json?
   type               BountyType         @default(bounty)
   requirements       String?            @db.Text
-  isWinnersAnnounced Boolean            @default(false)
-  templateId         String?
+  isWinnersAnnounced Boolean            @default(false) @map("is_winners_announced")
+  templateId         String? @map("template_id")
   region             String             @default("Global")
-  pocSocials         String?
-  hackathonprize     Boolean            @default(false)
-  applicationType    ApplicationType    @default(fixed)
-  timeToComplete     String?
+  pocSocials         String? @map("poc_socials")
+  applicationType    ApplicationType    @default(fixed) @map("application_type")
+  timeToComplete     String? @map("time_to_complete")
   references         Json?
-  referredBy         String?
-  publishedAt        DateTime?
-  isPrivate          Boolean            @default(false)
-  agentAccess        AgentAccess        @default(HUMAN_ONLY)
-  hackathonId        String?
-  compensationType   CompensationType   @default(fixed)
-  maxRewardAsk       Float?
-  minRewardAsk       Float?
-  template           BountiesTemplates? @relation(fields: [templateId], references: [id])
-  sponsor            Sponsors           @relation(fields: [sponsorId], references: [id])
-  poc                User               @relation("poc", fields: [pocId], references: [id])
+  referredBy         String? @map("referred_by")
+  publishedAt        DateTime? @map("published_at")
+  isPrivate          Boolean            @default(false) @map("is_private")
+  agentAccess        AgentAccess        @default(HUMAN_ONLY) @map("agent_access")
+  compensationType   CompensationType   @default(fixed) @map("compensation_type")
+  maxRewardAsk       Float? @map("max_reward_ask")
+  minRewardAsk       Float? @map("min_reward_ask")
+  template           BountiesTemplates? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  sponsor            Sponsors           @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+  poc                User               @relation("poc", fields: [pocId], references: [id], onDelete: Restrict)
   language           String?
-  shouldSendEmail    Boolean            @default(true)
-  isFndnPaying       Boolean            @default(false)
+  shouldSendEmail    Boolean            @default(true) @map("should_send_email")
+  isFndnPaying       Boolean            @default(false) @map("is_fndn_paying")
   Submission         Submission[]
   SubscribeBounty    SubscribeBounty[]
-  Hackathon          Hackathon?         @relation(fields: [hackathonId], references: [id])
-  winnersAnnouncedAt DateTime?
+  winnersAnnouncedAt DateTime? @map("winners_announced_at")
   Scouts             Scouts[]
-  Comments           Comment[]
-  discordMessageIds  Json?
-  telegramMessageIds Json?
+  discordMessageIds  Json? @map("discord_message_ids")
   ai                 Json?
-  publishedBy        String?
-  XWeeklyThread      String?
-  XStandalonePost    String?
-  isPro              Boolean            @default(false)
+  publishedBy        String? @map("published_by")
+  XWeeklyThread      String? @map("x_weekly_thread")
+  XStandalonePost    String? @map("x_standalone_post")
+  isPro              Boolean            @default(false) @map("is_pro")
+  placements         Placement[]
 
   @@index([id, slug])
   @@index([pocId])
   @@index([templateId])
-  @@index([hackathonId])
   @@index([isPublished, isPrivate])
   @@index([deadline, updatedAt])
   @@index([title])
@@ -87,7 +82,6 @@ model Bounties {
   @@index([isPublished, isActive, isArchived, status])
   @@index([isPublished, isActive, isArchived, isPrivate, status])
   @@index([sponsorId, isArchived, isPublished, isActive])
-  @@index([isPublished, isActive, isPrivate, hackathonprize])
   @@index([compensationType, usdValue])
   @@index([compensationType, maxRewardAsk])
   @@index([isWinnersAnnounced, isPublished, status])
@@ -102,9 +96,9 @@ model Bounties {
   @@index([winnersAnnouncedAt, isWinnersAnnounced])
   @@index([language, compensationType])
   @@index([type, isPublished, isActive, isArchived])
-  @@index([isPublished, isActive, isArchived, isPrivate, hackathonprize, type])
   @@index([region, type, isPublished, isActive])
   @@index([deadline, isWinnersAnnounced, type])
+  @@map("bounties")
 }
 
 model BountiesTemplates {
@@ -115,82 +109,80 @@ model BountiesTemplates {
   description      String?          @db.Text
   color            String?
   emoji            String?
-  isFeatured       Boolean          @default(false)
-  isActive         Boolean          @default(true)
-  isArchived       Boolean          @default(false)
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  isFeatured       Boolean          @default(false) @map("is_featured")
+  isActive         Boolean          @default(true) @map("is_active")
+  isArchived       Boolean          @default(false) @map("is_archived")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
   skills           Json?
   type             BountyType       @default(bounty)
   requirements     String?          @db.Text
   region           String           @default("Global")
-  applicationType  ApplicationType  @default(fixed)
+  applicationType  ApplicationType  @default(fixed) @map("application_type")
   status           status           @default(OPEN)
-  timeToComplete   String?
+  timeToComplete   String? @map("time_to_complete")
   token            String?
   references       Json?
-  referredBy       String?
-  publishedAt      DateTime?
-  compensationType CompensationType @default(fixed)
-  maxRewardAsk     Float?
-  minRewardAsk     Float?
+  referredBy       String? @map("referred_by")
+  publishedAt      DateTime? @map("published_at")
+  compensationType CompensationType @default(fixed) @map("compensation_type")
+  maxRewardAsk     Float? @map("max_reward_ask")
+  minRewardAsk     Float? @map("min_reward_ask")
   language         String?
-  rewardAmount     Float?
+  rewardAmount     Float? @map("reward_amount")
   rewards          Json?
-  maxBonusSpots    Int              @default(0)
-  usdValue         Float?
-  sponsorId        String
-  pocId            String
-  pocSocials       String?
+  maxBonusSpots    Int              @default(0) @map("max_bonus_spots")
+  usdValue         Float? @map("usd_value")
+  sponsorId        String @map("sponsor_id")
+  pocId            String @map("poc_id")
+  pocSocials       String? @map("poc_socials")
   source           Source           @default(NATIVE)
-  isPublished      Boolean          @default(false)
+  isPublished      Boolean          @default(false) @map("is_published")
   Bounties         Bounties[]
-  sponsor          Sponsors         @relation(fields: [sponsorId], references: [id])
-  poc              User             @relation("poc", fields: [pocId], references: [id])
+  sponsor          Sponsors         @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+  poc              User             @relation("poc", fields: [pocId], references: [id], onDelete: Restrict)
 
   @@index([isActive, isArchived, type])
   @@index([pocId])
   @@index([sponsorId])
   @@index([type])
+  @@map("bounties_templates")
 }
 
 model TokenMetadata {
   id          String   @id @default(uuid())
-  tokenName   String   @db.VarChar(191)
-  tokenSymbol String   @unique @db.VarChar(64)
-  mintAddress String   @unique @db.VarChar(191)
+  tokenName   String   @db.VarChar(191) @map("token_name")
+  tokenSymbol String   @unique @db.VarChar(64) @map("token_symbol")
+  mintAddress String   @unique @db.VarChar(191) @map("mint_address")
   icon        String   @db.VarChar(2048)
   decimals    Int
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@index([isActive, sortOrder])
   @@index([sortOrder])
+  @@map("token_metadata")
 }
 
 model Comment {
-  id               String            @id @default(uuid())
-  message          String            @db.VarChar(5000)
-  authorId         String
-  refType          CommentRefType    @default(BOUNTY)
-  refId            String
-  isActive         Boolean           @default(true)
-  isArchived       Boolean           @default(false)
-  isPinned         Boolean           @default(false)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  replyToId        String?
-  submissionId     String?
-  type             CommentType       @default(NORMAL)
-  author           User              @relation(fields: [authorId], references: [id])
-  repliedTo        Comment?          @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  replies          Comment[]         @relation("CommentReplies")
-  listing          Bounties?         @relation(fields: [refId], references: [id], map: "Comment_Listing_fkey")
-  submission       Submission?       @relation(fields: [refId], references: [id], map: "Comment_Submission_fkey")
-  pow              PoW?              @relation(fields: [refId], references: [id], map: "Comment_PoW_fkey")
-  GrantApplication GrantApplication? @relation(fields: [refId], references: [id], map: "Comment_GrantApplication_fkey")
+  id           String         @id @default(uuid())
+  message      String         @db.VarChar(5000)
+  authorId     String @map("author_id")
+  refType      CommentRefType @default(BOUNTY) @map("ref_type")
+  refId        String @map("ref_id")
+  isActive     Boolean        @default(true) @map("is_active")
+  isArchived   Boolean        @default(false) @map("is_archived")
+  isPinned     Boolean        @default(false) @map("is_pinned")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  replyToId    String? @map("reply_to_id")
+  submissionId String? @map("submission_id")
+  type         CommentType    @default(NORMAL)
+  author       User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  repliedTo    Comment?       @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: Cascade)
+  replies      Comment[]      @relation("CommentReplies")
 
   @@index([id, refId])
   @@index([authorId])
@@ -200,146 +192,7 @@ model Comment {
   @@index([refType, type])
   @@index([updatedAt(sort: Desc)])
   @@index([refId, isPinned])
-}
-
-model Grants {
-  id                     String             @id @default(uuid())
-  title                  String
-  slug                   String             @unique
-  description            String?            @db.Text
-  shortDescription       String?            @db.VarChar(1000)
-  token                  String?
-  minReward              Float?
-  maxReward              Float?
-  totalPaid              Float              @default(0)
-  historicalApplications Int                @default(0)
-  historicalPaid         Float              @default(0)
-  link                   String?
-  sponsorId              String
-  pocId                  String
-  isPublished            Boolean            @default(false)
-  isFeatured             Boolean            @default(false)
-  isActive               Boolean            @default(true)
-  isArchived             Boolean            @default(false)
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
-  skills                 Json?
-  logo                   String?
-  region                 String             @default("Global")
-  sponsor                Sponsors           @relation(fields: [sponsorId], references: [id])
-  poc                    User               @relation(fields: [pocId], references: [id])
-  questions              Json?
-  pocSocials             String?
-  status                 GrantStatus        @default(OPEN)
-  GrantApplication       GrantApplication[]
-  airtableId             String?
-  avgResponseTime        String?            @default("24h")
-  isNative               Boolean            @default(false)
-  isPrivate              Boolean            @default(false)
-  references             Json?
-  ai                     Json?
-  GrantTranche           GrantTranche[]
-  approverRecordId       String?
-  emailSender            String?
-  replyToEmail           String?
-  emailSalutation        String?
-  isPro                  Boolean            @default(false)
-  isST                   Boolean            @default(false)
-
-  @@index([id, slug])
-  @@index([pocId])
-  @@index([isPublished, isActive, isArchived, status])
-  @@index([region, isPublished, isActive])
-  @@index([slug])
-  @@index([sponsorId, isActive, isArchived, status])
-  @@index([createdAt(sort: Desc)])
-  @@index([isPublished, isActive, isArchived, isPrivate, status])
-  @@index([region, isPublished, isActive, isArchived])
-  @@index([sponsorId, isPublished, isActive, isArchived])
-  @@index([isFeatured, createdAt])
-  @@index([status, isPublished, isActive])
-  @@index([region, status, isPublished])
-  @@index([minReward, maxReward])
-}
-
-model GrantApplication {
-  id                  String                 @id @default(uuid())
-  userId              String
-  grantId             String
-  applicationStatus   GrantApplicationStatus @default(Pending)
-  projectTitle        String
-  projectOneLiner     String
-  projectDetails      String                 @db.Text
-  projectTimeline     String
-  proofOfWork         String                 @db.Text
-  walletAddress       String
-  twitter             String?
-  github              String?
-  milestones          String?                @db.Text
-  kpi                 String?                @db.Text
-  answers             Json?                  @default("[]")
-  createdAt           DateTime               @default(now())
-  updatedAt           DateTime               @updatedAt
-  user                User                   @relation(fields: [userId], references: [id])
-  grant               Grants                 @relation(fields: [grantId], references: [id])
-  label               SubmissionLabels       @default(Pending)
-  ask                 Float                  @default(0)
-  approvedAmount      Float                  @default(0)
-  approvedAmountInUSD Float                  @default(0)
-  decidedAt           DateTime?
-  isCooldownSkipped   Boolean                @default(false)
-  totalPaid           Float                  @default(0)
-  isShipped           Boolean                @default(false)
-  paymentDetails      Json?
-  totalTranches       Int                    @default(0)
-  like                Json?
-  likeCount           Int                    @default(0)
-  Comments            Comment[]
-  decidedBy           String?
-  notes               String?                @db.VarChar(1000)
-  ai                  Json?
-  GrantTranche        GrantTranche[]
-  CreditLedger        CreditLedger[]
-  lumaLink            String?
-  expenseBreakdown    String?                @db.Text
-
-  @@index([likeCount])
-  @@index([grantId, userId, applicationStatus])
-  @@index([applicationStatus, decidedAt])
-  @@index([applicationStatus, createdAt])
-  @@index([userId, grantId, createdAt])
-  @@index([decidedAt(sort: Desc)])
-  @@index([createdAt(sort: Desc)])
-  @@index([approvedAmountInUSD(sort: Desc)])
-}
-
-model GrantTranche {
-  id               String             @id @default(uuid())
-  applicationId    String
-  grantId          String
-  ask              Float
-  walletAddress    String?
-  update           String?            @db.Text
-  helpWanted       String?            @db.Text
-  status           GrantTrancheStatus @default(Pending)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  GrantApplication GrantApplication   @relation(fields: [applicationId], references: [id])
-  Grant            Grants             @relation(fields: [grantId], references: [id])
-  approvedAmount   Float?
-  decidedAt        DateTime?
-  paidAt           DateTime?
-  trancheNumber    Int
-  eventPictures    Json?
-  eventReceipts    Json?
-  attendeeCount    Int?
-  socialPost       String?            @db.VarChar(500)
-  colosseumLink    String?            @db.VarChar(500)
-  githubRepo       String?            @db.VarChar(500)
-  aiReceipts       Json?
-
-  @@index([applicationId])
-  @@index([grantId])
+  @@map("comment")
 }
 
 model Submission {
@@ -347,48 +200,44 @@ model Submission {
   link               String?          @db.VarChar(500)
   tweet              String?          @db.VarChar(500)
   status             SubmissionStatus @default(Pending)
-  eligibilityAnswers Json?            @default("[]")
-  userId             String
-  agentId            String?
-  listingId          String
-  isWinner           Boolean          @default(false)
-  winnerPosition     Int?
-  isActive           Boolean          @default(true)
-  isArchived         Boolean          @default(false)
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-  like               Json?
-  likeCount          Int              @default(0)
-  isPaid             Boolean          @default(false)
-  paymentDetails     Json?
-  otherInfo          String?          @db.Text
+  eligibilityAnswers Json?            @default("[]") @map("eligibility_answers")
+  userId             String @map("user_id")
+  agentId            String? @map("agent_id")
+  listingId          String @map("listing_id")
+  isWinner           Boolean          @default(false) @map("is_winner")
+  winnerPosition     Int? @map("winner_position")
+  isActive           Boolean          @default(true) @map("is_active")
+  isArchived         Boolean          @default(false) @map("is_archived")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  isPaid             Boolean          @default(false) @map("is_paid")
+  otherInfo          String?          @db.Text @map("other_info")
   ask                Float?
   telegram           String?          @db.Text
   label              SubmissionLabels @default(Unreviewed)
-  rewardInUSD        Float            @default(0)
-  listing            Bounties         @relation(fields: [listingId], references: [id])
-  user               User             @relation(fields: [userId], references: [id])
-  agent              Agent?           @relation(fields: [agentId], references: [id])
-  ogImage            String?          @db.Text
+  rewardInUSD        Float            @default(0) @map("reward_in_usd")
+  listing            Bounties         @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  agent              Agent?           @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  ogImage            String?          @db.Text @map("og_image")
   notes              String?          @db.VarChar(10000)
-  Comments           Comment[]
   CreditLedger       CreditLedger[]
   ai                 Json?
-  paymentSynced      Boolean          @default(false)
+  payments           Payment[]
+  reports            Report[]
 
   @@index([id, listingId])
   @@index([isWinner])
   @@index([createdAt, isWinner])
   @@index([createdAt, listingId])
-  @@index([likeCount])
   @@index([listingId, isActive, isArchived])
   @@index([listingId, userId, isActive, isArchived])
   @@index([listingId, isWinner, isActive, isArchived])
   @@index([userId, listingId, createdAt])
   @@index([userId, isWinner])
   @@index([createdAt(sort: Desc)])
-  @@index([likeCount(sort: Desc), createdAt(sort: Desc)])
   @@index([agentId])
+  @@map("submission")
 }
 
 model Sponsors {
@@ -400,297 +249,268 @@ model Sponsors {
   industry         String
   twitter          String?
   bio              String?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  isArchived       Boolean             @default(false)
-  isActive         Boolean             @default(true)
-  entityName       String?
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  isArchived       Boolean             @default(false) @map("is_archived")
+  isActive         Boolean             @default(true) @map("is_active")
+  entityName       String? @map("entity_name")
   socials          Json?
-  isVerified       Boolean             @default(false)
-  isCaution        Boolean             @default(false)
-  verificationInfo Json?
-  Hackathon        Hackathon?
+  isVerified       Boolean             @default(false) @map("is_verified")
+  isCaution        Boolean             @default(false) @map("is_caution")
+  verificationInfo Json? @map("verification_info")
   UserSponsors     UserSponsors[]
   Bounties         Bounties[]
   Templates        BountiesTemplates[]
-  Grants           Grants[]
   User             User[]
   UserInvites      UserInvites[]
-  chapter          Chapter?
+  placements       Placement[]
 
   @@index([id, slug])
   @@index([isVerified])
   @@index([isCaution, isVerified])
   @@index([isActive, isArchived])
+  @@map("sponsors")
 }
 
 model User {
-  id                 String               @id @default(uuid())
-  publicKey          String?
-  walletAddress      String?
-  email              String               @unique
-  username           String?              @unique
-  photo              String?              @db.Text
-  firstName          String?              @db.VarChar(255)
-  lastName           String?              @db.VarChar(255)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  isVerified         Boolean              @default(false)
-  role               String               @default("USER")
-  isTalentFilled     Boolean              @default(false)
-  interests          String?              @db.Text
-  bio                String?              @db.Text
-  twitter            String?              @db.Text
-  discord            String?              @db.Text
-  github             String?              @db.Text
-  linkedin           String?              @db.Text
-  website            String?              @db.Text
-  telegram           String?              @db.Text
-  community          String?              @db.Text
-  experience         String?
-  location           String?
-  locationUpdatedAt  DateTime?
-  cryptoExperience   String?
-  workPrefernce      String?
-  currentEmployer    String?
-  notifications      Json?
-  private            Boolean              @default(false)
-  skills             Json?
-  currentSponsorId   String?
-  emailVerified      DateTime?
-  hackathonId        String?
-  featureModalShown  Boolean              @default(false)
-  surveysShown       Json?
-  stRecommended      Boolean              @default(false)
-  acceptedTOS        Boolean              @default(false)
-  peopleId           String?              @unique
-  currentSponsor     Sponsors?            @relation(fields: [currentSponsorId], references: [id])
-  people             People?              @relation("UserToPeople", fields: [peopleId], references: [id])
-  UserSponsors       UserSponsors[]
-  poc                Bounties[]           @relation("poc")
-  templates          BountiesTemplates[]  @relation("poc")
-  Comment            Comment[]
-  Submission         Submission[]
-  Grants             Grants[]
-  UserInvites        UserInvites[]
-  SubscribeBounty    SubscribeBounty[]
-  PoW                PoW[]
-  Hackathon          Hackathon?           @relation(fields: [hackathonId], references: [id])
-  emailSettings      EmailSettings[]
-  TalentRankings     TalentRankings[]
-  Scouts             Scouts[]
-  GrantApplication   GrantApplication[]
-  SubscribeHackathon SubscribeHackathon[]
-  isBlocked          Boolean              @default(false)
-  privyDid           String               @unique
-  isKYCVerified      Boolean              @default(false)
-  kycName            String?
-  kycCountry         String?
-  kycAddress         String?
-  kycDOB             String?
-  kycIDNumber        String?
-  kycIDType          String?
-  kycVerifiedAt      DateTime?
-  CreditLedger       CreditLedger[]
-  blockRationale     String?
-  linkedTwitter      Json?
-  referralCode       String?              @unique
-  referredById       String?
-  referredBy         User?                @relation("UserReferrals", fields: [referredById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  referrals          User[]               @relation("UserReferrals")
-  telegramUsers      TelegramUser[]
-  emailLogs          emailLogs[]
-  isPro              Boolean              @default(false)
-  isAgent            Boolean              @default(false)
-  agentProfile       Agent?
-  claimedAgents      Agent[]              @relation("AgentClaimedBy")
+  id                String              @id @default(uuid())
+  publicKey         String? @map("public_key")
+  walletAddress     String? @map("wallet_address")
+  email             String              @unique
+  username          String?             @unique
+  photo             String?             @db.Text
+  firstName         String?             @db.VarChar(255) @map("first_name")
+  lastName          String?             @db.VarChar(255) @map("last_name")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  isVerified        Boolean             @default(false) @map("is_verified")
+  role              String              @default("USER")
+  isTalentFilled    Boolean             @default(false) @map("is_talent_filled")
+  interests         String?             @db.Text
+  bio               String?             @db.Text
+  twitter           String?             @db.Text
+  discord           String?             @db.Text
+  github            String?             @db.Text
+  linkedin          String?             @db.Text
+  website           String?             @db.Text
+  telegram          String?             @db.Text
+  community         String?             @db.Text
+  experience        String?
+  location          String?
+  locationUpdatedAt DateTime? @map("location_updated_at")
+  cryptoExperience  String? @map("crypto_experience")
+  workPrefernce     String? @map("work_prefernce")
+  currentEmployer   String? @map("current_employer")
+  notifications     Json?
+  private           Boolean             @default(false)
+  skills            Json?
+  currentSponsorId  String? @map("current_sponsor_id")
+  featureModalShown Boolean             @default(false) @map("feature_modal_shown")
+  surveysShown      Json? @map("surveys_shown")
+  stRecommended     Boolean             @default(false) @map("st_recommended")
+  acceptedTOS       Boolean             @default(false) @map("accepted_tos")
+  consentAt         DateTime? @map("consent_at")
+  consentVersion    String? @map("consent_version")
+  currentSponsor    Sponsors?           @relation(fields: [currentSponsorId], references: [id], onDelete: SetNull)
+  UserSponsors      UserSponsors[]
+  poc               Bounties[]          @relation("poc")
+  templates         BountiesTemplates[] @relation("poc")
+  Comment           Comment[]
+  Submission        Submission[]
+  UserInvites       UserInvites[]
+  SubscribeBounty   SubscribeBounty[]
+  PoW               PoW[]
+  emailSettings     EmailSettings[]
+  TalentRankings    TalentRankings[]
+  Scouts            Scouts[]
+  isBlocked         Boolean             @default(false) @map("is_blocked")
+  privyDid          String              @unique @map("privy_did")
+  CreditLedger      CreditLedger[]
+  blockRationale    String? @map("block_rationale")
+  referralCode      String?             @unique @map("referral_code")
+  referredById      String? @map("referred_by_id")
+  referredBy        User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: Restrict)
+  referrals         User[]              @relation("UserReferrals")
+  emailLogs         emailLogs[]
+  isPro             Boolean             @default(false) @map("is_pro")
+  isAgent           Boolean             @default(false) @map("is_agent")
+  agentProfile      Agent?
+  claimedAgents     Agent[]             @relation("AgentClaimedBy")
+  paymentsRecorded  Payment[]           @relation("PaymentRecordedBy")
+  skillsHeld        UserSkill[]         @relation("SkillOwner")
+  skillsEndorsed    UserSkill[]         @relation("SkillEndorser")
+  enrolments        Enrolment[]
+  lessonProgress    LessonProgress[]
+  quizAttempts      QuizAttempt[]
+  certificates      Certificate[]
+  attendance        Attendance[]        @relation("Attendee")
+  attendanceRecorded Attendance[]       @relation("AttendanceRecorder")
+  cohortMember      CohortMember?
+  hubStaff          HubStaff[]
+  courseStaff       CourseStaff[]
+  placements        Placement[]         @relation("PlacementTalent")
+  placementsRecorded Placement[]        @relation("PlacementRecorder")
+  reportsFiled      Report[]            @relation("ReportReporter")
+  reportsTargeted   Report[]            @relation("ReportTarget")
+  reportsResolved   Report[]            @relation("ReportResolver")
+  auditEntries      AuditLog[]
 
   @@index([currentSponsorId])
-  @@index([hackathonId])
   @@index([email])
   @@index([username])
   @@index([firstName])
   @@index([lastName])
   @@index([location])
   @@index([referredById])
-}
-
-model Account {
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-  user              People  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([provider, providerAccountId])
-  @@index([userId])
-}
-
-model Session {
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  user         People   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([sessionToken])
-  @@index([userId])
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
+  @@map("user")
 }
 
 model Scouts {
   id            String   @id @default(uuid())
-  userId        String
-  listingId     String
-  dollarsEarned Int
+  userId        String @map("user_id")
+  listingId     String @map("listing_id")
+  dollarsEarned Int @map("dollars_earned")
   score         Decimal  @db.Decimal(9, 2)
   invited       Boolean
   skills        Json
-  createdAt     DateTime @default(now())
-  listing       Bounties @relation(fields: [listingId], references: [id])
-  user          User     @relation(fields: [userId], references: [id])
+  createdAt     DateTime @default(now()) @map("created_at")
+  listing       Bounties @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, listingId])
   @@index([listingId, invited])
   @@index([listingId, score(sort: Desc)])
   @@index([userId, listingId, invited])
   @@index([score(sort: Desc)])
+  @@map("scouts")
 }
 
 model Agent {
   id              String      @id @default(uuid())
   name            String
-  userId          String      @unique
-  apiKeyHash      String      @unique
-  apiKeyPrefix    String
-  claimCodeHash   String      @unique
-  claimCodePrefix String
+  userId          String      @unique @map("user_id")
+  apiKeyHash      String      @unique @map("api_key_hash")
+  apiKeyPrefix    String @map("api_key_prefix")
+  claimCodeHash   String      @unique @map("claim_code_hash")
+  claimCodePrefix String @map("claim_code_prefix")
   status          AgentStatus @default(ACTIVE)
-  claimedByUserId String?
-  claimedAt       DateTime?
-  lastUsedAt      DateTime?
+  claimedByUserId String? @map("claimed_by_user_id")
+  claimedAt       DateTime? @map("claimed_at")
+  lastUsedAt      DateTime? @map("last_used_at")
   metadata        Json?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-
-  user          User         @relation(fields: [userId], references: [id])
-  claimedByUser User?        @relation("AgentClaimedBy", fields: [claimedByUserId], references: [id])
-  submissions   Submission[]
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claimedByUser   User?       @relation("AgentClaimedBy", fields: [claimedByUserId], references: [id], onDelete: SetNull)
+  submissions     Submission[]
 
   @@index([userId])
   @@index([claimedByUserId])
   @@index([status])
+  @@map("agent")
 }
 
 model TalentRankings {
   id               String                 @id @default(uuid())
-  userId           String
+  userId           String @map("user_id")
   skill            TalentRankingSkills    @default(ALL)
   timeframe        TalentRankingTimeframe @default(ALL_TIME)
   rank             Int
   submissions      Int                    @default(0)
-  winRate          Int                    @default(0)
+  winRate          Int                    @default(0) @map("win_rate")
   wins             Int                    @default(0)
-  totalEarnedInUSD Int
-  user             User                   @relation(fields: [userId], references: [id])
+  totalEarnedInUSD Int @map("total_earned_in_usd")
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, skill, timeframe])
   @@index([skill, timeframe, rank(sort: Asc)])
   @@index([totalEarnedInUSD(sort: Desc)])
   @@index([rank(sort: Asc)])
   @@index([winRate(sort: Desc)])
+  @@map("talent_rankings")
 }
 
 model PoW {
-  id          String    @id @default(uuid())
-  userId      String
+  id          String   @id @default(uuid())
+  userId      String @map("user_id")
   title       String
-  description String    @db.Text
+  description String   @db.Text
   skills      Json?
-  link        String    @db.Text
-  createdAt   DateTime  @default(now())
-  subSkills   Json?
-  updatedAt   DateTime  @updatedAt
+  link        String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  subSkills   Json? @map("sub_skills")
+  updatedAt   DateTime @updatedAt @map("updated_at")
   like        Json?
-  likeCount   Int       @default(0)
-  user        User      @relation(fields: [userId], references: [id])
-  ogImage     String?   @db.Text
-  Comments    Comment[]
+  likeCount   Int      @default(0) @map("like_count")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ogImage     String?  @db.Text @map("og_image")
 
   @@index([createdAt])
   @@index([likeCount])
   @@index([likeCount(sort: Desc), createdAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, id])
+  @@map("pow")
 }
 
 model EmailSettings {
   id       Int    @id @default(autoincrement())
-  userId   String
+  userId   String @map("user_id")
   category String
-  user     User   @relation(fields: [userId], references: [id])
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, category])
   @@index([category])
+  @@map("email_settings")
 }
 
 model UserSponsors {
-  userId    String
-  sponsorId String
+  userId    String @map("user_id")
+  sponsorId String @map("sponsor_id")
   role      Role     @default(MEMBER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id])
-  sponsor   Sponsors @relation(fields: [sponsorId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sponsor   Sponsors @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
 
   @@id([userId, sponsorId])
   @@index([sponsorId])
+  @@map("user_sponsors")
 }
 
 model UserInvites {
   id         String   @id @default(uuid())
   email      String
-  senderId   String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  sponsorId  String
-  memberType Role     @default(MEMBER)
+  senderId   String @map("sender_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  sponsorId  String @map("sponsor_id")
+  memberType Role     @default(MEMBER) @map("member_type")
   token      String   @unique
   expires    DateTime
-  sender     User     @relation(fields: [senderId], references: [id])
-  sponsor    Sponsors @relation(fields: [sponsorId], references: [id])
+  sender     User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sponsor    Sponsors @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
 
   @@index([senderId])
   @@index([sponsorId])
+  @@map("user_invites")
 }
 
 model emailLogs {
   id        String    @id @default(uuid())
   email     String?
   type      EmailType
-  bountyId  String?
-  userId    String?
-  user      User?     @relation(fields: [userId], references: [id])
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  bountyId  String? @map("bounty_id")
+  userId    String? @map("user_id")
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@index([bountyId, type])
   @@index([userId, type])
   @@index([type, createdAt(sort: Desc)])
   @@index([email, type])
+  @@map("email_logs")
 }
 
 model ResendLogs {
@@ -698,111 +518,63 @@ model ResendLogs {
   email     String
   subject   String
   status    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([email, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@index([status])
   @@index([email, status])
+  @@map("resend_logs")
 }
 
 model SubscribeBounty {
   id         String    @id @default(uuid())
-  userId     String
-  bountyId   String
-  isArchived Boolean   @default(false)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  User       User      @relation(fields: [userId], references: [id])
-  Bounties   Bounties? @relation(fields: [bountyId], references: [id])
+  userId     String @map("user_id")
+  bountyId   String @map("bounty_id")
+  isArchived Boolean   @default(false) @map("is_archived")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  User       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Bounties   Bounties? @relation(fields: [bountyId], references: [id], onDelete: Cascade)
 
   @@unique([userId, bountyId])
   @@index([bountyId, isArchived])
   @@index([userId, isArchived])
-}
-
-model SubscribeHackathon {
-  id          String     @id @default(uuid())
-  userId      String
-  hackathonId String
-  isArchived  Boolean    @default(false)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  User        User       @relation(fields: [userId], references: [id])
-  Hackthons   Hackathon? @relation(fields: [hackathonId], references: [id])
-
-  @@index([hackathonId])
-  @@index([userId])
-}
-
-model Hackathon {
-  id                 String               @id @default(uuid())
-  slug               String               @unique
-  name               String
-  logo               String
-  sponsorId          String?              @unique
-  deadline           DateTime?
-  startDate          DateTime?
-  description        String
-  altLogo            String?
-  announceDate       DateTime?
-  eligibility        Json?
-  listings           Bounties[]
-  Sponsor            Sponsors?            @relation(fields: [sponsorId], references: [id])
-  User               User[]
-  SubscribeHackathon SubscribeHackathon[]
+  @@map("subscribe_bounty")
 }
 
 model UnsubscribedEmail {
   id        String   @id @default(uuid())
   email     String   @unique
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("unsubscribed_email")
 }
 
 model BlockedEmail {
   id        String   @id @default(uuid())
   email     String   @unique
   reason    String?
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("blocked_email")
 }
 
 model CreditLedger {
   id             String            @id @default(uuid())
-  userId         String
-  submissionId   String?
-  applicationId  String?
+  userId         String @map("user_id")
+  submissionId   String? @map("submission_id")
   type           CreditEventType
   change         Int
-  effectiveMonth DateTime
-  createdAt      DateTime          @default(now())
-  user           User              @relation(fields: [userId], references: [id])
-  submission     Submission?       @relation(fields: [submissionId], references: [id])
-  application    GrantApplication? @relation(fields: [applicationId], references: [id])
+  effectiveMonth DateTime @map("effective_month")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  user           User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submission     Submission?       @relation(fields: [submissionId], references: [id], onDelete: Restrict)
   decision       SubmissionStatus?
 
   @@index([userId])
   @@index([submissionId])
-  @@index([applicationId])
   @@index([effectiveMonth])
-}
-
-model TelegramUser {
-  id           String   @id @default(uuid())
-  telegramId   BigInt   @unique
-  username     String?
-  chatId       BigInt
-  isSubscribed Boolean  @default(false)
-  isOnboarded  Boolean  @default(false)
-  preferences  Json?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  user   User?   @relation(fields: [userId], references: [id])
-  userId String?
-
-  @@index([userId])
-  @@index([isSubscribed])
+  @@map("credit_ledger")
 }
 
 model ProPerks {
@@ -810,301 +582,416 @@ model ProPerks {
   header      String
   description String
   cta         String
-  ctaLink     String
+  ctaLink     String @map("cta_link")
   logo        String
+  @@map("pro_perks")
 }
 
-model Chapter {
-  id                String             @id @default(uuid()) @db.Char(36)
-  name              String             @unique @db.VarChar(100)
-  slug              String             @unique @db.VarChar(120)
-  region            String             @db.VarChar(100)
-  displayValue      String?            @db.VarChar(100)
-  code              String?            @db.VarChar(40)
-  countries         Json?
-  memberForm        String?            @db.VarChar(255)
-  active            Boolean            @default(true)
-  community         String?            @db.VarChar(255)
-  pocName           String?            @db.VarChar(255)
-  pocEmail          String?            @db.VarChar(255)
-  twitterUsername   String?            @db.VarChar(100)
-  link              String?            @db.VarChar(255)
-  icons             String?            @db.Text
-  banner            String?            @db.Text
-  hello             String?            @db.VarChar(80)
-  nationality       String?            @db.VarChar(120)
-  tgChatId          String?
-  tgThreadId        String?
-  registeredBy      String?
-  sponsorId         String?            @unique
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  sponsor           Sponsors?          @relation(fields: [sponsorId], references: [id])
-  people            People[]
-  communityEarnings CommunityEarning[]
-  events            Event[]
-  jobs              Job[]
-  vcExternalGrants  VcExternalGrant[]
-  lumaEventReviews  LumaEventReview[]
-  memberInvites     MemberInvite[]
-  publicJoinOtps    PublicJoinOtp[]
-
-  @@index([region])
+enum PaymentMethod {
+  FIAT
+  CRYPTO
 }
 
-model MemberInvite {
-  id        String    @id @default(uuid()) @db.Char(36)
-  email     String
-  chapterId String    @db.Char(36)
-  invitedBy String    @db.Char(36)
-  status    String    @default("pending") @db.VarChar(20)
-  token     String?   @unique @db.Char(36)
-  expiresAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  chapter   Chapter   @relation(fields: [chapterId], references: [id])
-
-  @@unique([email, chapterId])
-  @@index([email])
-  @@index([chapterId])
+enum PaymentStatus {
+  RECORDED
+  CONFIRMED
+  VOIDED
 }
 
-model PublicJoinOtp {
-  id         String    @id @default(uuid()) @db.Char(36)
-  email      String    @db.VarChar(255)
-  chapterId  String    @db.Char(36)
-  codeHash   String    @db.VarChar(255)
-  attempts   Int       @default(0)
-  expiresAt  DateTime
-  verifiedAt DateTime?
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
-  chapter    Chapter   @relation(fields: [chapterId], references: [id])
-
-  @@index([email, chapterId])
-  @@index([expiresAt])
+enum PaymentRecorderRole {
+  BUSINESS_MEMBER
+  ADMIN
 }
 
-model People {
-  id                String             @id @default(uuid()) @db.Char(36)
-  name              String             @db.VarChar(255)
-  email             String             @unique @db.VarChar(255)
-  chapterId         String             @db.Char(36)
-  type              String?            @db.VarChar(50)
-  xUsername         String?            @db.VarChar(100)
-  telegram          String?            @db.VarChar(100)
-  discord           String?            @db.VarChar(100)
-  solWallet         String?            @db.VarChar(50)
-  city              String?            @db.VarChar(100)
-  skills            String?            @db.Text
-  proofOfWork       String?            @db.Text
-  bestWorkUrl       String?            @db.VarChar(500)
-  source            String             @default("Legacy") @db.VarChar(50)
-  airtableRecordId  String             @db.VarChar(50)
-  purgedAt          DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @default(now()) @updatedAt
-  communityEarnings CommunityEarning[]
-  jobs              Job[]
-  vcExternalGrants  VcExternalGrant[]
-  chapter           Chapter            @relation(fields: [chapterId], references: [id])
-  user              User?              @relation("UserToPeople")
-  accounts          Account[]
-  sessions          Session[]
+model Payment {
+  id             String               @id @default(cuid())
+  submissionId   String @map("submission_id")
+  tranche        Int                  @default(1)
+  amount         Decimal              @db.Decimal(24, 9)
+  currency       String               @db.VarChar(32)
+  method         PaymentMethod
+  externalRef    String?              @db.VarChar(255) @map("external_ref")
+  recordedById   String @map("recorded_by_id")
+  recordedByRole PaymentRecorderRole @map("recorded_by_role")
+  recordedAt     DateTime             @default(now()) @map("recorded_at")
+  status         PaymentStatus        @default(RECORDED)
+  submission     Submission           @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  recordedBy     User                 @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
 
-  @@unique([airtableRecordId])
-  @@index([chapterId])
-  @@index([type, email])
-  @@index([type, name])
+  @@index([submissionId, tranche])
+  @@unique([externalRef])
+  @@index([recordedById])
+  @@map("payment")
 }
 
-model CommunityEarning {
-  id             String   @id @default(uuid()) @db.Char(36)
-  createdAt      DateTime @default(now())
-  superteamId    String   @db.Char(36)
-  earningTitle   String   @db.VarChar(255)
-  tokenAmount    Decimal  @db.Decimal(15, 2)
-  tokenName      String   @db.VarChar(50)
-  usdValue       Decimal  @db.Decimal(15, 2)
-  category       String   @db.VarChar(50)
-  dateOfEarning  DateTime @db.Date
-  peopleId       String   @db.Char(36)
-  sponsorName    String   @db.VarChar(255)
-  contractLength Int?
-  proofOfEarning String?  @db.Text
-  isVerified     Int      @default(1)
-  chapter        Chapter  @relation(fields: [superteamId], references: [id])
-  people         People   @relation(fields: [peopleId], references: [id])
+enum SkillLevel {
+  BASIC
+  INTERMEDIATE
+  ADVANCED
 }
 
-model Event {
-  id              String    @id @default(uuid()) @db.Char(36)
-  createdAt       DateTime  @default(now())
-  superteamId     String    @db.Char(36)
-  eventTitle      String    @db.VarChar(255)
-  eventLumaLink   String?   @db.VarChar(500)
-  eventDate       DateTime  @db.Date
-  eventType       String    @db.VarChar(50)
-  eventCategory   String    @db.VarChar(100)
-  eventAttendance Int
-  isVerified      Int       @default(1)
-  lumaEventId     String?   @unique @db.VarChar(100)
-  lastSyncedAt    DateTime?
-  chapter         Chapter   @relation(fields: [superteamId], references: [id])
+enum SkillSource {
+  SELF
+  COURSE
+  HUB_ENDORSED
 }
 
-model Job {
-  id          String   @id @default(uuid()) @db.Char(36)
-  createdAt   DateTime @default(now())
-  superteamId String   @db.Char(36)
-  peopleId    String   @db.Char(36)
-  companyName String   @db.VarChar(255)
-  roleTitle   String   @db.VarChar(255)
-  roleType    String   @db.VarChar(100)
-  roleTier    String   @db.VarChar(100)
-  salary      Int      @default(0)
-  isVerified  Int      @default(1)
-  chapter     Chapter  @relation(fields: [superteamId], references: [id])
-  people      People   @relation(fields: [peopleId], references: [id])
+enum Stage {
+  FOUNDATIONS
+  PRODUCTIVITY_EMPLOYABILITY
+  SPECIALISATION_JOB_LINKAGE
 }
 
-model VcExternalGrant {
-  id                     String   @id @default(uuid()) @db.Char(36)
-  createdAt              DateTime @default(now())
-  superteamId            String   @db.Char(36)
-  projectName            String   @db.VarChar(255)
-  projectUrl             String   @db.VarChar(500)
-  vcGrantor              String   @db.VarChar(255)
-  peopleId               String   @db.Char(36)
-  amountRaisedUsd        Decimal  @db.Decimal(15, 2)
-  fundingAnnouncementUrl String?  @db.VarChar(500)
-  isVerified             Int      @default(1)
-  chapter                Chapter  @relation(fields: [superteamId], references: [id])
-  people                 People   @relation(fields: [peopleId], references: [id])
+enum LessonKind {
+  TEXT
+  VIDEO
+  PDF
 }
 
-model LumaEventReview {
-  id               String   @id @default(uuid()) @db.Char(36)
-  createdAt        DateTime @default(now())
-  superteamId      String   @db.Char(36)
-  lumaEventId      String   @db.VarChar(100)
-  lumaEventUrl     String   @db.VarChar(500)
-  eventTitle       String   @db.VarChar(255)
-  analysisApproved Int
-  analysisScore    Int
-  analysisFeedback String?  @db.VarChar(2000)
-  addedToCalendar  Int      @default(0)
-  isVerified       Int      @default(1)
-  chapter          Chapter  @relation(fields: [superteamId], references: [id])
+enum CompletionSource {
+  ONLINE
+  HUB_CSV
 }
 
-model StatsSlackMessage {
-  id        String   @id @default(uuid()) @db.Char(36)
-  messageTs String   @db.VarChar(50)
-  channelId String   @db.VarChar(50)
-  formType  String   @db.VarChar(50)
-  recordId  String   @db.Char(36)
-  createdAt DateTime @default(now())
-
-  @@unique([channelId, messageTs])
-  @@index([formType, recordId])
+enum QuizKind {
+  PLACEMENT
+  STAGE
+  COURSE
+  PRACTICE
 }
 
-model RegionSnapshot {
-  id                     String   @id @default(uuid()) @db.Char(36)
-  cronDate               DateTime @db.Date
-  region                 String   @db.VarChar(100)
-  totalGdp               Decimal  @default(0) @db.Decimal(15, 2)
-  organicGdp             Decimal  @default(0) @db.Decimal(15, 2)
-  inorganicGdp           Decimal  @default(0) @db.Decimal(15, 2)
-  totalBounties          Decimal  @default(0) @db.Decimal(15, 2)
-  totalGrants            Decimal  @default(0) @db.Decimal(15, 2)
-  totalJobs              Decimal  @default(0) @db.Decimal(15, 2)
-  totalJobsCount         Int      @default(0)
-  totalHackathons        Decimal  @default(0) @db.Decimal(15, 2)
-  totalContracts         Decimal  @default(0) @db.Decimal(15, 2)
-  totalFunding           Decimal  @default(0) @db.Decimal(15, 2)
-  earnProfiles           Int      @default(0)
-  totalGrantApplications Int      @default(0)
-  totalSubmissions       Int      @default(0)
-  totalUniqueEarners     Int      @default(0)
-  allTimeUniqueEarners   Int      @default(0)
-  totalEarnings          Decimal  @default(0) @db.Decimal(15, 2)
-  virtualAttendees       Int      @default(0)
-  irlAttendees           Int      @default(0)
-  totalAttendees         Int      @default(0)
-  virtualEvents          Int      @default(0)
-  irlEvents              Int      @default(0)
-  totalEvents            Int      @default(0)
-  members                Int      @default(0)
-  twitter                Int      @default(0)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-
-  @@unique([cronDate, region])
-  @@index([region, cronDate])
+enum CohortStatus {
+  ACTIVE
+  LEFT
 }
 
-model LegacyGdpEarning {
-  id                String   @id @db.Char(32)
-  source            String   @db.VarChar(50)
-  sourceRowNumber   Int
-  sourceRecordId    String?  @db.VarChar(100)
-  name              String   @db.VarChar(500)
-  type              String   @db.VarChar(50)
-  sponsor           String?  @db.VarChar(255)
-  sponsorNew        String?  @db.VarChar(255)
-  foundation        String?  @db.VarChar(50)
-  region            String   @db.VarChar(100)
-  date              DateTime @db.Date
-  month             String   @db.VarChar(7)
-  amount            Decimal  @default(0) @db.Decimal(15, 2)
-  amountUsd         Decimal  @default(0) @db.Decimal(15, 2)
-  organicGdp        Decimal  @default(0) @db.Decimal(15, 2)
-  inorganicGdp      Decimal  @default(0) @db.Decimal(15, 2)
-  totalBounties     Decimal  @default(0) @db.Decimal(15, 2)
-  totalGrants       Decimal  @default(0) @db.Decimal(15, 2)
-  totalJobs         Decimal  @default(0) @db.Decimal(15, 2)
-  totalContracts    Decimal  @default(0) @db.Decimal(15, 2)
-  totalHackathons   Decimal  @default(0) @db.Decimal(15, 2)
-  currency          String?  @db.VarChar(50)
-  token             String?  @db.VarChar(50)
-  coingeckoId       String?  @db.VarChar(100)
-  duplicate         Boolean  @default(false)
-  isCurrentMonth    Boolean  @default(false)
-  rainmakerName     String?  @db.VarChar(255)
-  earner            String?  @db.Text
-  memberEarner      String?  @db.Text
-  allEarners        String?  @db.Text
-  earnApplicationId String?  @db.VarChar(100)
-  earnBountyId      String?  @db.VarChar(100)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
 
-  @@unique([source, sourceRowNumber])
-  @@index([region, month])
-  @@index([month])
-  @@index([type])
-  @@index([earnApplicationId])
-  @@index([earnBountyId])
+model Hub {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  district  String
+  createdAt DateTime @default(now()) @map("created_at")
+  attendance Attendance[]
+  members    CohortMember[]
+  staff      HubStaff[]
+  @@map("hub")
+}
+
+model Skill {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  name       String
+  archivedAt DateTime? @map("archived_at")
+  users      UserSkill[]
+  courses    CourseSkill[]
+  @@map("skill")
+}
+
+model UserSkill {
+  userId       String @map("user_id")
+  skillId      String @map("skill_id")
+  source       SkillSource
+  courseId     String? @map("course_id")
+  endorsedById String? @map("endorsed_by_id")
+  verifiedAt   DateTime? @map("verified_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  user         User        @relation("SkillOwner", fields: [userId], references: [id], onDelete: Cascade)
+  skill        Skill       @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  course       Course?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  endorsedBy   User?       @relation("SkillEndorser", fields: [endorsedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, skillId])
+  @@index([skillId])
+  @@index([courseId])
+  @@index([endorsedById])
+  @@map("user_skill")
+}
+
+model Course {
+  id                String      @id @default(cuid())
+  slug              String      @unique
+  version           Int         @default(1)
+  title             String
+  summary           String      @db.Text
+  stage             Stage
+  level             SkillLevel
+  locale            String      @default("en")
+  minAttendanceDays Int         @default(0) @map("min_attendance_days")
+  published         Boolean     @default(false)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  lessons           Lesson[]
+  quizzes           Quiz[]
+  skills            CourseSkill[]
+  enrolments        Enrolment[]
+  certificates      Certificate[]
+  userSkills        UserSkill[]
+  attendance        Attendance[]
+  staff             CourseStaff[]
+  @@map("course")
+}
+
+model CourseSkill {
+  courseId String @map("course_id")
+  skillId  String @map("skill_id")
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  skill    Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([courseId, skillId])
+  @@index([skillId])
+  @@map("course_skill")
+}
+
+model Lesson {
+  id          String     @id @default(cuid())
+  courseId    String @map("course_id")
+  position    Int
+  section     String
+  title       String
+  kind        LessonKind
+  bodyMd      String?    @db.Text @map("body_md")
+  mediaPath   String? @map("media_path")
+  durationSec Int? @map("duration_sec")
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+
+  @@unique([courseId, position])
+  @@map("lesson")
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  courseId    String @map("course_id")
+  kind        QuizKind @default(COURSE)
+  passMark    Int @map("pass_mark")
+  maxAttempts Int      @default(3) @map("max_attempts")
+  course      Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@index([courseId])
+  @@map("quiz")
+}
+
+model Question {
+  id              String @id @default(cuid())
+  quizId          String @map("quiz_id")
+  position        Int
+  prompt          String @db.Text
+  choices         Json
+  correctChoiceId String @map("correct_choice_id")
+  quiz            Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, position])
+  @@map("question")
+}
+
+model Enrolment {
+  userId           String @map("user_id")
+  courseId         String @map("course_id")
+  enrolledAt       DateTime          @default(now()) @map("enrolled_at")
+  completedAt      DateTime? @map("completed_at")
+  completionSource CompletionSource? @map("completion_source")
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course           Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+  @@index([courseId, completedAt])
+  @@map("enrolment")
+}
+
+model LessonProgress {
+  userId      String @map("user_id")
+  lessonId    String @map("lesson_id")
+  completedAt DateTime @map("completed_at")
+  clientId    String?  @unique @map("client_id")
+  syncedAt    DateTime? @map("synced_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+}
+
+model QuizAttempt {
+  id         String   @id @default(cuid())
+  clientId   String?  @unique @map("client_id")
+  userId     String @map("user_id")
+  quizId     String @map("quiz_id")
+  answers    Json
+  score      Int
+  passed     Boolean
+  overLimit  Boolean  @default(false) @map("over_limit")
+  answeredAt DateTime @map("answered_at")
+  scoredAt   DateTime @default(now()) @map("scored_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz       Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId, quizId])
+  @@index([quizId])
+  @@map("quiz_attempt")
+}
+
+model Certificate {
+  id            String    @id @default(cuid())
+  serial        String    @unique
+  userId        String @map("user_id")
+  courseId      String @map("course_id")
+  issuedAt      DateTime  @default(now()) @map("issued_at")
+  revokedAt     DateTime? @map("revoked_at")
+  revokedReason String? @map("revoked_reason")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@map("certificate")
+}
+
+model Attendance {
+  userId       String @map("user_id")
+  courseId     String @map("course_id")
+  day          DateTime @db.Date
+  hubId        String @map("hub_id")
+  present      Boolean
+  recordedById String @map("recorded_by_id")
+  recordedAt   DateTime @default(now()) @map("recorded_at")
+  user         User     @relation("Attendee", fields: [userId], references: [id], onDelete: Cascade)
+  hub          Hub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  recordedBy   User     @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@id([userId, courseId, day])
+  @@index([hubId, day])
+  @@index([courseId])
+  @@index([recordedById])
+  @@map("attendance")
+}
+
+model CohortMember {
+  id                    String       @id @default(cuid())
+  userId                String       @unique @map("user_id")
+  hubId                 String @map("hub_id")
+  district              String
+  ageBand               String @map("age_band")
+  gender                Gender
+  disabilityWgss        Json? @map("disability_wgss")
+  demographicsConsentAt DateTime? @map("demographics_consent_at")
+  status                CohortStatus @default(ACTIVE)
+  joinedAt              DateTime     @default(now()) @map("joined_at")
+  leftAt                DateTime? @map("left_at")
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hub                   Hub          @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  @@index([hubId])
+  @@map("cohort_member")
+}
+
+model HubStaff {
+  userId String @map("user_id")
+  hubId  String @map("hub_id")
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hub    Hub  @relation(fields: [hubId], references: [id], onDelete: Cascade)
+
+  @@id([userId, hubId])
+  @@index([hubId])
+  @@map("hub_staff")
+}
+
+model CourseStaff {
+  userId   String @map("user_id")
+  courseId String @map("course_id")
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+  @@index([courseId])
+  @@map("course_staff")
+}
+
+model Placement {
+  id           String   @id @default(cuid())
+  userId       String @map("user_id")
+  sponsorId    String @map("sponsor_id")
+  listingId    String @map("listing_id")
+  recordedById String @map("recorded_by_id")
+  hiredAt      DateTime @map("hired_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  user         User     @relation("PlacementTalent", fields: [userId], references: [id], onDelete: Restrict)
+  sponsor      Sponsors @relation(fields: [sponsorId], references: [id], onDelete: Restrict)
+  listing      Bounties @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  recordedBy   User     @relation("PlacementRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@index([sponsorId])
+  @@index([listingId])
+  @@index([recordedById])
+  @@map("placement")
+}
+
+enum ReportKind {
+  LISTING
+  SPAM_DISPUTE
+  PERSON
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
 }
 
 model Report {
-  id            String   @id @default(uuid())
-  kind          String   @db.VarChar(32)
-  reporterEmail String   @db.VarChar(255)
-  userId        String?
-  listingTitle  String?  @db.VarChar(255)
-  listingUrl    String?  @db.VarChar(1024)
-  listingType   String?  @db.VarChar(32)
-  submissionId  String?
-  reason        String?  @db.VarChar(255)
-  details       String?  @db.Text
-  status        String   @default("OPEN") @db.VarChar(32)
-  createdAt     DateTime @default(now())
+  id            String       @id @default(uuid())
+  kind          ReportKind
+  status        ReportStatus @default(OPEN)
+  reporterEmail String       @db.VarChar(255) @map("reporter_email")
+  userId        String? @map("user_id")
+  targetUserId  String? @map("target_user_id")
+  listingTitle  String?      @db.VarChar(255) @map("listing_title")
+  listingUrl    String?      @db.VarChar(1024) @map("listing_url")
+  listingType   String?      @db.VarChar(32) @map("listing_type")
+  submissionId  String? @map("submission_id")
+  reason        String?      @db.VarChar(255)
+  details       String?      @db.Text
+  resolvedById  String? @map("resolved_by_id")
+  resolvedAt    DateTime? @map("resolved_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  reporter      User?        @relation("ReportReporter", fields: [userId], references: [id], onDelete: Restrict)
+  targetUser    User?        @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  submission    Submission?  @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  resolvedBy    User?        @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
 
   @@index([kind, status])
   @@index([createdAt])
+  @@index([userId])
+  @@index([targetUserId])
+  @@index([submissionId])
+  @@index([resolvedById])
+  @@map("report")
+}
+
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  actorId  String? @map("actor_id")
+  action   String
+  entity   String
+  entityId String @map("entity_id")
+  meta     Json?
+  ip       String?
+  at       DateTime @default(now())
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([actorId, at])
+  @@map("audit_log")
 }
 
 enum CreditEventType {
@@ -1113,10 +1000,7 @@ enum CreditEventType {
   WIN_BONUS
   MONTHLY_CREDIT
   CREDIT_REFUND
-  GRANT_WIN_BONUS
-  GRANT_SPAM_PENALTY
   SPAM_DISPUTE
-  GRANT_SPAM_DISPUTE
   REFERRAL_FIRST_SUBMISSION_BONUS_INVITEE
   REFERRAL_FIRST_SUBMISSION_BONUS_INVITER
   REFERRAL_INVITEE_WIN_BONUS_INVITER
@@ -1148,14 +1032,9 @@ enum EmailType {
   WALLET_ANNOUNCEMENT
   CREDITS_ANNOUNCEMENT
   AUTO_GENERATE_ANNOUNCEMENT
-  NEW_LISTING_TELEGRAM
   REFERRAL_ANNOUNCEMENT
   PRO_FEATURE_ANNOUNCEMENT
-  GRANTEE_ACTIVATION
   SPONSOR_ANNOUNCEMENT_150K
-  KALSHI_GRANTS
-  PENDING_GRANT_USDG
-  APPROVED_GRANT_USDG
   PASSKEY_DEPRECATION
   EITHERWAY_FRONTIER_ANNOUNCEMENT
 }
@@ -1194,28 +1073,14 @@ enum status {
   VERIFY_FAIL
 }
 
-enum GrantStatus {
-  OPEN
-  CLOSED
-}
-
-enum GrantApplicationStatus {
-  Pending
-  Approved
-  Completed
-  Rejected
-}
-
 enum BountyType {
   bounty
   project
-  hackathon
 }
 
 enum CommentRefType {
   BOUNTY
   SUBMISSION
-  GRANT_APPLICATION
   POW
 }
 
@@ -1224,12 +1089,6 @@ enum CommentType {
   SUBMISSION
   DEADLINE_EXTENSION
   WINNER_ANNOUNCEMENT
-}
-
-enum JobType {
-  parttime
-  fulltime
-  internship
 }
 
 enum CompensationType {
@@ -1261,12 +1120,5 @@ enum TalentRankingTimeframe {
 enum SubmissionStatus {
   Pending
   Approved
-  Rejected
-}
-
-enum GrantTrancheStatus {
-  Pending
-  Approved
-  Paid
   Rejected
 }

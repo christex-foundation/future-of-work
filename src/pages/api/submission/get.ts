@@ -26,7 +26,6 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
         ai: true,
         label: true,
         notes: true,
-        paymentDetails: true,
       },
     });
 

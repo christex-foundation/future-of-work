@@ -1,3 +1,5 @@
+// SUPERSEDED by prisma/schema.prisma (FND-09 baseline, PR 7).
+// Learning tables now live there. Kept for history of the 19-table design.
 // Target schema for the March 2027 beta. The live schema is prisma/schema.prisma.
 generator client {
   provider = "prisma-client"

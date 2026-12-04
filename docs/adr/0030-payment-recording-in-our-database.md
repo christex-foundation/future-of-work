@@ -1,6 +1,6 @@
 # ADR-0030: Payment recording in our own database
 
-- Status: Accepted
+- Status: Accepted. Amended 2 Dec 2026 (spec v0.11) with the Payment table.
 - Date: 2026-12-04
 - Deciders: CTO (2 Dec 2026)
 - Relates to: [ADR-0028](0028-data-access-layer.md), [ADR-0029](0029-keep-list-cleanup-replaces-allowlist-strip.md)
@@ -37,9 +37,15 @@ Earncognito and Airtable callers now write rows to our database where the old ca
 
 `POST /api/sponsor-dashboard/submission/add-payment` still requires `validatePayment` before a crypto row is stored. `POST /api/sponsor-dashboard/listings/verify-external-payment` stores an outside payment that is checked by transaction id. A method field for fiat versus crypto arrives with the `Payment` table.
 
-### PR 7 amends this record
+### Baseline (PR 7, 2 Dec 2026, spec v0.11)
 
-PR 7 adds a `Payment` table linked to `Submission`: amount, currency, method (fiat or crypto), external reference or transaction hash, `recordedBy` and `recordedByRole`, recorded date, and status. The own-business rule stays. A crypto row is written only after on-chain confirmation, and the transaction hash is stored. Admins can see and correct any record. Corrections are audit-logged, not edited in place. `isPaid` is then derived or kept in sync. `paymentDetails` folds into the table. `paymentSynced` is dropped.
+`Payment` is a first-class table linked to `Submission` (`onDelete: Restrict`). Columns: `amount`, `currency`, `method` (`FIAT` | `CRYPTO`), `externalRef` (tx hash or bank/mobile-money reference, unique when present), `recordedById`, `recordedByRole` (`BUSINESS_MEMBER` | `ADMIN`), `recordedAt`, `status` (`RECORDED` | `CONFIRMED` | `VOIDED`), `tranche` (projects pay in tranches; bounties use 1).
+
+- **Who may record.** `recordedBy` is the signed-in user. A business member can record a payment only for a submission of their own business. An admin (`User.role = GOD` stored as `ADMIN` on the row) can see and correct any record.
+- **Crypto.** A `CRYPTO` row is written only after on-chain confirmation succeeds (`validatePayment`), with the transaction hash in `externalRef` and `status = CONFIRMED`.
+- **Corrections.** Do not UPDATE amount, currency, method or `externalRef`. Void the original (`status = VOIDED`) and insert a correcting row. Always write an `AuditLog` entry. Original values stay on the voided row. One live row per `(submissionId, tranche)` is helper-enforced; Prisma cannot express a partial unique index without failing the drift check.
+- **`isPaid` sync.** `recordPayment` runs in one transaction: insert (or void-then-insert); sum non-voided amounts; set `Submission.isPaid` true when the sum reaches the winner reward. `isPaid` is only ever written by this helper.
+- **Dropped.** `Submission.paymentDetails` and `Submission.paymentSynced`. API responses still expose `paymentDetails` via `toPaymentDetails`.
 
 ### Consequences
 

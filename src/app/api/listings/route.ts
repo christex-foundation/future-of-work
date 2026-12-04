@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import {
@@ -86,7 +87,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const reorderedListings = reorderFeaturedOngoing(listings);
+    const reorderedListings = reorderFeaturedOngoing(
+      await attachCommentCounts(listings),
+    );
 
     const isBookmarksContext = queryData.context === 'bookmarks';
     const headersInit = isBookmarksContext

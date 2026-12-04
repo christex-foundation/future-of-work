@@ -55,6 +55,17 @@ describe('case-insensitive unique keys', () => {
     ).rejects.toThrow();
   });
 
+  it('rejects an email that is not stored lower-cased', async () => {
+    await expect(
+      prisma.user.create({
+        data: {
+          email: 'A@X.SL',
+          privyDid: `privy:${crypto.randomUUID()}`,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
   it('contains search finds Alice for alice', async () => {
     const user = await createUser({
       username: `alice-${crypto.randomUUID().slice(0, 8)}`,

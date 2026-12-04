@@ -40,7 +40,6 @@ import {
   createSponsor,
   createSubmission,
   createUser,
-  dbId,
   enableScoutInvite,
   pagesResponse,
 } from './helpers';
@@ -117,18 +116,8 @@ describe('sponsor-dashboard listings', () => {
 });
 
 describe('local talent', () => {
-  it('ranks users in the sponsor chapter countries', async () => {
+  it('ranks talent for any signed-in sponsor user', async () => {
     const sponsor = await createSponsor();
-    const chapter = await prisma.chapter.create({
-      data: {
-        id: dbId(),
-        name: `Chapter ${dbId().slice(0, 8)}`,
-        slug: `chapter-${dbId().slice(0, 8)}`,
-        region: 'Sierra Leone',
-        countries: ['Sierra Leone'],
-        sponsorId: sponsor.id,
-      },
-    });
     const god = await createUser({
       role: 'GOD',
       currentSponsorId: sponsor.id,
@@ -151,7 +140,6 @@ describe('local talent', () => {
     expect(response.statusCode || 200).toBe(200);
     const rows = response.body as Array<{ id: string; rank: number }>;
     expect(rows.some((row) => row.id === god.id)).toBe(true);
-    expect(chapter.id).toBeTruthy();
   });
 });
 
