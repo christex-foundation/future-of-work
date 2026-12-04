@@ -1,16 +1,30 @@
-import { api } from '@/lib/api';
-
 import { emailRegex } from '@/features/social/utils/regex';
 
-export const checkEmailValidity = async (email: string) => {
-  try {
-    const { data } = await api.post('/api/email/validate', { email });
-    return data.isValid;
-  } catch (error) {
-    console.error('Error checking email validity:', error);
-    return false;
-  }
-};
+const BLOCKED_EMAIL_DOMAINS = new Set([
+  'example.com',
+  'example.net',
+  'example.org',
+  'invalid',
+  'localhost',
+  'test.com',
+]);
+
+export function isBlockedEmailDomain(domain: string): boolean {
+  return BLOCKED_EMAIL_DOMAINS.has(domain.toLowerCase());
+}
+
+/**
+ * Syntax check plus the blocked-domain list. No outside email validator.
+ */
+export function isAcceptableEmail(email: string): boolean {
+  if (!validateEmailRegex(email)) return false;
+  const domain = email.toLowerCase().split('@').at(-1) ?? '';
+  return domain.length > 0 && !isBlockedEmailDomain(domain);
+}
+
+export async function checkEmailValidity(email: string): Promise<boolean> {
+  return isAcceptableEmail(email);
+}
 
 export const validateEmailRegex = (emailAddress: string) => {
   const emailLower = emailAddress.toLowerCase();

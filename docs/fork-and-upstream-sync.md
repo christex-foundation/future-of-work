@@ -366,7 +366,7 @@ Today the repo has no tests. Ports are only safe with three minimum layers, whic
 - Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin the Node LTS version in `.nvmrc` and in `engines`, matching the MoCTI VM.
 - Critical or high advisory in a shipped dependency: patch PR within 48 hours. Minor versions: one batched PR a month. Majors need an ADR and are not taken after 15 February, before beta.
 - Renovate or Dependabot: security updates on, version updates grouped monthly. It never auto-merges.
-- After the strip, remove the packages from the deleted subsystems (Solana, Sumsub, Airtable, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise.
+- After the strip, remove the packages from the deleted subsystems (Solana, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise. Cleanup PR 5 already removed the identity-check, spreadsheet, email-validator, separate X login, analytics, and log-drain packages.
 
 ## 8. CI and automation (FND-02, FND-11)
 

@@ -12,7 +12,6 @@ import { address, type Signature } from '@solana/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import bs58 from 'bs58';
-import { log } from 'next-axiom';
 import posthog from 'posthog-js';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -153,9 +152,6 @@ export function WithdrawFundsFlow({
       }
 
       toast.error(errorMessage);
-      log.error(
-        `Withdrawal precheck failed: ${message}, userId: ${user?.id}, amount: ${values.amount}, destinationAddress: ${values.recipientAddress}, token: ${values.tokenAddress}`,
-      );
       posthog.capture('withdraw_failed');
       setView('withdraw');
       return Promise.reject(new Error('Withdrawal precheck failed'));
@@ -173,11 +169,6 @@ export function WithdrawFundsFlow({
     if (!userWalletAddress || !earnWallet) {
       toast.error(
         'Wallet mismatch. Please contact support@superteam.fun to resolve this issue.',
-      );
-      log.error(
-        `Withdrawal wallet mismatch: userId: ${user?.id}, userWalletAddress: ${userWalletAddress ?? 'missing'}, availableWallets: ${wallets
-          .map((wallet) => wallet.address)
-          .join(',')}`,
       );
       setView('withdraw');
       return Promise.reject(new Error('Wallet mismatch'));
@@ -258,10 +249,6 @@ export function WithdrawFundsFlow({
 
       return signature;
     } catch (e) {
-      log.error(
-        `Withdrawal failed: ${String(e)}, userId: ${user?.id}, amount: ${values.amount}, destinationAddress: ${values.recipientAddress}, token: ${values.tokenAddress}, signature: ${signature}`,
-      );
-
       const errorMessage = (e as Error)?.message?.toLowerCase() || '';
       const isAxiosErr = isAxiosError(e);
       const errorType = classifySolanaError(e);

@@ -1,7 +1,6 @@
 import '../styles/globals.css';
 import '../styles/st-globals.css';
 
-import { GoogleAnalytics } from '@next/third-parties/google';
 import type { AppProps } from 'next/app';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
@@ -111,7 +110,6 @@ function App({ Component, pageProps }: AppProps) {
             />
           </Head>
           <Component {...pageProps} key={router.asPath} />
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </div>
       </TokenListProvider>
     );
@@ -156,7 +154,6 @@ function App({ Component, pageProps }: AppProps) {
             <Component {...pageProps} key={router.asPath} />
             <Footer />
           </div>
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </div>
       </TokenListProvider>
     );
@@ -169,7 +166,6 @@ function App({ Component, pageProps }: AppProps) {
           <TopLoader />
           <Component {...pageProps} key={router.asPath} />
           <Toaster position="bottom-right" gap={10} offset={20} />
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </Providers>
       </div>
     </TokenListProvider>

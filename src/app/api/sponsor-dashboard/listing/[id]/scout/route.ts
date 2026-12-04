@@ -245,7 +245,7 @@ export async function GET(
     const skillPoWLikeQuery = (skills: string[], alias: string) =>
       skills.map((s) => `${alias}.skills LIKE CONCAT('%','${s}','%')`);
 
-    const sumSubSkillsContainProjectQuery = (subskillWhere: string[]) =>
+    const subSkillsContainProjectQuery = (subskillWhere: string[]) =>
       ` 
       SUM  (
         ${
@@ -274,7 +274,7 @@ export async function GET(
     const matchingSkillsPoWQuery = `
 		    SELECT
 		      u.id as userId,
-          ${sumSubSkillsContainProjectQuery(subskillPoWLikeQuery(subskills, 'p'))},
+          ${subSkillsContainProjectQuery(subskillPoWLikeQuery(subskills, 'p'))},
           ${sumSkillsContainProjectQuery(skillPoWLikeQuery(devSkills, 'p'))},
 		      t1.dollarsEarned
 		    FROM

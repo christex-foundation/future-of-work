@@ -1,5 +1,5 @@
 /**
- * It stringifies the object which is necessary to ensure that in a logging system(like Axiom) we see the object in context in a single log event
+ * It stringifies the object so a log line keeps the object in one event
  */
 export function safeStringify(obj: unknown) {
   try {

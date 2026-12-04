@@ -34,7 +34,6 @@ export const userSelectOptions: UserSelect = {
   isBlocked: true,
   role: true,
   createdAt: true,
-  linkedTwitter: true,
   referralCode: true,
   referredById: true,
   isPro: true,

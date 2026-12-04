@@ -10,7 +10,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. It is not a required check.
 
-`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, Sumsub, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 

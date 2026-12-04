@@ -1,7 +1,7 @@
 /**
- * Camera, microphone, and geolocation stay at the browser default because
- * `@sumsub/websdk` 2.5.0 sets its iframe `allow` to those three plus
- * `clipboard-write`.
+ * Camera, microphone, and geolocation are denied. Kept embeds do not use them.
+ * clipboard-write, autoplay, encrypted-media, and fullscreen stay at the
+ * browser default for copy buttons and video embeds.
  */
 export type SecurityHeader = {
   readonly key: string;
@@ -9,6 +9,9 @@ export type SecurityHeader = {
 };
 
 const PERMISSIONS_POLICY = [
+  'camera=()',
+  'microphone=()',
+  'geolocation=()',
   'accelerometer=()',
   'ambient-light-sensor=()',
   'bluetooth=()',
@@ -31,18 +34,18 @@ const PERMISSIONS_POLICY = [
 
 const CONTENT_SECURITY_POLICY_DIRECTIVES = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://us-assets.i.posthog.com https://www.google-analytics.com https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://us-assets.i.posthog.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://us.posthog.com",
-  "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com https://googletagmanager.com https://dl.airtable.com https://*.airtableusercontent.com",
-  "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com https://www.google-analytics.com",
+  "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com",
+  "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com",
   "media-src 'self' blob: data: https://res.cloudinary.com",
   "font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "child-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://loom.com https://www.loom.com",
-  "frame-src 'self' https://auth.privy.io https://*.sumsub.com https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://res.cloudinary.com https://airtable.com https://*.airtable.com https://loom.com https://www.loom.com",
-  "frame-ancestors 'self' https://*.sumsub.com",
+  "frame-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://res.cloudinary.com https://loom.com https://www.loom.com",
+  "frame-ancestors 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
 ] as const;

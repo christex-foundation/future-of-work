@@ -6,6 +6,8 @@
 - Amends: [ADR-0002 Fork code rules](0002-fork-code-rules.md); `docs/fork-and-upstream-sync.md` §7, §8, §9
 - Relates to: ADR-0006 (Privy kept), ADR-0007 (allowlist strip), ADR-0008 (no merge, weekly triage), ADR-0014 (Pages Router only, accepted by the CTO on 27 Nov 2026)
 
+Updated: cleanup PR 5 removes the separate X login package this record described as still installed.
+
 ## Context and problem statement
 
 ADR-0002 was written for a fork that adapts upstream modules in place and strips subsystem by subsystem. Since then four decisions changed its premises:

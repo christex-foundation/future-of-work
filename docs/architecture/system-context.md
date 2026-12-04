@@ -2,7 +2,7 @@
 
 Checked against `develop` at `b6c208cf6` (27 Nov 2026). **Planned** sections are the March 2027 beta from the accepted ADRs. They are not built.
 
-The inherited app is one Next.js 16.4.6 process (React 19.2.4, TypeScript 5.8.3, Tailwind 4). Every UI page is the Pages Router. Identity for login is Privy. Data is Prisma 7.4.2 on MySQL, with a MariaDB adapter and a PlanetScale adapter in `src/prisma.ts`. Around that core the tree still calls Solana, Cloudinary, Resend, Upstash, BullMQ, PostHog, Airtable, Sumsub, OpenRouter, and other SaaS. `src/sldtp/` does not exist yet.
+The inherited app is one Next.js 16.4.6 process (React 19.2.4, TypeScript 5.8.3, Tailwind 4). Every UI page is the Pages Router. Identity for login is Privy. Data is Prisma 7.4.2 on MySQL, with a MariaDB adapter and a PlanetScale adapter in `src/prisma.ts`. Around that core the tree still calls Solana, Cloudinary, Resend, Upstash, BullMQ, PostHog, OpenRouter, and other SaaS. `src/sldtp/` does not exist yet.
 
 ## Current
 
@@ -13,10 +13,9 @@ flowchart LR
   god(["GOD-role admin"])
   app["future-of-work<br>Next.js 16.4.6"]
   privy[["Privy login"]]
-  x[["X account linking"]]
   sol[["Solana RPC and wallets"]]
-  saas[["Cloudinary, Resend, Sumsub,<br>Airtable, OpenRouter"]]
-  tele[["PostHog, GA, Axiom"]]
+  saas[["Cloudinary, Resend, OpenRouter"]]
+  tele[["PostHog"]]
   redis[("Upstash and BullMQ")]
   worker[["Queue worker, other repo"]]
   db[("MySQL or MariaDB")]
@@ -24,7 +23,6 @@ flowchart LR
   sponsor --> app
   god --> app
   app --> privy
-  app --> x
   app --> sol
   app --> saas
   app --> tele
@@ -35,8 +33,7 @@ flowchart LR
 
 Checked details:
 
-- Login is Privy. `src/components/providers.tsx` mounts `PrivyProvider` with `loginMethods: ['email']`. The sign-in screen offers Continue with Email. [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md).
-- `next-auth` 4.24.15 is only the X link. `src/pages/api/auth/[...nextauth].ts` uses `TwitterProvider` and writes `linkedTwitter` on the Privy user. `SessionProvider` is mounted from `src/pages/_app.tsx`.
+- Login is Privy only. `src/components/providers.tsx` mounts `PrivyProvider` with `loginMethods: ['email']`. The sign-in screen offers Continue with Email. [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md). The separate X login is gone (cleanup PR 5, [ADR-0030](../adr/0030-payment-recording-in-our-database.md)).
 - `src/lib/privy.ts` constructs `PrivyClient` at import, with `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`.
 - `src/lib/redis.ts` uses Upstash when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are both set. When neither is set, the process logs one warning and keeps the cache and rate limits in memory ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). When only one is set, import throws. When `REDIS_URL` is unset, `queueEmail.ts` sends through Resend in the request with a 5 second abort. When `AGENT_REDIS_URL` is unset, `queueAgent.ts` skips the job and logs one line.
 - `src/app/api/dev-tool/dummy-submissions` is not in the tree. It was removed before this head.

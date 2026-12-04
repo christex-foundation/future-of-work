@@ -61,7 +61,6 @@ async function handler(
         b.isFndnPaying,
         b.usdValue,
         b.isPro,
-        NULL as airtableId,
         CAST((SELECT COUNT(*) FROM Submission s WHERE s.listingId = b.id) AS SIGNED) as submissionCount
       FROM Bounties b
       WHERE b.isActive = true

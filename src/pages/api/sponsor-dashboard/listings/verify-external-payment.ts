@@ -1,7 +1,6 @@
 import { type NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
-import { gatePagesHandler } from '@/lib/post-launch-feature';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
@@ -13,6 +12,12 @@ import {
   type ValidatePaymentResult,
   type VerifyPaymentsFormData,
 } from '@/features/sponsor-dashboard/types';
+import {
+  appendPaymentDetail,
+  maxPaymentTranche,
+  totalLatestPaymentAmount,
+  type PaymentDetailEntry,
+} from '@/features/sponsor-dashboard/utils/paymentRecord';
 import {
   validatePayment,
   type ValidationResult,
@@ -31,6 +36,7 @@ export const config = {
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userSponsorId = req.userSponsorId;
+  const recordedBy = req.userId ?? '';
 
   try {
     logger.debug(`Request body: ${safeStringify(req.body)}`);
@@ -280,27 +286,28 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       ] as number;
 
       const isProject = listing.type === 'project';
-      const existingPayments = (submission.paymentDetails as any[]) || [];
-
-      const newPayments = results
-        .filter(
-          (
-            result,
-          ): result is ValidatePaymentResult & { actualAmount: number } =>
-            typeof result.actualAmount === 'number' && result.actualAmount > 0,
-        )
-        .map((result, i) => ({
-          txId: result.txId,
-          amount: result.actualAmount,
-          tranche: isProject ? existingPayments.length + 1 + i : 1,
-        }));
-
-      const allPayments = [...existingPayments, ...newPayments];
-
-      const totalPaidAmount = allPayments.reduce(
-        (sum, payment) => sum + payment.amount,
-        0,
+      const newPayments = results.filter(
+        (
+          result,
+        ): result is ValidatePaymentResult & { actualAmount: number } =>
+          typeof result.actualAmount === 'number' && result.actualAmount > 0,
       );
+      if (newPayments.length === 0) continue;
+
+      let rolling: unknown = submission.paymentDetails;
+      for (const result of newPayments) {
+        rolling = appendPaymentDetail(
+          rolling,
+          {
+            txId: result.txId,
+            amount: result.actualAmount,
+            tranche: isProject ? maxPaymentTranche(rolling) + 1 : 1,
+          },
+          recordedBy,
+        );
+      }
+      const allPayments = rolling as PaymentDetailEntry[];
+      const totalPaidAmount = totalLatestPaymentAmount(allPayments);
       const isFullyPaid = totalPaidAmount >= winnerReward;
 
       await prisma.submission.update({
@@ -325,4 +332,4 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   }
 }
 
-export default gatePagesHandler(withSponsorAuth(handler));
+export default withSponsorAuth(handler);

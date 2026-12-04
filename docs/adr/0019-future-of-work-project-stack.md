@@ -7,6 +7,8 @@
 
 3 Dec 2026: the integration branch is now `develop`.
 
+Updated: cleanup PR 5 removes the separate X login. Sign-in is Privy only. See [ADR-0030](0030-payment-recording-in-our-database.md).
+
 ## Context and problem statement
 
 The org tech-stack guide asks each project for one short ADR of the stack it actually uses. This is that record for `christex-foundation/future-of-work`, checked on `integration` at `b6c208cf6`.

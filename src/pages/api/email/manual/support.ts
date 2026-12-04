@@ -9,17 +9,9 @@ import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
 
+import { isBlockedEmailDomain } from '@/features/auth/utils/email';
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
 import { getResend } from '@/features/emails/utils/resend';
-
-const blockedEmailDomains = new Set([
-  'example.com',
-  'example.net',
-  'example.org',
-  'invalid',
-  'localhost',
-  'test.com',
-]);
 
 const supportEmailSchema = z.object({
   email: z
@@ -28,7 +20,7 @@ const supportEmailSchema = z.object({
     .toLowerCase()
     .email()
     .refine(
-      (email) => !blockedEmailDomains.has(email.split('@').at(-1) ?? ''),
+      (email) => !isBlockedEmailDomain(email.split('@').at(-1) ?? ''),
       {
         message: 'Please use a valid email address',
       },

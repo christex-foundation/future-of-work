@@ -25,6 +25,12 @@ interface SubmissionWithUser {
     txId: string;
     amount: number;
     tranche: number;
+    correction?: {
+      recordedBy: string;
+      recordedAt: string;
+      previousTxId: string;
+      previousAmount: number;
+    };
   }>;
   rewardInUSD: number;
   isActive: boolean;

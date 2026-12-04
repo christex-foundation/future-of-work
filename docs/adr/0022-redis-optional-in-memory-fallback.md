@@ -5,7 +5,7 @@
 - Deciders: CEO, via the CTO. The AUT-10 limiter exception was approved by the CTO the same day.
 - Relates to: [ADR-0013](0013-no-queue-no-redis.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [PR #17](https://github.com/christex-foundation/future-of-work/pull/17)
 
-Updated: grants removed (cleanup PR 2).
+Updated: grants removed (cleanup PR 2). Cleanup PR 5 turns payment recording back on. Wallet signing stays gated.
 
 ## Context and problem statement
 

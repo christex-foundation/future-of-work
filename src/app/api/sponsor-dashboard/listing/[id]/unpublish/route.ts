@@ -1,7 +1,6 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import earncognitoClient from '@/lib/earncognitoClient';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -130,23 +129,6 @@ export async function POST(
     }
 
     await refundCredits(id);
-
-    try {
-      await earncognitoClient.post(`/discord/listing-update`, {
-        listingId: id,
-        status: 'Unpublished',
-      });
-    } catch (err) {
-      logger.error('Discord Listing Unpublish Message Error', err);
-    }
-
-    try {
-      await earncognitoClient.post(`/telegram/unpublish-listing`, {
-        listingId: id,
-      });
-    } catch (err) {
-      logger.error('Telegram Listing Unpublish Message Error', err);
-    }
 
     logger.info(`Listing ${id} unpublished successfully`);
     return NextResponse.json(result, { status: 200 });

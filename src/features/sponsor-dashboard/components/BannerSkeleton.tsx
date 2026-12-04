@@ -1,7 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { HelpBanner } from './HelpBanner';
-
 export const BannerSkeleton = () => {
   return (
     <div className="mb-6 flex w-full flex-col gap-4 xl:flex-row xl:items-center">
@@ -32,10 +30,6 @@ export const BannerSkeleton = () => {
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="xl:w-[60%] xl:max-w-[400px]">
-        <HelpBanner />
       </div>
     </div>
   );

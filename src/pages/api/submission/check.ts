@@ -34,7 +34,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         isWinner: true,
         isPaid: true,
         winnerPosition: true,
-        paymentSynced: true,
         listing: {
           select: {
             isWinnersAnnounced: true,
@@ -60,7 +59,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       isPaid?: boolean;
       winnerPosition?: number;
       id?: string;
-      paymentSynced?: boolean;
       kycCountry?: string | null;
       listingRegion?: string | null;
     } = {
@@ -74,7 +72,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       responseData.isKYCVerified = submission.user.isKYCVerified;
       responseData.isPaid = submission.isPaid;
       responseData.winnerPosition = submission.winnerPosition ?? undefined;
-      responseData.paymentSynced = submission.paymentSynced;
       responseData.kycVerifiedAt = submission.user.kycVerifiedAt ?? undefined;
       responseData.kycCountry = submission.user.kycCountry ?? undefined;
       responseData.listingRegion = submission.listing.region ?? undefined;

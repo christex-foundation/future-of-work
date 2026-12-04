@@ -1,5 +1,3 @@
-import { JTTG } from '@/constants/Telegram';
-
 import { styles } from '../utils/styles';
 
 export const WelcomeSponsorTemplate = () => {
@@ -10,14 +8,6 @@ export const WelcomeSponsorTemplate = () => {
         Thank you for signing up. Earn is the premier talent-matching platform
         in crypto, favoured by hundreds of leading companies and thousands of
         verified crypto-focused talent.
-      </p>
-      <p style={styles.textWithMargin}>
-        If you need any help related to setting up your listing on Earn,
-        don&apos;t hesitate to contact me on&nbsp;
-        <a href={JTTG} style={styles.link}>
-          Telegram
-        </a>
-        .
       </p>
       <p style={styles.salutation}>
         Best,

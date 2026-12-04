@@ -1089,6 +1089,24 @@ model LegacyGdpEarning {
   @@index([earnBountyId])
 }
 
+model Report {
+  id            String   @id @default(uuid())
+  kind          String   @db.VarChar(32)
+  reporterEmail String   @db.VarChar(255)
+  userId        String?
+  listingTitle  String?  @db.VarChar(255)
+  listingUrl    String?  @db.VarChar(1024)
+  listingType   String?  @db.VarChar(32)
+  submissionId  String?
+  reason        String?  @db.VarChar(255)
+  details       String?  @db.Text
+  status        String   @default("OPEN") @db.VarChar(32)
+  createdAt     DateTime @default(now())
+
+  @@index([kind, status])
+  @@index([createdAt])
+}
+
 enum CreditEventType {
   SUBMISSION
   SPAM_PENALTY

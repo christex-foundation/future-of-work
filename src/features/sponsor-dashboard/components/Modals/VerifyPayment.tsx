@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { JTTG } from '@/constants/Telegram';
 import { type Token, useTokenList } from '@/constants/tokenList';
 import { type SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
@@ -425,23 +424,6 @@ export const VerifyPaymentModal = ({
               >
                 Try Again
               </Button>
-            </div>
-            <div className="mx-auto mt-2 -mb-4 flex flex-col items-center gap-2">
-              <a
-                href={JTTG}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-center"
-              >
-                <Button
-                  className="bg-none text-sm font-normal text-[#5C5147]"
-                  variant="link"
-                  type="button"
-                >
-                  Think We Made A Mistake?{' '}
-                  <span className="text-[#221A14] underline">Text Us</span>
-                </Button>
-              </a>
             </div>
           </div>
         );
@@ -852,25 +834,6 @@ export const VerifyPaymentModal = ({
                 </Button>
               </div>
 
-              {status === 'retry' && (
-                <div className="mt-4 text-center">
-                  <a
-                    href={JTTG}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-center"
-                  >
-                    <Button
-                      className="bg-none text-sm font-normal text-[#5C5147]"
-                      variant="link"
-                      type="button"
-                    >
-                      Think We Made A Mistake?{' '}
-                      <span className="text-[#221A14] underline">Text Us</span>
-                    </Button>
-                  </a>
-                </div>
-              )}
               <div className="mt-4">
                 <p className="text-sm text-[#5C5147]">
                   *To verify, ensure the amount, token, and wallet address in

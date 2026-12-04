@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { type IncomingMessage } from 'http';
 import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -7,7 +6,8 @@ import { type WebhookRequiredHeaders } from 'svix';
 import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
-import { getURL } from '@/utils/validUrl';
+
+import { isAcceptableEmail } from '@/features/auth/utils/email';
 
 export const config = {
   api: {
@@ -119,11 +119,10 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
         const normalizedEmail = recipientEmail.toLowerCase();
 
         if (event.type === 'email.bounced') {
-          const { data } = await axios.post(`${getURL()}api/email/validate`, {
-            email: normalizedEmail,
-          });
-          const isValid = data?.isValid ?? false;
-          await handleEmailBounce(normalizedEmail, isValid);
+          await handleEmailBounce(
+            normalizedEmail,
+            isAcceptableEmail(normalizedEmail),
+          );
         } else if (event.type === 'email.complained') {
           await deleteEmailSettings(normalizedEmail);
         }

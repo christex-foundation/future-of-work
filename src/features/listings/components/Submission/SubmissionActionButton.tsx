@@ -1,6 +1,5 @@
 import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
@@ -37,7 +36,6 @@ import {
 } from '../../utils/region';
 import { getListingDraftStatus } from '../../utils/status';
 import { EasterEgg } from './EasterEgg';
-import { KYCModal } from './KYCModal';
 import { SubmissionDrawer } from './SubmissionDrawer';
 
 interface Props {
@@ -118,13 +116,11 @@ export const SubmissionActionButton = ({
     region,
     type,
     isWinnersAnnounced,
-    isFndnPaying,
     isPro,
   } = listing;
 
   const [isEasterEggOpen, setEasterEggOpen] = useState(false);
   const [isNudgeOpen, setNudgeOpen] = useState(false);
-  const [isKYCModalOpen, setIsKYCModalOpen] = useState(false);
 
   const { user } = useUser();
   const { creditBalance } = useCreditBalance();
@@ -176,15 +172,11 @@ export const SubmissionActionButton = ({
 
   const handleSubmit = () => {
     void manualSync();
-    if (buttonState === 'kyc') {
-      setIsKYCModalOpen(true);
-    } else {
-      onOpen();
-      if (buttonState === 'submit') {
-        posthog.capture('start_submission');
-      } else if (isEditMode) {
-        posthog.capture('edit_submission');
-      }
+    onOpen();
+    if (buttonState === 'submit') {
+      posthog.capture('start_submission');
+    } else if (isEditMode) {
+      posthog.capture('edit_submission');
     }
   };
 
@@ -214,22 +206,8 @@ export const SubmissionActionButton = ({
   let isSubmitDisabled = false;
 
   function getButtonState() {
-    const isWinnerKycFlow =
-      isWinnersAnnounced &&
-      isFndnPaying &&
-      submission?.isWinner &&
-      dayjs(listing.winnersAnnouncedAt).isAfter(dayjs.utc('2025-08-06'));
-
-    if (isWinnerKycFlow) {
-      if (!submission?.isKYCVerified) {
-        return 'kyc';
-      }
-      if (submission?.isKYCVerified && !submission.isPaid) {
-        return 'kyc_done';
-      }
-      if (submission?.isKYCVerified && submission.isPaid) {
-        return 'paid';
-      }
+    if (isWinnersAnnounced && submission?.isWinner && submission.isPaid) {
+      return 'paid';
     }
 
     if (listing.agentAccess === 'AGENT_ONLY') {
@@ -269,20 +247,6 @@ export const SubmissionActionButton = ({
       buttonText = isProject
         ? 'Applied Successfully'
         : 'Submitted Successfully';
-      buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
-      isBtnDisabled = true;
-      btnLoadingText = null;
-      break;
-
-    case 'kyc':
-      buttonText = 'Submit KYC';
-      buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
-      isBtnDisabled = false;
-      btnLoadingText = null;
-      break;
-
-    case 'kyc_done':
-      buttonText = 'Processing Payment';
       buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
       isBtnDisabled = true;
       btnLoadingText = null;
@@ -369,7 +333,7 @@ export const SubmissionActionButton = ({
   } else if (
     !isNotEligible &&
     isWinnersAnnounced &&
-    !['kyc', 'kyc_done', 'paid'].includes(buttonState)
+    buttonState !== 'paid'
   ) {
     buttonText = 'Winners Announced';
     buttonBG = 'bg-gray-500';
@@ -462,15 +426,6 @@ export const SubmissionActionButton = ({
           </DrawerContent>
         </Drawer>
       )}
-      {isKYCModalOpen && submission?.id && (
-        <KYCModal
-          isOpen={isKYCModalOpen}
-          listingId={id!}
-          onClose={() => setIsKYCModalOpen(false)}
-          submissionId={submission.id}
-        />
-      )}
-
       <div className="ph-no-capture w-full">
         <div className="flex items-center gap-2">
           <InfoWrapper

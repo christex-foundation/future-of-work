@@ -16,18 +16,18 @@ const root = path.resolve(
 const PRODUCTION_CSP =
   [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://us-assets.i.posthog.com https://www.google-analytics.com https://challenges.cloudflare.com",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://us-assets.i.posthog.com https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://us.posthog.com",
-    "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com https://googletagmanager.com https://dl.airtable.com https://*.airtableusercontent.com",
-    "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com https://www.google-analytics.com",
+    "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com",
+    "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com",
     "media-src 'self' blob: data: https://res.cloudinary.com",
     "font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "child-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://loom.com https://www.loom.com",
-    "frame-src 'self' https://auth.privy.io https://*.sumsub.com https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://res.cloudinary.com https://airtable.com https://*.airtable.com https://loom.com https://www.loom.com",
-    "frame-ancestors 'self' https://*.sumsub.com",
+    "frame-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://res.cloudinary.com https://loom.com https://www.loom.com",
+    "frame-ancestors 'self'",
     "worker-src 'self'",
     "manifest-src 'self'",
     'upgrade-insecure-requests',
@@ -70,15 +70,15 @@ describe('baselineSecurityHeaders', () => {
     ).not.toMatch(/preload/i);
   });
 
-  it('denies unused powerful features and leaves Sumsub and YouTube features unset', () => {
+  it('denies camera, microphone, and geolocation and leaves YouTube features unset', () => {
     const policy = headerValue(
       baselineSecurityHeaders('production'),
       'Permissions-Policy',
     );
 
-    expect(policy).not.toContain('camera=');
-    expect(policy).not.toContain('microphone=');
-    expect(policy).not.toContain('geolocation=');
+    expect(policy).toContain('camera=()');
+    expect(policy).toContain('microphone=()');
+    expect(policy).toContain('geolocation=()');
     expect(policy).toContain('payment=()');
     expect(policy).not.toContain('autoplay=');
     expect(policy).not.toContain('fullscreen=');
@@ -101,7 +101,7 @@ describe('baselineSecurityHeaders', () => {
     ).toContain('upgrade-insecure-requests');
   });
 
-  it('drops the earn-vibe host and keeps Privy, Cloudinary, Sumsub, and YouTube', () => {
+  it('drops removed service hosts and keeps Privy, Cloudinary, and YouTube', () => {
     const csp = headerValue(
       baselineSecurityHeaders('production'),
       'Content-Security-Policy',
@@ -113,7 +113,8 @@ describe('baselineSecurityHeaders', () => {
     expect(csp).toContain('https://*.rpc.privy.systems');
     expect(csp).toContain('https://res.cloudinary.com');
     expect(csp).toContain('https://api.cloudinary.com');
-    expect(csp).toContain('https://*.sumsub.com');
+    expect(csp).not.toContain('google-analytics.com');
+    expect(csp).not.toContain('googletagmanager.com');
     expect(csp).toContain('https://www.youtube.com');
     expect(csp).toContain('https://verify.walletconnect.com');
     expect(csp).toContain('https://challenges.cloudflare.com');

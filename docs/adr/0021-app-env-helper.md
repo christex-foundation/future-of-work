@@ -5,6 +5,8 @@
 - Deciders: recorded with the env-helper change
 - Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [architecture diagrams](../architecture/README.md)
 
+Updated: cleanup PR 5 removes the outside email validator. Sign-up checks syntax and blocked domains.
+
 ## Context and problem statement
 
 This fork does not run as Superteam Earn on Vercel. `VERCEL_ENV` is unset on the on-prem primary, so checks written for Vercel preview versus production take the non-production branch: robots disallow the whole site, sitemap generation returns nothing, Cloudinary folders get a `-dev` suffix, and email validation used to skip ZeroBounce. The public origin fell back to `https://superteam.fun`.
