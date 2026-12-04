@@ -100,14 +100,17 @@ function databaseHost(url: string | undefined): string | undefined {
   }
 }
 
+const envIs = (key: string, value: string): boolean =>
+  process.env[key]?.trim() === value;
+
 export function assertSeedAllowed(): void {
-  if (process.env.SEED_ALLOW !== 'staging') {
+  if (!envIs('SEED_ALLOW', 'staging')) {
     throw new Error('Refusing to seed: set SEED_ALLOW=staging');
   }
   if (
-    process.env.NODE_ENV === 'production' ||
-    process.env.VERCEL_ENV === 'production' ||
-    process.env.APP_ENV === 'production'
+    envIs('NODE_ENV', 'production') ||
+    envIs('VERCEL_ENV', 'production') ||
+    envIs('APP_ENV', 'production')
   ) {
     throw new Error('Refusing to seed: production environment');
   }
