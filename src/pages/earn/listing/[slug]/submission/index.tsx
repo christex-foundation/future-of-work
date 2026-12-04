@@ -53,13 +53,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     const { bounty, submission } = await getSubmissionsData(slug as string);
 
     if (!bounty) {
-      return {
-        props: {
-          slug,
-          bounty: null,
-          submission: [],
-        },
-      };
+      return { notFound: true };
     }
 
     return {

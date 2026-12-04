@@ -28,11 +28,11 @@ import {
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-import { lower } from '@/utils/normalize';
 import {
   generateBreadcrumbListSchema,
   generatePersonSchema,
 } from '@/utils/json-ld';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
@@ -1074,7 +1074,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     ]);
 
     if (!talent) {
-      return { props: { talent: null } };
+      return { notFound: true };
     }
 
     const participations = Number(submissionStats.participations);

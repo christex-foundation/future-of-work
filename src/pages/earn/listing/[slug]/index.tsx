@@ -99,6 +99,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     console.error(e);
     listingData = null;
   }
+  if (!listingData) {
+    return { notFound: true };
+  }
   const queryClient = new QueryClient();
   if (listingData?.id) {
     const prefetchPromises: Promise<void>[] = [
