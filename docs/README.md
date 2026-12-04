@@ -53,9 +53,10 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
 | [0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md) | Keep-list cleanup replaces the allowlist strip | Accepted |
+| [0030](adr/0030-payment-recording-in-our-database.md) | Payment recording in our own database | Accepted. PR 7 amends it with a Payment table |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0030, 0031, and 0032 are reserved for later cleanup records. 0033 through 0036 are not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, 0030, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0031 and 0032 are reserved for later cleanup records. 0033 through 0036 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

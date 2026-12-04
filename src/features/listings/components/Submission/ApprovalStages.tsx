@@ -65,10 +65,7 @@ export const ApprovalStages = ({ listing }: Props) => {
 
   if (isUserSubmissionLoading || !ready || !submission?.isWinner) return null;
 
-  const isKycVerified = submission.isKYCVerified ?? false;
-  const isPaid = submission.isPaid;
-
-  const isPaymentSynced = submission.paymentSynced ?? false;
+  const isPaid = Boolean(submission.isPaid);
 
   const wonTitle = 'Bounty Won';
 
@@ -84,10 +81,7 @@ export const ApprovalStages = ({ listing }: Props) => {
           <div className="relative z-10">
             <CheckIcon />
           </div>
-          <ConnectingLine
-            isStartComplete={true}
-            isEndComplete={isKycVerified}
-          />
+          <ConnectingLine isStartComplete={true} isEndComplete={isPaid} />
           <div>
             <Heading>{wonTitle}</Heading>
             <Subheading>
@@ -98,26 +92,9 @@ export const ApprovalStages = ({ listing }: Props) => {
 
         <div className="relative flex items-start gap-4">
           <div className="relative z-10">
-            {isKycVerified ? <CheckIcon /> : <PendingIcon />}
+            {isPaid ? <CheckIcon /> : <PendingIcon />}
           </div>
-          <ConnectingLine
-            isStartComplete={isKycVerified}
-            isEndComplete={isPaymentSynced}
-          />
-          <div>
-            <Heading>KYC Successful</Heading>
-            <Subheading>Documents verified</Subheading>
-          </div>
-        </div>
-
-        <div className="relative flex items-start gap-4">
-          <div className="relative z-10">
-            {isPaymentSynced ? <CheckIcon /> : <PendingIcon />}
-          </div>
-          <ConnectingLine
-            isStartComplete={isPaymentSynced}
-            isEndComplete={isPaid}
-          />
+          <ConnectingLine isStartComplete={isPaid} isEndComplete={isPaid} />
           <div>
             <Heading>Payment Processing</Heading>
             <Subheading>
@@ -125,7 +102,6 @@ export const ApprovalStages = ({ listing }: Props) => {
                 ? 'Payment completed'
                 : getPayoutCopy({
                     winnerAnnouncedAt: listing.winnersAnnouncedAt,
-                    kycVerifiedAt: submission.kycVerifiedAt,
                   })}
             </Subheading>
           </div>

@@ -42,9 +42,3 @@ export const supportEmailRateLimiter = createRateLimiter({
   window: '1 h',
   prefix: 'ratelimit:support_email',
 });
-
-export const emailValidateRateLimiter = createRateLimiter({
-  tokens: 30,
-  window: '10 m',
-  prefix: 'ratelimit:email_validate',
-});

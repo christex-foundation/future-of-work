@@ -6,7 +6,7 @@ import { type ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
-import { getCombinedRegion, getRegionSlug } from '../../utils/region';
+import { getRegionSlug } from '../../utils/region';
 
 interface ExtraInfoSectionProps {
   skills?: ParentSkills[];
@@ -15,7 +15,6 @@ interface ExtraInfoSectionProps {
   region?: string | undefined;
   commitmentDate?: string | undefined;
   hideWinnerAnnouncement?: boolean;
-  isFndnPaying?: boolean;
 }
 
 const labelClass =
@@ -29,19 +28,13 @@ export function ExtraInfoSection({
   region,
   commitmentDate,
   hideWinnerAnnouncement = false,
-  isFndnPaying = false,
 }: ExtraInfoSectionProps) {
-  const regionObject = getCombinedRegion(region || '');
-  const regionDisplayName =
-    regionObject?.displayValue || regionObject?.name || region;
-
   const hasRegion = !!region && region !== 'Global';
   const hasSkills = !!skills && skills.length > 0;
   const hasContent =
     hasRegion ||
     !!requirements ||
     hasSkills ||
-    isFndnPaying ||
     !!pocSocials ||
     (!!commitmentDate && !hideWinnerAnnouncement);
 
@@ -85,26 +78,6 @@ export function ExtraInfoSection({
               </Link>
             ))}
           </div>
-        </div>
-      )}
-
-      {isFndnPaying && (
-        <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>KYC REQUIRED</p>
-          <p className={bodyClass}>
-            {hasRegion ? (
-              <>
-                Winners will be required to complete KYC from{' '}
-                {regionDisplayName || 'their region'} to receive their prize
-                money.
-              </>
-            ) : (
-              <>
-                Winners will be required to complete KYC to receive their prize
-                money.
-              </>
-            )}
-          </p>
         </div>
       )}
 

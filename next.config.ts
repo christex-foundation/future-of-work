@@ -43,8 +43,6 @@ const buildAppEnv = readBuildAppEnv();
 const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
 process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withAxiom } = require('next-axiom');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const withPWA = require('next-pwa')({
   dest: 'public',
   disable: process.env.NODE_ENV === 'development',
@@ -258,6 +256,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-const combinedConfig = withAxiom(withPWA(nextConfig));
+const combinedConfig = withPWA(nextConfig);
 
 module.exports = combinedConfig;

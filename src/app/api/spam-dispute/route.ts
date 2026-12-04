@@ -2,8 +2,8 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import earncognitoClient from '@/lib/earncognitoClient';
 import logger from '@/lib/server/log';
+import { createReport } from '@/lib/server/data/reports';
 import { prisma } from '@/prisma';
 import { CreditEventType } from '@/prisma/enums';
 import { safeStringify } from '@/utils/safeStringify';
@@ -120,25 +120,28 @@ export async function POST(request: NextRequest) {
       listingType,
     };
 
-    logger.info('Sending Spam Dispute notification', payload);
+    logger.info('Storing spam dispute', payload);
 
-    const botResponse = await earncognitoClient.post(
-      '/telegram/spam-dispute',
-      payload,
-      { validateStatus: () => true },
-    );
-
-    if (botResponse.status >= 400) {
+    try {
+      await createReport({
+        kind: 'SPAM_DISPUTE',
+        reporterEmail: user.email,
+        userId: user.id,
+        listingTitle: listingTitle ?? null,
+        listingUrl,
+        listingType,
+        submissionId,
+        reason: null,
+        details: description,
+      });
+    } catch (insertError) {
       logger.error(
-        'Error sending spam dispute notification:',
-        safeStringify(botResponse.data),
+        'Failed to store spam dispute report',
+        safeStringify(insertError),
       );
       return NextResponse.json(
-        {
-          error:
-            botResponse.data?.error ?? 'Failed to send dispute notification',
-        },
-        { status: botResponse.status },
+        { error: 'Internal server error' },
+        { status: 500 },
       );
     }
 

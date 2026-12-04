@@ -23,7 +23,7 @@ sequenceDiagram
 
 `getPrivyToken` reads `Authorization` first and the `privy-token` cookie second, then calls `privy.utils().auth().verifyAuthToken`. The client is the module-level `PrivyClient` in `src/lib/privy.ts`. First login today is `POST /api/user/create`, which creates the `User` row from `privyDid`.
 
-`User.role` is a free string. The super-admin check is `role === 'GOD'`. Employer membership is `UserSponsors` plus `User.currentSponsorId`. The next-auth `Account` and `Session` models hang off `People`, not `User`.
+`User.role` is a free string. The super-admin check is `role === 'GOD'`. Employer membership is `UserSponsors` plus `User.currentSponsorId`. The `Account` and `Session` models hang off `People`, not `User`. The separate login that wrote them is gone.
 
 ## Current data
 

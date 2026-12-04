@@ -5,6 +5,8 @@
 - Deciders: CTO readiness criterion R-20
 - Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [deployment](../architecture/deployment.md)
 
+Updated: cleanup PR 5 removes the identity-check, spreadsheet, and analytics hosts from the policy and denies camera, microphone, and geolocation.
+
 ## Context and problem statement
 
 Responses from `next.config.ts` sent `X-Frame-Options` and a Content Security Policy. They did not send HSTS, `X-Content-Type-Options`, `Referrer-Policy`, or `Permissions-Policy`. The policy also named `wss://earn-vibe-production.up.railway.app`, an upstream Superteam host.

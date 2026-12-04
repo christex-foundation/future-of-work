@@ -92,8 +92,7 @@ Files: 17. Call sites: 37. Lines: 2848.
 - `src/pages/api/listings/[listingId]/submission-count.ts` (1 call, 46 lines)
 - `src/pages/api/listings/submissions/[slug].ts` (2 calls, 133 lines)
 - `src/pages/api/sponsor-dashboard/[slug]/submissions.ts` (1 call, 162 lines)
-- `src/pages/api/sponsor-dashboard/submission/add-payment.ts` (3 calls, 215 lines)
-- `src/pages/api/sponsor-dashboard/submission/export-sheets.ts` (1 call, 420 lines)
+- `src/pages/api/sponsor-dashboard/submission/add-payment.ts` writes `Submission.isPaid` and appends `paymentDetails`. The post-launch gate is off (cleanup PR 5, [ADR-0030](../adr/0030-payment-recording-in-our-database.md)).
 - `src/pages/api/sponsor-dashboard/submission/export.ts` (1 call, 133 lines)
 - `src/pages/api/sponsor-dashboard/submission/reject.ts` (2 calls, 125 lines)
 - `src/pages/api/sponsor-dashboard/submission/toggle-winner.ts` (4 calls, 347 lines)
@@ -146,7 +145,6 @@ Files: 46. Call sites: 104. Lines: 10252.
 - `src/features/listing-builder/utils/postListingSaveOperation.ts` (1 call, 235 lines)
 - `src/features/listing-builder/utils/sponsorVerification.ts` (3 calls, 201 lines)
 - `src/features/listing-builder/utils/winnerResets.ts` (5 calls, 148 lines)
-- `src/features/listings/utils/createPayment.ts` (2 calls, 229 lines)
 - `src/features/listings/utils/validateSubmissionRequest.ts` (2 calls, 65 lines)
 - `src/pages/api/listings/[listingId]/related.ts` (3 calls, 185 lines)
 - `src/pages/api/listings/[listingId]/winners.ts` (1 call, 69 lines)
@@ -280,7 +278,7 @@ These files build the context or check ownership. They are not a product domain.
 
 `checkListingSponsorAuth` moves into `data/listings.ts`. `handleInvite.ts` opens a transaction and moves with sponsor invites.
 
-`src/pages/api/auth/[...nextauth].ts` is the OAuth callback, so it is public. The write at line 83 updates `linkedTwitter` for the user loaded by the Privy token (line 64). After the move it calls a user-owned function with the context that token produced. A missing token does not write.
+The separate X login route is gone (cleanup PR 5). `/api/auth/*` returns 404. Sign-in is Privy only.
 
 Files: 8. Call sites: 18. Lines: 740.
 
@@ -291,8 +289,6 @@ Files: 8. Call sites: 18. Lines: 740.
 - `src/features/auth/utils/handleInvite.ts` (9 calls, 148 lines)
 - `src/features/auth/utils/withAuth.ts` (1 call, 46 lines)
 - `src/features/auth/utils/withSponsorAuth.ts` (1 call, 62 lines)
-- `src/pages/api/auth/[...nextauth].ts` (3 calls, 143 lines)
-
 ## Proof of work
 
 The activity feed routes are deleted. Proof of work create, edit, and get stay. Likes go through `src/services/likeService.ts` for `poW` only. Submission likes are deleted.
@@ -360,7 +356,7 @@ Files: 3. Call sites: 8. Lines: 289.
 
 ## Spam
 
-`src/app/api/spam-dispute/route.ts` imports an auth helper. The pull request scopes the dispute to the caller's submission. This inventory did not re-check that predicate line by line.
+`src/app/api/spam-dispute/route.ts` imports an auth helper and still scopes the dispute to the caller's submission. Cleanup PR 5 writes a `Report` row of kind `SPAM_DISPUTE` through `createReport` before `addCreditDispute`. A failed insert returns 500 and does not record the credit dispute.
 
 Files: 1. Call sites: 4. Lines: 170.
 
@@ -431,7 +427,7 @@ The first row is not a domain. Images need a context type and a session reader t
 | 12 | submissions | `submissions/ai/unreviewed/route.ts`, `sponsor-dashboard/[slug]/submissions.ts` | 121 + 162 = 283 |
 | 13 | submissions | `listings/submissions/[slug].ts`, `listings/[listingId]/submission-count.ts` | 133 + 46 = 179 |
 | 14 | submissions | `submission/export.ts` | 133 |
-| 15 | submissions | `submission/export-sheets.ts` | 420, query only |
+| 15 | submissions | `submission/export.ts` | CSV export kept. Sheets export is gone (cleanup PR 5) |
 | 16 | credits | `allocateCredits.ts`, `creditAggregate.ts` | 292 + 23 = 315 |
 | 24 | listings | `listing/[id]/delete`, `unpublish`, `listing/draft` | 63 + 163 + 165 = 391 |
 | 25 | listings | `publish`, `listing/[id]/update`, `listings/is-create-allowed.ts` | 169 + 115 + 39 = 323 |
@@ -440,7 +436,7 @@ The first row is not a domain. Images need a context type and a session reader t
 | 28 | listings | `scout/invite/[userId]/route.ts`, `total-payments-made/route.ts` | 105 + 63 = 168 |
 | 29 | listings | `listings/verify-external-payment.ts` | 328 |
 | 30 | listings | `winnerResets.ts`, `postListingSaveOperation.ts` | 148 + 235 = 383 |
-| 31 | listings | `createPayment.ts` | 229 |
+| 31 | listings | `reports.ts` | `createReport` in `src/lib/server/data/reports.ts`. No read path |
 | 32 | listings | `sponsorVerification.ts`, `getValidSlug.ts` | 201 + 101 = 302 |
 | 33 | sponsors | `members/remove.ts`, `members/update-role.ts`, `members/index.ts`, `createSponsorEmailSettings.ts` | 98 + 98 + 71 + 25 = 292 |
 | 34 | sponsors | `sponsors/create.ts`, `sponsors/edit.ts`, `update-entity-name.ts` | 135 + 165 + 51 = 351 |
@@ -454,7 +450,7 @@ The first row is not a domain. Images need a context type and a session reader t
 | 42 | users | `user/complete-profile/route.ts` | 314 |
 | 43 | wallet | `wallet/create-signed-transaction/route.ts` | 455, query only |
 | 44 | agents | `agents/claim.ts`, `agents/index.ts` | 172 + 155 = 327 |
-| 45 | spam | `spam-dispute/route.ts` | 170 |
+| 45 | spam | `spam-dispute/route.ts` | Writes `Report` then the credit dispute |
 | 46 | pro | `user/pro/upgrade/route.ts`, `pro/perks/route.ts` | 118 + 44 = 162 |
 
 Reads follow, still one domain per pull request, binned under 400 file-lines. Files already named above are not repeated.
@@ -488,7 +484,7 @@ Reads follow, still one domain per pull request, binned under 400 file-lines. Fi
 | 85 | credits | `user/credit/history/route.ts` | 165 |
 | 86 | wallet | `wallet/activity/route.ts`, `wallet/assets/route.ts` | 55 + 53 = 108 |
 | 87 | agents | `agents/listings/details/[slug].ts`, `agents/listings/live.ts`, `agents/status.ts` | 108 + 61 + 39 = 208 |
-| 88 | auth | `src/pages/api/auth/[...nextauth].ts` | 143 |
+| 88 | auth | `/api/auth/*` | Gone (cleanup PR 5). Returns 404 |
 | 89 | homepage | `recent-earners`, `sponsor-count`, `stats`, `user-count`, `pages/index.tsx` | 74 + 36 + 101 + 38 + 94 = 343 |
 | 90 | homepage | `homepage/sponsor-stage/route.ts` | 668, query only |
 | 91 | homepage | `src/app/sitemap.ts` | 674, query only |
@@ -543,10 +539,10 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/healthz` | `SELECT 1` |
 | GET | `/api/server-time` | Timestamp. No database |
 | GET | `/api/wallet/price` | Token price. No database |
-| POST | `/api/report-listing` | Report form. No database |
+| POST | `/api/report-listing` | Writes one `Report` row (`LISTING`) through `createReport`. No session |
 | GET | `/sitemap` | Sitemap |
-| GET | `/api/auth/[...nextauth]` | OAuth callback |
-| POST | `/api/auth/[...nextauth]` | OAuth callback |
+| GET | `/api/auth/[...nextauth]` | Gone (cleanup PR 5). Returns 404 |
+| POST | `/api/auth/[...nextauth]` | Gone (cleanup PR 5). Returns 404 |
 
 These routes have no session and are not on the list. Their pull requests add a real owner check or a real aggregate. They do not get a public entry to silence the test.
 

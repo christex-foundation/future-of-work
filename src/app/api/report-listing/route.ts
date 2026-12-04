@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
 
-import earncognitoClient from '@/lib/earncognitoClient';
 import logger from '@/lib/server/log';
+import { createReport } from '@/lib/server/data/reports';
 
 const reportListingSchema = z.object({
   listingTitle: z.string().min(1, 'Listing title is required'),
@@ -18,17 +18,17 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const payload = reportListingSchema.parse(body);
-    const botResponse = await earncognitoClient.post(
-      '/telegram/report-listing',
-      payload,
-      { validateStatus: () => true },
-    );
-    if (botResponse.status >= 400) {
-      return NextResponse.json(
-        { error: botResponse.data?.error ?? 'Upstream error' },
-        { status: botResponse.status },
-      );
-    }
+    await createReport({
+      kind: 'LISTING',
+      reporterEmail: payload.userEmail,
+      userId: null,
+      listingTitle: payload.listingTitle,
+      listingUrl: payload.listingUrl,
+      listingType: null,
+      submissionId: null,
+      reason: payload.reasonTitle,
+      details: payload.reasonSubtext ?? null,
+    });
     return NextResponse.json({
       ok: true,
       message: 'Report notification sent successfully.',

@@ -9,7 +9,6 @@ import {
   ExternalLink,
   MoreVertical,
   Pencil,
-  Sheet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -31,7 +30,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Tooltip } from '@/components/ui/tooltip';
-import { JTTG } from '@/constants/Telegram';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { type SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
@@ -49,7 +47,6 @@ import { getListingStatus } from '@/features/listings/utils/status';
 import { ProBadge } from '@/features/pro/components/ProBadge';
 import { VerifyPaymentModal } from '@/features/sponsor-dashboard/components/Modals/VerifyPayment';
 
-import { ExportSheetsModal } from '../Modals/ExportSheetsModal';
 import { UnpublishModal } from '../Modals/UnpublishModal';
 import AiReviewBountiesSubmissionsModal from './Modals/AiReviewBounties';
 import AiReviewProjectApplicationsModal from './Modals/AiReviewProjects';
@@ -82,12 +79,6 @@ export const SubmissionHeader = ({
     isOpen: unpublishIsOpen,
     onOpen: unpublishOnOpen,
     onClose: unpublishOnClose,
-  } = useDisclosure();
-
-  const {
-    isOpen: exportSheetsIsOpen,
-    onOpen: exportSheetsOnOpen,
-    onClose: exportSheetsOnClose,
   } = useDisclosure();
 
   const handleVerifyPayment = () => {
@@ -258,14 +249,6 @@ export const SubmissionHeader = ({
               </DropdownMenuItem>
 
               <DropdownMenuItem
-                onClick={exportSheetsOnOpen}
-                className="cursor-pointer"
-              >
-                <Sheet className="size-4" />
-                Export to Google Sheets
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
                 onClick={() =>
                   window.open(`${router.basePath}/${listingPath}`, '_blank')
                 }
@@ -392,16 +375,7 @@ export const SubmissionHeader = ({
                     {bounty?.type === 'project'
                       ? 'applications'
                       : 'submissions'}
-                    .{' '}
-                    <a
-                      href={JTTG}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#CE4A2B] underline"
-                    >
-                      Reach out
-                    </a>{' '}
-                    to update your listing.
+                    .
                   </p>
                 </div>
               )}
@@ -469,14 +443,6 @@ export const SubmissionHeader = ({
         unpublishIsOpen={unpublishIsOpen}
         unpublishOnClose={unpublishOnClose}
         listing={bounty}
-      />
-
-      <ExportSheetsModal
-        isOpen={exportSheetsIsOpen}
-        onClose={exportSheetsOnClose}
-        apiEndpoint="/api/sponsor-dashboard/submission/export-sheets/"
-        queryParams={{ listingId: bounty?.id }}
-        entityName="submissions"
       />
     </div>
   );

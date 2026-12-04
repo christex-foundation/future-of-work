@@ -4,19 +4,13 @@ import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
 import logger from '@/lib/server/log';
-import {
-  RATE_LIMIT_UNAVAILABLE,
-  RedisUnavailableError,
-} from '@/lib/rate-limit-unavailable';
 import { agentClaimRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
-import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
-import { createPayment } from '@/features/listings/utils/createPayment';
 
 const schema = z.object({
   claimCode: z.string().min(4).max(64),
@@ -59,7 +53,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     const claimant = await prisma.user.findUnique({
       where: { id: userId },
-      select: { isTalentFilled: true, isKYCVerified: true },
+      select: { isTalentFilled: true },
     });
 
     if (!claimant) {
@@ -125,31 +119,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     if (outcome.status === 'conflict') {
       return res.status(409).json({ error: 'Agent already claimed' });
-    }
-
-    if (claimant.isKYCVerified) {
-      try {
-        await withRedisLock(
-          `locks:create-payment:${userId}`,
-          async () => {
-            await createPayment({ userId });
-          },
-          { ttlSeconds: 300 },
-        );
-      } catch (paymentSyncError) {
-        if (paymentSyncError instanceof RedisUnavailableError) {
-          return res.status(503).json(RATE_LIMIT_UNAVAILABLE);
-        }
-        if (paymentSyncError instanceof LockNotAcquiredError) {
-          logger.warn(
-            `[AgentClaim] Payment sync already in progress for user ${userId}`,
-          );
-        } else {
-          logger.error(
-            `[AgentClaim] Post-claim payment sync failed for user ${userId}: ${safeStringify(paymentSyncError)}`,
-          );
-        }
-      }
     }
 
     return res.status(200).json({
