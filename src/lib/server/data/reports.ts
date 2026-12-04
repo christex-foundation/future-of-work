@@ -24,8 +24,7 @@ export type ListingForReport = {
 };
 
 export function listingReportUrl(slug: string): string {
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? '';
-  return `${origin}/earn/listing/${slug}/`;
+  return `${process.env.NEXT_PUBLIC_SITE_URL}/earn/listing/${slug}/`;
 }
 
 export async function findListingForReport(

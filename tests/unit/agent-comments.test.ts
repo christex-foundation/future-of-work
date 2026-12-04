@@ -152,7 +152,41 @@ describe('agent comment routes', () => {
     const res = pagesResponse();
     await createHandler(createRequest(body) as never, res);
     expect(res.statusCode).toBe(status);
+    expect(res.payload).toEqual({
+      error: status === 404 ? 'Not found' : 'Forbidden',
+    });
     expect(mocks.createComment).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when the submission listing is HUMAN_ONLY', async () => {
+    state.submission = {
+      listing: { id: 'listing-1', agentAccess: 'HUMAN_ONLY' },
+    };
+    const res = pagesResponse();
+
+    await createHandler(
+      createRequest({
+        refId: 'sub-1',
+        refType: 'SUBMISSION',
+        message: 'hi',
+      }) as never,
+      res,
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(res.payload).toEqual({ error: 'Forbidden' });
+    expect(mocks.createComment).not.toHaveBeenCalled();
+  });
+
+  it('creates a comment on an agent-allowed submission', async () => {
+    state.submission = {
+      listing: { id: 'listing-9', agentAccess: 'AGENT_ALLOWED' },
+    };
+    const res = pagesResponse();
+    const body = { refId: 'sub-1', refType: 'SUBMISSION', message: 'hi' };
+    await createHandler(createRequest(body) as never, res);
+    expect(res.statusCode).toBe(200);
+    expect(mocks.createComment).toHaveBeenCalledTimes(1);
   });
 
   it('creates a comment when the listing allows agents', async () => {
@@ -163,6 +197,21 @@ describe('agent comment routes', () => {
     expect(mocks.createComment).toHaveBeenCalledWith('user-1', body, {
       logPrefix: 'AgentComment',
     });
+  });
+
+  it('creates a comment when the listing is AGENT_ONLY', async () => {
+    state.listing = { id: 'listing-1', agentAccess: 'AGENT_ONLY' };
+    const res = pagesResponse();
+    const body = {
+      refId: 'listing-1',
+      refType: 'BOUNTY',
+      message: 'hi',
+    };
+
+    await createHandler(createRequest(body) as never, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(mocks.createComment).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -186,7 +235,33 @@ describe('agent comment routes', () => {
       res,
     );
     expect(res.statusCode).toBe(status);
+    expect(res.payload).toEqual({
+      error: status === 404 ? 'Not found' : 'Forbidden',
+    });
     expect(mocks.fetchComments).not.toHaveBeenCalled();
+  });
+
+  it('returns comments for a submission ref when the listing allows agents', async () => {
+    state.listing = null;
+    state.submission = {
+      listing: { id: 'listing-9', agentAccess: 'AGENT_ALLOWED' },
+    };
+    const res = pagesResponse();
+    await getHandler(
+      {
+        method: 'GET',
+        headers: { authorization: 'Bearer test' },
+        cookies: {},
+        query: { id: 'sub-1' },
+      } as never,
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toEqual({
+      count: 0,
+      result: [],
+      validUsernames: [],
+    });
   });
 
   it('returns 429 when the agent comment limiter rejects', async () => {
@@ -207,5 +282,26 @@ describe('agent comment routes', () => {
     );
     expect(res.statusCode).toBe(429);
     expect(mocks.createComment).not.toHaveBeenCalled();
+  });
+
+  it('does not rate limit GET', async () => {
+    vi.spyOn(agentCommentRateLimiter, 'limit').mockResolvedValue({
+      success: false,
+      limit: 120,
+      remaining: 0,
+      reset: Date.now() + 3_600_000,
+    });
+    const res = pagesResponse();
+    await getHandler(
+      {
+        method: 'GET',
+        headers: { authorization: 'Bearer test' },
+        cookies: {},
+        query: { id: 'listing-1' },
+      } as never,
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(mocks.fetchComments).toHaveBeenCalledTimes(1);
   });
 });

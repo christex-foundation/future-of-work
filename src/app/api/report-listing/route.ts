@@ -42,7 +42,7 @@ function requestIp(request: NextRequest): string {
   });
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   const ipLimit = await checkAndApplyRateLimitApp({
     limiter: reportListingRateLimiter,
     identifier: `ip:${requestIp(request)}`,

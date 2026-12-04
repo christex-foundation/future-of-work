@@ -1,5 +1,8 @@
 import { NextRequest } from 'next/server';
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import logger from '@/lib/server/log';
 
 vi.hoisted(() => {
   process.env.APP_ENV = 'test';
@@ -47,10 +50,18 @@ const validBody = {
   reasonSubtext: 'Copied work',
 };
 
-function post(body: unknown): NextRequest {
+const allowedLimit = {
+  success: true,
+  limit: 5,
+  remaining: 4,
+  reset: Date.now() + 3_600_000,
+};
+
+function post(body: unknown, headers?: HeadersInit): NextRequest {
   return new NextRequest('http://localhost/api/report-listing', {
     method: 'POST',
-    body: JSON.stringify(body),
+    headers,
+    body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
 
@@ -67,26 +78,51 @@ describe('POST /api/report-listing', () => {
       slug: 'a-listing',
       type: 'bounty',
     });
-    vi.spyOn(reportListingRateLimiter, 'limit').mockResolvedValue({
-      success: true,
-      limit: 5,
-      remaining: 4,
-      reset: Date.now() + 3_600_000,
-    });
+    vi.spyOn(reportListingRateLimiter, 'limit').mockResolvedValue(allowedLimit);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
   });
 
   afterEach(() => {
+    delete process.env.VERCEL;
     vi.restoreAllMocks();
   });
 
   it('stores one LISTING report and makes no network call', async () => {
-    const response = await POST(post(validBody));
+    const identifiers: string[] = [];
+    vi.spyOn(reportListingRateLimiter, 'limit').mockImplementation(
+      async (identifier: string) => {
+        identifiers.push(identifier);
+        return allowedLimit;
+      },
+    );
+    const calls: string[] = [];
+    const record = (...args: readonly unknown[]): void => {
+      calls.push(args.map((arg) => String(arg)).join(' '));
+    };
+    vi.spyOn(logger, 'debug').mockImplementation(record);
+    vi.spyOn(logger, 'info').mockImplementation(record);
+    vi.spyOn(logger, 'warn').mockImplementation(record);
+    vi.spyOn(logger, 'error').mockImplementation(record);
+
+    process.env.VERCEL = '1';
+    const response = await POST(
+      post(
+        {
+          ...validBody,
+          userEmail: 'Ada@Example.com',
+          listingTitle: 'Spoofed title',
+          listingUrl: 'https://evil.example/phish',
+        },
+        { 'x-vercel-forwarded-for': '203.0.113.50' },
+      ),
+    );
+
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       message: 'Report notification sent successfully.',
     });
+    expect(mocks.create).toHaveBeenCalledTimes(1);
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -101,7 +137,16 @@ describe('POST /api/report-listing', () => {
         }),
       }),
     );
+    const emailKey = createHash('sha256')
+      .update('ada@example.com')
+      .digest('hex');
+    expect(identifiers).toEqual(['ip:203.0.113.50', `email:${emailKey}`]);
+    const logged = calls.join('\n');
+    expect(logged).not.toContain('Ada@Example.com');
+    expect(logged).not.toContain('ada@example.com');
+    expect(logged).not.toContain('203.0.113.50');
     expect(axios.post).not.toHaveBeenCalled();
+    expect(axios.get).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
@@ -132,18 +177,63 @@ describe('POST /api/report-listing', () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
+  it('returns 400 for malformed JSON', async () => {
+    const response = await POST(
+      post('{', { 'content-type': 'application/json' }),
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Invalid request',
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when the listing id does not exist', async () => {
     mocks.findUnique.mockResolvedValue(null);
     const response = await POST(post(validBody));
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Invalid request',
+    });
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it('returns 200 without inserting a duplicate within the window', async () => {
-    mocks.findFirst.mockResolvedValue({ id: 'report-existing' });
-    const response = await POST(post(validBody));
-    expect(response.status).toBe(200);
-    expect(mocks.create).not.toHaveBeenCalled();
+    mocks.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'report-1' });
+
+    const first = await POST(post(validBody));
+    const second = await POST(post(validBody));
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    await expect(second.json()).resolves.toEqual({
+      ok: true,
+      message: 'Report notification sent successfully.',
+    });
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+
+    const recorded = mocks.findFirst.mock.calls[1]?.[0] as
+      | {
+          readonly where: {
+            readonly createdAt: { readonly gte: Date };
+          };
+        }
+      | undefined;
+    expect(recorded?.where).toMatchObject({
+      kind: 'LISTING',
+      reporterEmail: 'ada@example.com',
+      reason: 'Spam',
+      listingUrl: 'http://localhost:3000/earn/listing/a-listing/',
+    });
+    const gte = recorded?.where.createdAt.gte;
+    expect(gte).toBeInstanceOf(Date);
+    if (gte instanceof Date) {
+      const ageMs = Date.now() - gte.getTime();
+      expect(ageMs).toBeGreaterThan(23 * 60 * 60 * 1000);
+      expect(ageMs).toBeLessThan(25 * 60 * 60 * 1000);
+    }
   });
 
   it('returns 429 when the IP limiter rejects', async () => {
@@ -153,8 +243,9 @@ describe('POST /api/report-listing', () => {
       remaining: 0,
       reset: Date.now() + 3_600_000,
     });
-    const response = await POST(post(validBody));
+    const response = await POST(post({ listingId: '' }));
     expect(response.status).toBe(429);
     expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });
