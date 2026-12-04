@@ -41,6 +41,16 @@ describe('synthetic QA seed', () => {
         process.env.APP_ENV = previousApp;
       }
     }
+    process.env.APP_ENV = 'production ';
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/production environment/);
+    } finally {
+      if (previousApp === undefined) {
+        delete process.env.APP_ENV;
+      } else {
+        process.env.APP_ENV = previousApp;
+      }
+    }
     process.env.VERCEL_ENV = 'production';
     try {
       expect(() => assertSeedAllowed()).toThrow(/production environment/);
