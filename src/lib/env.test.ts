@@ -5,6 +5,7 @@ const ENV_KEYS = [
   'NEXT_PUBLIC_SITE_URL',
   'SKIP_EMAIL_VALIDATION',
   'VERCEL_URL',
+  'AGENT_EMAIL_DOMAIN',
 ] as const;
 
 const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
@@ -12,6 +13,7 @@ const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   SKIP_EMAIL_VALIDATION: process.env.SKIP_EMAIL_VALIDATION,
   VERCEL_URL: process.env.VERCEL_URL,
+  AGENT_EMAIL_DOMAIN: process.env.AGENT_EMAIL_DOMAIN,
 };
 
 function clearEnv(): void {
@@ -39,6 +41,7 @@ interface EnvModule {
     | 'preview'
     | 'production';
   readonly getSiteUrl: () => string;
+  readonly getAgentEmailDomain: () => string;
   readonly isProduction: () => boolean;
 }
 
@@ -73,6 +76,7 @@ describe('env', () => {
   it('throws when production sets SKIP_EMAIL_VALIDATION', async () => {
     process.env.APP_ENV = 'production';
     process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
     process.env.SKIP_EMAIL_VALIDATION = 'true';
 
     await expect(loadEnv()).rejects.toThrow(/SKIP_EMAIL_VALIDATION/);
@@ -97,6 +101,7 @@ describe('env', () => {
   it('accepts preview and does not treat it as production', async () => {
     process.env.APP_ENV = 'preview';
     process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
     process.env.SKIP_EMAIL_VALIDATION = 'true';
 
     const env = await loadEnv();
@@ -108,11 +113,62 @@ describe('env', () => {
   it('reads APP_ENV and the site URL', async () => {
     process.env.APP_ENV = 'production';
     process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com/';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
 
     const env = await loadEnv();
 
     expect(env.getAppEnv()).toBe('production');
     expect(env.getSiteUrl()).toBe('https://example.com');
     expect(env.isProduction()).toBe(true);
+  });
+
+  it('uses the agent email domain placeholder in development', async () => {
+    process.env.APP_ENV = 'development';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+
+    const env = await loadEnv();
+
+    expect(env.getAgentEmailDomain()).toBe('agents.example.invalid');
+  });
+
+  it('uses the agent email domain placeholder in test', async () => {
+    process.env.APP_ENV = 'test';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+
+    const env = await loadEnv();
+
+    expect(env.getAgentEmailDomain()).toBe('agents.example.invalid');
+  });
+
+  it.each(['production', 'staging', 'preview'] as const)(
+    'throws in %s when AGENT_EMAIL_DOMAIN is unset',
+    async (appEnv) => {
+      process.env.APP_ENV = appEnv;
+      process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+
+      await expect(loadEnv()).rejects.toThrow(
+        'Missing required environment variable AGENT_EMAIL_DOMAIN.',
+      );
+    },
+  );
+
+  it('uses the configured agent email domain', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = '  agents.christex.foundation  ';
+
+    const env = await loadEnv();
+
+    expect(env.getAgentEmailDomain()).toBe('agents.christex.foundation');
+  });
+
+  it('prefers the configured agent email domain over the development placeholder', async () => {
+    process.env.APP_ENV = 'development';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.local.test';
+
+    const env = await loadEnv();
+
+    expect(env.getAgentEmailDomain()).toBe('agents.local.test');
   });
 });

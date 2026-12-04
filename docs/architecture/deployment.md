@@ -14,6 +14,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
+`AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). Host only, no `@`, no scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. The boot check in `src/lib/env.ts` reads it so a missing value fails at process load, not at first agent register.
+
 Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 
 ### Rate limit client address
@@ -41,10 +43,10 @@ Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. For
 
 `Dockerfile` has two targets. Both use `node:24-bookworm-slim` and pnpm from corepack.
 
-| Target | Command | When it exits |
-| --- | --- | --- |
-| `app` (default) | `node server.js` | When the process is stopped |
-| `migrate` | `prisma migrate deploy` | After the command finishes |
+| Target          | Command                 | When it exits               |
+| --------------- | ----------------------- | --------------------------- |
+| `app` (default) | `node server.js`        | When the process is stopped |
+| `migrate`       | `prisma migrate deploy` | After the command finishes  |
 
 The `app` stage copies `.next/standalone`, `.next/static`, and `public`. It runs as `node`. `PORT` defaults to 3000 and `HOSTNAME` is `0.0.0.0`. `NODE_OPTIONS` is `--max-old-space-size=1536`. A `HEALTHCHECK` calls `GET /healthz`.
 
