@@ -1,6 +1,6 @@
 # Data access inventory
 
-Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3). Cleanup PR 4 deletes the activity feed, chapter page reads, and submission likes. Region filters use the static country list. Team invites moved from `/api/member-invites/*` to `/api/sponsor-dashboard/members/invite*`. The counts in the generation snapshot stay as recorded; deleted paths below are marked gone.
+Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3). Cleanup PR 4 deletes the activity feed, chapter page reads, and submission likes. Region filters use the static country list. Team invites moved from `/api/member-invites/*` to `/api/sponsor-dashboard/members/invite*`. Cleanup PR 7a is the kept-Earn Postgres baseline: `Comment.refId` is not a database foreign key; local talent no longer reads a chapter relation; payment recording still uses `Submission.paymentDetails`. The counts in the generation snapshot stay as recorded; deleted paths below are marked gone.
 
 Reference for [ADR-0028](../adr/0028-data-access-layer.md). The generation note below is the count on the tree that added this file. The domain table is the list after that removal.
 

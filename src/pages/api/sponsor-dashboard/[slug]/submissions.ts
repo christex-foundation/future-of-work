@@ -42,12 +42,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             discord: true,
             telegram: true,
             website: true,
-            peopleId: true,
-            people: {
-              select: {
-                id: true,
-              },
-            },
             Submission: {
               select: {
                 isWinner: true,

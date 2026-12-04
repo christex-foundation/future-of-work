@@ -37,12 +37,11 @@
   DATABASE_URL_UNPOOLED='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
   ```
 
-  Until the baseline migration in PR 7, apply the schema from empty:
+  Apply migrations to an empty Postgres 17 database:
 
   ```bash
   pnpm exec prisma generate
-  pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
-    | pnpm exec prisma db execute --stdin
+  pnpm exec prisma migrate deploy
   ```
 
 - You have to set up resend to run the app:

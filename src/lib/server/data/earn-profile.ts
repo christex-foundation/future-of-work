@@ -17,14 +17,14 @@ export async function submissionStatsForUsername(
   const rows = await prisma.$queryRaw<EarnProfileSubmissionStats[]>`
     SELECT
       COUNT(*)::int as participations,
-      SUM(CASE WHEN s."isWinner" = true AND b."isWinnersAnnounced" = true THEN 1 ELSE 0 END)::int as wins,
-      COALESCE(SUM(CASE WHEN s."isWinner" = true AND b."isWinnersAnnounced" = true THEN s."rewardInUSD" ELSE 0 END), 0)::float8 as "listingWinnings"
-    FROM "Submission" s
-    LEFT JOIN "Bounties" b ON s."listingId" = b."id"
-    INNER JOIN "User" u ON u."username" = ${username}::text
-    LEFT JOIN "Agent" a ON a."userId" = u."id"
-    WHERE s."userId" = u."id"
-      OR (a."id" IS NOT NULL AND s."agentId" = a."id")
+      SUM(CASE WHEN s."is_winner" = true AND b."is_winners_announced" = true THEN 1 ELSE 0 END)::int as wins,
+      COALESCE(SUM(CASE WHEN s."is_winner" = true AND b."is_winners_announced" = true THEN s."reward_in_usd" ELSE 0 END), 0)::float8 as "listingWinnings"
+    FROM "submission" s
+    LEFT JOIN "bounties" b ON s."listing_id" = b."id"
+    INNER JOIN "user" u ON u."username" = ${username}::text
+    LEFT JOIN "agent" a ON a."user_id" = u."id"
+    WHERE s."user_id" = u."id"
+      OR (a."id" IS NOT NULL AND s."agent_id" = a."id")
   `;
   return (
     rows[0] ?? {
@@ -39,13 +39,13 @@ export async function monthlyWinningsForUser(
   userId: string,
 ): Promise<EarnProfileMonthlyWinning[]> {
   return prisma.$queryRaw<EarnProfileMonthlyWinning[]>`
-    SELECT to_char(s."createdAt", 'YYYY-MM') as ym,
-           COALESCE(SUM(s."rewardInUSD"), 0)::float8 as amt
-    FROM "Submission" s
-    INNER JOIN "Bounties" b ON s."listingId" = b."id"
-    WHERE s."userId" = ${userId}::text
-      AND s."isWinner" = true AND b."isWinnersAnnounced" = true
-    GROUP BY to_char(s."createdAt", 'YYYY-MM')
+    SELECT to_char(s."created_at", 'YYYY-MM') as ym,
+           COALESCE(SUM(s."reward_in_usd"), 0)::float8 as amt
+    FROM "submission" s
+    INNER JOIN "bounties" b ON s."listing_id" = b."id"
+    WHERE s."user_id" = ${userId}::text
+      AND s."is_winner" = true AND b."is_winners_announced" = true
+    GROUP BY to_char(s."created_at", 'YYYY-MM')
     ORDER BY ym ASC
   `;
 }

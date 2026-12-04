@@ -5,20 +5,9 @@ import { type UserModel } from '@/prisma/models/User';
 
 import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 
-type UserWithMembership = UserModel & {
-  people?: { type?: string | null } | null;
-};
-
-const fetchUser = async (userId: string): Promise<UserWithMembership> => {
+const fetchUser = async (userId: string): Promise<UserModel> => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
-      people: {
-        select: {
-          type: true,
-        },
-      },
-    },
   });
 
   if (!user) {

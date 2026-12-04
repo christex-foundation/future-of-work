@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BountyType, type CompensationType } from '@/prisma/enums';
+import type { BountyType, CompensationType } from '@/prisma/enums';
 import { dayjs } from '@/utils/dayjs';
 
 import { type Listing } from '@/features/listings/types';
@@ -16,7 +16,7 @@ interface ListingDefaults {
   isGod: boolean;
   isEditing: boolean;
   isST: boolean;
-  type?: BountyType;
+  type?: BountyType | 'hackathon';
   generatedListing?: GeneratedListingData;
 }
 
@@ -78,7 +78,7 @@ export const getListingDefaults = ({
     }
   }
 
-  defaults['type'] = type === BountyType.hackathon ? 'bounty' : type;
+  defaults['type'] = (type as string) === 'hackathon' ? 'bounty' : type;
   defaults['isFndnPaying'] = false;
 
   // Seed a brand-new brief with the three section headings so companies open a
@@ -89,10 +89,7 @@ export const getListingDefaults = ({
   }
 
   if (generatedListing) {
-    if (
-      generatedListing.type &&
-      generatedListing.type !== BountyType.hackathon
-    ) {
+    if (generatedListing.type) {
       defaults['type'] = generatedListing.type;
     }
     if (generatedListing.description) {

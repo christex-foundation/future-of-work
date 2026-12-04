@@ -46,27 +46,27 @@ async function handler(
         b."token",
         b."status",
         b."deadline",
-        b."isPublished",
-        b."publishedAt",
+        b."is_published" as "isPublished",
+        b."published_at" as "publishedAt",
         b."rewards",
-        b."rewardAmount",
-        (SELECT COUNT(*)::int FROM "Submission" s WHERE s."listingId" = b."id" AND s."isPaid" = true) as "totalPaymentsMade",
-        b."maxBonusSpots",
-        b."isWinnersAnnounced",
-        b."maxRewardAsk",
-        b."minRewardAsk",
-        b."compensationType",
-        b."createdAt",
-        b."isFndnPaying",
-        b."usdValue",
-        b."isPro",
-        (SELECT COUNT(*)::int FROM "Submission" s WHERE s."listingId" = b."id") as "submissionCount"
-      FROM "Bounties" b
-      WHERE b."isActive" = true
-        AND b."isArchived" = false
-        AND b."sponsorId" = ${userSponsorId}::text
+        b."reward_amount" as "rewardAmount",
+        (SELECT COUNT(*)::int FROM "submission" s WHERE s."listing_id" = b."id" AND s."is_paid" = true) as "totalPaymentsMade",
+        b."max_bonus_spots" as "maxBonusSpots",
+        b."is_winners_announced" as "isWinnersAnnounced",
+        b."max_reward_ask" as "maxRewardAsk",
+        b."min_reward_ask" as "minRewardAsk",
+        b."compensation_type" as "compensationType",
+        b."created_at" as "createdAt",
+        b."is_fndn_paying" as "isFndnPaying",
+        b."usd_value" as "usdValue",
+        b."is_pro" as "isPro",
+        (SELECT COUNT(*)::int FROM "submission" s WHERE s."listing_id" = b."id") as "submissionCount"
+      FROM "bounties" b
+      WHERE b."is_active" = true
+        AND b."is_archived" = false
+        AND b."sponsor_id" = ${userSponsorId}::text
         AND b."status" <> ${status.CLOSED}
-      ORDER BY b."createdAt" DESC
+      ORDER BY b."created_at" DESC
     `;
 
     const serializedData = data.map((item) => ({

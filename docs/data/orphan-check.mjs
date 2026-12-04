@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Orphan-row check before declaring real foreign keys (ADR-0005).
-// Reads a Prisma schema written with relationMode = "prisma" and prints one SQL query per relation.
+// Orphan-row check before declaring real foreign keys (ADR-0005, ADR-0032).
+// The Postgres baseline starts empty: nothing is carried over from MySQL, so there is nothing to check.
+// Keep this script as documentation. Reads a Prisma schema and prints one SQL query per relation.
 // Every query must return 0 before data is loaded into the foreign-key baseline.
 //
 //   node orphan-check.mjs prisma/schema.prisma > orphans.sql

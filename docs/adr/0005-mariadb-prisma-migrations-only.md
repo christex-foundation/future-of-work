@@ -1,6 +1,6 @@
 # ADR-0005: MySQL 8.4 LTS, Prisma migrations only, real foreign keys after an orphan-row check, one schema file
 
-- Status: Engine superseded by ADR-0031. Migrations-only, one schema file and orphan-row checks stand; the baseline is amended by ADR-0032 in PR 7.
+- Status: Engine superseded by ADR-0031. Baseline schema rules superseded by ADR-0032. Migrations-only, one schema file and orphan-row checks stand.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-005 (data-model part), FND-09; CTO fork-sync-strategy §7.4; `docs/data-model-final.md`

@@ -5,7 +5,7 @@ import { Lock, Pencil, PencilLine, Plus, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import GoHome from '@/components/icons/GoHome';
 import { type IconType } from '@/components/icons/helpers/GenIcon';
@@ -137,18 +137,7 @@ export function SponsorLayout({
     }
   }, [user, authenticated, ready, isUserLoading]);
 
-  const isLocalProfileVisible = useMemo(() => {
-    const sponsorChapterId = user?.currentSponsor?.chapter?.id;
-    if (!sponsorChapterId) return false;
-    if (user?.role === 'GOD') return true;
-    const isCoreMember = user?.people?.type?.toUpperCase() === 'CORE';
-    return isCoreMember && user?.people?.chapterId === sponsorChapterId;
-  }, [
-    user?.currentSponsor?.chapter?.id,
-    user?.people?.chapterId,
-    user?.people?.type,
-    user?.role,
-  ]);
+  const isLocalProfileVisible = Boolean(user?.currentSponsorId);
 
   if (ready && !authenticated) {
     return <Login isOpen={true} onClose={() => {}} />;

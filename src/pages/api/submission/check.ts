@@ -42,9 +42,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         },
         user: {
           select: {
-            isKYCVerified: true,
-            kycVerifiedAt: true,
-            kycCountry: true,
+            id: true,
           },
         },
       },
@@ -54,12 +52,9 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       isSubmitted: boolean;
       status: string | null;
       isWinner?: boolean;
-      isKYCVerified?: boolean;
-      kycVerifiedAt?: Date;
       isPaid?: boolean;
       winnerPosition?: number;
       id?: string;
-      kycCountry?: string | null;
       listingRegion?: string | null;
     } = {
       isSubmitted: !!submission,
@@ -69,11 +64,8 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     if (submission?.listing.isWinnersAnnounced) {
       responseData.isWinner = submission.isWinner;
-      responseData.isKYCVerified = submission.user.isKYCVerified;
       responseData.isPaid = submission.isPaid;
       responseData.winnerPosition = submission.winnerPosition ?? undefined;
-      responseData.kycVerifiedAt = submission.user.kycVerifiedAt ?? undefined;
-      responseData.kycCountry = submission.user.kycCountry ?? undefined;
       responseData.listingRegion = submission.listing.region ?? undefined;
     }
 
