@@ -57,3 +57,17 @@ The seed does not call an auth vendor. Optional env vars fill the User column th
 | `SEED_ADMIN_SUBJECT`   | `qa-admin@example.com`         |
 
 When a var is unset, that user is created unlinked with a synthetic `seed:<key>` subject. Never commit the values. Change the mapping in `prisma/seed.ts` (`AUTH_SUBJECT_FIELD`) if the column name changes.
+
+## Seed staging from Actions
+
+Open the Actions tab and run `.github/workflows/seed-staging.yml`. It does not run on a push, a pull request, or a schedule.
+
+Select the `develop` branch. The job fails on any other ref.
+
+Set the input `confirm` to `seed-staging`. The job fails on any other value.
+
+The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to that database host, or to a prefix that only that host has. The guard checks that the URL host starts with this value.
+
+The workflow runs `pnpm db:seed` twice with `SEED_ALLOW=staging`. It counts public tables after each run. It fails when a table name or a row count differs.
+
+Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. The workflow unsets them before each seed.
