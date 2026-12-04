@@ -168,6 +168,21 @@ describe('POST /api/report-listing', () => {
       reasonTitle: 'Spam',
       userEmail: 'ada@example.com',
     },
+    {
+      listingId: 'listing-1',
+      userEmail: `${'a'.repeat(250)}@example.com`,
+      reasonTitle: 'Spam',
+    },
+    {
+      listingId: 'listing-1',
+      userEmail: 'ada@example.com',
+      reasonTitle: 'Spam\0x',
+    },
+    {
+      listingId: 'listing-1\0',
+      userEmail: 'ada@example.com',
+      reasonTitle: 'Spam',
+    },
   ])('returns 400 without details for invalid input %#', async (body) => {
     const response = await POST(post(body));
     expect(response.status).toBe(400);
@@ -225,6 +240,7 @@ describe('POST /api/report-listing', () => {
       kind: 'LISTING',
       reporterEmail: 'ada@example.com',
       reason: 'Spam',
+      details: 'Copied work',
       listingUrl: 'http://localhost:3000/earn/listing/a-listing/',
     });
     const gte = recorded?.where.createdAt.gte;
@@ -234,6 +250,23 @@ describe('POST /api/report-listing', () => {
       expect(ageMs).toBeGreaterThan(23 * 60 * 60 * 1000);
       expect(ageMs).toBeLessThan(25 * 60 * 60 * 1000);
     }
+  });
+
+  it('stores a second report when the details differ', async () => {
+    const first = await POST(post(validBody));
+    const second = await POST(
+      post({ ...validBody, reasonSubtext: 'A phishing link' }),
+    );
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(mocks.create).toHaveBeenCalledTimes(2);
+    expect(mocks.findFirst.mock.calls[1]?.[0]).toMatchObject({
+      where: {
+        reason: 'Spam',
+        details: 'A phishing link',
+      },
+    });
   });
 
   it('returns 429 when the IP limiter rejects', async () => {

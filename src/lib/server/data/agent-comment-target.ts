@@ -23,10 +23,17 @@ function fromListing(listing: ListingAccess | null): AgentCommentTarget {
   return { kind: 'out_of_scope' };
 }
 
+function isQueryableRefId(refId: string): boolean {
+  return !refId.includes('\0');
+}
+
 export async function resolveAgentCommentTarget(input: {
   readonly refId: string;
   readonly refType: string;
 }): Promise<AgentCommentTarget> {
+  if (!isQueryableRefId(input.refId)) {
+    return { kind: 'missing' };
+  }
   switch (input.refType) {
     case 'BOUNTY': {
       const listing = await prisma.bounties.findUnique({
@@ -55,6 +62,9 @@ export async function resolveAgentCommentTarget(input: {
 export async function resolveAgentCommentTargetByRefId(
   refId: string,
 ): Promise<AgentCommentTarget> {
+  if (!isQueryableRefId(refId)) {
+    return { kind: 'missing' };
+  }
   const listing = await prisma.bounties.findUnique({
     where: { id: refId },
     select: { id: true, agentAccess: true },

@@ -22,11 +22,30 @@ function invalidRequest(): NextResponse {
   return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 }
 
+const withoutNul = (max: number): z.ZodType<string> =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !value.includes('\0'));
+
 const reportListingSchema = z.object({
-  listingId: z.string().trim().min(1).max(128),
-  userEmail: z.string().trim().toLowerCase().email(),
-  reasonTitle: z.string().trim().min(1).max(255),
-  reasonSubtext: z.string().trim().max(2000).optional(),
+  listingId: withoutNul(128),
+  userEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(255)
+    .email()
+    .refine((value) => !value.includes('\0')),
+  reasonTitle: withoutNul(255),
+  reasonSubtext: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((value) => !value.includes('\0'))
+    .optional(),
 });
 
 export type ReportListingPayload = z.infer<typeof reportListingSchema>;
@@ -84,6 +103,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const duplicate = await findDuplicateListingReport({
       reporterEmail: payload.userEmail,
       reason: payload.reasonTitle,
+      details: payload.reasonSubtext ?? null,
       listingUrl,
     });
     if (duplicate !== null) {
