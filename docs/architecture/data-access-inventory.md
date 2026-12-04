@@ -1,6 +1,6 @@
 # Data access inventory
 
-Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3).
+Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3). Cleanup PR 4 deletes the activity feed, chapter page reads, and submission likes. Region filters use the static country list. Team invites moved from `/api/member-invites/*` to `/api/sponsor-dashboard/members/invite*`. The counts in the generation snapshot stay as recorded; deleted paths below are marked gone.
 
 Reference for [ADR-0028](../adr/0028-data-access-layer.md). The generation note below is the count on the tree that added this file. The domain table is the list after that removal.
 
@@ -33,7 +33,7 @@ There is no `src/lib/server/data/` directory yet.
 | notifications | 5 | 13 | Signed public routes, or system context for delivery |
 | agents | 5 | 7 | Public registration. Signed-in user for claim |
 | auth | 8 | 18 | Builds the context. Not a product domain |
-| feed | 7 | 22 | Public feed. User-owned PoW and likes |
+| pow | 4 | — | Proof of work and its likes. The activity feed is gone |
 | credits | 3 | 22 | Ledger owner |
 | wallet | 3 | 4 | The user |
 | homepage | 7 | 17 | Public aggregates |
@@ -164,27 +164,25 @@ Files: 46. Call sites: 104. Lines: 10252.
 - `src/pages/earn/index.tsx` (3 calls, 223 lines)
 - `src/pages/earn/leaderboard/index.tsx` (4 calls, 308 lines)
 - `src/pages/earn/r/[slug].tsx` (2 calls, 616 lines)
-- `src/pages/earn/regions/[slug]/all.tsx` (1 call, 185 lines)
-- `src/pages/earn/regions/[slug]/index.tsx` (1 call, 190 lines)
 - `src/pages/earn/s/[slug].tsx` (1 call, 406 lines)
 - `src/pages/earn/t/[slug]/edit.tsx` (1 call, 1107 lines)
 - `src/pages/earn/t/[slug]/index.tsx` (8 calls, 1260 lines)
 
 ## Sponsors
 
-Team membership, invites, and sponsor edits are sponsor-team-owned. Invite send allows GOD or team `ADMIN` (`src/pages/api/member-invites/send.ts:68`). Local-talent export allows GOD or a chapter core member (`src/pages/api/sponsor-dashboard/local-talent/export.ts:51`). Name and slug checks, the public sponsor page, and chapter regions are public reads.
+Team membership, invites, and sponsor edits are sponsor-team-owned. Invite send allows GOD or team `ADMIN` (`src/pages/api/sponsor-dashboard/members/invite.ts`). Local talent still reads the sponsor `chapter` relation until the baseline reshape. Name and slug checks and the public sponsor page are public reads.
 
-`src/pages/api/member-invites/verify.ts:20` is public and gated by the invite token. The response includes the invited email (line 38). The token is the credential. It stays on the public list.
+`src/pages/api/sponsor-dashboard/members/invite-verify.ts` is public and gated by the invite token. The response includes the invited email. The token is the credential. It stays on the public list.
 
-`src/utils/chapterRegion.ts` caches chapter rows for region labels. It is a public reference read. `src/pages/api/sponsor-dashboard/local-talent/index.ts:71` uses `$queryRaw`.
+`src/pages/api/sponsor-dashboard/local-talent/index.ts` uses `$queryRaw`. Chapter-table reads for region labels are gone.
 
 Files: 22. Call sites: 49. Lines: 2304.
 
 - `src/app/api/user-sponsors/route.ts` (1 call, 45 lines)
 - `src/features/sponsor-dashboard/utils/createSponsorEmailSettings.ts` (2 calls, 25 lines)
-- `src/pages/api/chapters/[chapterId]/core-members.ts` (1 call, 80 lines)
-- `src/pages/api/member-invites/send.ts` (3 calls, 127 lines)
-- `src/pages/api/member-invites/verify.ts` (1 call, 46 lines)
+- `src/pages/api/sponsor-dashboard/members/invite.ts` (team invite send)
+- `src/pages/api/sponsor-dashboard/members/invite-accept.ts` (team invite accept)
+- `src/pages/api/sponsor-dashboard/members/invite-verify.ts` (team invite verify)
 - `src/pages/api/sponsor-dashboard/local-talent/export.ts` (2 calls, 192 lines)
 - `src/pages/api/sponsor-dashboard/local-talent/index.ts` (2 calls, 147 lines)
 - `src/pages/api/sponsor-dashboard/members/index.ts` (2 calls, 71 lines)
@@ -201,7 +199,6 @@ Files: 22. Call sites: 49. Lines: 2304.
 - `src/pages/api/sponsors/update-entity-name.ts` (1 call, 51 lines)
 - `src/pages/api/sponsors/usersponsor-details.ts` (3 calls, 110 lines)
 - `src/pages/earn/[sponsor]/index.tsx` (1 call, 103 lines)
-- `src/utils/chapterRegion.ts` (1 call, 284 lines)
 
 ## Users
 
@@ -218,7 +215,6 @@ Files: 16. Call sites: 40. Lines: 3533.
 - `src/app/api/user/complete-profile/route.ts` (8 calls, 314 lines)
 - `src/app/api/user/route.ts` (1 call, 47 lines)
 - `src/app/api/user/stats/route.ts` (1 call, 79 lines)
-- `src/features/membership/utils/refreshUserMembershipLevel.ts` (3 calls, 101 lines)
 - `src/features/talent/utils/generateUniqueRandomUsername.ts` (1 call, 51 lines)
 - `src/pages/api/user/create.ts` (3 calls, 144 lines)
 - `src/pages/api/user/edit.ts` (3 calls, 169 lines)
@@ -297,26 +293,18 @@ Files: 8. Call sites: 18. Lines: 740.
 - `src/features/auth/utils/withSponsorAuth.ts` (1 call, 62 lines)
 - `src/pages/api/auth/[...nextauth].ts` (3 calls, 143 lines)
 
-## Feed
+## Proof of work
 
-Feed reads are public. PoW create and edit are user-owned. Likes go through `src/services/likeService.ts` and are user-owned.
+The activity feed routes are deleted. Proof of work create, edit, and get stay. Likes go through `src/services/likeService.ts` for `poW` only. Submission likes are deleted.
 
 Gaps:
 
 - `src/pages/api/pow/get.ts:12` takes `userId` from the query string and returns every PoW column for that user (line 24). There is no session.
-- `src/app/api/homepage/feed/route.ts:9` is a public homepage widget. It returns the latest five active submissions, including submitter names, and it does not require winners to be announced. The route stays public. The query has to drop rows that are not ready to show.
 
-`src/pages/api/feed/get.ts:34` calls `getPrivyToken` and continues when the token is missing. It is a public route with an optional session. `src/pages/api/feed/[type]/[id]/get.ts` has no session check. Treat it as a public post read and confirm the selected columns in its pull request. It is on the draft list.
-
-Files: 7. Call sites: 22. Lines: 1100.
-
-- `src/app/api/homepage/feed/route.ts` (1 call, 33 lines)
-- `src/pages/api/feed/[type]/[id]/get.ts` (3 calls, 272 lines)
-- `src/pages/api/feed/get.ts` (6 calls, 427 lines)
-- `src/pages/api/pow/create.ts` (1 call, 88 lines)
-- `src/pages/api/pow/edit.ts` (4 calls, 132 lines)
-- `src/pages/api/pow/get.ts` (1 call, 48 lines)
-- `src/services/likeService.ts` (6 calls, 100 lines)
+- `src/pages/api/pow/create.ts`
+- `src/pages/api/pow/edit.ts`
+- `src/pages/api/pow/get.ts`
+- `src/services/likeService.ts`
 
 ## Credits
 
@@ -456,7 +444,7 @@ The first row is not a domain. Images need a context type and a session reader t
 | 32 | listings | `sponsorVerification.ts`, `getValidSlug.ts` | 201 + 101 = 302 |
 | 33 | sponsors | `members/remove.ts`, `members/update-role.ts`, `members/index.ts`, `createSponsorEmailSettings.ts` | 98 + 98 + 71 + 25 = 292 |
 | 34 | sponsors | `sponsors/create.ts`, `sponsors/edit.ts`, `update-entity-name.ts` | 135 + 165 + 51 = 351 |
-| 35 | sponsors | `member-invites/send.ts`, `handleInvite.ts` | 127 + 148 = 275 |
+| 35 | sponsors | `members/invite.ts`, `handleInvite.ts` | team invite send |
 | 36 | comments | `comment/create.ts`, `agents/comments/create.ts`, `agents/comments/[id].ts` | 240 + 56 + 51 = 347 |
 | 37 | comments | `comment/[id]/delete.ts`, `comment/[id]/pin.ts`, `fetchComments.ts` | 57 + 89 + 120 = 266 |
 | 38 | feed | `pow/create.ts`, `pow/edit.ts`, `likeService.ts` | 88 + 132 + 100 = 320 |
@@ -481,22 +469,22 @@ Reads follow, still one domain per pull request, binned under 400 file-lines. Fi
 | 56 | listings | `related.ts`, `category-earnings.ts`, `sponsor-dashboard/[slug]/listing.ts`, `listings/index.ts` | 185 + 78 + 137 + 133 = 533, two pull requests at `related.ts` plus the rest (348) |
 | 57 | listings | `earn/index.tsx` | 223 |
 | 58 | listings | `earn/leaderboard/index.tsx` | 308 |
-| 59 | listings | `earn/regions/[slug]/index.tsx`, `regions/[slug]/all.tsx` | 190 + 185 = 375 |
+| 59 | listings | region pages | gone (cleanup PR 4) |
 | 60 | listings | `earn/s/[slug].tsx` | 406, query only |
 | 61 | listings | `earn/r/[slug].tsx` | 616, query only |
 | 62 | listings | `earn/claim/[claimCode].tsx` | 643, query only |
 | 63 | listings | `earn/t/[slug]/edit.tsx` | 1107, query only |
 | 64 | listings | `earn/t/[slug]/index.tsx` | 1260, query only |
-| 65 | sponsors | `sponsors/check-name.ts`, `check-slug.ts`, `sponsors/index.ts`, `user-sponsors/route.ts`, `member-invites/verify.ts` | 49 + 49 + 40 + 45 + 46 = 229 |
+| 65 | sponsors | `sponsors/check-name.ts`, `check-slug.ts`, `sponsors/index.ts`, `user-sponsors/route.ts`, `members/invite-verify.ts` | public reads and the invite token |
 | 66 | sponsors | `sponsors/list.ts`, `sponsors/stats.ts`, `usersponsor-details.ts` | 123 + 131 + 110 = 364 |
 | 67 | sponsors | `sponsor/verification.ts`, `chapters/[chapterId]/core-members.ts`, `earn/[sponsor]/index.tsx` | 135 + 80 + 103 = 318 |
 | 68 | sponsors | `local-talent/index.ts`, `local-talent/export.ts` | 147 + 192 = 339 |
-| 71 | sponsors | `chapterRegion.ts` | 284 |
+| 71 | sponsors | `chapterRegion.ts` | gone (cleanup PR 4) |
 | 72 | users | `user/route.ts`, `user/stats/route.ts`, `user/search.ts`, `user/pfps.ts`, `referral/verify.ts` | 47 + 79 + 101 + 43 + 47 = 317 |
 | 73 | users | `resolve-privy-dids.ts` | 2110, the two queries only |
-| 74 | feed | `pow/get.ts`, `homepage/feed/route.ts` | 48 + 33 = 81 |
-| 75 | feed | `feed/[type]/[id]/get.ts` | 272 |
-| 76 | feed | `feed/get.ts` | 427, query only |
+| 74 | pow | `pow/get.ts` | proof of work read. Homepage feed is gone |
+| 75 | feed | `feed/[type]/[id]/get.ts` | gone (cleanup PR 4) |
+| 76 | feed | `feed/get.ts` | gone (cleanup PR 4) |
 | 85 | credits | `user/credit/history/route.ts` | 165 |
 | 86 | wallet | `wallet/activity/route.ts`, `wallet/assets/route.ts` | 55 + 53 = 108 |
 | 87 | agents | `agents/listings/details/[slug].ts`, `agents/listings/live.ts`, `agents/status.ts` | 108 + 61 + 39 = 208 |
@@ -508,7 +496,7 @@ Reads follow, still one domain per pull request, binned under 400 file-lines. Fi
 | 93 | pro | `earn/t/[slug]/pro.tsx` | 127 |
 | 94 | tokens | `src/server/tokenList.ts` | 303 |
 | 95 | health | `src/app/healthz/route.ts` | 38 |
-| 96 | scripts | `read-bounties.mjs`, `unseed-feed-pow.mjs`, `unseed-listings.mjs`, `seed-requirements.mjs`, `seed-feed-pow.mjs` | 29 + 37 + 58 + 86 + 134 = 344 |
+| 96 | scripts | `read-bounties.mjs`, `unseed-listings.mjs`, `seed-requirements.mjs` | feed seed scripts are gone |
 | 97 | scripts | `seed-submissions.mjs` | 217 |
 | 98 | scripts | `update-bounty-descriptions.mjs` | 204 |
 | 99 | scripts | `seed-bounty-templates.mjs` | 297 |
@@ -539,10 +527,10 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/api/homepage/sponsor-count` | Aggregate |
 | GET | `/api/homepage/stats` | Aggregate |
 | GET | `/api/homepage/user-count` | Aggregate |
-| GET | `/api/homepage/feed` | Five recent submissions. Filter unannounced rows in that pull request |
+| GET | `/api/homepage/feed` | Gone (cleanup PR 4). Returns 404 |
 | GET | `/api/comment/[id]` | Public comments. `src/pages/api/comment/[id]/index.ts` calls `fetchComments` and does not import the client |
-| GET | `/api/feed/get` | Feed. Optional session (`src/pages/api/feed/get.ts:34`) |
-| GET | `/api/feed/[type]/[id]` | Public post. Confirm selected columns in that pull request |
+| GET | `/api/feed/get` | Gone (cleanup PR 4). Returns 404 |
+| GET | `/api/feed/[type]/[id]` | Gone (cleanup PR 4). Returns 404 |
 | GET | `/api/user/pfps` | `id` and `photo` only |
 | GET | `/api/user/referral/verify` | Invite code check |
 | POST | `/api/user/referral/verify` | Invite code check |
@@ -551,7 +539,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | POST | `/api/email/webhook` | Provider signature |
 | GET | `/api/agents` | Short description |
 | POST | `/api/agents` | Open registration |
-| GET | `/api/member-invites/verify` | Invite token |
+| GET | `/api/sponsor-dashboard/members/invite-verify` | Invite token. `/api/member-invites/verify` is gone |
 | GET | `/healthz` | `SELECT 1` |
 | GET | `/api/server-time` | Timestamp. No database |
 | GET | `/api/wallet/price` | Token price. No database |

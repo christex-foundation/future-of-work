@@ -5,86 +5,48 @@ interface LikeUpdateResult<TRecord> {
   readonly updatedData: TRecord;
 }
 
+interface StoredLike {
+  readonly id: string;
+  readonly date: number;
+}
+
 export async function updateLike(
-  model: 'submission' | 'poW',
+  model: 'poW',
   itemId: string,
   userId: string,
-): Promise<
-  LikeUpdateResult<
-    Awaited<
-      ReturnType<typeof prisma.submission.update | typeof prisma.poW.update>
-    >
-  >
-> {
-  let result;
-
-  if (model === 'submission') {
-    result = await prisma.submission.findFirst({
-      where: {
-        id: itemId,
-      },
-    });
-  } else {
-    result = await prisma.poW.findFirst({
-      where: {
-        id: itemId,
-      },
-    });
+): Promise<LikeUpdateResult<Awaited<ReturnType<typeof prisma.poW.update>>>> {
+  if (model !== 'poW') {
+    throw new Error('Unsupported like target');
   }
 
-  let newLikes = [];
-  const resLikes = result?.like as {
-    id: string;
-    date: number;
-  }[];
+  const result = await prisma.poW.findFirst({
+    where: {
+      id: itemId,
+    },
+  });
 
-  if (resLikes?.length > 0) {
-    const like = resLikes.find((e) => e?.id === userId);
-    if (like) {
-      newLikes = resLikes.filter((e) => e.id !== userId);
-    } else {
-      newLikes = [
+  const resLikes = (result?.like ?? []) as unknown as StoredLike[];
+  const alreadyLiked = resLikes.some((like) => like?.id === userId);
+  const newLikes = alreadyLiked
+    ? resLikes.filter((like) => like.id !== userId)
+    : [
         ...resLikes,
         {
           id: userId,
           date: Date.now(),
         },
       ];
-    }
-  } else {
-    newLikes = [
-      {
-        id: userId,
-        date: Date.now(),
-      },
-    ];
-  }
 
   const likeCount = newLikes.length;
-
-  let updateLike;
-
-  if (model === 'submission') {
-    updateLike = await prisma.submission.update({
-      where: {
-        id: itemId,
-      },
-      data: {
-        like: newLikes,
-        likeCount,
-      },
-    });
-  } else {
-    updateLike = await prisma.poW.update({
-      where: {
-        id: itemId,
-      },
-      data: {
-        like: newLikes,
-        likeCount,
-      },
-    });
-  }
+  const updateLike = await prisma.poW.update({
+    where: {
+      id: itemId,
+    },
+    data: {
+      like: JSON.parse(JSON.stringify(newLikes)),
+      likeCount,
+    },
+  });
 
   return {
     likesIncremented: likeCount > (result?.likeCount || 0),

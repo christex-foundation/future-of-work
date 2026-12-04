@@ -14,14 +14,12 @@ import { useUser } from '@/store/user';
 import { recentEarnersQuery } from '@/features/listings/queries/recent-earners';
 import { yourBookmarksQuery } from '@/features/listings/queries/your-bookmarks';
 import { type Listing } from '@/features/listings/types';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 import { ProIntro } from '@/features/pro/components/ProIntro';
 import { useProUpgradeFlow } from '@/features/pro/state/pro-upgrade-flow';
 
 import { totalsQuery } from '../queries/totals';
 import { userStatsQuery } from '../queries/user-stats';
 import { HowItWorks } from './HowItWorks';
-import { RecentActivity } from './RecentActivity';
 import { RecentEarners } from './RecentEarners';
 import { SponsorBanner } from './SponsorBanner';
 import { SponsorFeatures } from './SponsorFeatures';
@@ -30,20 +28,6 @@ import { SponsorListing } from './SponsorStage/SponsorSidebarListing';
 import { SponsorWelcomeVideo } from './SponsorStage/SponsorWelcomeVideo';
 import { TotalStats } from './TotalStats';
 import { YourBookmarks } from './YourBookmarks';
-
-interface SideBarProps {
-  type:
-    | 'landing'
-    | 'listing'
-    | 'category'
-    | 'category-all'
-    | 'region'
-    | 'feed'
-    | 'region-all'
-    | 'skill'
-    | 'skill-all'
-    | 'opportunity';
-}
 
 const SectionHeader = ({
   title,
@@ -65,12 +49,6 @@ const SectionHeader = ({
       <MdArrowForward className="ml-1" />
     </Link>
   </div>
-);
-
-const FeedSidebarContent = () => (
-  <>
-    <HowItWorks />
-  </>
 );
 
 const SponsorSidebarContent = () => (
@@ -125,11 +103,10 @@ const NonSponsorSidebarContent = ({
       </YourBookmarks>
     )}
     <RecentEarners earners={recentEarners} />
-    <RecentActivity />
   </>
 );
 
-export const HomeSideBar = ({ type }: SideBarProps) => {
+export const HomeSideBar = () => {
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
   const isLg = useBreakpoint('lg');
@@ -147,10 +124,8 @@ export const HomeSideBar = ({ type }: SideBarProps) => {
   const { data: bookmarks } = useQuery(yourBookmarksQuery({ take: 5 }));
 
   const { data: stats, isLoading: isStatsLoading } = useQuery(userStatsQuery);
-  const hasEligibleMembership = isEligiblePeopleType(user?.people?.type);
 
   const isSponsor = !!(ready && !isUserLoading && user?.currentSponsorId);
-  const isFeed = type === 'feed';
   const showSponsorBanner =
     router.asPath === '/earn' &&
     ready &&
@@ -161,8 +136,8 @@ export const HomeSideBar = ({ type }: SideBarProps) => {
     !user?.isPro &&
     user?.isTalentFilled &&
     !isStatsLoading &&
-    ((stats?.totalWinnings && stats.totalWinnings >= 1000) ||
-      hasEligibleMembership)
+    stats?.totalWinnings &&
+    stats.totalWinnings >= 1000
   );
   const isSidebarFlowActive =
     flow.source === 'sidebar' && flow.status !== 'idle';
@@ -173,10 +148,6 @@ export const HomeSideBar = ({ type }: SideBarProps) => {
   }, []);
 
   const renderContent = () => {
-    if (isFeed) {
-      return <FeedSidebarContent />;
-    }
-
     if (isSponsor) {
       return (
         <div className="flex flex-col gap-4">

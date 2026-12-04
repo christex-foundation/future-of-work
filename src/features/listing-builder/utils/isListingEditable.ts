@@ -20,11 +20,6 @@ type UserInput =
   | User
   | {
       role: string;
-      currentSponsor?: {
-        chapter?: {
-          id?: string | null;
-        } | null;
-      } | null;
       [key: string]: any;
     }
   | null;
@@ -48,24 +43,12 @@ export const isListingEditable = ({
     return true;
   }
 
-  const isLinkedChapterSponsorMember = Boolean(
-    user?.currentSponsor?.chapter?.id,
-  );
-
-  if (isLinkedChapterSponsorMember && listing?.isWinnersAnnounced) {
-    return false;
-  }
-
   if (['Draft', 'Under Verification'].includes(listingStatus)) {
     return true;
   }
 
   if (listingStatus === 'In Progress') {
     return !isDeadlineOver(listing.deadline ?? undefined);
-  }
-
-  if (isLinkedChapterSponsorMember && listingStatus === 'In Review') {
-    return true;
   }
 
   return false;

@@ -45,14 +45,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             people: {
               select: {
                 id: true,
-                chapterId: true,
-                chapter: {
-                  select: {
-                    id: true,
-                    name: true,
-                    icons: true,
-                  },
-                },
               },
             },
             Submission: {

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import posthog from 'posthog-js';
@@ -6,8 +5,6 @@ import posthog from 'posthog-js';
 import { type ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';
 import { getURLSanitized } from '@/utils/getURLSanitized';
-
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 
 import { getCombinedRegion, getRegionSlug } from '../../utils/region';
 
@@ -34,8 +31,7 @@ export function ExtraInfoSection({
   hideWinnerAnnouncement = false,
   isFndnPaying = false,
 }: ExtraInfoSectionProps) {
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-  const regionObject = getCombinedRegion(region || '', false, chapters);
+  const regionObject = getCombinedRegion(region || '');
   const regionDisplayName =
     regionObject?.displayValue || regionObject?.name || region;
 
@@ -59,7 +55,7 @@ export function ExtraInfoSection({
           <p className={bodyClass}>
             This listing is only open for people in{' '}
             <Link
-              href={`/earn/regions/${getRegionSlug(region!, chapters)}`}
+              href={`/earn/opportunities/${getRegionSlug(region!)}`}
               className="font-semibold text-[#C4502E] hover:underline"
             >
               {region}

@@ -207,26 +207,6 @@ export function generateSponsorOrganizationSchema(
 }
 
 /**
- * Generate Organization schema for a regional Superteam chapter
- */
-export function generateRegionalOrganizationSchema(region: {
-  readonly displayValue: string;
-  readonly region: string;
-  readonly slug: string;
-  readonly code: string;
-}): OrganizationSchema {
-  const baseUrl = getURL();
-
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: `Superteam Earn ${region.displayValue}`,
-    url: `${baseUrl}earn/regions/${region.slug}/`,
-    description: `Superteam Earn ${region.displayValue} - Discover bounties and projects in the ${region.displayValue} crypto community`,
-  };
-}
-
-/**
  * Generate JobPosting schema for a listing
  */
 export function generateJobPostingSchema(
@@ -421,58 +401,6 @@ export function generateCategoryCollectionSchema(
 /**
  * Generate Person schema for a talent profile
  */
-interface SuperteamChaptersSchema {
-  readonly '@context': string;
-  readonly '@graph': readonly OrganizationSchema[];
-}
-
-interface SuperteamInput {
-  readonly name: string;
-  readonly displayValue: string;
-  readonly slug: string;
-  readonly code: string;
-  readonly country: readonly string[];
-  readonly icons?: string;
-  readonly link?: string;
-}
-
-/**
- * Generate Organization schema for all Superteam chapters using @graph pattern
- * Used for SEO on the main homepage to improve discoverability of regional communities
- */
-export function generateSuperteamChaptersSchema(
-  superteams: readonly SuperteamInput[],
-): SuperteamChaptersSchema {
-  const baseUrl = getURL();
-
-  const organizations: OrganizationSchema[] = superteams
-    .filter((st) => st.link) // Only include chapters with active links
-    .map((st) => {
-      const sameAs: string[] = [];
-      if (st.link) {
-        sameAs.push(st.link);
-      }
-
-      const areaServed =
-        st.code === 'BALKAN' ? st.country.join(', ') : st.country[0] || '';
-
-      return {
-        '@context': 'https://schema.org',
-        '@type': 'Organization' as const,
-        name: st.name,
-        url: `${baseUrl}earn/regions/${st.slug}/`,
-        logo: st.icons || undefined,
-        description: `${st.name} - Solana and Web3 talent community in ${areaServed}. Find crypto bounties, projects, and blockchain jobs.`,
-        sameAs: sameAs.length > 0 ? sameAs : undefined,
-      };
-    });
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': organizations,
-  };
-}
-
 export function generatePersonSchema(person: {
   readonly firstName?: string;
   readonly lastName?: string;

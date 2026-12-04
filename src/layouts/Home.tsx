@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { type ReactNode, useMemo } from 'react';
 
-import { type ChapterDisplay } from '@/interface/chapter';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
@@ -15,11 +14,6 @@ import { UserStatsBanner } from '@/features/home/components/UserStatsBanner';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
 import { getURL } from '@/utils/validUrl';
-
-interface CountryData {
-  readonly name: string;
-  readonly code: string;
-}
 
 interface SkillData {
   readonly name: string;
@@ -36,16 +30,11 @@ interface HomeProps {
   readonly children: ReactNode;
   readonly type:
     | 'listing'
-    | 'region'
-    | 'feed'
-    | 'region-all'
     | 'skill'
     | 'skill-all'
     | 'category'
     | 'category-all'
     | 'opportunity';
-  readonly st?: ChapterDisplay;
-  readonly countryData?: CountryData;
   readonly skillData?: SkillData;
   readonly categoryData?: CategoryData;
   readonly opportunityTags?: ParsedOpportunityTags;
@@ -56,21 +45,9 @@ interface HomeProps {
 
 type CategoryTypes = 'content' | 'development' | 'design' | 'other' | 'all';
 
-const RegionBanner = dynamic(() =>
-  import('@/features/home/components/RegionBanner').then(
-    (mod) => mod.RegionBanner,
-  ),
-);
-
 const CategoryBanner = dynamic(() =>
   import('@/features/home/components/CategoryBanner').then(
     (mod) => mod.CategoryBanner,
-  ),
-);
-
-const CountryBanner = dynamic(() =>
-  import('@/features/home/components/CountryBanner').then(
-    (mod) => mod.CountryBanner,
   ),
 );
 
@@ -91,8 +68,6 @@ const HomeSideBar = dynamic(() =>
 export function Home({
   children,
   type,
-  st,
-  countryData,
   skillData,
   categoryData,
   opportunityTags,
@@ -132,7 +107,7 @@ export function Home({
 
   return (
     <Default
-      className={cn(type === 'feed' ? 'bg-[#FBF7EF]' : 'bg-white')}
+      className="bg-white"
       meta={
         meta || (
           <Meta
@@ -143,13 +118,6 @@ export function Home({
         )
       }
     >
-      {type === 'region' && st && <RegionBanner st={st} />}
-      {type === 'region' && countryData && !st && (
-        <CountryBanner
-          countryName={countryData.name}
-          countryCode={countryData.code}
-        />
-      )}
       {(type === 'skill' || type === 'skill-all') && skillData && (
         <SkillBanner skillName={skillData.name} skillType={skillData.type} />
       )}
@@ -163,8 +131,6 @@ export function Home({
       )}
       {type === 'listing' && listingType && <TypeBanner type={listingType} />}
       {!!currentCategory &&
-        type !== 'region' &&
-        type !== 'region-all' &&
         type !== 'skill' &&
         type !== 'skill-all' &&
         type !== 'category' &&
@@ -189,7 +155,7 @@ export function Home({
               </div>
             </div>
             <div className="hidden lg:flex">
-              <HomeSideBar type={type} />
+              <HomeSideBar />
             </div>
           </div>
         </div>

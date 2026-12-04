@@ -43,7 +43,7 @@ export const buildListingContext = async ({
       sponsorDetails: {
         isVerified: sponsor.isVerified,
         isCaution: sponsor.isCaution,
-        hasChapter: !!sponsor.chapter,
+        slug: sponsor.slug,
       },
       userRole: user.role,
     });

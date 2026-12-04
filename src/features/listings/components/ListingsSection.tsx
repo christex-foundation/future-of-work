@@ -10,7 +10,6 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { cn } from '@/utils/cn';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { sponsorStageQuery } from '@/features/home/queries/sponsor-stage';
 import { SponsorStage } from '@/features/home/types/sponsor-stage';
 import { getRegionSlug } from '@/features/listings/utils/region';
@@ -339,8 +338,6 @@ export const ListingsSection = ({
     ...sponsorStageQuery,
     enabled: false,
   });
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-
   const isDaybreak = browseVariant === 'daybreak';
 
   const shouldShowAddListingCard = useMemo(() => {
@@ -445,7 +442,7 @@ export const ListingsSection = ({
     if (type === 'home') {
       basePath = '/earn/all';
     } else if (type === 'region') {
-      basePath = `/earn/regions/${getRegionSlug(region || '', chapters)}/all`;
+      basePath = `/earn/opportunities/${getRegionSlug(region || '')}`;
     } else if (type === 'skill' && skill) {
       basePath = `/earn/skill/${skill}/all`;
     } else {

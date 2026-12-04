@@ -895,12 +895,6 @@ function TalentProfile({
                         <WorkRow key={item.id} item={item} index={i} />
                       ))}
                     </div>
-                    <Link
-                      href="/earn/feed"
-                      className="mt-6 inline-flex text-[14px] font-semibold text-[#C4502E] hover:text-[#A83F22]"
-                    >
-                      View full activity →
-                    </Link>
                   </>
                 ) : (
                   <div className="rounded-2xl border border-[#E6DCC9] bg-white px-6 py-14 text-center">

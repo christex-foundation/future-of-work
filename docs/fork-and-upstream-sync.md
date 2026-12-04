@@ -83,7 +83,7 @@ Conflicts on current `main`:
 - `src/components/ui/dropdown-menu.tsx`
 - `src/components/ui/select.tsx`
 - `src/constants/ST_ROUTES.ts`
-- `src/features/feed/components/Feed.tsx`
+- `src/features/feed/components/Feed.tsx` (deleted by cleanup PR 4; the conflict list is historical)
 - `src/features/home/components/SidebarBanner.tsx` (modify/delete)
 - `src/features/home/components/SponsorStage/SponsorStageBanner.tsx` (modify/delete)
 - `src/features/listing-builder/components/Form/PrePublish/Modal.tsx`
@@ -102,7 +102,7 @@ Conflicts on current `main`:
 - `src/features/sponsor-dashboard/components/Submissions/Details.tsx`
 - `src/features/sponsor-dashboard/components/Submissions/SelectLabel.tsx`
 - `src/features/sponsor/utils/sponsorFormSchema.ts`
-- `src/layouts/Feed.tsx`
+- `src/layouts/Feed.tsx` (deleted by cleanup PR 4; the conflict list is historical)
 - `src/pages/_app.tsx`
 - `src/pages/api/sponsors/create.ts`
 - `src/pages/earn/dashboard/sponsor/edit.tsx`

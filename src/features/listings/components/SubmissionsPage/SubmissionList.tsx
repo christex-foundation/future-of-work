@@ -8,16 +8,14 @@ import { type Listing } from '../../types';
 import { SubmissionCard } from './SubmissionCard';
 
 interface Props {
-  bounty: Listing;
-  submissions: SubmissionWithUser[];
-  endTime: string;
-  onUpdate: () => void;
+  readonly bounty: Listing;
+  readonly submissions: SubmissionWithUser[];
+  readonly endTime: string;
 }
 export const SubmissionList = ({
   bounty,
   submissions,
   endTime,
-  onUpdate,
 }: Props) => {
   const [isEndTimePassed, setIsEndTimePassed] = useState(false);
 
@@ -34,17 +32,10 @@ export const SubmissionList = ({
               return (
                 <SubmissionCard
                   id={submission.id}
-                  likes={
-                    (submission.like as unknown as {
-                      id: string;
-                      date: number;
-                    }[]) ?? []
-                  }
                   talent={submission.user}
                   key={submission.id}
                   winner={!!bounty?.isWinnersAnnounced && !!submission.isWinner}
                   link={submission.link ?? ''}
-                  onUpdate={onUpdate}
                   winnerPosition={submission.winnerPosition}
                 />
               );

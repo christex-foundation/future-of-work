@@ -126,11 +126,7 @@ export function ListingWinners({ bounty }: Props) {
               .map((submission) => (
                 <Link
                   key={submission.id}
-                  href={
-                    !isProject
-                      ? `/earn/feed/submission/${submission?.id}`
-                      : `/earn/t/${submission?.user?.username}`
-                  }
+                  href={`/earn/t/${submission?.user?.username}`}
                   passHref
                   className="flex cursor-pointer flex-col items-center justify-center"
                 >
@@ -184,11 +180,7 @@ export function ListingWinners({ bounty }: Props) {
               <Tooltip content={<p>{submission?.user?.firstName}</p>}>
                 <Link
                   key={submission.id}
-                  href={
-                    !isProject
-                      ? `/earn/feed/submission/${submission?.id}`
-                      : `/earn/t/${submission?.user?.username}`
-                  }
+                  href={`/earn/t/${submission?.user?.username}`}
                   className="inline-block"
                 >
                   <EarnAvatar

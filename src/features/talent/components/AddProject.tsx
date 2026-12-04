@@ -21,10 +21,7 @@ import { URL_REGEX } from '@/constants/URL_REGEX';
 import type { PoW } from '@/interface/pow';
 import { allSkills, allSubSkills } from '@/interface/skills';
 import { api } from '@/lib/api';
-import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-
-import { type FeedDataProps } from '@/features/feed/types';
 
 const PowSchema = z.object({
   title: z.string().min(1, 'Required'),
@@ -60,8 +57,6 @@ export const AddProject = ({
     resolver: zodResolver(PowSchema),
   });
   const { handleSubmit, setValue, watch, control } = form;
-
-  const { user } = useUser();
 
   const skillsOptions = useMemo<Option[]>(
     () =>
@@ -111,16 +106,12 @@ export const AddProject = ({
   }, [isOpen, projectToEdit, setValue, setSelectedProject]);
 
   const onSubmit = async (data: PowFormData): Promise<void> => {
-    const projectData: PoW & Partial<FeedDataProps> = {
+    const projectData: PoW = {
       title: data.title,
       description: data.description,
       link: data.link,
       skills: data.skills,
       subSkills: data.subSkills,
-      firstName: user?.firstName,
-      lastName: user?.lastName,
-      photo: user?.photo,
-      createdAt: new Date().toISOString(),
     };
 
     if (upload) {

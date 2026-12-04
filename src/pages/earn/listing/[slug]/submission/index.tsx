@@ -19,7 +19,7 @@ const SubmissionPage = ({
   bounty: Listing;
   submission: SubmissionWithUser[];
 }) => {
-  const { data: submissions = initialSubmission, refetch } = useQuery({
+  const { data: submissions = initialSubmission } = useQuery({
     queryKey: ['listing-submissions', slug],
     queryFn: async () => {
       const res = await api.get(`/api/listings/submissions/${slug}`);
@@ -38,7 +38,6 @@ const SubmissionPage = ({
       {bounty && submissions && (
         <SubmissionList
           bounty={bounty}
-          onUpdate={refetch}
           submissions={submissions}
           endTime={bounty.deadline as string}
         />

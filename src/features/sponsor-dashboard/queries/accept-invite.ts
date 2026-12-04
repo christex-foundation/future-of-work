@@ -14,7 +14,7 @@ interface InviteDetails {
 const verifyInvite = async (token: string): Promise<InviteDetails> => {
   try {
     const { data } = await api.get<InviteDetails>(
-      '/api/member-invites/verify',
+      '/api/sponsor-dashboard/members/invite-verify',
       {
         params: { token },
       },
@@ -32,7 +32,7 @@ const verifyInvite = async (token: string): Promise<InviteDetails> => {
 
 export const acceptInvite = async (token: string): Promise<void> => {
   try {
-    await api.post('/api/member-invites/accept', { token });
+    await api.post('/api/sponsor-dashboard/members/invite-accept', { token });
   } catch (error) {
     if (axios.isAxiosError(error)) {
       throw new Error(

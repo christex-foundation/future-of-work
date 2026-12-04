@@ -18,7 +18,6 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { Nudge } from '@/features/credits/components/Nudge';
 import { ReferralModal } from '@/features/credits/components/ReferralModal';
 import { CreditIcon } from '@/features/credits/icon/credit';
@@ -129,7 +128,6 @@ export const SubmissionActionButton = ({
 
   const { user } = useUser();
   const { creditBalance } = useCreditBalance();
-  const { data: chapters = [] } = useQuery(chaptersQuery);
 
   const { authenticated, ready } = usePrivy();
 
@@ -139,14 +137,12 @@ export const SubmissionActionButton = ({
   const isUserEligibleByRegion = userRegionEligibilty({
     region,
     userLocation: user?.location,
-    chapters,
   });
 
   const locationCooldown = getLocationCooldown({
     locationUpdatedAt: user?.locationUpdatedAt ?? null,
     listingRegion: region,
     userLocation: user?.location,
-    chapters,
   });
   const isLocationCooldown = locationCooldown.inCooldown;
   const locationCooldownLabel = isLocationCooldown
@@ -168,7 +164,7 @@ export const SubmissionActionButton = ({
 
   const { serverTime, manualSync } = useServerTimeSync();
 
-  const regionTooltipLabel = getRegionTooltipLabel(region, chapters);
+  const regionTooltipLabel = getRegionTooltipLabel(region);
 
   const bountyDraftStatus = getListingDraftStatus(status, isPublished);
 

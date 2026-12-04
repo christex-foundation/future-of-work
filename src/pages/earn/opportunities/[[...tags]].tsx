@@ -5,7 +5,6 @@ import { JsonLd } from '@/components/shared/JsonLd';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
-import { getChapterRegions } from '@/utils/chapterRegion';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
@@ -96,8 +95,7 @@ export const getServerSideProps: GetServerSideProps<
   const tagsArray =
     typeof tags === 'string' ? [tags] : Array.isArray(tags) ? tags : [];
 
-  const chapterRegions = await getChapterRegions();
-  const regionSlugs = getAllRegionSlugs(chapterRegions);
+  const regionSlugs = getAllRegionSlugs();
 
   if (!validateOpportunityTags(tagsArray, regionSlugs)) {
     return {

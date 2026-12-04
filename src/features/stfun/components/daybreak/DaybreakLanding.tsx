@@ -702,7 +702,7 @@ export default function DaybreakLanding({
           <div className="cta-grid">
             <div>
               <span className="kicker" style={{ color: 'var(--sage)' }}>
-                Sunrise on your next chapter
+                Sunrise on what comes next
               </span>
               <h2 className="serif" style={{ marginTop: '16px' }}>
                 Open the day.

@@ -9,10 +9,10 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type BountyType } from '@/prisma/enums';
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
-import { getRegionNameForLocation } from '@/utils/chapterRegion';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
+import { getUserRegion } from '@/features/search/utils/userRegionSearch';
 
 export default async function relatedListings(
   req: NextApiRequest,
@@ -40,7 +40,7 @@ export default async function relatedListings(
         return res.status(403).json({ error: 'User is blocked' });
       }
 
-      userRegion = await getRegionNameForLocation(user?.location);
+      userRegion = getUserRegion(user?.location) ?? undefined;
     }
 
     const listing = await prisma.bounties.findUnique({
@@ -107,7 +107,7 @@ async function findRelatedListings(
   take: number,
   isDevListing: boolean,
   type: BountyType,
-  userRegion?: string,
+  userRegion?: readonly string[],
 ) {
   const skillField = isDevListing ? 'subskills' : 'skills';
   const matchingField = isDevListing ? 'matchingSubskills' : 'matchingSkills';
@@ -125,8 +125,8 @@ async function findRelatedListings(
     skillQuery = sql`TRUE`;
   }
 
-  const regionFilter = userRegion
-    ? sql`AND (region = ${userRegion} OR region = 'Global')`
+  const regionFilter = userRegion?.length
+    ? sql`AND region IN (${join(userRegion.map((region) => sql`${region}`))})`
     : empty;
 
   return await prisma.$queryRaw`

@@ -9,10 +9,6 @@ import {
   airtableUrl,
   fetchAirtableRecordId,
 } from '@/utils/airtable';
-import {
-  getAirtablePaymentsRegionName,
-  getRegionNameForLocation,
-} from '@/utils/chapterRegion';
 import { getRankLabels } from '@/utils/rank';
 import { safeStringify } from '@/utils/safeStringify';
 import { getURL } from '@/utils/validUrl';
@@ -227,10 +223,11 @@ export async function addPaymentInfoToAirtable(
     logger.info(
       `Determining region and fetching Airtable Region ID for Submission ID: ${validatedSubmissionId}`,
     );
-    const chapterRegionName = await getRegionNameForLocation(
-      submission.user.location,
-    );
-    const regionName = getAirtablePaymentsRegionName(chapterRegionName);
+    const locationName = submission.user.location?.trim() || 'Global';
+    const regionName =
+      locationName.toLowerCase() === 'united arab emirates'
+        ? 'UAE'
+        : locationName;
 
     logger.info(
       `Determined region name: '${regionName}' based on user location: '${submission.user.location ?? 'N/A'}' for Submission ID: ${validatedSubmissionId}`,

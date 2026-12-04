@@ -94,7 +94,7 @@ async function sendInvites(
 
     const resend = getResend();
     if (resend === undefined) {
-      logger.error(`Email skipped: type=member-invite, userId=${userId}`);
+      logger.error(`Email skipped: type=team-invite, userId=${userId}`);
       return res.status(200).json({ message: 'Invite sent successfully.' });
     }
 

@@ -107,13 +107,9 @@ const checkOverdueListings = async (
 };
 
 interface SponsorVerificationProps {
-  sponsor: SponsorsModel & {
-    chapter?: {
-      id: string;
-    } | null;
-  };
-  listing: ListingWithSponsor;
-  user: UserModel;
+  readonly sponsor: SponsorsModel;
+  readonly listing: ListingWithSponsor;
+  readonly user: UserModel;
 }
 export const sponsorVerificationCheck = async ({
   sponsor,
