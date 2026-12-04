@@ -550,7 +550,7 @@ export const ProUpgradeOverlay = () => {
                     }
 
                     const shareUrl = `${getURL()}earn/t/${user.username}/pro`;
-                    const message = `Hanging out with the 1% on @SuperteamEarn`;
+                    const message = `Hanging out with the 1% on Future of Work`;
                     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(shareUrl)}`;
 
                     window.open(twitterUrl, '_blank', 'noopener,noreferrer');

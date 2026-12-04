@@ -54,7 +54,7 @@ export async function handler(
     await resend.emails.send({
       from: pratikEmail,
       to: [normalizedEmail],
-      subject: 'Welcome to Superteam Earn!',
+      subject: 'Welcome to Future of Work!',
       react: WelcomeTalentTemplate(),
       replyTo: replyToEmail,
     });

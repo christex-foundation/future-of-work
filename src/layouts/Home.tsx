@@ -7,13 +7,13 @@ import { type ReactNode, useMemo } from 'react';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
 import { BannerCarousel } from '@/features/home/components/Banner';
 import { OpportunityBanner } from '@/features/home/components/OpportunityBanner';
 import { UserStatsBanner } from '@/features/home/components/UserStatsBanner';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
-import { getURL } from '@/utils/validUrl';
 
 interface SkillData {
   readonly name: string;
@@ -111,8 +111,8 @@ export function Home({
       meta={
         meta || (
           <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
+            title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+            description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
             canonical={`${getURL()}earn`}
           />
         )

@@ -59,7 +59,7 @@ type AddTokenResponse = {
   error?: string;
 };
 
-const supportEmail = 'support@superteam.fun';
+const supportEmail = 'eng@christex.foundation';
 const defaultTokenIcon = '/assets/dollar.svg';
 
 function TokenSearchLabel({

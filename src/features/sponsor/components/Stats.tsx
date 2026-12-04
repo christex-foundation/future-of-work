@@ -27,7 +27,6 @@ export function Stats() {
 
   const freelancers = formatNumber(users?.totalUsers);
   const paidOut = formatUSD(totals?.totalInUSD);
-  const mav = '>50,000';
 
   return (
     <div
@@ -42,7 +41,9 @@ export function Stats() {
           <p className="text-[3.25rem] leading-none font-semibold text-indigo-600">
             {freelancers}
           </p>
-          <p className="mt-2 text-xl text-slate-600">Freelancers on Earn</p>
+          <p className="mt-2 text-xl text-slate-600">
+            Freelancers on Future of Work
+          </p>
         </div>
 
         <span className="hidden h-16 w-px bg-slate-200 md:block" />
@@ -53,16 +54,6 @@ export function Stats() {
             {paidOut}
           </p>
           <p className="mt-2 text-xl text-slate-600">Paid Out by Sponsors</p>
-        </div>
-
-        <span className="hidden h-16 w-px bg-slate-200 md:block" />
-        <span className="block h-px w-56 bg-slate-200 md:hidden" />
-
-        <div className="flex flex-col md:items-center md:text-center">
-          <p className="text-[3.25rem] leading-none font-semibold text-indigo-600">
-            {mav}
-          </p>
-          <p className="mt-2 text-xl text-slate-600">Monthly Active Visitors</p>
         </div>
       </div>
     </div>

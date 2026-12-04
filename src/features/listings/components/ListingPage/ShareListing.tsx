@@ -94,9 +94,9 @@ function MainContent({ listing }: { listing: Listing | undefined }) {
   ) => {
     let copy = '';
     if (listing?.type !== 'project') {
-      copy = `Just came across this banger${!!listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Superteam Earn`;
+      copy = `Just came across this banger${!!listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
     } else {
-      copy = `Just came across this gig by ${listing?.sponsor?.name} on Superteam Earn`;
+      copy = `Just came across this gig by ${listing?.sponsor?.name} on Future of Work`;
     }
     if (
       socialSource === 'telegram' ||

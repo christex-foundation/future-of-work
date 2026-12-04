@@ -1,7 +1,7 @@
 export const AppConfig = {
-  site_name: 'Superteam Earn',
-  title: 'Superteam Earn',
+  site_name: 'Future of Work',
+  title: 'Future of Work',
   description:
-    'Find crypto bounties, web3 jobs, and Solana opportunities. Earn crypto for your skills in development, design, and content.',
+    "Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation.",
   locale: 'en',
 };
