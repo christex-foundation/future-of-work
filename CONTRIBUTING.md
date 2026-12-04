@@ -44,6 +44,12 @@
   pnpm exec prisma migrate deploy
   ```
 
+  Load the synthetic QA seed. The command refuses to run unless `SEED_ALLOW` is exactly `staging`. See [Load synthetic QA data](docs/dev-staging-data.md).
+
+  ```bash
+  SEED_ALLOW=staging pnpm db:seed
+  ```
+
 - You have to set up resend to run the app:
   - [Resend](https://resend.com): To obtain your `RESEND_API_KEY`, visit the Resend dashboard. This credential is essential for setting up Email Auth.
 

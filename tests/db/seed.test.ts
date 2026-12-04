@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+
+import { skillsArraySchema } from '@/interface/skills';
+import { listingIdsWithParentSkills } from '@/lib/server/data/json-filters';
+import { prisma } from '@/prisma';
+
+import {
+  AUTH_SUBJECT_FIELD,
+  assertSeedAllowed,
+  runSeed,
+} from '../../prisma/seed';
+
+describe('synthetic QA seed', () => {
+  it('refuses to run unless SEED_ALLOW is staging', async () => {
+    const previous = process.env.SEED_ALLOW;
+    delete process.env.SEED_ALLOW;
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/SEED_ALLOW=staging/);
+      await expect(runSeed(prisma)).rejects.toThrow(/SEED_ALLOW=staging/);
+      expect(await prisma.user.count()).toBe(0);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.SEED_ALLOW;
+      } else {
+        process.env.SEED_ALLOW = previous;
+      }
+    }
+  });
+
+  it('refuses to run in a production environment', () => {
+    process.env.SEED_ALLOW = 'staging';
+    const previousApp = process.env.APP_ENV;
+    const previousVercel = process.env.VERCEL_ENV;
+    process.env.APP_ENV = 'production';
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/production environment/);
+    } finally {
+      if (previousApp === undefined) {
+        delete process.env.APP_ENV;
+      } else {
+        process.env.APP_ENV = previousApp;
+      }
+    }
+    process.env.VERCEL_ENV = 'production';
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/production environment/);
+    } finally {
+      if (previousVercel === undefined) {
+        delete process.env.VERCEL_ENV;
+      } else {
+        process.env.VERCEL_ENV = previousVercel;
+      }
+    }
+  });
+
+  it('upserts the same row counts on a second run', async () => {
+    process.env.SEED_ALLOW = 'staging';
+    delete process.env.SEED_TALENT_SUBJECT;
+    delete process.env.SEED_SPONSOR_SUBJECT;
+    delete process.env.SEED_ADMIN_SUBJECT;
+
+    const first = await runSeed(prisma);
+    expect(first).toEqual({
+      users: 6,
+      sponsors: 2,
+      listings: 6,
+      templates: 2,
+      tokens: 1,
+      comments: 3,
+      submissions: 2,
+      memberships: 3,
+    });
+
+    const talent = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-talent-1@example.com' },
+    });
+    expect(talent[AUTH_SUBJECT_FIELD]).toBe('seed:qa-talent-1');
+    expect(skillsArraySchema.safeParse(talent.skills).success).toBe(true);
+
+    const listing = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-open-bounty' },
+    });
+    expect(skillsArraySchema.safeParse(listing.skills).success).toBe(true);
+    const frontendIds = await listingIdsWithParentSkills(['Frontend']);
+    expect(frontendIds).toHaveLength(6);
+
+    const admin = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-admin@example.com' },
+    });
+    expect(admin.role).toBe('GOD');
+    expect(admin.isTalentFilled).toBe(true);
+    expect(admin.currentSponsorId).toBeTruthy();
+    expect(
+      await prisma.userSponsors.count({ where: { userId: admin.id } }),
+    ).toBe(1);
+
+    const second = await runSeed(prisma);
+    expect(second).toEqual(first);
+
+    process.env.SEED_TALENT_SUBJECT = 'did:qa:talent';
+    const linked = await runSeed(prisma);
+    expect(linked).toEqual(first);
+    const linkedTalent = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-talent-1@example.com' },
+    });
+    expect(linkedTalent[AUTH_SUBJECT_FIELD]).toBe('did:qa:talent');
+    expect(await prisma.user.count()).toBe(6);
+  });
+});

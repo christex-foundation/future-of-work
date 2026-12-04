@@ -1,0 +1,479 @@
+import 'dotenv/config';
+
+import { PrismaPg } from '@prisma/adapter-pg';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PrismaClient } from '../src/generated/prisma/client';
+import { lower } from '../src/utils/normalize';
+
+/**
+ * User column that stores the login subject. Change this constant when auth changes.
+ */
+export const AUTH_SUBJECT_FIELD = 'privyDid' as const;
+
+const PUBLISHED_AT = new Date('2026-04-01T00:00:00.000Z');
+const PAST_DEADLINE = new Date('2026-05-01T00:00:00.000Z');
+const WINNERS_AT = new Date('2026-05-15T00:00:00.000Z');
+const FUTURE_DEADLINE = new Date('2026-12-31T00:00:00.000Z');
+const SKILLS = [{ skills: 'Frontend', subskills: ['React'] }];
+const PAYOUT = {
+  token: 'USDC',
+  rewardAmount: 500,
+  usdValue: 500,
+  rewards: { '1': 500 },
+  skills: SKILLS,
+  region: 'Global',
+} as const;
+
+const seedId = (n: number): string =>
+  `00000000-0000-4000-a000-${n.toString(16).padStart(12, '0')}`;
+
+const ID = {
+  admin: seedId(1),
+  sA: seedId(0x10),
+  sB: seedId(0x11),
+  mA: seedId(0x20),
+  mB: seedId(0x21),
+  t1: seedId(0x30),
+  t2: seedId(0x31),
+  t3: seedId(0x32),
+  l1: seedId(0x40),
+  l2: seedId(0x41),
+  l3: seedId(0x42),
+  l4: seedId(0x43),
+  l5: seedId(0x44),
+  l6: seedId(0x45),
+  tmplB: seedId(0x50),
+  tmplP: seedId(0x51),
+  usdc: seedId(0x60),
+  subW: seedId(0x70),
+  subR: seedId(0x71),
+  c1: seedId(0x80),
+  c2: seedId(0x81),
+  c3: seedId(0x82),
+} as const;
+
+export type SeedCounts = {
+  readonly users: number;
+  readonly sponsors: number;
+  readonly listings: number;
+  readonly templates: number;
+  readonly tokens: number;
+  readonly comments: number;
+  readonly submissions: number;
+  readonly memberships: number;
+};
+
+type AuthSubjectWrite = Record<typeof AUTH_SUBJECT_FIELD, string>;
+
+/**
+ * Map an optional env subject onto the User auth-subject column.
+ * Unset or blank values write a synthetic `seed:<key>` so the user stays unlinked.
+ */
+export function authSubjectFor(
+  envValue: string | undefined,
+  unlinkedKey: string,
+): string {
+  const trimmed = envValue?.trim();
+  if (trimmed !== undefined && trimmed.length > 0) {
+    return trimmed;
+  }
+  return `seed:${unlinkedKey}`;
+}
+
+export function authSubjectWrite(
+  envValue: string | undefined,
+  unlinkedKey: string,
+): AuthSubjectWrite {
+  return { [AUTH_SUBJECT_FIELD]: authSubjectFor(envValue, unlinkedKey) };
+}
+
+function databaseHost(url: string | undefined): string | undefined {
+  if (url === undefined || url.trim().length === 0) {
+    return undefined;
+  }
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
+export function assertSeedAllowed(): void {
+  if (process.env.SEED_ALLOW !== 'staging') {
+    throw new Error('Refusing to seed: set SEED_ALLOW=staging');
+  }
+  if (
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'production' ||
+    process.env.APP_ENV === 'production'
+  ) {
+    throw new Error('Refusing to seed: production environment');
+  }
+  const dbHost = databaseHost(
+    process.env.DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED,
+  );
+  const productionHost = databaseHost(process.env.PRODUCTION_DATABASE_URL);
+  if (
+    dbHost !== undefined &&
+    productionHost !== undefined &&
+    dbHost === productionHost
+  ) {
+    throw new Error(
+      'Refusing to seed: database host matches PRODUCTION_DATABASE_URL',
+    );
+  }
+}
+
+function logSubjectLink(envName: string, envValue: string | undefined): void {
+  if (envValue?.trim()) {
+    console.log(`${envName} is set; linking the matching seed user`);
+    return;
+  }
+  console.log(`${envName} is unset; creating the matching seed user unlinked`);
+}
+
+const upsert = async (
+  delegate: { upsert: (args: any) => Promise<unknown> },
+  id: string,
+  data: Record<string, unknown>,
+): Promise<void> => {
+  await delegate.upsert({
+    where: { id },
+    create: { id, ...data },
+    update: data,
+  });
+};
+
+export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
+  const slug = { startsWith: 'qa-' } as const;
+  const [
+    users,
+    sponsors,
+    listings,
+    templates,
+    tokens,
+    comments,
+    submissions,
+    memberships,
+  ] = await Promise.all([
+    prisma.user.count({ where: { username: slug } }),
+    prisma.sponsors.count({ where: { slug } }),
+    prisma.bounties.count({ where: { slug } }),
+    prisma.bountiesTemplates.count({ where: { slug } }),
+    prisma.tokenMetadata.count({ where: { tokenSymbol: 'USDC' } }),
+    prisma.comment.count({
+      where: { id: { in: [ID.c1, ID.c2, ID.c3] } },
+    }),
+    prisma.submission.count({
+      where: { id: { in: [ID.subW, ID.subR] } },
+    }),
+    prisma.userSponsors.count({
+      where: { userId: { in: [ID.admin, ID.mA, ID.mB] } },
+    }),
+  ]);
+  return {
+    users,
+    sponsors,
+    listings,
+    templates,
+    tokens,
+    comments,
+    submissions,
+    memberships,
+  };
+}
+
+export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
+  assertSeedAllowed();
+  const talentSubject = process.env.SEED_TALENT_SUBJECT;
+  const sponsorSubject = process.env.SEED_SPONSOR_SUBJECT;
+  const adminSubject = process.env.SEED_ADMIN_SUBJECT;
+  logSubjectLink('SEED_TALENT_SUBJECT', talentSubject);
+  logSubjectLink('SEED_SPONSOR_SUBJECT', sponsorSubject);
+  logSubjectLink('SEED_ADMIN_SUBJECT', adminSubject);
+
+  await prisma.tokenMetadata.upsert({
+    where: { tokenSymbol: 'USDC' },
+    create: {
+      id: ID.usdc,
+      tokenName: 'USD Coin',
+      tokenSymbol: 'USDC',
+      mintAddress: 'QaUsdcSeed11111111111111111111111111111111',
+      icon: '/assets/dollar.svg',
+      decimals: 6,
+      sortOrder: 0,
+      isActive: true,
+    },
+    update: {
+      tokenName: 'USD Coin',
+      mintAddress: 'QaUsdcSeed11111111111111111111111111111111',
+      icon: '/assets/dollar.svg',
+      decimals: 6,
+      isActive: true,
+    },
+  });
+
+  for (const [id, name, slug] of [
+    [ID.sA, 'QA Sponsor Alpha', 'qa-sponsor-alpha'],
+    [ID.sB, 'QA Sponsor Beta', 'qa-sponsor-beta'],
+  ] as const) {
+    await upsert(prisma.sponsors, id, {
+      name,
+      slug: lower(slug),
+      url: `https://${slug.slice(11)}.example.com`,
+      industry: 'QA',
+      isVerified: true,
+      isActive: true,
+      isArchived: false,
+    });
+  }
+
+  type UserRow = readonly [
+    id: string,
+    key: string,
+    lastName: string,
+    role: string,
+    subject: string | undefined,
+    sponsorId: string | null,
+    isTalentFilled: boolean,
+  ];
+  const users: readonly UserRow[] = [
+    [ID.admin, 'qa-admin', 'Admin', 'GOD', adminSubject, ID.sA, true],
+    [
+      ID.mA,
+      'qa-sponsor-alpha',
+      'SponsorAlpha',
+      'USER',
+      sponsorSubject,
+      ID.sA,
+      false,
+    ],
+    [ID.mB, 'qa-sponsor-beta', 'SponsorBeta', 'USER', undefined, ID.sB, false],
+    [ID.t1, 'qa-talent-1', 'TalentOne', 'USER', talentSubject, null, true],
+    [ID.t2, 'qa-talent-2', 'TalentTwo', 'USER', undefined, null, true],
+    [ID.t3, 'qa-talent-3', 'TalentThree', 'USER', undefined, null, true],
+  ];
+  for (const [
+    id,
+    key,
+    lastName,
+    role,
+    subject,
+    sponsorId,
+    isTalentFilled,
+  ] of users) {
+    await upsert(prisma.user, id, {
+      email: lower(`${key}@example.com`),
+      username: lower(key),
+      firstName: 'QA',
+      lastName,
+      role,
+      currentSponsorId: sponsorId,
+      isTalentFilled,
+      isVerified: true,
+      acceptedTOS: true,
+      skills: isTalentFilled ? SKILLS : undefined,
+      ...authSubjectWrite(subject, key),
+    });
+  }
+
+  for (const [userId, sponsorId] of [
+    [ID.admin, ID.sA],
+    [ID.mA, ID.sA],
+    [ID.mB, ID.sB],
+  ] as const) {
+    await prisma.userSponsors.upsert({
+      where: { userId_sponsorId: { userId, sponsorId } },
+      create: { userId, sponsorId, role: 'ADMIN' },
+      update: { role: 'ADMIN' },
+    });
+  }
+
+  type ListingRow = readonly [
+    id: string,
+    slug: string,
+    title: string,
+    type: 'bounty' | 'project',
+    sponsorId: string,
+    pocId: string,
+    flag: 'open' | 'closed' | 'draft',
+  ];
+  const listings: readonly ListingRow[] = [
+    [ID.l1, 'qa-open-bounty', 'QA open bounty', 'bounty', ID.sA, ID.mA, 'open'],
+    [
+      ID.l2,
+      'qa-open-project',
+      'QA open project',
+      'project',
+      ID.sA,
+      ID.mA,
+      'open',
+    ],
+    [
+      ID.l3,
+      'qa-closed-bounty',
+      'QA closed bounty with winners',
+      'bounty',
+      ID.sA,
+      ID.mA,
+      'closed',
+    ],
+    [
+      ID.l4,
+      'qa-draft-bounty',
+      'QA draft bounty',
+      'bounty',
+      ID.sA,
+      ID.mA,
+      'draft',
+    ],
+    [
+      ID.l5,
+      'qa-open-bounty-beta',
+      'QA open bounty beta',
+      'bounty',
+      ID.sB,
+      ID.mB,
+      'open',
+    ],
+    [
+      ID.l6,
+      'qa-open-project-beta',
+      'QA open project beta',
+      'project',
+      ID.sB,
+      ID.mB,
+      'open',
+    ],
+  ];
+  for (const [id, slug, title, type, sponsorId, pocId, flag] of listings) {
+    const closed = flag === 'closed';
+    const draft = flag === 'draft';
+    await upsert(prisma.bounties, id, {
+      ...PAYOUT,
+      title,
+      slug: lower(slug),
+      type,
+      description: 'Synthetic QA listing. Not a real engagement.',
+      status: closed ? 'CLOSED' : 'OPEN',
+      sponsorId,
+      pocId,
+      isPublished: !draft,
+      isPrivate: false,
+      isActive: true,
+      isArchived: false,
+      isWinnersAnnounced: closed,
+      deadline: closed ? PAST_DEADLINE : FUTURE_DEADLINE,
+      publishedAt: draft ? null : PUBLISHED_AT,
+      winnersAnnouncedAt: closed ? WINNERS_AT : null,
+      compensationType: 'fixed',
+    });
+  }
+
+  for (const [id, slug, title, type] of [
+    [ID.tmplB, 'qa-template-bounty', 'QA bounty template', 'bounty'],
+    [ID.tmplP, 'qa-template-project', 'QA project template', 'project'],
+  ] as const) {
+    await upsert(prisma.bountiesTemplates, id, {
+      ...PAYOUT,
+      title,
+      slug: lower(slug),
+      type,
+      sponsorId: ID.sA,
+      pocId: ID.mA,
+      isActive: true,
+      isArchived: false,
+      isPublished: true,
+    });
+  }
+
+  await upsert(prisma.submission, ID.subW, {
+    userId: ID.t1,
+    listingId: ID.l3,
+    isWinner: true,
+    winnerPosition: 1,
+    rewardInUSD: 500,
+    isActive: true,
+    isArchived: false,
+    status: 'Approved',
+    link: 'https://winner.example.com/work',
+  });
+  await upsert(prisma.submission, ID.subR, {
+    userId: ID.t2,
+    listingId: ID.l3,
+    isWinner: false,
+    winnerPosition: null,
+    rewardInUSD: 0,
+    isActive: true,
+    isArchived: false,
+    status: 'Rejected',
+    link: 'https://runner.example.com/work',
+  });
+
+  for (const [id, authorId, refId, type, message] of [
+    [ID.c1, ID.t1, ID.l1, 'NORMAL', 'Synthetic QA comment on the open bounty.'],
+    [
+      ID.c2,
+      ID.mA,
+      ID.l3,
+      'WINNER_ANNOUNCEMENT',
+      'Synthetic QA winner announcement.',
+    ],
+    [
+      ID.c3,
+      ID.t3,
+      ID.l6,
+      'NORMAL',
+      'Synthetic QA comment on the beta project.',
+    ],
+  ] as const) {
+    await upsert(prisma.comment, id, {
+      authorId,
+      refType: 'BOUNTY',
+      refId,
+      type,
+      message,
+      isActive: true,
+      isArchived: false,
+    });
+  }
+
+  return countSeedRows(prisma);
+}
+
+function createPrismaClient(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL;
+  if (connectionString === undefined || connectionString.length === 0) {
+    throw new Error('DATABASE_URL is required');
+  }
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString, max: 5 }),
+  });
+}
+
+async function main(): Promise<void> {
+  const prisma = createPrismaClient();
+  try {
+    console.log(JSON.stringify(await runSeed(prisma)));
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+function invokedAsCli(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) {
+    return false;
+  }
+  return path.resolve(entry) === fileURLToPath(import.meta.url);
+}
+
+if (invokedAsCli()) {
+  main().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(message);
+    process.exit(1);
+  });
+}
