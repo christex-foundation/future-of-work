@@ -1,8 +1,9 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/server/log';
 import { agentCommentRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import { resolveAgentCommentTarget } from '@/lib/server/data/agent-comment-target';
+import logger from '@/lib/server/log';
 import { createComment } from '@/pages/api/comment/create';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -26,6 +27,16 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
     res,
   });
   if (!rateLimitAllowed) return;
+
+  const refId = typeof req.body?.refId === 'string' ? req.body.refId : '';
+  const refType = typeof req.body?.refType === 'string' ? req.body.refType : '';
+  const target = await resolveAgentCommentTarget({ refId, refType });
+  if (target.kind === 'missing') {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  if (target.kind === 'out_of_scope') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
 
   logger.debug(
     `[AgentComment] Request body for agent ${agentId}: ${safeStringify(req.body)}`,

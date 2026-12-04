@@ -1,14 +1,31 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import logger from '@/lib/server/log';
+
+vi.hoisted(() => {
+  process.env.APP_ENV = 'test';
+  process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.VERCEL;
+});
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
+  findFirst: vi.fn(),
+  findUnique: vi.fn(),
 }));
 
 vi.mock('@/prisma', () => ({
   prisma: {
     report: {
       create: mocks.create,
+      findFirst: mocks.findFirst,
+    },
+    bounties: {
+      findUnique: mocks.findUnique,
     },
   },
 }));
@@ -24,28 +41,80 @@ vi.mock('axios', () => ({
 import axios from 'axios';
 
 import { POST } from '@/app/api/report-listing/route';
+import { reportListingRateLimiter } from '@/lib/ratelimit';
 
 const validBody = {
-  listingTitle: 'A listing',
-  listingUrl: 'https://example.com/earn/listing/a-listing',
+  listingId: 'listing-1',
   reasonTitle: 'Spam',
   userEmail: 'ada@example.com',
   reasonSubtext: 'Copied work',
 };
 
+const allowedLimit = {
+  success: true,
+  limit: 5,
+  remaining: 4,
+  reset: Date.now() + 3_600_000,
+};
+
+function post(body: unknown, headers?: HeadersInit): NextRequest {
+  return new NextRequest('http://localhost/api/report-listing', {
+    method: 'POST',
+    headers,
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
 describe('POST /api/report-listing', () => {
   beforeEach(() => {
     mocks.create.mockReset();
+    mocks.findFirst.mockReset();
+    mocks.findUnique.mockReset();
     mocks.create.mockResolvedValue({ id: 'report-1' });
+    mocks.findFirst.mockResolvedValue(null);
+    mocks.findUnique.mockResolvedValue({
+      id: 'listing-1',
+      title: 'A listing',
+      slug: 'a-listing',
+      type: 'bounty',
+    });
+    vi.spyOn(reportListingRateLimiter, 'limit').mockResolvedValue(allowedLimit);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
   });
 
+  afterEach(() => {
+    delete process.env.VERCEL;
+    vi.restoreAllMocks();
+  });
+
   it('stores one LISTING report and makes no network call', async () => {
+    const identifiers: string[] = [];
+    vi.spyOn(reportListingRateLimiter, 'limit').mockImplementation(
+      async (identifier: string) => {
+        identifiers.push(identifier);
+        return allowedLimit;
+      },
+    );
+    const calls: string[] = [];
+    const record = (...args: readonly unknown[]): void => {
+      calls.push(args.map((arg) => String(arg)).join(' '));
+    };
+    vi.spyOn(logger, 'debug').mockImplementation(record);
+    vi.spyOn(logger, 'info').mockImplementation(record);
+    vi.spyOn(logger, 'warn').mockImplementation(record);
+    vi.spyOn(logger, 'error').mockImplementation(record);
+
+    process.env.VERCEL = '1';
     const response = await POST(
-      new NextRequest('http://localhost/api/report-listing', {
-        method: 'POST',
-        body: JSON.stringify(validBody),
-      }),
+      post(
+        {
+          ...validBody,
+          userEmail: 'Ada@Example.com',
+          listingTitle: 'Spoofed title',
+          listingUrl: 'https://evil.example/phish',
+        },
+        { 'x-vercel-forwarded-for': '203.0.113.50' },
+      ),
     );
 
     expect(response.status).toBe(200);
@@ -60,27 +129,123 @@ describe('POST /api/report-listing', () => {
           kind: 'LISTING',
           reporterEmail: 'ada@example.com',
           listingTitle: 'A listing',
-          listingUrl: 'https://example.com/earn/listing/a-listing',
+          listingUrl: 'http://localhost:3000/earn/listing/a-listing/',
+          listingType: 'bounty',
           reason: 'Spam',
           details: 'Copied work',
           userId: null,
         }),
       }),
     );
+    const emailKey = createHash('sha256')
+      .update('ada@example.com')
+      .digest('hex');
+    expect(identifiers).toEqual(['ip:203.0.113.50', `email:${emailKey}`]);
+    const logged = calls.join('\n');
+    expect(logged).not.toContain('Ada@Example.com');
+    expect(logged).not.toContain('ada@example.com');
+    expect(logged).not.toContain('203.0.113.50');
     expect(axios.post).not.toHaveBeenCalled();
     expect(axios.get).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it('returns 400 for an invalid payload', async () => {
-    const response = await POST(
-      new NextRequest('http://localhost/api/report-listing', {
-        method: 'POST',
-        body: JSON.stringify({ listingTitle: '' }),
-      }),
-    );
-
+  it.each([
+    { listingId: '', userEmail: 'ada@example.com', reasonTitle: 'Spam' },
+    {
+      listingId: 'listing-1',
+      userEmail: 'not-an-email',
+      reasonTitle: 'Spam',
+    },
+    {
+      listingId: 'listing-1',
+      userEmail: 'ada@example.com',
+      reasonTitle: 'x'.repeat(256),
+    },
+    {
+      listingTitle: 'A listing',
+      listingUrl: 'https://example.com/earn/listing/a-listing',
+      reasonTitle: 'Spam',
+      userEmail: 'ada@example.com',
+    },
+  ])('returns 400 without details for invalid input %#', async (body) => {
+    const response = await POST(post(body));
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Invalid request',
+    });
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 for malformed JSON', async () => {
+    const response = await POST(
+      post('{', { 'content-type': 'application/json' }),
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Invalid request',
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when the listing id does not exist', async () => {
+    mocks.findUnique.mockResolvedValue(null);
+    const response = await POST(post(validBody));
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Invalid request',
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 200 without inserting a duplicate within the window', async () => {
+    mocks.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'report-1' });
+
+    const first = await POST(post(validBody));
+    const second = await POST(post(validBody));
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    await expect(second.json()).resolves.toEqual({
+      ok: true,
+      message: 'Report notification sent successfully.',
+    });
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+
+    const recorded = mocks.findFirst.mock.calls[1]?.[0] as
+      | {
+          readonly where: {
+            readonly createdAt: { readonly gte: Date };
+          };
+        }
+      | undefined;
+    expect(recorded?.where).toMatchObject({
+      kind: 'LISTING',
+      reporterEmail: 'ada@example.com',
+      reason: 'Spam',
+      listingUrl: 'http://localhost:3000/earn/listing/a-listing/',
+    });
+    const gte = recorded?.where.createdAt.gte;
+    expect(gte).toBeInstanceOf(Date);
+    if (gte instanceof Date) {
+      const ageMs = Date.now() - gte.getTime();
+      expect(ageMs).toBeGreaterThan(23 * 60 * 60 * 1000);
+      expect(ageMs).toBeLessThan(25 * 60 * 60 * 1000);
+    }
+  });
+
+  it('returns 429 when the IP limiter rejects', async () => {
+    vi.spyOn(reportListingRateLimiter, 'limit').mockResolvedValue({
+      success: false,
+      limit: 5,
+      remaining: 0,
+      reset: Date.now() + 3_600_000,
+    });
+    const response = await POST(post({ listingId: '' }));
+    expect(response.status).toBe(429);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });

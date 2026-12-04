@@ -143,7 +143,13 @@ export function ReportListing({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user?.email || !listing.title || !listing.slug || !selectedReason)
+    if (
+      !user?.email ||
+      !listing.id ||
+      !listing.title ||
+      !listing.slug ||
+      !selectedReason
+    )
       return;
     let reasonTitle = '';
     let reasonSubtext = '';
@@ -157,6 +163,7 @@ export function ReportListing({
       reasonTitle = selectedOption?.label || '';
     }
     mutation.mutate({
+      listingId: listing.id,
       listingTitle: listing.title,
       listingUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/earn/listing/${listing.slug}/`,
       reasonTitle,
