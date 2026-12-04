@@ -147,6 +147,12 @@ describe('agent comment routes', () => {
       body: { refId: 'listing-1', refType: 'POW', message: 'hi' },
       status: 403,
     },
+    {
+      name: 'null byte ref',
+      listing: { id: 'listing-1', agentAccess: 'AGENT_ALLOWED' },
+      body: { refId: 'listing-1\0', refType: 'BOUNTY', message: 'hi' },
+      status: 404,
+    },
   ])('rejects $name with $status', async ({ listing, body, status }) => {
     state.listing = listing;
     const res = pagesResponse();
@@ -221,6 +227,12 @@ describe('agent comment routes', () => {
       listing: { id: 'listing-1', agentAccess: 'HUMAN_ONLY' },
       id: 'listing-1',
       status: 403,
+    },
+    {
+      name: 'null byte ref',
+      listing: { id: 'listing-1', agentAccess: 'AGENT_ALLOWED' },
+      id: 'listing-1\0',
+      status: 404,
     },
   ])('GET rejects $name with $status', async ({ listing, id, status }) => {
     state.listing = listing;

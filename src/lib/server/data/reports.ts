@@ -39,6 +39,7 @@ export async function findListingForReport(
 export async function findDuplicateListingReport(input: {
   readonly reporterEmail: string;
   readonly reason: string;
+  readonly details: string | null;
   readonly listingUrl: string;
 }): Promise<{ readonly id: string } | null> {
   return prisma.report.findFirst({
@@ -46,6 +47,7 @@ export async function findDuplicateListingReport(input: {
       kind: 'LISTING',
       reporterEmail: input.reporterEmail,
       reason: input.reason,
+      details: input.details,
       listingUrl: input.listingUrl,
       createdAt: {
         gte: new Date(Date.now() - LISTING_REPORT_DEDUPE_WINDOW_MS),
