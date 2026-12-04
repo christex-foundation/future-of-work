@@ -10,7 +10,7 @@ The seed upserts synthetic rows only. Emails use `example.com`. Slugs and userna
 - Three talent users
 - One admin user (`role` `GOD`) who is a member of QA Sponsor Alpha, with `currentSponsorId` set so `/earn` and the sponsor dashboard stay usable
 - Listings and filled talent profiles use the app skill shape (`Frontend` / `React`) so Development and Frontend filters match
-- Six listings: open bounty, open project, closed bounty with winners announced, draft, plus an open bounty and open project on the second sponsor
+- Six listings: open bounty, open project, winners-announced bounty (`status` `OPEN`, `isWinnersAnnounced` true, so the dashboard shows Payment Pending), draft, plus an open bounty and open project on the second sponsor. Projects have eligibility questions. Every listing has a synthetic `pocSocials` email. Sponsor members have `telegram`, and sponsors have `entityName`.
 - Comments on three listings
 - Two bounty templates (bounty and project)
 - One `TokenMetadata` row for `USDC`
