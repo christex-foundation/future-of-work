@@ -15,9 +15,9 @@ flowchart TB
     papi["Pages API<br>src/pages/api, 117 files"]
     aapi["App Router handlers<br>src/app/api, 70 files"]
     authz["getPrivyToken<br>then the auth wrappers"]
-    prisma["src/prisma.ts<br>MariaDB or PlanetScale adapter"]
+    prisma["src/prisma.ts<br>@prisma/adapter-pg"]
   end
-  db[("MySQL 8.4<br>42 models, no foreign keys")]
+  db[("Postgres 17<br>42 models, relationMode prisma")]
   ui --> prov
   ui --> apiclient
   apiclient --> papi
@@ -52,7 +52,7 @@ flowchart LR
   end
   proxy["Reverse proxy<br>TLS and limit_req"]
   app["Next.js<br>pages and pages/api"]
-  db[("MySQL 8.4<br>foreign keys on")]
+  db[("Postgres 17<br>foreign keys on in PR 7")]
   files[("Private files")]
   media[("CDN, public media")]
   privy[["Privy"]]

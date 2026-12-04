@@ -174,9 +174,9 @@ export async function searchTokenList(query: string): Promise<Token[]> {
     where: {
       isActive: true,
       OR: [
-        { tokenName: { contains: search } },
-        { tokenSymbol: { contains: search } },
-        { mintAddress: { contains: search } },
+        { tokenName: { contains: search, mode: 'insensitive' } },
+        { tokenSymbol: { contains: search, mode: 'insensitive' } },
+        { mintAddress: { contains: search, mode: 'insensitive' } },
       ],
     },
     orderBy: [{ sortOrder: 'asc' }, { tokenSymbol: 'asc' }],

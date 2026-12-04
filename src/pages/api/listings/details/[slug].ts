@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
 
 export async function getListingDetailsBySlug(slug: string): Promise<any> {
@@ -11,7 +12,7 @@ export async function getListingDetailsBySlug(slug: string): Promise<any> {
 
   const result = await prisma.bounties.findFirst({
     where: {
-      slug,
+      slug: lower(slug),
       isActive: true,
     },
     include: {

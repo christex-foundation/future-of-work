@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 
-import mysql from 'mysql2/promise';
+import { createPrisma, describeTarget, getDatabaseUrl } from './prisma.mjs';
 
 // Seeds 15 listings (10 bounties + 5 projects) to the live database.
 // Reversible: saves all inserted IDs to scripts/.seeded-listings-ids.json
 // Run scripts/unseed-listings.mjs to remove exactly these rows.
 //
 // Usage:
-//   DATABASE_URL='mysql://...' node scripts/seed-listings.mjs
+//   DATABASE_URL='postgresql://...' node scripts/seed-listings.mjs
 //   node --env-file=.env scripts/seed-listings.mjs
 
 const NOW = new Date();
@@ -477,30 +477,18 @@ const PROJECTS = [
 // DB connection
 // ---------------------------------------------------------------------------
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set.');
-  process.exit(1);
-}
-
-const url = new URL(databaseUrl);
-const conn = await mysql.createConnection({
-  host: url.hostname,
-  port: parseInt(url.port) || 3306,
-  user: url.username || 'root',
-  password: url.password ? decodeURIComponent(url.password) : undefined,
-  database: url.pathname.slice(1),
-});
-console.log(`Connected to ${url.hostname}:${url.port || 3306}`);
+const databaseUrl = getDatabaseUrl();
+const prisma = createPrisma();
+console.log(`Connected to ${describeTarget(databaseUrl)}`);
 
 // ---------------------------------------------------------------------------
 // Insert sponsor (skip if slug already exists)
 // ---------------------------------------------------------------------------
 
-const [[existingSponsor]] = await conn.execute(
-  'SELECT id FROM Sponsors WHERE slug = ? LIMIT 1',
-  [SPONSOR.slug],
-);
+const existingSponsor = await prisma.sponsors.findUnique({
+  where: { slug: SPONSOR.slug },
+  select: { id: true },
+});
 
 let sponsorId;
 if (existingSponsor) {
@@ -508,11 +496,22 @@ if (existingSponsor) {
   console.log(`\nSponsor "${SPONSOR.name}" already exists — reusing id ${sponsorId}`);
 } else {
   sponsorId = SPONSOR.id;
-  await conn.execute(
-    `INSERT INTO Sponsors (id, name, slug, logo, url, industry, twitter, bio, isActive, isArchived, isVerified, isCaution, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 1, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))`,
-    [sponsorId, SPONSOR.name, SPONSOR.slug, SPONSOR.logo, SPONSOR.url, SPONSOR.industry, SPONSOR.twitter, SPONSOR.bio],
-  );
+  await prisma.sponsors.create({
+    data: {
+      id: sponsorId,
+      name: SPONSOR.name,
+      slug: SPONSOR.slug,
+      logo: SPONSOR.logo,
+      url: SPONSOR.url,
+      industry: SPONSOR.industry,
+      twitter: SPONSOR.twitter,
+      bio: SPONSOR.bio,
+      isActive: true,
+      isArchived: false,
+      isVerified: true,
+      isCaution: false,
+    },
+  });
   console.log(`\n✓ Sponsor "${SPONSOR.name}" created`);
 }
 
@@ -520,10 +519,10 @@ if (existingSponsor) {
 // Insert PoC user (skip if email already exists)
 // ---------------------------------------------------------------------------
 
-const [[existingUser]] = await conn.execute(
-  'SELECT id FROM User WHERE email = ? LIMIT 1',
-  [POC.email],
-);
+const existingUser = await prisma.user.findUnique({
+  where: { email: POC.email },
+  select: { id: true },
+});
 
 let pocId;
 if (existingUser) {
@@ -531,19 +530,32 @@ if (existingUser) {
   console.log(`PoC user "${POC.email}" already exists — reusing id ${pocId}`);
 } else {
   pocId = POC.id;
-  await conn.execute(
-    `INSERT INTO User (id, email, username, firstName, lastName, photo, bio, twitter, privyDid, isVerified, isTalentFilled, acceptedTOS, currentSponsorId, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))`,
-    [pocId, POC.email, POC.username, POC.firstName, POC.lastName, POC.photo, POC.bio, POC.twitter, `seed:${pocId}`, sponsorId],
-  );
+  await prisma.user.create({
+    data: {
+      id: pocId,
+      email: POC.email,
+      username: POC.username,
+      firstName: POC.firstName,
+      lastName: POC.lastName,
+      photo: POC.photo,
+      bio: POC.bio,
+      twitter: POC.twitter,
+      privyDid: `seed:${pocId}`,
+      isVerified: true,
+      isTalentFilled: true,
+      acceptedTOS: true,
+      currentSponsorId: sponsorId,
+    },
+  });
   console.log(`✓ PoC user "${POC.email}" created`);
 
-  // Link user ↔ sponsor
-  await conn.execute(
-    `INSERT INTO UserSponsors (userId, sponsorId, role, createdAt, updatedAt)
-     VALUES (?, ?, 'ADMIN', CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))`,
-    [pocId, sponsorId],
-  );
+  await prisma.userSponsors.create({
+    data: {
+      userId: pocId,
+      sponsorId,
+      role: 'ADMIN',
+    },
+  });
   console.log(`✓ UserSponsors link created`);
 }
 
@@ -557,38 +569,39 @@ console.log(`\nInserting ${ALL.length} listings…\n`);
 
 for (const listing of ALL) {
   const id = randomUUID();
-  await conn.execute(
-    `INSERT INTO Bounties
-       (id, title, slug, description, requirements, deadline, status, token,
-        rewardAmount, usdValue, rewards, skills, type, applicationType, compensationType,
-        region, isPublished, isFeatured, isActive, isArchived, isWinnersAnnounced,
-        source, agentAccess, shouldSendEmail, isFndnPaying,
-        sponsorId, pocId, publishedAt, createdAt, updatedAt)
-     VALUES
-       (?, ?, ?, ?, ?, ?, 'OPEN', ?,
-        ?, ?, ?, ?, ?, 'fixed', 'fixed',
-        'Global', 1, ?, 1, 0, 0,
-        'NATIVE', 'HUMAN_ONLY', 0, 0,
-        ?, ?, CURRENT_TIMESTAMP(3), ?, CURRENT_TIMESTAMP(3))`,
-    [
+  await prisma.bounties.create({
+    data: {
       id,
-      listing.title,
-      listing.slug,
-      listing.description,
-      listing.requirements,
-      listing.deadline,
-      listing.token,
-      listing.rewardAmount,
-      listing.usdValue,
-      JSON.stringify(listing.rewards),
-      JSON.stringify(listing.skills),
-      listing.type,
-      listing.isFeatured ? 1 : 0,
+      title: listing.title,
+      slug: listing.slug,
+      description: listing.description,
+      requirements: listing.requirements,
+      deadline: listing.deadline,
+      status: 'OPEN',
+      token: listing.token,
+      rewardAmount: listing.rewardAmount,
+      usdValue: listing.usdValue,
+      rewards: listing.rewards,
+      skills: listing.skills,
+      type: listing.type,
+      applicationType: 'fixed',
+      compensationType: 'fixed',
+      region: 'Global',
+      isPublished: true,
+      isFeatured: Boolean(listing.isFeatured),
+      isActive: true,
+      isArchived: false,
+      isWinnersAnnounced: false,
+      source: 'NATIVE',
+      agentAccess: 'HUMAN_ONLY',
+      shouldSendEmail: false,
+      isFndnPaying: false,
       sponsorId,
       pocId,
-      listing.createdAt,
-    ],
-  );
+      publishedAt: new Date(),
+      createdAt: listing.createdAt,
+    },
+  });
   insertedIds.listings.push({ id, slug: listing.slug, type: listing.type });
   const tag = listing.type === 'project' ? '[project]' : '[bounty] ';
   console.log(`  ✓ ${tag} ${listing.title} — $${listing.rewardAmount} USDC`);
@@ -612,4 +625,4 @@ IDs saved to scripts/.seeded-listings-ids.json
 Run scripts/unseed-listings.mjs to remove all seeded rows.
 `);
 
-await conn.end();
+await prisma.$disconnect();

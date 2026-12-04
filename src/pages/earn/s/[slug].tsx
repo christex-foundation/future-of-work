@@ -16,6 +16,7 @@ import { Meta } from '@/layouts/Meta';
 import { getSponsorStats, type SponsorStats } from '@/pages/api/sponsors/stats';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
+import { lower } from '@/utils/normalize';
 import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 import {
@@ -374,7 +375,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   }
 
   const sponsor = await prisma.sponsors.findUnique({
-    where: { slug },
+    where: { slug: lower(slug) },
     select: {
       id: true,
       name: true,

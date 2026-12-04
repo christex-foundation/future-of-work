@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 export default async function handler(
@@ -28,7 +29,7 @@ export default async function handler(
   try {
     logger.debug(`Checking availability for slug: ${slug}`);
     const sponsor = await prisma.sponsors.findUnique({
-      where: { slug },
+      where: { slug: lower(slug) },
     });
 
     if (sponsor) {

@@ -30,7 +30,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0002](adr/0002-fork-code-rules.md) | Fork code rules | Accepted. Amended by ADR-0018 |
 | [0003](adr/0003-nextjs-fork-is-the-whole-platform.md) | The Next.js fork is the whole platform | Accepted. G1 pending |
 | [0004](adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md) | On-prem primary, cloud standby, CDN for lesson media | Superseded by ADR-0024 |
-| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MySQL 8.4 LTS, migrations only, real foreign keys | Accepted. Amended 2026-12-01 |
+| [0005](adr/0005-mariadb-prisma-migrations-only.md) | MySQL 8.4 LTS, migrations only, real foreign keys | Engine superseded by ADR-0031 |
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
 | [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Superseded in part by ADR-0029. Delete, don't flag stays. |
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
@@ -48,15 +48,16 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
-| [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted |
+| [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted. Engine superseded by ADR-0031 |
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
 | [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
 | [0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md) | Keep-list cleanup replaces the allowlist strip | Accepted |
 | [0030](adr/0030-payment-recording-in-our-database.md) | Payment recording in our own database | Accepted. PR 7 amends it with a Payment table |
+| [0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md) | Neon Postgres with `@prisma/adapter-pg` | Accepted |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, 0030, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0031 and 0032 are reserved for later cleanup records. 0033 through 0036 are not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0024, 0026, 0027, 0028, 0029, 0030, 0031, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0025 is the database TLS record on the open database PR and is not in this tree yet. 0032 is reserved for the baseline schema in PR 7. 0033 through 0036 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

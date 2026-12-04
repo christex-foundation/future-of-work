@@ -205,9 +205,9 @@ export const getServerSideProps: GetServerSideProps = async ({
     ...(search
       ? {
           OR: [
-            { user: { username: { contains: search } } },
-            { user: { firstName: { contains: search } } },
-            { user: { lastName: { contains: search } } },
+            { user: { username: { contains: search, mode: 'insensitive' } } },
+            { user: { firstName: { contains: search, mode: 'insensitive' } } },
+            { user: { lastName: { contains: search, mode: 'insensitive' } } },
           ],
         }
       : {}),

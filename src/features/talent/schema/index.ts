@@ -32,7 +32,7 @@ export const profileSchema = z
         USERNAME_PATTERN,
         `Username can only contain lowercase letters, numbers, '_', and '-'`,
       )
-      .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '')),
+      .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '').toLowerCase()),
     photo: z.string().optional().nullable(),
     firstName: z
       .string({ message: 'First name is required' })

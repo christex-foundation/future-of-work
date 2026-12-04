@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -79,7 +80,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       },
       data: {
         name,
-        slug,
+        slug: lower(slug),
         logo: finalLogo,
         url,
         industry,

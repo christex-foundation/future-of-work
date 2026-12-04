@@ -1,5 +1,6 @@
 import { type NextApiResponse } from 'next';
 
+import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -113,15 +114,12 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       return res.status(400).json({ error: 'No valid transaction IDs provided' });
     }
 
+    const matchingPaymentIds = await submissionIdsWithPaymentTx(txIds);
     const submissionsUsingTxIds: Array<{
       id: string;
       paymentDetails: unknown;
     }> = await prisma.submission.findMany({
-      where: {
-        OR: txIds.map((txId) => ({
-          paymentDetails: { string_contains: txId },
-        })),
-      },
+      where: { id: { in: matchingPaymentIds } },
       select: { id: true, paymentDetails: true },
     });
 

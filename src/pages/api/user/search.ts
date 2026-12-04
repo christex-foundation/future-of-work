@@ -62,16 +62,19 @@ export default async function searchUser(
               {
                 username: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
               {
                 firstName: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
               {
                 lastName: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
             ],

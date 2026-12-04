@@ -1,6 +1,7 @@
 import { type NextApiRequest, type NextApiResponse } from 'next';
 import { z } from 'zod';
 
+import { listingIdsWithParentSkills } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { setCacheHeaders } from '@/utils/cacheControl';
@@ -26,34 +27,14 @@ export default async function categoryEarnings(
     };
 
     const skillsToFilter = filterToSkillsMap[filter] || [];
-    let skillsFilter = {};
-
-    if (skillsToFilter.length > 0) {
-      if (filter === 'development') {
-        skillsFilter = {
-          OR: skillsToFilter.map((skill) => ({
-            skills: {
-              path: '$[*].skills',
-              array_contains: [skill],
-            },
-          })),
-        };
-      } else {
-        skillsFilter = {
-          skills: {
-            path: '$[*].skills',
-            array_contains: skillsToFilter,
-          },
-        };
-      }
-    }
+    const skillListingIds = await listingIdsWithParentSkills(skillsToFilter);
 
     const result = await prisma.bounties.aggregate({
       where: {
         isWinnersAnnounced: true,
         isPublished: true,
         status: 'OPEN',
-        ...skillsFilter,
+        ...(skillsToFilter.length > 0 ? { id: { in: skillListingIds } } : {}),
       },
       _sum: {
         usdValue: true,

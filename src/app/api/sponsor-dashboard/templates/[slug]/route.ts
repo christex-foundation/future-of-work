@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 export async function GET(
@@ -17,7 +18,7 @@ export async function GET(
     logger.debug(`Fetching bounty template with slug: ${slug}`);
     const result = await prisma.bountiesTemplates.findFirst({
       where: {
-        slug,
+        slug: lower(slug),
         isActive: true,
       },
       include: {

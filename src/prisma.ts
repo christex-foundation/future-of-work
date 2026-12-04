@@ -1,5 +1,4 @@
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PrismaPlanetScale } from '@prisma/adapter-planetscale';
+import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '@/prisma/client';
 
@@ -14,41 +13,16 @@ const omitConfig = {
   },
 };
 
-const databaseUrl = process.env.DATABASE_URL || '';
-const isPlanetScale =
-  databaseUrl.includes('aws.connect.psdb.cloud') ||
-  databaseUrl.includes('.psdb.cloud') ||
-  databaseUrl.includes('planetscale');
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+});
 
-let prismaClient: PrismaClient;
-
-if (isPlanetScale) {
-  const adapter = new PrismaPlanetScale({ url: databaseUrl, fetch });
-
-  prismaClient = new PrismaClient({
-    adapter,
-    omit: omitConfig,
-    transactionOptions: { maxWait: 5000, timeout: 15000 },
-  });
-} else {
-  // For local DB setups (MySQL/MariaDB), use the MariaDB driver adapter.
-  // The "prisma-client" generator (engine type "client") requires an adapter.
-  const url = new URL(databaseUrl);
-  const adapter = new PrismaMariaDb({
-    host: url.hostname,
-    port: parseInt(url.port) || 3306,
-    user: url.username || 'root',
-    password: url.password ? decodeURIComponent(url.password) : undefined,
-    database: url.pathname.slice(1),
-    connectionLimit: 5,
-  });
-
-  prismaClient = new PrismaClient({
-    adapter,
-    omit: omitConfig,
-    transactionOptions: { maxWait: 5000, timeout: 15000 },
-  });
-}
+const prismaClient = new PrismaClient({
+  adapter,
+  omit: omitConfig,
+  transactionOptions: { maxWait: 5000, timeout: 15000 },
+});
 
 declare const globalThis: { prismaGlobal: typeof prismaClient } & typeof global;
 

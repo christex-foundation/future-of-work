@@ -10,7 +10,7 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    url: env('DATABASE_URL_UNPOOLED'),
     shadowDatabaseUrl:
       shadowDatabaseUrl === undefined || shadowDatabaseUrl.length === 0
         ? undefined

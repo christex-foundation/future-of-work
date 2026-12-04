@@ -1,7 +1,11 @@
 import { randomUUID } from 'crypto';
-import { readFileSync } from 'fs';
 
-import mysql from 'mysql2/promise';
+import {
+  createPrisma,
+  describeTarget,
+  getDatabaseUrl,
+  resolveSeedOwner,
+} from './prisma.mjs';
 
 // Seeds the `BountiesTemplates` table with `type: 'project'` templates so the
 // "Browse Templates" picker in the listing builder has project content too.
@@ -263,73 +267,29 @@ const TEMPLATES = [
 // Connection
 // ---------------------------------------------------------------------------
 
-const getDatabaseUrl = () => {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  try {
-    const env = readFileSync(new URL('../.env', import.meta.url), 'utf8');
-    const m = env.match(/^DATABASE_URL=["']?([^"'\n]+)["']?/m);
-    if (m) return m[1];
-  } catch {
-    /* ignore */
-  }
-  return undefined;
-};
-
 const databaseUrl = getDatabaseUrl();
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set. Run with: node --env-file=.env scripts/seed-project-templates.mjs');
-  process.exit(1);
-}
-
-const url = new URL(databaseUrl);
-const target = `${url.hostname}:${url.port || 3306}`;
-const conn = await mysql.createConnection({
-  host: url.hostname,
-  port: parseInt(url.port) || 3306,
-  user: url.username || 'root',
-  password: url.password ? decodeURIComponent(url.password) : undefined,
-  database: url.pathname.slice(1),
-});
+const prisma = createPrisma();
+const target = describeTarget(databaseUrl);
 console.log(`Connected to ${target}${DRY_RUN ? ' (dry run)' : ''}`);
 
 // ---------------------------------------------------------------------------
 // Resolve sponsor + poc (required foreign keys)
 // ---------------------------------------------------------------------------
 
-let sponsorId = process.env.SEED_SPONSOR_ID;
-if (!sponsorId) {
-  const [rows] = await conn.query(
-    `SELECT id, name FROM Sponsors
-     ORDER BY (name REGEXP 'christex|future of work|fow') DESC, createdAt ASC
-     LIMIT 1`,
-  );
-  if (rows.length) {
-    sponsorId = rows[0].id;
-    console.log(`Using sponsor: ${rows[0].name} (${sponsorId})`);
-  }
-}
+const owner = await resolveSeedOwner(prisma);
+const sponsorId = owner.sponsorId;
+const pocId = owner.pocId;
 if (!sponsorId) {
   console.error('No sponsor found. Create a sponsor first, or set SEED_SPONSOR_ID.');
-  await conn.end();
+  await prisma.$disconnect();
   process.exit(1);
 }
-
-let pocId = process.env.SEED_POC_ID;
-if (!pocId) {
-  const [rows] = await conn.query(
-    `SELECT userId FROM UserSponsors WHERE sponsorId = ?
-     ORDER BY (role = 'ADMIN') DESC, createdAt ASC LIMIT 1`,
-    [sponsorId],
-  );
-  if (rows.length) pocId = rows[0].userId;
-}
-if (!pocId) {
-  const [rows] = await conn.query(`SELECT id FROM User ORDER BY createdAt ASC LIMIT 1`);
-  if (rows.length) pocId = rows[0].id;
+if (owner.sponsorName) {
+  console.log(`Using sponsor: ${owner.sponsorName} (${sponsorId})`);
 }
 if (!pocId) {
   console.error('No user found for pocId. Set SEED_POC_ID.');
-  await conn.end();
+  await prisma.$disconnect();
   process.exit(1);
 }
 console.log(`Using pocId: ${pocId}`);
@@ -342,11 +302,11 @@ let inserted = 0;
 let skipped = 0;
 
 for (const t of TEMPLATES) {
-  const [existing] = await conn.query(
-    'SELECT id FROM BountiesTemplates WHERE slug = ? LIMIT 1',
-    [t.slug],
-  );
-  if (existing.length) {
+  const existing = await prisma.bountiesTemplates.findFirst({
+    where: { slug: t.slug },
+    select: { id: true },
+  });
+  if (existing) {
     skipped += 1;
     console.log(`  – ${t.slug} (already exists, skipped)`);
     continue;
@@ -363,36 +323,35 @@ for (const t of TEMPLATES) {
     continue;
   }
 
-  await conn.execute(
-    `INSERT INTO BountiesTemplates
-       (id, title, slug, description, color, emoji, skills, type, region,
-        token, compensationType, applicationType, status, source,
-        minRewardAsk, maxRewardAsk, maxBonusSpots, timeToComplete, language,
-        isActive, isArchived, isFeatured, isPublished,
-        sponsorId, pocId, createdAt, updatedAt)
-     VALUES
-       (?, ?, ?, ?, ?, ?, ?, 'project', ?,
-        'USDC', ?, 'rolling', 'OPEN', 'NATIVE',
-        ?, ?, 0, ?, 'eng',
-        1, 0, 0, 0,
-        ?, ?, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))`,
-    [
-      randomUUID(),
-      t.title,
-      t.slug,
-      t.description,
-      t.color,
-      t.emoji,
-      JSON.stringify(t.skills),
-      REGION,
-      t.compensationType,
-      t.minRewardAsk,
-      t.maxRewardAsk,
-      t.timeToComplete,
+  await prisma.bountiesTemplates.create({
+    data: {
+      id: randomUUID(),
+      title: t.title,
+      slug: t.slug,
+      description: t.description,
+      color: t.color,
+      emoji: t.emoji,
+      skills: t.skills,
+      type: 'project',
+      region: REGION,
+      token: 'USDC',
+      compensationType: t.compensationType,
+      applicationType: 'rolling',
+      status: 'OPEN',
+      source: 'NATIVE',
+      minRewardAsk: t.minRewardAsk,
+      maxRewardAsk: t.maxRewardAsk,
+      maxBonusSpots: 0,
+      timeToComplete: t.timeToComplete,
+      language: 'eng',
+      isActive: true,
+      isArchived: false,
+      isFeatured: false,
+      isPublished: false,
       sponsorId,
       pocId,
-    ],
-  );
+    },
+  });
   inserted += 1;
   console.log(`  ✓ ${t.slug} ("${t.title}", ${comp})`);
 }
@@ -400,4 +359,4 @@ for (const t of TEMPLATES) {
 console.log(
   `\nDone on ${target}: ${inserted} ${DRY_RUN ? 'would be inserted' : 'inserted'}, ${skipped} skipped.`,
 );
-await conn.end();
+await prisma.$disconnect();

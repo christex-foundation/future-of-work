@@ -14,21 +14,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:8.4
+      postgres:
+        image: postgres:17
         env:
-          MYSQL_ROOT_PASSWORD: ci
-          MYSQL_DATABASE: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci --silent"
+          --health-cmd="pg_isready -U postgres -d ci"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=30
     env:
       HUSKY: 0
-      DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://postgres:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,24 +45,17 @@ jobs:
         run: pnpm check-types
       - name: Remove-list check
         run: node scripts/cleanup/check-remove-list.mjs
-      - name: Create empty databases
+      - name: Apply schema from empty
         run: |
-          printf 'CREATE DATABASE IF NOT EXISTS ci_migrate;\nCREATE DATABASE IF NOT EXISTS ci_shadow;\n' \
+          pnpm exec prisma migrate diff \
+            --from-empty \
+            --to-schema prisma/schema.prisma \
+            --script \
             | pnpm exec prisma db execute --stdin
-      - name: Push schema for tests
-        run: pnpm exec prisma db push --accept-data-loss
       - name: Unit tests
         run: pnpm test
-      - name: Apply migrations and check drift
-        env:
-          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci_migrate
-          SHADOW_DATABASE_URL: mysql://root:ci@127.0.0.1:3306/ci_shadow
-        run: |
-          pnpm exec prisma migrate deploy
-          pnpm exec prisma migrate diff \
-            --from-migrations prisma/migrations \
-            --to-schema prisma/schema.prisma \
-            --exit-code
+      - name: Postgres tests
+        run: pnpm test:db
 
   # pnpm audit fails the job. osv-scanner reports and does not.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
@@ -69,7 +63,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
-      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -126,7 +121,8 @@ jobs:
           build-args: |
             APP_ENV=development
             NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
-            DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+            DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+            DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build
             NEXT_PUBLIC_PRIVY_APP_ID=build-placeholder-0000000
             PRIVY_APP_SECRET=build-placeholder
             PRIVY_VERIFICATION_KEY=build-placeholder
@@ -146,4 +142,5 @@ jobs:
           build-args: |
             APP_ENV=development
             NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
-            DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+            DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+            DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build

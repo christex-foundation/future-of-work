@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { type CommentRefType, type CommentType } from '@/prisma/enums';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';
@@ -110,7 +111,7 @@ export async function createComment(
       AND: [
         {
           username: {
-            in: taggedUsernames,
+            in: taggedUsernames.map(lower),
           },
         },
         {

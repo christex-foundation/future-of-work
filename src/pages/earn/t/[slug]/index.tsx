@@ -21,9 +21,14 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { User } from '@/interface/user';
 import { Default } from '@/layouts/Default';
+import {
+  monthlyWinningsForUser,
+  submissionStatsForUsername,
+} from '@/lib/server/data/earn-profile';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { lower } from '@/utils/normalize';
 import {
   generateBreadcrumbListSchema,
   generatePersonSchema,
@@ -1026,12 +1031,6 @@ const hashStringToInt = (input: string): number => {
   return Math.abs(hash);
 };
 
-interface SubmissionStats {
-  participations: bigint;
-  wins: bigint;
-  listingWinnings: number | null;
-}
-
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
   try {
@@ -1040,7 +1039,11 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       's-maxage=60, stale-while-revalidate=600',
     );
 
-    const username = Array.isArray(slug) ? slug[0] : (slug as string);
+    const rawSlug = Array.isArray(slug) ? slug[0] : slug;
+    if (typeof rawSlug !== 'string') {
+      return { notFound: true };
+    }
+    const username = lower(rawSlug);
 
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
@@ -1067,32 +1070,16 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
           isAgent: true,
         },
       }),
-      prisma.$queryRaw<SubmissionStats[]>`
-        SELECT
-          COUNT(*) as participations,
-          SUM(CASE WHEN s.isWinner = 1 AND b.isWinnersAnnounced = 1 THEN 1 ELSE 0 END) as wins,
-          COALESCE(SUM(CASE WHEN s.isWinner = 1 AND b.isWinnersAnnounced = 1 THEN s.rewardInUSD ELSE 0 END), 0) as listingWinnings
-        FROM Submission s
-        LEFT JOIN Bounties b ON s.listingId = b.id
-        INNER JOIN User u ON u.username = ${username}
-        LEFT JOIN Agent a ON a.userId = u.id
-        WHERE s.userId = u.id
-          OR (a.id IS NOT NULL AND s.agentId = a.id)
-      `,
+      submissionStatsForUsername(username),
     ]);
 
     if (!talent) {
       return { props: { talent: null } };
     }
 
-    const subStats = submissionStats[0] || {
-      participations: 0n,
-      wins: 0n,
-      listingWinnings: 0,
-    };
-    const participations = Number(subStats.participations);
-    const wins = Number(subStats.wins);
-    const totalWinnings = subStats.listingWinnings || 0;
+    const participations = Number(submissionStats.participations);
+    const wins = Number(submissionStats.wins);
+    const totalWinnings = submissionStats.listingWinnings || 0;
 
     const stats = { participations, wins, totalWinnings };
 
@@ -1130,16 +1117,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         take: 6,
         select: { id: true, title: true, link: true, createdAt: true },
       }),
-      prisma.$queryRaw<{ ym: string; amt: number }[]>`
-        SELECT DATE_FORMAT(s.createdAt, '%Y-%m') as ym,
-               COALESCE(SUM(s.rewardInUSD), 0) as amt
-        FROM Submission s
-        INNER JOIN Bounties b ON s.listingId = b.id
-        WHERE s.userId = ${talent.id}
-          AND s.isWinner = 1 AND b.isWinnersAnnounced = 1
-        GROUP BY ym
-        ORDER BY ym ASC
-      `,
+      monthlyWinningsForUser(talent.id),
       prisma.talentRankings.findFirst({
         where: {
           userId: talent.id,

@@ -1,6 +1,6 @@
 # ADR-0024: Cloud-first hosting, portable to a self-hosted data centre
 
-- Status: Accepted
+- Status: Accepted. Engine superseded by [ADR-0031](0031-neon-postgres-with-prisma-adapter-pg.md).
 - Date: 2026-12-01
 - Deciders: CTO
 - Supersedes: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md)

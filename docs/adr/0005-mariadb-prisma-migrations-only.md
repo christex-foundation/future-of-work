@@ -1,6 +1,6 @@
 # ADR-0005: MySQL 8.4 LTS, Prisma migrations only, real foreign keys after an orphan-row check, one schema file
 
-- Status: Accepted. Amended 2026-12-01: the engine is MySQL 8.4 LTS, not MariaDB 10.11. The 27 Nov 2026 decision was migrations only, real foreign keys in the fresh baseline, and no `db push` on a shared database.
+- Status: Engine superseded by ADR-0031. Migrations-only, one schema file and orphan-row checks stand; the baseline is amended by ADR-0032 in PR 7.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-005 (data-model part), FND-09; CTO fork-sync-strategy §7.4; `docs/data-model-final.md`

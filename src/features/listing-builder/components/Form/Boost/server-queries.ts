@@ -5,6 +5,10 @@ import {
   type skillsArraySchema,
   skillSubSkillMap,
 } from '@/interface/skills';
+import {
+  userIdsWithParentSkills,
+  userIdsWithSubskills,
+} from '@/lib/server/data/json-filters';
 import { prisma } from '@/prisma';
 
 import { buildFeaturedAvailabilityWhere } from '@/features/listing-builder/utils/featured-availability';
@@ -38,22 +42,16 @@ export async function getEmailEstimate(
     new Set(subSkills.filter((s) => nonDevSubskillsSet.has(s))),
   );
 
-  const developmentSkillConditions = selectedDevParents.map((skill) => ({
-    skills: { path: '$[*].skills', array_contains: skill },
-  }));
+  if (selectedDevParents.length === 0 && selectedNonDevSubs.length === 0) {
+    return 0;
+  }
 
-  const nonDevelopmentSubSkillConditions = selectedNonDevSubs.map(
-    (subskill) => ({
-      skills: { path: '$[*].subskills', array_contains: subskill },
-    }),
-  );
-
-  const orConditions = [
-    ...developmentSkillConditions,
-    ...nonDevelopmentSubSkillConditions,
+  const skillUserIds = [
+    ...(await userIdsWithParentSkills(selectedDevParents)),
+    ...(await userIdsWithSubskills(selectedNonDevSubs)),
   ];
-
-  if (orConditions.length === 0) {
+  const uniqueSkillUserIds = [...new Set(skillUserIds)];
+  if (uniqueSkillUserIds.length === 0) {
     return 0;
   }
 
@@ -64,7 +62,7 @@ export async function getEmailEstimate(
     where: {
       isTalentFilled: true,
       emailSettings: { some: { category: 'createListing' } },
-      OR: orConditions,
+      id: { in: uniqueSkillUserIds },
       ...(regionObject?.country && {
         location: { in: countries },
       }),

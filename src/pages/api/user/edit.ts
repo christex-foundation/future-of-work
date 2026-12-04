@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
+import { lower } from '@/utils/normalize';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
 import { safeStringify } from '@/utils/safeStringify';
@@ -64,7 +65,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       await usernameSuperRefine(data, ctx, user.id, {
         isUsernameAvailable: async (username, currentUserId) => {
           const existingUser = await prisma.user.findUnique({
-            where: { username },
+            where: { username: lower(username) },
             select: { id: true },
           });
           return !existingUser || existingUser.id === currentUserId;

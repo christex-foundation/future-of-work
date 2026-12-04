@@ -12,161 +12,38 @@
    ```bash
    pnpm i
    ```
-4. Install the MariaDB adapter (required for local MySQL development):
-
-   ```bash
-   pnpm add @prisma/adapter-mariadb
-   ```
-
-   Then, uncomment the MariaDB adapter code in `src/prisma.ts`:
-   - Line 1: Uncomment the `PrismaMariaDb` import
-   - Lines 35-44: Uncomment the URL parsing and adapter creation code
-   - Line 47: Uncomment the `adapter` parameter in `PrismaClient`
-
-5. Set up your `.env` file.
+4. Set up your `.env` file.
 
 - Start by copying the `.env.example` file to a new file named `.env`. This file will store your local environment settings.
 
-- Database setup:
-
-  **Option 1: Local MySQL (Recommended for Development)**
-
-  The app automatically detects your database type based on `DATABASE_URL`. Choose your platform:
-
-  <details>
-  <summary><b>🍎 macOS</b></summary>
-  1. Install MySQL using Homebrew:
+- Database setup (Postgres 17). The app uses pooled `DATABASE_URL`. Migrate and Prisma CLI use `DATABASE_URL_UNPOOLED`. Locally they may be the same value.
 
   ```bash
-  brew install mysql
-  ```
+  # macOS
+  brew install postgresql@17
+  brew services start postgresql@17
+  createdb earn_db
 
-  2. Start MySQL service:
-
-     ```bash
-     brew services start mysql
-     ```
-
-  3. Create database:
-
-     ```bash
-     mysql -u root -e "CREATE DATABASE earn_db"
-     ```
-
-  4. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root@localhost:3306/earn_db'
-     ```
-     </details>
-
-  <details>
-  <summary><b>🪟 Windows</b></summary>
-  1. **Option A: Using MySQL Installer (Recommended for beginners)**
-     - Download [MySQL Community Server Installer](https://dev.mysql.com/downloads/installer/)
-     - Run the installer and choose "Developer Default"
-     - Set root password when prompted (remember this!)
-     - Complete installation
-  2. **Option B: Using Package Manager**
-
-  ```powershell
-  # Using Chocolatey
-  choco install mysql
-
-  # OR using winget
-  winget install Oracle.MySQL
-  ```
-
-  3. Start MySQL (if not already running):
-     - Open "Services" app (Win + R, type `services.msc`)
-     - Find "MySQL" service and start it
-
-     OR via command line:
-
-     ```powershell
-     net start MySQL
-     ```
-
-  4. Create database:
-
-     ```powershell
-     mysql -u root -p -e "CREATE DATABASE earn_db"
-     ```
-
-     Enter your root password when prompted.
-
-  5. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root:YOUR_PASSWORD@localhost:3306/earn_db'
-     ```
-     Replace `YOUR_PASSWORD` with your MySQL root password.
-     </details>
-
-  <details>
-  <summary><b>🐧 Linux</b></summary>
-
-  **Ubuntu/Debian:**
-
-  ```bash
-  # Install MySQL
+  # Ubuntu/Debian
   sudo apt update
-  sudo apt install mysql-server
-
-  # Start MySQL service
-  sudo systemctl start mysql
-  sudo systemctl enable mysql
-
-  # Secure installation (optional but recommended)
-  sudo mysql_secure_installation
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
-
-  # Create user (optional, for better security)
-  sudo mysql -e "CREATE USER 'earnuser'@'localhost' IDENTIFIED BY 'your_password';"
-  sudo mysql -e "GRANT ALL PRIVILEGES ON earn_db.* TO 'earnuser'@'localhost';"
-  sudo mysql -e "FLUSH PRIVILEGES;"
+  sudo apt install postgresql-17
+  sudo -u postgres createdb earn_db
   ```
 
-  **Fedora/RHEL/CentOS:**
+  Set both URLs in `.env`:
+
+  ```
+  DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
+  DATABASE_URL_UNPOOLED='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
+  ```
+
+  Until the baseline migration in PR 7, apply the schema from empty:
 
   ```bash
-  # Install MySQL
-  sudo dnf install mysql-server  # or 'yum' for older versions
-
-  # Start MySQL service
-  sudo systemctl start mysqld
-  sudo systemctl enable mysqld
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
+  pnpm exec prisma generate
+  pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
+    | pnpm exec prisma db execute --stdin
   ```
-
-  **Set `DATABASE_URL` in `.env`:**
-
-  ```
-  # If using root:
-  DATABASE_URL='mysql://root@localhost:3306/earn_db'
-
-  # If you created a user:
-  DATABASE_URL='mysql://earnuser:your_password@localhost:3306/earn_db'
-  ```
-
-  </details>
-
-  **After setting up MySQL, generate Prisma client:**
-
-  ```bash
-  npx prisma generate && npx prisma db push
-  ```
-
-  **Option 2: Cloud MySQL Database**
-
-  If you prefer not to run MySQL locally, use a cloud service:
-  - [Setup MySQL with Railway](https://docs.railway.app/guides/mysql) (Free tier available)
-  - [Setup MySQL with Render](https://docs.render.com/deploy-mysql) (Free tier available)
-  - [Setup MySQL with PlanetScale](https://planetscale.com/) (Free tier available)
-
-  Then set `DATABASE_URL` in `.env` with the connection string from your cloud provider.
 
 - You have to set up resend to run the app:
   - [Resend](https://resend.com): To obtain your `RESEND_API_KEY`, visit the Resend dashboard. This credential is essential for setting up Email Auth.

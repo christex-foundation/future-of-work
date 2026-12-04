@@ -2,9 +2,13 @@ import dayjs from 'dayjs';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
+import {
+  parentSkillExists,
+  subskillExists,
+} from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { Decimal } from '@/prisma/internal/prismaNamespace';
+import { Decimal, empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
@@ -34,18 +38,74 @@ function filterInDevSkills(skills: string[]) {
   return skills.filter((s) => devSkills.includes(s));
 }
 
-function subskillContainQuery(subskills: string[], alias: string) {
-  return subskills.map(
-    (subskill) =>
-      `JSON_CONTAINS(JSON_EXTRACT(${alias}.skills, '$[*].subskills'), JSON_QUOTE('${subskill}'))`,
+type Sql = ReturnType<typeof sql>;
+
+function skillColumn(alias: string): Sql {
+  return raw(`"${alias}"."skills"`);
+}
+
+function powColumn(alias: string, column: 'skills' | 'subSkills'): Sql {
+  return raw(`"${alias}"."${column}"`);
+}
+
+function subskillPreds(subskills: string[], alias: string): Sql[] {
+  const column = skillColumn(alias);
+  return subskills.map((subskill) => subskillExists(column, subskill));
+}
+
+function skillPreds(skills: string[], alias: string): Sql[] {
+  const column = skillColumn(alias);
+  return skills.map((skill) => parentSkillExists(column, skill));
+}
+
+function orPreds(preds: Sql[]): Sql {
+  if (preds.length === 0) {
+    return sql`FALSE`;
+  }
+  return sql`(${join(preds, ' OR ')})`;
+}
+
+function sumMatchCases(preds: Sql[], asName: string): Sql {
+  if (preds.length === 0) {
+    return sql`SUM(0)::int AS ${raw(`"${asName}"`)}`;
+  }
+  return sql`SUM(${join(
+    preds.map((pred) => sql`(CASE WHEN ${pred} THEN 1 ELSE 0 END)`),
+    ' + ',
+  )})::int AS ${raw(`"${asName}"`)}`;
+}
+
+function powLikePreds(
+  values: string[],
+  alias: string,
+  column: 'skills' | 'subSkills',
+): Sql[] {
+  return values.map(
+    (value) =>
+      sql`${powColumn(alias, column)}::text ILIKE '%' || ${value}::text || '%'`,
   );
 }
 
-function skillContainQuery(skills: string[], alias: string) {
-  return skills.map(
-    (subskill) =>
-      `JSON_CONTAINS(JSON_EXTRACT(${alias}.skills, '$[*].skills'), JSON_QUOTE('${subskill}'))`,
-  );
+function matchedSkillsArrayExpr(
+  subskills: string[],
+  skills: string[],
+  alias: string,
+): Sql {
+  const aggregated = raw(`(array_agg("${alias}"."skills"))[1]`);
+  const parts = [
+    ...subskills.map(
+      (subskill) =>
+        sql`CASE WHEN ${subskillExists(aggregated, subskill)} THEN ${subskill}::text ELSE NULL END`,
+    ),
+    ...skills.map(
+      (skill) =>
+        sql`CASE WHEN ${parentSkillExists(aggregated, skill)} THEN ${skill}::text ELSE NULL END`,
+    ),
+  ];
+  if (parts.length === 0) {
+    return sql`jsonb_build_array() AS "matchedSkillsArray"`;
+  }
+  return sql`jsonb_build_array(${join(parts)}) AS "matchedSkillsArray"`;
 }
 
 export async function GET(
@@ -139,233 +199,141 @@ export async function GET(
       });
     }
 
-    const sumMatchingSubSkillsQuery = `
-      SUM(
-        ${
-          subskills.length > 0
-            ? `
-          ${subskillContainQuery(subskills, 'bs')
-            .map(
-              (s) => `
-                (CASE WHEN ${s} THEN 1 ELSE 0 END)
-              `,
-            )
-            .join(' + ')}
-        `
-            : `0 + 0`
-        }
-	    ) AS matchingSubSkills
-    `;
-
-    const sumMatchingSkillsQuery = `
-      SUM(
-        ${
-          devSkills.length > 0
-            ? `
-          ${skillContainQuery(devSkills, 'bs')
-            .map(
-              (s) => `
-                (CASE WHEN ${s} THEN 1 ELSE 0 END)
-              `,
-            )
-            .join(' + ')}
-        `
-            : `0 + 0`
-        }
-	    ) AS matchingSkills
-    `;
-
-    const arrayMatchingSkillsCaseConditionQuery = (
-      subskills: string[],
-      skills: string[],
-      alias: string,
-    ) => {
-      const allSkills = [
-        ...subskills.map((s) => ({ skill: s, type: 'subskills' })),
-        ...skills.map((s) => ({ skill: s, type: 'skills' })),
-      ];
-
-      return `
-      JSON_ARRAY(
-        ${allSkills
-          .map(
-            ({ skill, type }) => `
-          IF(JSON_CONTAINS(JSON_EXTRACT(ANY_VALUE(${alias}.skills), '$[*].${type}'), JSON_QUOTE('${skill}')), '${skill}', NULL)
-        `,
-          )
-          .join(', ')}
-      ) AS matchedSkillsArray
-      `;
-    };
-
-    const matchingWhereClause = (
-      subskills: string[],
-      skills: string[],
-      alias: string,
-    ) => {
-      let matchingArray: string[] = [];
-      if (subskills.length > 0)
-        matchingArray = matchingArray.concat(
-          subskillContainQuery(subskills, alias),
-        );
-      if (skills.length > 0)
-        matchingArray = matchingArray.concat(skillContainQuery(skills, alias));
-      return matchingArray;
-    };
+    const listingSkillMatch = orPreds([
+      ...subskillPreds(subskills, 'bs'),
+      ...skillPreds(devSkills, 'bs'),
+    ]);
+    const regionFilter =
+      region !== 'Global'
+        ? sql`AND "u"."location" ILIKE '%' || ${region}::text || '%'`
+        : empty;
 
     const userWithMatchingSubmissionsQuery = (
       sumMatchingSkills: boolean = false,
       arrayMatchingSkills: boolean = false,
-    ) => `
+    ): Sql => {
+      const extraSelect = [
+        ...(sumMatchingSkills
+          ? [
+              sql`, ${sumMatchCases(subskillPreds(subskills, 'bs'), 'matchingSubSkills')}`,
+              sql`, ${sumMatchCases(skillPreds(devSkills, 'bs'), 'matchingSkills')}`,
+            ]
+          : []),
+        ...(arrayMatchingSkills
+          ? [sql`, ${matchedSkillsArrayExpr(subskills, devSkills, 'bs')}`]
+          : []),
+      ];
+      return sql`
+        SELECT
+          "u"."id" as "userId",
+          SUM(s."rewardInUSD")::float8 as "dollarsEarned"
+          ${extraSelect.length > 0 ? join(extraSelect, '') : empty}
+        FROM "User" u
+        LEFT JOIN "Submission" s ON s."userId" = u."id"
+        LEFT JOIN "Bounties" bs ON s."listingId" = bs."id"
+        LEFT JOIN "EmailSettings" es ON es."userId" = u."id"
+        WHERE s."isWinner" = true AND s."rewardInUSD" > 0
+          AND es."category" = 'scoutInvite'
+          AND ${listingSkillMatch}
+          ${regionFilter}
+        GROUP BY u."id"
+      `;
+    };
+
+    const powPreds = [
+      ...powLikePreds(subskills, 'p', 'subSkills'),
+      ...powLikePreds(devSkills, 'p', 'skills'),
+    ];
+
+    const matchingSkillsPoWQuery = sql`
       SELECT
-        u.id as userId,
-        SUM(s.rewardInUSD) as dollarsEarned
-        ${sumMatchingSkills ? ',' + sumMatchingSubSkillsQuery : ''}
-        ${sumMatchingSkills ? ',' + sumMatchingSkillsQuery : ''}
-        ${arrayMatchingSkills ? ',' + arrayMatchingSkillsCaseConditionQuery(subskills, devSkills, 'bs') : ''}
-        FROM
-          User u
-          LEFT JOIN Submission s ON s.userId = u.id
-          LEFT JOIN Bounties bs ON s.listingId = bs.id
-          LEFT JOIN EmailSettings es on es.userId = u.id
-        WHERE
-          s.isWinner = 1 AND s.rewardInUSD > 0
-          AND es.category = 'scoutInvite'
-          AND (
-            ${matchingWhereClause(subskills, devSkills, 'bs').join('\n  OR  ')}
-	        )
-          ${region !== 'Global' ? `AND u.location LIKE '%${region}%'` : ''}
-        GROUP BY
-          u.id
+        u."id" as "userId",
+        ${sumMatchCases(powLikePreds(subskills, 'p', 'subSkills'), 'matchedProjectSubSkills')},
+        ${sumMatchCases(powLikePreds(devSkills, 'p', 'skills'), 'matchedProjectSkills')},
+        t1."dollarsEarned"
+      FROM "User" u
+      LEFT JOIN "PoW" p ON p."userId" = u."id"
+      LEFT JOIN "EmailSettings" es ON es."userId" = u."id"
+      LEFT JOIN (
+        ${userWithMatchingSubmissionsQuery()}
+      ) as t1 ON u."id" = t1."userId"
+      WHERE ${orPreds(powPreds)}
+        AND t1."dollarsEarned" > 0
+        AND es."category" = 'scoutInvite'
+      GROUP BY u."id", t1."dollarsEarned"
     `;
 
-    const subskillPoWLikeQuery = (subskills: string[], alias: string) =>
-      subskills.map((s) => `${alias}.subSkills LIKE CONCAT('%','${s}','%')`);
-
-    const skillPoWLikeQuery = (skills: string[], alias: string) =>
-      skills.map((s) => `${alias}.skills LIKE CONCAT('%','${s}','%')`);
-
-    const subSkillsContainProjectQuery = (subskillWhere: string[]) =>
-      ` 
-      SUM  (
-        ${
-          subskills.length > 0
-            ? `
-          ${subskillWhere.map((w) => `CASE WHEN ${w} THEN 1 ELSE 0 END`).join('\n + \n')}
-        `
-            : `0+0`
-        }
-      ) as matchedProjectSubSkills
-    `;
-
-    const sumSkillsContainProjectQuery = (skillWhere: string[]) =>
-      ` 
-      SUM  (
-        ${
-          devSkills.length > 0
-            ? `
-          ${skillWhere.map((w) => `CASE WHEN ${w} THEN 1 ELSE 0 END`).join('\n + \n')}
-        `
-            : `0+0`
-        }
-      ) as matchedProjectSkills
-    `;
-
-    const matchingSkillsPoWQuery = `
-		    SELECT
-		      u.id as userId,
-          ${subSkillsContainProjectQuery(subskillPoWLikeQuery(subskills, 'p'))},
-          ${sumSkillsContainProjectQuery(skillPoWLikeQuery(devSkills, 'p'))},
-		      t1.dollarsEarned
-		    FROM
-		      User u
-		    LEFT JOIN PoW p on p.userId = u.id
-        LEFT JOIN EmailSettings es on es.userId = u.id
-		    LEFT JOIN (
-          ${userWithMatchingSubmissionsQuery()}
-		    ) as t1 ON u.id = t1.userId
-		    WHERE
-		      (
-            ${[...subskillPoWLikeQuery(subskills, 'p'), ...skillPoWLikeQuery(devSkills, 'p')].join('\n OR \n')}
-          )
-		      AND t1.dollarsEarned > 0
-          AND es.category = 'scoutInvite'
-		    GROUP BY
-		      u.id, t1.dollarsEarned
-    `;
-
-    const minMaxSubmissionsQuery = `
-      SELECT 
-			  COALESCE(MAX(t.dollarsEarned),0) as maxDollarsEarned,
-			  COALESCE(MIN(t.dollarsEarned),0) as minDollarsEarned,
-			  COALESCE(MAX(t.matchingSubSkills),0) as maxMatchingSubSkills,
-			  COALESCE(MIN(t.matchingSubSkills),0) as minMatchingSubSkills,
-			  COALESCE(MAX(t.matchingSkills),0) as maxMatchingSkills,
-			  COALESCE(MIN(t.matchingSkills),0) as minMatchingSkills
-		  FROM (
+    const minMaxSubmissionsQuery = sql`
+      SELECT
+        COALESCE(MAX(t."dollarsEarned"), 0)::float8 as "maxDollarsEarned",
+        COALESCE(MIN(t."dollarsEarned"), 0)::float8 as "minDollarsEarned",
+        COALESCE(MAX(t."matchingSubSkills"), 0)::int as "maxMatchingSubSkills",
+        COALESCE(MIN(t."matchingSubSkills"), 0)::int as "minMatchingSubSkills",
+        COALESCE(MAX(t."matchingSkills"), 0)::int as "maxMatchingSkills",
+        COALESCE(MIN(t."matchingSkills"), 0)::int as "minMatchingSkills"
+      FROM (
         ${userWithMatchingSubmissionsQuery(true)}
-		  ) as t
+      ) as t
     `;
 
-    const minMaxPowQuery = `
+    const minMaxPowQuery = sql`
       SELECT
-		    MAX(t.matchedProjectSubSkills) as maxMatchedProjectSubSkills,
-		    MIN(t.matchedProjectSubSkills) as minMatchedProjectSubSkills,
-		    MAX(t.matchedProjectSkills) as maxMatchedProjectSkills,
-		    MIN(t.matchedProjectSkills) as minMatchedProjectSkills
-		  FROM (
+        MAX(t."matchedProjectSubSkills") as "maxMatchedProjectSubSkills",
+        MIN(t."matchedProjectSubSkills") as "minMatchedProjectSubSkills",
+        MAX(t."matchedProjectSkills") as "maxMatchedProjectSkills",
+        MIN(t."matchedProjectSkills") as "minMatchedProjectSkills"
+      FROM (
         ${matchingSkillsPoWQuery}
-		  ) as t
+      ) as t
     `;
 
-    const normalizeQuery = `
+    const normalizeQuery = sql`
       SELECT
-        u.id as userId,
-        t1.dollarsEarned as dollarsEarned,
-        t3.maxDollarsEarned,
-        t3.minDollarsEarned,
-        (CASE 
-          WHEN (t3.maxDollarsEarned - t3.minDollarsEarned) = 0 THEN 0
-          ELSE (0.9 * (t1.dollarsEarned - t3.minDollarsEarned) / (t3.maxDollarsEarned - t3.minDollarsEarned)) + 0.1
-        END) AS normalizedDollarsEarned,
-        t1.matchingSubSkills,
-        t3.maxMatchingSubSkills,
-        t3.minMatchingSubSkills,
+        u."id" as "userId",
+        t1."dollarsEarned" as "dollarsEarned",
+        t3."maxDollarsEarned",
+        t3."minDollarsEarned",
         (CASE
-          WHEN (t3.maxMatchingSubSkills - t3.minMatchingSubSkills) = 0 THEN 0
-          ELSE (0.9 * (t1.matchingSubSkills - t3.minMatchingSubSkills) / (t3.maxMatchingSubSkills - t3.minMatchingSubSkills)) + 0.1 
-        END) AS normalizedMatchingSubSkills,
-        t1.matchingSkills,
-        t3.maxMatchingSkills,
-        t3.minMatchingSkills,
+          WHEN (t3."maxDollarsEarned" - t3."minDollarsEarned") = 0 THEN 0
+          ELSE (0.9 * (t1."dollarsEarned" - t3."minDollarsEarned") / (t3."maxDollarsEarned" - t3."minDollarsEarned")) + 0.1
+        END) AS "normalizedDollarsEarned",
+        t1."matchingSubSkills",
+        t3."maxMatchingSubSkills",
+        t3."minMatchingSubSkills",
         (CASE
-          WHEN (t3.maxMatchingSkills - t3.minMatchingSkills) = 0 THEN 0
-          ELSE (0.9 * (t1.matchingSkills - t3.minMatchingSkills) / (t3.maxMatchingSkills - t3.minMatchingSkills)) + 0.1 
-        END) AS normalizedMatchingSkills,
-        COALESCE(t2.matchedProjectSubSkills, 0) as matchedProjectSubSkills,
-        t4.maxMatchedProjectSubSkills,
-        t4.minMatchedProjectSubSkills,
+          WHEN (t3."maxMatchingSubSkills" - t3."minMatchingSubSkills") = 0 THEN 0
+          ELSE (0.9 * (t1."matchingSubSkills" - t3."minMatchingSubSkills") / (t3."maxMatchingSubSkills" - t3."minMatchingSubSkills")) + 0.1
+        END) AS "normalizedMatchingSubSkills",
+        t1."matchingSkills",
+        t3."maxMatchingSkills",
+        t3."minMatchingSkills",
         (CASE
-          WHEN (t4.maxMatchedProjectSubSkills - t4.minMatchedProjectSubSkills) = 0 THEN 0
-          ELSE COALESCE((0.9 * (t2.matchedProjectSubSkills - t4.minMatchedProjectSubSkills) / (t4.maxMatchedProjectSubSkills - t4.minMatchedProjectSubSkills)) + 0.1, 0) 
-        END) AS normalizedMatchedProjectSubSkills,
-        COALESCE(t2.matchedProjectSkills, 0) as matchedProjectSkills,
-        t4.maxMatchedProjectSkills,
-        t4.minMatchedProjectSkills,
+          WHEN (t3."maxMatchingSkills" - t3."minMatchingSkills") = 0 THEN 0
+          ELSE (0.9 * (t1."matchingSkills" - t3."minMatchingSkills") / (t3."maxMatchingSkills" - t3."minMatchingSkills")) + 0.1
+        END) AS "normalizedMatchingSkills",
+        COALESCE(t2."matchedProjectSubSkills", 0) as "matchedProjectSubSkills",
+        t4."maxMatchedProjectSubSkills",
+        t4."minMatchedProjectSubSkills",
         (CASE
-          WHEN (t4.maxMatchedProjectSkills - t4.minMatchedProjectSkills) = 0 THEN 0
-          ELSE COALESCE((0.9 * (t2.matchedProjectSkills - t4.minMatchedProjectSkills) / (t4.maxMatchedProjectSkills - t4.minMatchedProjectSkills)) + 0.1, 0) 
-        END) AS normalizedMatchedProjectSkills,
-        t1.matchedSkillsArray,
-        u.stRecommended
-      FROM
-      User u
+          WHEN (t4."maxMatchedProjectSubSkills" - t4."minMatchedProjectSubSkills") = 0 THEN 0
+          ELSE COALESCE((0.9 * (t2."matchedProjectSubSkills" - t4."minMatchedProjectSubSkills") / (t4."maxMatchedProjectSubSkills" - t4."minMatchedProjectSubSkills")) + 0.1, 0)
+        END) AS "normalizedMatchedProjectSubSkills",
+        COALESCE(t2."matchedProjectSkills", 0) as "matchedProjectSkills",
+        t4."maxMatchedProjectSkills",
+        t4."minMatchedProjectSkills",
+        (CASE
+          WHEN (t4."maxMatchedProjectSkills" - t4."minMatchedProjectSkills") = 0 THEN 0
+          ELSE COALESCE((0.9 * (t2."matchedProjectSkills" - t4."minMatchedProjectSkills") / (t4."maxMatchedProjectSkills" - t4."minMatchedProjectSkills")) + 0.1, 0)
+        END) AS "normalizedMatchedProjectSkills",
+        t1."matchedSkillsArray",
+        u."stRecommended"
+      FROM "User" u
       LEFT JOIN (
         ${userWithMatchingSubmissionsQuery(true, true)}
-      ) t1 ON u.id = t1.userId
+      ) t1 ON u."id" = t1."userId"
       LEFT JOIN (
         ${matchingSkillsPoWQuery}
-      ) t2 ON u.id = t2.userId
+      ) t2 ON u."id" = t2."userId"
       CROSS JOIN (
         ${minMaxSubmissionsQuery}
       ) t3
@@ -436,57 +404,43 @@ export async function GET(
       ];
     }
 
-    const selectScouts = `
+    const scoreParts = weights
+      .filter((weight) => weight.isSql)
+      .map((weight) => {
+        if (weight.name === 'stRecommended') {
+          const accessor = weight.diffAccessor ?? weight.name;
+          return sql`(CASE WHEN t."stRecommended" = true THEN (t.${raw(`"${accessor}"`)} * ${weight.weight}::float8) ELSE 0 END)`;
+        }
+        return sql`(t.${raw(`"${weight.name}"`)} * ${weight.weight}::float8)`;
+      });
+
+    const insertQuery = sql`
+      INSERT INTO "Scouts" ("id", "userId", "listingId", "dollarsEarned",
+        "score", "skills", "invited", "createdAt")
       SELECT
-      	UUID() AS id,
-	      t.userId as userId,
-	      '${scoutBounty.id}' as listingId,
-	      t.dollarsEarned as dollarsEarned,
-	      ((
-          ${weights
-            .filter((w) => w.isSql)
-            .map((w) => {
-              if (w.name === 'stRecommended') {
-                return `
-(CASE WHEN t.${w.name} = 1 THEN
-(t.${w.diffAccessor ? w.diffAccessor : w.name} * ${w.weight})
-ELSE 0
-END)
-`;
-              } else {
-                return ` (t.${w.name} * ${w.weight}) `;
-              }
-            })
-            .join(' \n +  ')}
-	      ) * 5 ) + 5 AS score,
-	      t.matchedSkillsArray as skills,
-	      false as invited,
-	      CURRENT_TIMESTAMP AS createdAt
+        gen_random_uuid()::text AS "id",
+        t."userId" as "userId",
+        ${scoutBounty.id}::text as "listingId",
+        t."dollarsEarned" as "dollarsEarned",
+        (((${join(scoreParts, ' + ')}) * 5) + 5) AS "score",
+        t."matchedSkillsArray" as "skills",
+        false as "invited",
+        CURRENT_TIMESTAMP AS "createdAt"
       FROM (
         ${normalizeQuery}
       ) as t
-      WHERE matchedSkillsArray IS NOT NULL
-      ORDER BY score desc
-      LIMIT ${LIMIT};
-    `;
-
-    const selectScoutsWithoutSemicolon = selectScouts.trim().replace(/;$/, '');
-
-    const insertQuery = `
-      INSERT INTO Scouts (id, userId, listingId, dollarsEarned, 
-        score, skills, invited, createdAt)
-      SELECT * FROM (
-        ${selectScoutsWithoutSemicolon}
-      ) AS src
-      ON DUPLICATE KEY UPDATE
-        dollarsEarned = src.dollarsEarned,
-        score = src.score,
-        skills = src.skills,
-        invited = src.invited
+      WHERE t."matchedSkillsArray" IS NOT NULL
+      ORDER BY "score" desc
+      LIMIT ${LIMIT}::int
+      ON CONFLICT ("userId", "listingId") DO UPDATE SET
+        "dollarsEarned" = EXCLUDED."dollarsEarned",
+        "score" = EXCLUDED."score",
+        "skills" = EXCLUDED."skills",
+        "invited" = EXCLUDED."invited"
     `;
 
     logger.debug('Executing insert query for new scouts');
-    await prisma.$executeRawUnsafe(insertQuery);
+    await prisma.$executeRaw(insertQuery);
 
     if (prevScouts.length > 0) {
       const invitedScouts = prevScouts
