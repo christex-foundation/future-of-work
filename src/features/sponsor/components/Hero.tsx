@@ -50,7 +50,7 @@ export function Hero() {
         </div>
 
         <h1 className="max-w-[40rem] text-[2.8rem] leading-[1.1] font-semibold text-slate-800 md:text-[4rem]">
-          Ship Faster With 150K Solana Freelancers
+          Find talent for paid work on Future of Work
         </h1>
 
         <div className="flex w-full flex-col justify-center gap-8 pt-10 pb-8">

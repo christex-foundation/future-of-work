@@ -128,8 +128,8 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
       <Default
         meta={
           <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
+            title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+            description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
             noIndex
           />
         }

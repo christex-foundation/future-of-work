@@ -26,11 +26,11 @@ import {
 } from '../atoms';
 import { useListingForm } from '../hooks';
 import { type ListingFormData } from '../types';
+import { analyzeBrief, BRIEF_SECTIONS } from '../utils/brief';
 import {
   getListingDefaults,
   transformListingToFormListing,
 } from '../utils/form';
-import { analyzeBrief, BRIEF_SECTIONS } from '../utils/brief';
 import { listingToStatus } from '../utils/listingToStatus.ts';
 import { Deadline } from './Form/Deadline';
 import { DescriptionAndTemplate } from './Form/DescriptionAndTemplate/DescriptionAndTemplate';
@@ -186,8 +186,8 @@ function ListingEditor({
   return (
     <>
       <Meta
-        title="Superteam Earn | Work to Earn in Crypto"
-        description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
+        title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+        description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
         noIndex
       />
       <div className="flex min-h-[10vh] flex-col px-3 md:hidden">

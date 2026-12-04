@@ -318,7 +318,7 @@ export async function GET(request: Request) {
                 width: '200px',
                 display: 'flex',
               }}
-              alt="ST Earn Logo"
+              alt="Future of Work Logo"
               src={'/logo/st-earn-white.svg'}
             />
           </div>

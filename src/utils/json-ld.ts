@@ -138,9 +138,6 @@ interface PersonSchema extends BaseSchema {
   };
 }
 
-/**
- * Generate Organization schema for Superteam Earn
- */
 export function generateOrganizationSchema(): OrganizationSchema {
   const baseUrl = getURL();
   return {
@@ -153,7 +150,6 @@ export function generateOrganizationSchema(): OrganizationSchema {
       url: `${baseUrl}assets/square-logo-color.svg`,
     },
     description: AppConfig.description,
-    sameAs: ['https://twitter.com/SuperteamEarn'],
   };
 }
 

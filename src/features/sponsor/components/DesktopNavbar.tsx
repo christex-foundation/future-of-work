@@ -35,7 +35,7 @@ export const DesktopNavbar = () => {
           >
             <LocalImage
               className="h-[1.4rem] cursor-pointer object-contain"
-              alt="Superteam Earn"
+              alt="Future of Work"
               src="/assets/logo.svg"
               loading="eager"
             />
