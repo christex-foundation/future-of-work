@@ -17,6 +17,9 @@ const PAST_DEADLINE = new Date('2026-05-01T00:00:00.000Z');
 const WINNERS_AT = new Date('2026-05-15T00:00:00.000Z');
 const FUTURE_DEADLINE = new Date('2026-12-31T00:00:00.000Z');
 const SKILLS = [{ skills: 'Frontend', subskills: ['React'] }];
+const ELIGIBILITY = [
+  { order: 1, question: 'What would you ship first?', type: 'text' },
+] as const;
 const PAYOUT = {
   token: 'USDC',
   rewardAmount: 500,
@@ -24,6 +27,7 @@ const PAYOUT = {
   rewards: { '1': 500 },
   skills: SKILLS,
   region: 'Global',
+  pocSocials: 'qa-poc@example.com',
 } as const;
 
 const seedId = (n: number): string =>
@@ -225,6 +229,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     await upsert(prisma.sponsors, id, {
       name,
       slug: lower(slug),
+      entityName: name,
       url: `https://${slug.slice(11)}.example.com`,
       industry: 'QA',
       isVerified: true,
@@ -277,6 +282,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       isTalentFilled,
       isVerified: true,
       acceptedTOS: true,
+      telegram: key.replaceAll('-', '_'),
       skills: isTalentFilled ? SKILLS : undefined,
       ...authSubjectWrite(subject, key),
     });
@@ -301,7 +307,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     type: 'bounty' | 'project',
     sponsorId: string,
     pocId: string,
-    flag: 'open' | 'closed' | 'draft',
+    flag: 'open' | 'winners' | 'draft',
   ];
   const listings: readonly ListingRow[] = [
     [ID.l1, 'qa-open-bounty', 'QA open bounty', 'bounty', ID.sA, ID.mA, 'open'],
@@ -321,7 +327,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       'bounty',
       ID.sA,
       ID.mA,
-      'closed',
+      'winners',
     ],
     [
       ID.l4,
@@ -352,7 +358,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     ],
   ];
   for (const [id, slug, title, type, sponsorId, pocId, flag] of listings) {
-    const closed = flag === 'closed';
+    const winners = flag === 'winners';
     const draft = flag === 'draft';
     await upsert(prisma.bounties, id, {
       ...PAYOUT,
@@ -360,18 +366,19 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       slug: lower(slug),
       type,
       description: 'Synthetic QA listing. Not a real engagement.',
-      status: closed ? 'CLOSED' : 'OPEN',
+      status: 'OPEN',
       sponsorId,
       pocId,
       isPublished: !draft,
       isPrivate: false,
       isActive: true,
       isArchived: false,
-      isWinnersAnnounced: closed,
-      deadline: closed ? PAST_DEADLINE : FUTURE_DEADLINE,
+      isWinnersAnnounced: winners,
+      deadline: winners ? PAST_DEADLINE : FUTURE_DEADLINE,
       publishedAt: draft ? null : PUBLISHED_AT,
-      winnersAnnouncedAt: closed ? WINNERS_AT : null,
+      winnersAnnouncedAt: winners ? WINNERS_AT : null,
       compensationType: 'fixed',
+      eligibility: type === 'project' ? ELIGIBILITY : undefined,
     });
   }
 

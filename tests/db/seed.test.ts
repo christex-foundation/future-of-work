@@ -4,6 +4,10 @@ import { skillsArraySchema } from '@/interface/skills';
 import { listingIdsWithParentSkills } from '@/lib/server/data/json-filters';
 import { prisma } from '@/prisma';
 
+import { eligibilityQuestionSchema } from '@/features/listing-builder/types/schema';
+import { getListingStatus } from '@/features/listings/utils/status';
+import { emailRegex } from '@/features/social/utils/regex';
+
 import {
   AUTH_SUBJECT_FIELD,
   assertSeedAllowed,
@@ -103,6 +107,30 @@ describe('synthetic QA seed', () => {
     expect(
       await prisma.userSponsors.count({ where: { userId: admin.id } }),
     ).toBe(1);
+
+    expect(listing.pocSocials).toMatch(emailRegex);
+    const winners = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-closed-bounty' },
+    });
+    expect(winners.status).toBe('OPEN');
+    expect(winners.isWinnersAnnounced).toBe(true);
+    expect(getListingStatus({ ...winners, totalPaymentsMade: 0 })).toBe(
+      'Payment Pending',
+    );
+    const project = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-open-project' },
+    });
+    expect(
+      eligibilityQuestionSchema.array().safeParse(project.eligibility).success,
+    ).toBe(true);
+    const member = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-sponsor-alpha@example.com' },
+    });
+    expect(member.telegram).toBeTruthy();
+    const sponsor = await prisma.sponsors.findUniqueOrThrow({
+      where: { slug: 'qa-sponsor-alpha' },
+    });
+    expect(sponsor.entityName).toBeTruthy();
 
     const second = await runSeed(prisma);
     expect(second).toEqual(first);
