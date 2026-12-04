@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { join, sql } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
@@ -92,43 +93,43 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       }>
     >`
       WITH user_stats AS (
-        SELECT 
-          u.id,
-          u.firstName,
-          u.lastName,
-          u.email,
-          u.skills,
-          u.telegram,
-          u.twitter,
-          u.website,
-          u.discord,
-          u.username,
-          u.photo,
-          u.bio,
-          u.community,
-          u.interests,
-          u.createdAt,
-          COALESCE(submission_stats.total_submissions, 0) as totalSubmissions,
-          COALESCE(submission_stats.wins, 0) as wins,
-          COALESCE(submission_stats.listing_winnings, 0) as totalEarnings
-        FROM User u
+        SELECT
+          u."id",
+          u."firstName",
+          u."lastName",
+          u."email",
+          u."skills",
+          u."telegram",
+          u."twitter",
+          u."website",
+          u."discord",
+          u."username",
+          u."photo",
+          u."bio",
+          u."community",
+          u."interests",
+          u."createdAt",
+          COALESCE(submission_stats.total_submissions, 0)::int as "totalSubmissions",
+          COALESCE(submission_stats.wins, 0)::int as wins,
+          COALESCE(submission_stats.listing_winnings, 0)::float8 as "totalEarnings"
+        FROM "User" u
         LEFT JOIN (
-          SELECT 
-            s.userId,
-            COUNT(*) as total_submissions,
-            COUNT(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN 1 END) as wins,
-            COALESCE(SUM(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN s.rewardInUSD ELSE 0 END), 0) as listing_winnings
-          FROM Submission s
-          INNER JOIN Bounties l ON s.listingId = l.id
-          GROUP BY s.userId
-        ) submission_stats ON u.id = submission_stats.userId
-        WHERE u.location IN (${superteamCountries})
+          SELECT
+            s."userId",
+            COUNT(*)::int as total_submissions,
+            COUNT(CASE WHEN s."isWinner" = true AND l."isWinnersAnnounced" = true THEN 1 END)::int as wins,
+            COALESCE(SUM(CASE WHEN s."isWinner" = true AND l."isWinnersAnnounced" = true THEN s."rewardInUSD" ELSE 0 END), 0)::float8 as listing_winnings
+          FROM "Submission" s
+          INNER JOIN "Bounties" l ON s."listingId" = l."id"
+          GROUP BY s."userId"
+        ) submission_stats ON u."id" = submission_stats."userId"
+        WHERE u."location" IN (${join(superteamCountries.map((country) => sql`${country}::text`))})
       )
-      SELECT 
+      SELECT
         *,
-        ROW_NUMBER() OVER (ORDER BY totalEarnings DESC, wins DESC, totalSubmissions DESC) as \`rank\`
+        ROW_NUMBER() OVER (ORDER BY "totalEarnings" DESC, wins DESC, "totalSubmissions" DESC)::int as "rank"
       FROM user_stats
-      ORDER BY totalEarnings DESC, wins DESC, totalSubmissions DESC
+      ORDER BY "totalEarnings" DESC, wins DESC, "totalSubmissions" DESC
     `;
 
     logger.info('Successfully fetched and processed user details');

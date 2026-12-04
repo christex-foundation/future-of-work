@@ -4,9 +4,9 @@
 
 ## Current
 
-The app runs on Vercel in `fra1`. MySQL 8.4 is in Western Europe. The vendor is not chosen here. Postgres is not used.
+The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, pushes the Prisma schema to an empty MySQL 8.4, runs `pnpm test`, applies `prisma/migrations` to a second empty database, and runs `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code`. Prisma 7.4 reads the shadow database from `SHADOW_DATABASE_URL` in `prisma.config.ts`. This CLI rejects a `--shadow-database-url` flag. `prisma db push` is only that empty test database. `audit` is non-blocking.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, applies the Prisma schema from empty to `postgres:17` (`migrate diff --from-empty | db execute --stdin`), runs `pnpm test`, then `pnpm test:db`. There are no migrations until PR 7. `prisma db push` is not used. `audit` is non-blocking.
 
 `image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. It is not a required check.
 
@@ -77,7 +77,7 @@ flowchart LR
     app["app container"]
     migrate["migrate container"]
   end
-  db[("MySQL 8.4")]
+  db[("Postgres 17")]
   redis["Redis 7 and HTTP proxy, optional"]
   users --> web
   users --> proxy --> app

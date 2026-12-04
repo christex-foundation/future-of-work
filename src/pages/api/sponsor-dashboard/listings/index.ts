@@ -37,47 +37,43 @@ async function handler(
 ): Promise<void> {
   const userSponsorId = req.userSponsorId;
   try {
-    const data: SponsorListing[] = await prisma.$queryRawUnsafe(
-      `
+    const data: SponsorListing[] = await prisma.$queryRaw<SponsorListing[]>`
       SELECT
-        b.type as type,
-        b.id,
-        b.title,
-        b.slug,
-        b.token,
-        b.status,
-        b.deadline,
-        b.isPublished,
-        b.publishedAt,
-        b.rewards,
-        b.rewardAmount,
-        (SELECT COUNT(*) FROM Submission s WHERE s.listingId = b.id AND s.isPaid = 1) as totalPaymentsMade,
-        b.maxBonusSpots,
-        b.isWinnersAnnounced,
-        b.maxRewardAsk,
-        b.minRewardAsk,
-        b.compensationType,
-        b.createdAt,
-        b.isFndnPaying,
-        b.usdValue,
-        b.isPro,
-        CAST((SELECT COUNT(*) FROM Submission s WHERE s.listingId = b.id) AS SIGNED) as submissionCount
-      FROM Bounties b
-      WHERE b.isActive = true
-        AND b.isArchived = false
-        AND b.sponsorId = ?
-        AND b.status <> ?
-      ORDER BY b.createdAt DESC
-    `,
-      userSponsorId,
-      status.CLOSED,
-    );
+        b."type" as type,
+        b."id",
+        b."title",
+        b."slug",
+        b."token",
+        b."status",
+        b."deadline",
+        b."isPublished",
+        b."publishedAt",
+        b."rewards",
+        b."rewardAmount",
+        (SELECT COUNT(*)::int FROM "Submission" s WHERE s."listingId" = b."id" AND s."isPaid" = true) as "totalPaymentsMade",
+        b."maxBonusSpots",
+        b."isWinnersAnnounced",
+        b."maxRewardAsk",
+        b."minRewardAsk",
+        b."compensationType",
+        b."createdAt",
+        b."isFndnPaying",
+        b."usdValue",
+        b."isPro",
+        (SELECT COUNT(*)::int FROM "Submission" s WHERE s."listingId" = b."id") as "submissionCount"
+      FROM "Bounties" b
+      WHERE b."isActive" = true
+        AND b."isArchived" = false
+        AND b."sponsorId" = ${userSponsorId}::text
+        AND b."status" <> ${status.CLOSED}
+      ORDER BY b."createdAt" DESC
+    `;
 
     const serializedData = data.map((item) => ({
       ...item,
       submissionCount: Number(item.submissionCount),
-      isFndnPaying: Boolean(Number(item.isFndnPaying)),
-      isPro: Boolean(Number(item.isPro)),
+      isFndnPaying: Boolean(item.isFndnPaying),
+      isPro: Boolean(item.isPro),
     }));
 
     logger.info(`Successfully fetched listings for sponsor ${userSponsorId}`);

@@ -21,7 +21,7 @@ The secure-coding rule this record implements is the following.
 
 CI will run Semgrep in diff-aware mode. An import that already exists on the base branch does not fail the check. A new import outside `src/lib/server/data/` does.
 
-The engine is not settled by this record. Today the client is Prisma 7.4.2. `src/prisma.ts` uses `@prisma/adapter-mariadb`, and it also constructs the PlanetScale adapter for that provider's URLs. [ADR-0005](0005-mariadb-prisma-migrations-only.md) still names MySQL 8.4. Neon Postgres is under review elsewhere. This record does not choose an engine and does not add SQL that only one engine accepts.
+The engine is now settled by [ADR-0031](0031-neon-postgres-with-prisma-adapter-pg.md): Postgres 17 through `@prisma/adapter-pg`. This record still owns the data-access boundary, not the engine.
 
 [ADR-0009](0009-src-sldtp-module-boundary.md) says the planned `platform` module owns the client. That module is not in the tree. Until it exists, the functions live in `src/lib/server/data/`. One later pull request can move that directory under `platform`. Routes do not import `src/prisma.ts` in either place.
 

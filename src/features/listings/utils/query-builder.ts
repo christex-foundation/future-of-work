@@ -12,6 +12,13 @@ import {
   type QueryParamsSchema,
 } from '@/features/listings/constants/schema';
 
+import {
+  listingIdsWithParentSkills,
+  listingIdsWithSubskills,
+} from '@/lib/server/data/json-filters';
+
+import { lower } from '@/utils/normalize';
+
 import { getRegionsForListingFilter } from './region';
 import { findSkillBySlug } from './skill';
 
@@ -25,9 +32,18 @@ interface ListingQueryResult {
   readonly take?: number;
 }
 
-function getSkillFilter(
+async function idsWhere(
+  ids: string[],
+): Promise<BountiesWhereInput | null> {
+  if (ids.length === 0) {
+    return { id: { in: [] } };
+  }
+  return { id: { in: ids } };
+}
+
+async function getSkillFilter(
   category: z.infer<typeof ListingCategorySchema>,
-): BountiesWhereInput | null {
+): Promise<BountiesWhereInput | null> {
   if (category === 'All' || category === 'For You') {
     return null;
   }
@@ -45,23 +61,20 @@ function getSkillFilter(
     return null;
   }
 
-  if (category === 'Development' || category === 'Other') {
-    return {
-      OR: skillsToFilter.map((skill) => ({
-        skills: {
-          path: '$[*].skills',
-          array_contains: [skill],
-        },
-      })),
-    };
-  } else {
-    return {
-      skills: {
-        path: '$[*].skills',
-        array_contains: skillsToFilter,
-      },
-    };
+  return idsWhere(await listingIdsWithParentSkills(skillsToFilter));
+}
+
+async function skillOrSubskillWhere(
+  skillInfo: { readonly type: 'parent' | 'subskill'; readonly name: string },
+): Promise<BountiesWhereInput> {
+  if (skillInfo.type === 'parent') {
+    return (await idsWhere(
+      await listingIdsWithParentSkills([skillInfo.name]),
+    )) as BountiesWhereInput;
   }
+  return (await idsWhere(
+    await listingIdsWithSubskills([skillInfo.name]),
+  )) as BountiesWhereInput;
 }
 
 function getStatusSpecificWhereClauses(
@@ -201,13 +214,8 @@ export async function buildListingQuery(
     }
 
     if (userSkills.length > 0) {
-      const skillConditions = userSkills.map((skill) => ({
-        skills: {
-          path: '$[*].skills',
-          array_contains: [skill],
-        },
-      }));
-      forYouConditions.push(...skillConditions);
+      const skillIds = await listingIdsWithParentSkills(userSkills);
+      forYouConditions.push({ id: { in: skillIds } });
     }
 
     forYouConditions.push({
@@ -233,7 +241,7 @@ export async function buildListingQuery(
   }
 
   if (context === 'sponsor' && sponsor) {
-    const sponsorKey = sponsor.toLowerCase();
+    const sponsorKey = lower(sponsor);
 
     where.sponsor = {
       slug: sponsorKey,
@@ -265,23 +273,7 @@ export async function buildListingQuery(
     const skillInfo = findSkillBySlug(skill);
 
     if (skillInfo) {
-      if (skillInfo.type === 'parent') {
-        // Filter by parent skill
-        andConditions.push({
-          skills: {
-            path: '$[*].skills',
-            array_contains: [skillInfo.name],
-          },
-        });
-      } else {
-        // Filter by subskill
-        andConditions.push({
-          skills: {
-            path: '$[*].subskills',
-            array_contains: [skillInfo.name],
-          },
-        });
-      }
+      andConditions.push(await skillOrSubskillWhere(skillInfo));
     }
   }
 
@@ -310,23 +302,7 @@ export async function buildListingQuery(
       const skillInfo = findSkillBySlug(skill);
 
       if (skillInfo) {
-        if (skillInfo.type === 'parent') {
-          // Filter by parent skill
-          andConditions.push({
-            skills: {
-              path: '$[*].skills',
-              array_contains: [skillInfo.name],
-            },
-          });
-        } else {
-          // Filter by subskill
-          andConditions.push({
-            skills: {
-              path: '$[*].subskills',
-              array_contains: [skillInfo.name],
-            },
-          });
-        }
+        andConditions.push(await skillOrSubskillWhere(skillInfo));
       }
     }
   }
@@ -355,7 +331,7 @@ export async function buildListingQuery(
       ? category
       : effectiveCategory;
 
-  const skillFilter = getSkillFilter(categoryToFilter);
+  const skillFilter = await getSkillFilter(categoryToFilter);
   if (skillFilter) {
     andConditions.push(skillFilter);
   }

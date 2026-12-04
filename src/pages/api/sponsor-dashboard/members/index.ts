@@ -23,6 +23,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           user: {
             [field]: {
               contains: searchText,
+              mode: 'insensitive',
             },
           },
         })),

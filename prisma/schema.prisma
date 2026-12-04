@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider     = "mysql"
+  provider     = "postgresql"
   relationMode = "prisma"
 }
 
@@ -13,7 +13,7 @@ model Bounties {
   id                 String             @id @default(uuid())
   title              String
   slug               String             @unique
-  description        String?            @db.LongText
+  description        String?            @db.Text
   deadline           DateTime?
   commitmentDate     DateTime?
   eligibility        Json?
@@ -185,7 +185,7 @@ model Comment {
   submissionId     String?
   type             CommentType       @default(NORMAL)
   author           User              @relation(fields: [authorId], references: [id])
-  repliedTo        Comment?          @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  repliedTo        Comment?          @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   replies          Comment[]         @relation("CommentReplies")
   listing          Bounties?         @relation(fields: [refId], references: [id], map: "Comment_Listing_fkey")
   submission       Submission?       @relation(fields: [refId], references: [id], map: "Comment_Submission_fkey")
@@ -496,7 +496,7 @@ model User {
   linkedTwitter      Json?
   referralCode       String?              @unique
   referredById       String?
-  referredBy         User?                @relation("UserReferrals", fields: [referredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  referredBy         User?                @relation("UserReferrals", fields: [referredById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   referrals          User[]               @relation("UserReferrals")
   telegramUsers      TelegramUser[]
   emailLogs          emailLogs[]

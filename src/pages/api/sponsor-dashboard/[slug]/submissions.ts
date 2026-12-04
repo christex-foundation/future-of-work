@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
@@ -20,7 +21,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     const query = await prisma.submission.findMany({
       where: {
         listing: {
-          slug,
+          slug: lower(slug),
           isActive: true,
           sponsor: { id: req.userSponsorId },
         },

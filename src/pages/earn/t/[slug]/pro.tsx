@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { prisma } from '@/prisma';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
 
 interface ProSharePageProps {
@@ -90,7 +91,9 @@ export const getServerSideProps: GetServerSideProps<ProSharePageProps> = async (
       's-maxage=60, stale-while-revalidate=600',
     );
 
-    const username = Array.isArray(slug) ? slug[0] : (slug as string);
+    const username = lower(
+      String(Array.isArray(slug) ? slug[0] : slug),
+    );
 
     const talent = await prisma.user.findUnique({
       where: { username },

@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';
@@ -28,7 +29,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   try {
     logger.debug('Checking username availability');
     const user = await prisma.user.findUnique({
-      where: { username },
+      where: { username: lower(username) },
       select: { id: true },
     });
     if (user && user.id === userId) {

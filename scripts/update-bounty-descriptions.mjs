@@ -1,4 +1,4 @@
-import mysql from 'mysql2/promise';
+import { createPrisma, describeTarget, getDatabaseUrl } from './prisma.mjs';
 
 // Proper, realistic descriptions for the FOW-seeded bounties, keyed by slug.
 // Rendered as HTML on the listing detail page (html-react-parser).
@@ -173,26 +173,20 @@ const DESCRIPTIONS = {
 <p>Submissions are now closed and under review for winner selection.</p>`,
 };
 
-const url = new URL(process.env.DATABASE_URL);
-const target = `${url.hostname}:${url.port || 3306}`;
-const conn = await mysql.createConnection({
-  host: url.hostname,
-  port: parseInt(url.port) || 3306,
-  user: url.username || 'root',
-  password: url.password ? decodeURIComponent(url.password) : undefined,
-  database: url.pathname.slice(1),
-});
+const databaseUrl = getDatabaseUrl();
+const prisma = createPrisma();
+const target = describeTarget(databaseUrl);
 
 console.log(`Connected to ${target}`);
 let updated = 0;
 let missing = 0;
 for (const [slug, html] of Object.entries(DESCRIPTIONS)) {
   const desc = html.trim();
-  const [res] = await conn.execute(
-    'UPDATE Bounties SET description = ? WHERE slug = ?',
-    [desc, slug],
-  );
-  if (res.affectedRows > 0) {
+  const res = await prisma.bounties.updateMany({
+    where: { slug },
+    data: { description: desc },
+  });
+  if (res.count > 0) {
     updated += 1;
     console.log(`  ✓ ${slug} (${desc.length} chars)`);
   } else {
@@ -201,4 +195,4 @@ for (const [slug, html] of Object.entries(DESCRIPTIONS)) {
   }
 }
 console.log(`\nDone on ${target}: ${updated} updated, ${missing} not found.`);
-await conn.end();
+await prisma.$disconnect();

@@ -47,6 +47,7 @@ vi.mock('@/features/sponsor-dashboard/utils/paymentRPCValidation', () => ({
 
 vi.mock('@/prisma', () => ({
   prisma: {
+    $queryRaw: async () => [],
     user: {
       findUnique: async () =>
         state.privyDid

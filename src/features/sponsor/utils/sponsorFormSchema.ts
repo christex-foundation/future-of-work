@@ -78,7 +78,8 @@ export const userSponsorDetailsSchema = z.object({
     .regex(
       /^[a-zA-Z0-9_-]+$/,
       'Only letters, numbers, underscores, and hyphens are allowed',
-    ),
+    )
+    .toLowerCase(),
   photo: z.string().optional(),
   // Telegram is hidden in the sponsor flow but kept optional for back-compat.
   // `.nullish()` because the API extracts the username and yields null when empty.

@@ -27,7 +27,7 @@ sequenceDiagram
 
 ## Current data
 
-`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so MySQL does not enforce foreign keys. The baseline is `prisma/migrations/0_init` ([ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md)). [ADR-0005](../adr/0005-mariadb-prisma-migrations-only.md) still plans real foreign keys after an orphan-row check.
+`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so Postgres does not enforce foreign keys yet ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). Real foreign keys land in PR 7. There are no migrations until that baseline.
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
 

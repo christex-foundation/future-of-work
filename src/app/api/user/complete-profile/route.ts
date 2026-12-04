@@ -8,6 +8,7 @@ import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
+import { lower } from '@/utils/normalize';
 import { generateUniqueReferralCode } from '@/utils/referralCodeGenerator';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -111,10 +112,7 @@ export async function POST(request: NextRequest) {
 
     const filteredData = filterAllowedFields(body, allowedFields);
 
-    const referralCodeRaw = (body?.referralCode || '')
-      .toString()
-      .trim()
-      .toUpperCase();
+    const referralCodeRaw = lower((body?.referralCode || '').toString().trim());
 
     const referredByUpdate: { referredById?: string } = {};
     if (referralCodeRaw && !user.referredById) {
@@ -185,7 +183,7 @@ export async function POST(request: NextRequest) {
         await usernameSuperRefine(data, ctx, user.id, {
           isUsernameAvailable: async (username, currentUserId) => {
             const existingUser = await prisma.user.findUnique({
-              where: { username },
+              where: { username: lower(username) },
               select: { id: true },
             });
             return !existingUser || existingUser.id === currentUserId;

@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithAgent } from '@/features/auth/types';
@@ -14,7 +15,7 @@ async function getAgentListingDetailsBySlug(slug: string): Promise<any> {
 
   const result = await prisma.bounties.findFirst({
     where: {
-      slug,
+      slug: lower(slug),
       isActive: true,
       agentAccess: { in: ['AGENT_ALLOWED', 'AGENT_ONLY'] },
       sponsor: {

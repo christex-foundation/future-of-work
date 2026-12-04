@@ -14,14 +14,16 @@ COPY package.json pnpm-lock.yaml prisma.config.ts ./
 COPY prisma ./prisma
 ARG APP_ENV=development
 ARG NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
-ARG DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+ARG DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
 ARG APP_ENV=development
 ARG NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
-ARG DATABASE_URL=mysql://build:build@127.0.0.1:3306/build
+ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+ARG DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build
 ARG NEXT_PUBLIC_PRIVY_APP_ID=build-placeholder-0000000
 ARG PRIVY_APP_SECRET=build-placeholder
 ARG PRIVY_VERIFICATION_KEY=build-placeholder

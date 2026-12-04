@@ -141,7 +141,7 @@ export const createListingFormSchema = ({
           /^-*[a-z0-9]+(?:-[a-z0-9]+)*-*$/,
           'Slug should only contain lowercase alphabets, numbers, and hyphens',
         )
-        .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '')),
+        .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '').toLowerCase()),
       // we cannot call slug check api here,
       // coz once slug is dirty, any field other change will also trigger this
       pocSocials: z

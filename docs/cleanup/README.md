@@ -11,7 +11,7 @@ Nothing in `src/` is deleted by the pull request that adds this directory. Later
 3. Hackathons (F-34), Superteam marketing pages (F-79), and the hello route (F-81).
 4. Regions and chapter membership (F-65/F-66), the activity feed (F-63), and submission likes (F-38).
 5. Outside services: Sumsub (F-12), Earncognito (F-69), Airtable and Sheets (F-70), ZeroBounce (F-07), the separate X login (F-16), and the Telegram bot constants (F-59). Payment recording switches on in our own database.
-6. Prisma moves from MySQL to Neon Postgres.
+6. Prisma moves from MySQL to Neon Postgres. This pull request is the engine move; it removes no feature.
 7. The fresh baseline schema.
 
 ## Files

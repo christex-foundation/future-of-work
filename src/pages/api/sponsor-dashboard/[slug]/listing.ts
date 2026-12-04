@@ -2,6 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithSponsor } from '@/features/auth/types';
@@ -39,7 +40,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     const result = await prisma.bounties.findFirst({
       where: {
-        slug,
+        slug: lower(slug),
         type,
         isActive: true,
       },

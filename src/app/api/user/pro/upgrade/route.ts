@@ -47,19 +47,19 @@ export async function POST(): Promise<NextResponse> {
         totalWinnings: number;
       }>
     >`
-      SELECT 
-        COALESCE(submission_stats.listing_winnings, 0) as totalWinnings
-      FROM User u
+      SELECT
+        COALESCE(submission_stats.listing_winnings, 0)::float8 as "totalWinnings"
+      FROM "User" u
       LEFT JOIN (
-        SELECT 
-          s.userId,
-          COALESCE(SUM(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN s.rewardInUSD ELSE 0 END), 0) as listing_winnings
-        FROM Submission s
-        INNER JOIN Bounties l ON s.listingId = l.id
-        WHERE s.userId = ${userId}
-        GROUP BY s.userId
-      ) submission_stats ON u.id = submission_stats.userId
-      WHERE u.id = ${userId}
+        SELECT
+          s."userId",
+          COALESCE(SUM(CASE WHEN s."isWinner" = true AND l."isWinnersAnnounced" = true THEN s."rewardInUSD" ELSE 0 END), 0)::float8 as listing_winnings
+        FROM "Submission" s
+        INNER JOIN "Bounties" l ON s."listingId" = l."id"
+        WHERE s."userId" = ${userId}::text
+        GROUP BY s."userId"
+      ) submission_stats ON u."id" = submission_stats."userId"
+      WHERE u."id" = ${userId}::text
     `;
 
     if (!stats || stats.length === 0 || !stats[0]) {

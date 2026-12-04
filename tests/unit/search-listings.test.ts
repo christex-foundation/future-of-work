@@ -9,9 +9,12 @@ vi.mock('@/features/auth/utils/getPrivyToken', () => ({
 
 vi.mock('@/prisma', () => ({
   prisma: {
-    $queryRawUnsafe: async (sql: string) => {
+    $queryRaw: async (query: { readonly strings?: readonly string[] }) => {
+      const sql = Array.isArray(query?.strings)
+        ? query.strings.join(' ')
+        : String(query);
       queries.sql.push(sql);
-      if (sql.includes('as totalCount')) {
+      if (sql.includes('totalCount')) {
         return [{ totalCount: 1n }];
       }
       return [

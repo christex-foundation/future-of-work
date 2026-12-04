@@ -34,6 +34,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         ? {
             name: {
               contains: searchString,
+              mode: 'insensitive' as const,
             },
           }
         : {};
@@ -69,6 +70,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             sponsor: {
               name: {
                 contains: searchString,
+                mode: 'insensitive' as const,
               },
             },
           }

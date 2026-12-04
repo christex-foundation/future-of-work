@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -16,7 +17,7 @@ const generateCandidate = (length = 7): string => {
 
 export const generateUniqueReferralCode = async (): Promise<string> => {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const candidate = generateCandidate(7);
+    const candidate = lower(generateCandidate(7));
     const exists = await prisma.user.findUnique({
       where: { referralCode: candidate },
       select: { id: true },
@@ -25,7 +26,7 @@ export const generateUniqueReferralCode = async (): Promise<string> => {
   }
 
   while (true) {
-    const candidate = generateCandidate(7);
+    const candidate = lower(generateCandidate(7));
     const exists = await prisma.user.findUnique({
       where: { referralCode: candidate },
       select: { id: true },

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { api } from '@/lib/api';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
 import { Login } from '@/features/auth/components/Login';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
@@ -583,8 +584,7 @@ export const getServerSideProps: GetServerSideProps = async ({
   req,
 }) => {
   try {
-    const slug =
-      (params?.slug as string | undefined)?.trim().toUpperCase() || '';
+    const slug = lower((params?.slug as string | undefined)?.trim() || '');
 
     const inviter = slug
       ? await prisma.user.findUnique({
