@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { skillsArraySchema } from '@/interface/skills';
+import { listingIdsWithParentSkills } from '@/lib/server/data/json-filters';
 import { prisma } from '@/prisma';
 
 import {
@@ -66,13 +68,31 @@ describe('synthetic QA seed', () => {
       tokens: 1,
       comments: 3,
       submissions: 2,
-      memberships: 2,
+      memberships: 3,
     });
 
     const talent = await prisma.user.findUniqueOrThrow({
       where: { email: 'qa-talent-1@example.com' },
     });
     expect(talent[AUTH_SUBJECT_FIELD]).toBe('seed:qa-talent-1');
+    expect(skillsArraySchema.safeParse(talent.skills).success).toBe(true);
+
+    const listing = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-open-bounty' },
+    });
+    expect(skillsArraySchema.safeParse(listing.skills).success).toBe(true);
+    const frontendIds = await listingIdsWithParentSkills(['Frontend']);
+    expect(frontendIds).toHaveLength(6);
+
+    const admin = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-admin@example.com' },
+    });
+    expect(admin.role).toBe('GOD');
+    expect(admin.isTalentFilled).toBe(true);
+    expect(admin.currentSponsorId).toBeTruthy();
+    expect(
+      await prisma.userSponsors.count({ where: { userId: admin.id } }),
+    ).toBe(1);
 
     const second = await runSeed(prisma);
     expect(second).toEqual(first);

@@ -16,7 +16,7 @@ const PUBLISHED_AT = new Date('2026-04-01T00:00:00.000Z');
 const PAST_DEADLINE = new Date('2026-05-01T00:00:00.000Z');
 const WINNERS_AT = new Date('2026-05-15T00:00:00.000Z');
 const FUTURE_DEADLINE = new Date('2026-12-31T00:00:00.000Z');
-const SKILLS = [{ skills: 'Development', subskills: ['Frontend'] }];
+const SKILLS = [{ skills: 'Frontend', subskills: ['React'] }];
 const PAYOUT = {
   token: 'USDC',
   rewardAmount: 500,
@@ -170,7 +170,7 @@ export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
       where: { id: { in: [ID.subW, ID.subR] } },
     }),
     prisma.userSponsors.count({
-      where: { userId: { in: [ID.mA, ID.mB] } },
+      where: { userId: { in: [ID.admin, ID.mA, ID.mB] } },
     }),
   ]);
   return {
@@ -240,7 +240,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     isTalentFilled: boolean,
   ];
   const users: readonly UserRow[] = [
-    [ID.admin, 'qa-admin', 'Admin', 'GOD', adminSubject, null, false],
+    [ID.admin, 'qa-admin', 'Admin', 'GOD', adminSubject, ID.sA, true],
     [
       ID.mA,
       'qa-sponsor-alpha',
@@ -274,11 +274,13 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       isTalentFilled,
       isVerified: true,
       acceptedTOS: true,
+      skills: isTalentFilled ? SKILLS : undefined,
       ...authSubjectWrite(subject, key),
     });
   }
 
   for (const [userId, sponsorId] of [
+    [ID.admin, ID.sA],
     [ID.mA, ID.sA],
     [ID.mB, ID.sB],
   ] as const) {
