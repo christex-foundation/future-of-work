@@ -11,6 +11,7 @@ const repoRoot = path.resolve(
 );
 const script = path.join(repoRoot, 'scripts/assert-staging-database-url.mjs');
 const password = 'secretpass';
+const username = 'user';
 const host = 'db.example.invalid';
 
 interface CliResult {
@@ -20,7 +21,7 @@ interface CliResult {
 }
 
 const databaseUrl = (scheme: string, hostname: string): string =>
-  `${scheme}://user:${password}@${hostname}/app`;
+  `${scheme}://${username}:${password}@${hostname}/app`;
 
 const runCli = (
   databaseUrlValue: string | undefined,
@@ -43,15 +44,17 @@ const runCli = (
   };
 };
 
-const outputAfterMask = (result: CliResult): string => {
-  const newline = result.stdout.indexOf('\n');
-  const rest = newline === -1 ? '' : result.stdout.slice(newline + 1);
-  return `${rest}${result.stderr}`;
+const unmaskedText = (result: CliResult): string => {
+  const stdout = result.stdout
+    .split('\n')
+    .filter((line) => !line.startsWith('::add-mask::'))
+    .join('\n');
+  return `${stdout}${result.stderr}`;
 };
 
 const expectPasswordOnlyInMask = (result: CliResult, url: string): void => {
   expect(result.stdout.startsWith(`::add-mask::${url}\n`)).toBe(true);
-  expect(outputAfterMask(result)).not.toContain(password);
+  expect(unmaskedText(result)).not.toContain(password);
 };
 
 describe('assert-staging-database-url', () => {
@@ -77,6 +80,15 @@ describe('assert-staging-database-url', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('::add-mask::   \n');
     expect(result.stderr).toBe('empty-url\n');
+  });
+
+  it('fails when the url is not trimmed', () => {
+    const url = ` ${databaseUrl('postgresql', host)}`;
+    const result = runCli(url, host);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('untrimmed-url\n');
+    expectPasswordOnlyInMask(result, url);
   });
 
   it('fails when the prefix is missing', () => {
@@ -111,9 +123,12 @@ describe('assert-staging-database-url', () => {
     const result = runCli(url, host);
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe(`::add-mask::${url}\n`);
+    expect(result.stdout.startsWith(`::add-mask::${url}\n`)).toBe(true);
+    expect(result.stdout).toContain(`::add-mask::${password}\n`);
+    expect(result.stdout).toContain(`::add-mask::${username}\n`);
+    expect(result.stdout).toContain(`::add-mask::${host}\n`);
     expect(result.stderr).toBe('');
-    expect(outputAfterMask(result)).not.toContain(password);
+    expect(unmaskedText(result)).not.toContain(password);
   });
 
   it('accepts a postgres url whose host starts with the prefix', () => {
@@ -121,18 +136,46 @@ describe('assert-staging-database-url', () => {
     const result = runCli(url, host);
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe(`::add-mask::${url}\n`);
+    expect(result.stdout.startsWith(`::add-mask::${url}\n`)).toBe(true);
     expect(result.stderr).toBe('');
-    expect(outputAfterMask(result)).not.toContain(password);
+    expect(unmaskedText(result)).not.toContain(password);
   });
 
-  it('accepts a host that continues past the prefix', () => {
+  it('accepts a host that continues past the prefix as a DNS label', () => {
     const url = databaseUrl('postgresql', host);
     const result = runCli(url, 'db.example');
 
     expect(result.status).toBe(0);
     expect(result.stdout.startsWith('::add-mask::')).toBe(true);
-    expect(outputAfterMask(result)).not.toContain(password);
+    expect(unmaskedText(result)).not.toContain(password);
+  });
+
+  it('rejects a host that shares a prefix string but not a DNS label', () => {
+    const url = databaseUrl('postgresql', host);
+    const result = runCli(url, 'db.exampl');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('host-mismatch\n');
+    expectPasswordOnlyInMask(result, url);
+  });
+
+  it('rejects a host query that overrides the authority host', () => {
+    const url = `${databaseUrl('postgresql', host)}?host=other.example.invalid`;
+    const result = runCli(url, host);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('host-mismatch\n');
+    expectPasswordOnlyInMask(result, url);
+    expect(result.stdout).toContain('::add-mask::other.example.invalid\n');
+  });
+
+  it('rejects a hostname query that overrides the authority host', () => {
+    const url = `${databaseUrl('postgresql', host)}?hostname=other.example.invalid`;
+    const result = runCli(url, host);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('host-mismatch\n');
+    expectPasswordOnlyInMask(result, url);
   });
 
   it('rejects a mysql url', () => {

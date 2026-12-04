@@ -43,16 +43,16 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install
-        env:
-          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
-        run: pnpm install --frozen-lockfile
       - name: Guard database URL
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
         run: node scripts/assert-staging-database-url.mjs
+      - name: Install
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+        run: pnpm install --frozen-lockfile
       - name: Seed
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
