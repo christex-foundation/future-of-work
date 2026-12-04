@@ -1,5 +1,6 @@
 import { type NextConfig } from 'next';
 
+import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
 import { baselineSecurityHeaders } from './src/lib/security-headers';
 
 const APP_ENV_VALUES = [
@@ -40,6 +41,7 @@ function resolveBuildSiteUrl(appEnv: (typeof APP_ENV_VALUES)[number]): string {
 }
 
 const buildAppEnv = readBuildAppEnv();
+resolveAgentEmailDomain(buildAppEnv, process.env.AGENT_EMAIL_DOMAIN);
 const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
 process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
 // eslint-disable-next-line @typescript-eslint/no-require-imports

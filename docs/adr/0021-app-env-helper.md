@@ -35,7 +35,7 @@ Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 - Indexing is allowed only when `APP_ENV` is `production`. Other values get `X-Robots-Tag: noindex`, `robots.txt` of `Disallow: /`, and an empty sitemap. This replaces the Vercel preview check.
 - Cloudinary upload folders keep a `-dev` suffix unless `APP_ENV` is `production`. The signed upload is created on the server, where `APP_ENV` is set.
 - `getSiteUrl()` has no Superteam hostname fallback. Canonical URLs, share links, profile links, Open Graph asset URLs, and the same-app host check use it.
-- `AGENT_EMAIL_DOMAIN` is the agent registration email host. Required in staging, preview, and production. development and test fall back to `agents.example.invalid`. `getAgentEmailDomain()` has no Superteam hostname fallback. The boot check calls it so a missing value fails at process load.
+- `AGENT_EMAIL_DOMAIN` is the agent registration email host. Required in staging, preview, and production. development and test fall back to `agents.example.invalid`. `resolveAgentEmailDomain()` in `src/lib/agent-email-domain.ts` has no Superteam hostname fallback. A value with `@` or a URI scheme throws. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `getAgentEmailDomain()` in `src/lib/env.ts` reads the same helper.
 - Earn-only `VERCEL_ENV` branches are removed, not reimplemented. PostHog survey ids, Airtable payment category ids, and the Telegram bot URL stay on the value this fork already used when `VERCEL_ENV` was unset. Conversion popups stay behind `CONVERSION_POPUPS_ENABLED`.
 - Privy `loginMethods` is `['email']`. The sign-in screen offers Continue with Email.
 

@@ -1,3 +1,5 @@
+import { resolveAgentEmailDomain } from './agent-email-domain';
+
 const APP_ENV_VALUES = [
   'development',
   'test',
@@ -40,25 +42,8 @@ function readSiteUrl(): string {
   return withProtocol.replace(/\/+$/, '');
 }
 
-function isAgentEmailHost(value: string): boolean {
-  return !value.includes('@') && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value);
-}
-
 function readAgentEmailDomain(): string {
-  const configured = process.env.AGENT_EMAIL_DOMAIN?.trim();
-  if (configured) {
-    if (!isAgentEmailHost(configured)) {
-      throw new Error(
-        'AGENT_EMAIL_DOMAIN must be a host, with no @ and no scheme.',
-      );
-    }
-    return configured;
-  }
-  const appEnv = readAppEnv();
-  if (appEnv === 'development' || appEnv === 'test') {
-    return 'agents.example.invalid';
-  }
-  throw new Error('Missing required environment variable AGENT_EMAIL_DOMAIN.');
+  return resolveAgentEmailDomain(readAppEnv(), process.env.AGENT_EMAIL_DOMAIN);
 }
 
 /**
