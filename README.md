@@ -91,6 +91,12 @@ The setup notes below are the upstream Earn instructions and still describe this
   pnpm exec prisma migrate deploy
   ```
 
+  Load the synthetic QA seed. The command refuses to run unless `SEED_ALLOW` is exactly `staging`. See [Load synthetic QA data](docs/dev-staging-data.md).
+
+  ```bash
+  SEED_ALLOW=staging pnpm db:seed
+  ```
+
 - <img src="https://avatars.githubusercontent.com/u/81824329" title="Privy" alt="privy" width="28" height="28" /> [Privy](https://www.privy.io/) setup:
   - Create a new privy app, Client Side Web App
   - Add env variables `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET`

@@ -18,6 +18,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [archive/strip/](archive/strip/) | Archived allowlist, generated ledger, and the Daybreak deletion ledger. Not a CI job. |
 | [data-model-final.md](data-model-final.md) | Planned beta model. Live schema is the kept-Earn Postgres baseline (FND-09 7a) |
 | [data/](data/) | `schema.prisma`, `inclusion-view.sql`, `orphan-check.mjs` |
+| [dev-staging-data.md](dev-staging-data.md) | Synthetic QA seed for local and staging databases |
 | [yagni-cuts.md](yagni-cuts.md) | Agreed hour cuts. ToR and bid requirements stay. |
 | [adr/](adr/) | Architecture decision records |
 | [fork-and-upstream-sync.md](fork-and-upstream-sync.md) | Fork strategy from ADR-0002 |
