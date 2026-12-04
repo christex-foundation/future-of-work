@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -41,8 +42,6 @@ export default async function handler(
       `Error fetching PoWs for userId ${userId}:`,
       safeStringify(error),
     );
-    return res.status(500).json({
-      error: `An error occurred while fetching the data: ${error.message}`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }

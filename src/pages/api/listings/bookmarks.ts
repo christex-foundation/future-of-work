@@ -1,12 +1,13 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
-import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
 
 async function getBookmarks(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -52,10 +53,7 @@ async function getBookmarks(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching bookmarks for user ID=${req.userId}: ${safeStringify(error)}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while fetching bookmarks.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

@@ -3,6 +3,7 @@ import Papa from 'papaparse';
 
 import { type Prisma } from '@/generated/prisma/client';
 import { type Skills } from '@/interface/skills';
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
@@ -136,10 +137,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `User ${userId} unable to download CSV: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: error.message || error.toString(),
-      message: `Error occurred while exporting users of local region.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

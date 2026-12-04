@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import { type SubmissionWithUser } from '@/interface/submission';
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
@@ -61,9 +62,6 @@ export default async function submission(
     logger.error(
       `Error occurred while fetching winning submissions for listing ID=${listingId}: ${safeStringify(error)}`,
     );
-    res.status(400).json({
-      error: error.message,
-      message: `Error occurred while fetching winning submissions for listing ID=${listingId}.`,
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -51,17 +52,7 @@ export async function GET(request: NextRequest) {
 
     logger.info(`Fetched bookmark status for listing ID: ${listingId}`);
     return NextResponse.json(response, { status: 200 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(
-      `Error occurred while fetching bookmark status for listing ID=${request.nextUrl.searchParams.get('listingId')}: ${safeStringify(error)}`,
-    );
-    return NextResponse.json(
-      {
-        error: message,
-        message: 'Error occurred while fetching bookmark status.',
-      },
-      { status: 500 },
-    );
+  } catch (error: unknown) {
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

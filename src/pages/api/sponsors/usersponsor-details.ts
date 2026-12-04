@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { verifyImageExists } from '@/utils/cloudinary';
@@ -100,10 +101,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while onboarding user ${userId}: ${safeStringify(error)}`,
     );
-    return res.status(500).json({
-      error: 'Internal server error',
-      message: `Error occurred while updating user: ${error.message}`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

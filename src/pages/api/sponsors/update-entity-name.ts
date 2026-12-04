@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -41,10 +42,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error occurred while updating sponsor for user ${userId}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message || 'Internal server error',
-      message: 'Error occurred while updating sponsor.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

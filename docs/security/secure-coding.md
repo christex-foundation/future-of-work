@@ -21,6 +21,12 @@ Callers import the logger, `maskLogString`, and `maskLogValue` from `@/lib/serve
 
 Adding `server-only` to the log module would break those hooks.
 
+## API errors
+
+Unknown and Prisma failures leave the route through `internalErrorBody` in `src/lib/server/api-error.ts`. The JSON body is `{ error, requestId }` with status 500. `error` is always the string `Internal server error`. The real error is logged with the request id. App Router sponsor-dashboard routes, including `GET /api/sponsor-dashboard/templates`, use `validateSession` from `src/features/auth/utils/getSponsorSession.ts`.
+
+`src/lib/server/api-error-leak.test.ts` fails if `src/app/api` or `src/pages/api` serialises `error.message` in a `json()` or `JSON.stringify()` call.
+
 ## deps-approved
 
 A pull request that adds a direct dependency has the `deps-approved` label. The label means the dependency was reviewed.

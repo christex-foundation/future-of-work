@@ -2,13 +2,20 @@ import dayjs from 'dayjs';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import {
   parentSkillExists,
   subskillExists,
 } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { Decimal, empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
+import {
+  Decimal,
+  empty,
+  join,
+  raw,
+  sql,
+} from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
@@ -571,12 +578,6 @@ export async function GET(
     logger.error(
       `Error occurred while generating scouts for bounty with id=${id}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while generating scouts for bounty with id=${id}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

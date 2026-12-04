@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
@@ -110,12 +111,6 @@ export async function GET(request: NextRequest) {
     logger.error(`Error occurred while retrieving unreviewed submissions`, {
       id,
     });
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while retrieving unreviewed submissions`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

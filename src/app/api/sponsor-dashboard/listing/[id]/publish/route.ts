@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -155,12 +156,6 @@ export async function POST(
     logger.error(
       `User ${typeof error?.userId !== 'undefined' ? error.userId : ''} unable to publish a listing: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: 'Error occurred while publishing a Listing.',
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

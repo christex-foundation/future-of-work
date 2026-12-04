@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -170,14 +171,8 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
     }
 
     return res.status(200).json(result);
-  } catch (error: any) {
-    const statusCode = error.message.includes('Validation') ? 400 : 403;
-    logger.error(`User ${userId} unable to submit: ${safeStringify(error)}`);
-
-    return res.status(statusCode).json({
-      error: error.message,
-      message: `User ${userId} unable to submit: ${error.message}`,
-    });
+  } catch (error: unknown) {
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

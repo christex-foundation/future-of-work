@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
@@ -66,9 +67,6 @@ export async function GET(_request: NextRequest) {
     logger.error('Error occurred while fetching winning submissions', {
       error: error.message,
     });
-    return NextResponse.json(
-      { error: error.message, message: 'Error occurred while fetching totals' },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

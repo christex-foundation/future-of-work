@@ -2,8 +2,9 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
-import logger from '@/lib/server/log';
 import { privy } from '@/lib/privy';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { verifyImageExists } from '@/utils/cloudinary';
@@ -295,11 +296,6 @@ export async function POST(request: NextRequest) {
     logger.error(
       `Error occurred while onboarding user ${userId}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        message: `Error occurred while updating user ${userId}: ${error.message}`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

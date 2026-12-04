@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -81,10 +82,7 @@ async function verification(req: NextApiRequestWithUser, res: NextApiResponse) {
       `User ${userId} unable to update verification: ${safeStringify(error)}`,
     );
 
-    return res.status(500).json({
-      error: error.message,
-      message: `User ${userId} unable to update verification: ${error.message}`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

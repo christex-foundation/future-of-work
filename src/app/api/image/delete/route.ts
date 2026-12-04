@@ -9,6 +9,7 @@ import {
   UPLOAD_CONFIGS,
 } from '@/lib/image-upload';
 import type { ImageSource } from '@/lib/image-upload/types';
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -227,17 +228,10 @@ export async function DELETE(request: NextRequest) {
     logger.error(`Failed to delete image: ${safeStringify(error)}`);
 
     if (error instanceof ImageUploadError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: 400 },
-      );
+      const { message, code } = error;
+      return NextResponse.json({ error: message, code }, { status: 400 });
     }
 
-    const errorMessage =
-      error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: `Server error: ${errorMessage}` },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

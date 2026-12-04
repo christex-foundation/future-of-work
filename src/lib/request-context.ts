@@ -29,6 +29,10 @@ function readBoundRequestId(): string | null {
   }
 }
 
+export function currentRequestId(): string | null {
+  return readBoundRequestId();
+}
+
 logGlobals.__fowRequestId = readBoundRequestId;
 
 export function enterRequestId(requestId: string): void {

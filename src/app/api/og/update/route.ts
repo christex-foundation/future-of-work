@@ -3,13 +3,14 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/server/log';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
-import { safeStringify } from '@/utils/safeStringify';
 import { isSafeRemoteUrl, safeRemoteFetch } from '@/utils/safeRemoteFetch';
+import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
@@ -164,11 +165,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     return storeOgImage('pow', pow);
   } catch (error: unknown) {
-    logger.error(`Error updating ogImage: ${safeStringify(error)}`);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

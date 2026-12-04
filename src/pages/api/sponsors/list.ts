@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
@@ -115,10 +116,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error fetching sponsors for user ${userId}: ${error.message}`,
     );
-    res.status(500).json({
-      error: error.message || 'Internal server error',
-      message: 'Error occurred while fetching sponsors',
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }
 

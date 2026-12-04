@@ -1,7 +1,8 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { readFileSync } from 'node:fs';
 
-import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
+import { pgAdapterConfig } from '../src/lib/server/pg-ssl.ts';
 
 /**
  * Prisma client for maintenance scripts. Uses the pooled app URL.
@@ -33,7 +34,7 @@ export function createPrisma() {
     process.exit(1);
   }
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString, max: 5 }),
+    adapter: new PrismaPg(pgAdapterConfig(connectionString)),
   });
 }
 

@@ -54,7 +54,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     const { error } = await checkListingSponsorAuth(userSponsorId, listingId);
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const listing = await prisma.bounties.findUnique({
@@ -111,7 +112,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     // transaction replay attacks where a txId from a paid submission is reused
     // for a different winner.
     if (txIds.length === 0) {
-      return res.status(400).json({ error: 'No valid transaction IDs provided' });
+      return res
+        .status(400)
+        .json({ error: 'No valid transaction IDs provided' });
     }
 
     const matchingPaymentIds = await submissionIdsWithPaymentTx(txIds);
@@ -127,9 +130,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       ...new Set(
         submissionsUsingTxIds
           .flatMap((sub): (string | undefined)[] =>
-            (
-              (sub.paymentDetails as Array<{ txId?: string }> | null) ?? []
-            ).map((p) => p.txId),
+            ((sub.paymentDetails as Array<{ txId?: string }> | null) ?? []).map(
+              (p) => p.txId,
+            ),
           )
           .filter((txId): txId is string => !!txId && txIds.includes(txId)),
       ),
@@ -247,7 +250,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           submissionId: paymentLink.submissionId,
           txId: paymentLink.txId || '',
           status: 'FAIL',
-          message: error.message,
+          message: 'Verification failed',
         });
         await wait(5000);
         logger.warn(
@@ -285,9 +288,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
       const isProject = listing.type === 'project';
       const newPayments = results.filter(
-        (
-          result,
-        ): result is ValidatePaymentResult & { actualAmount: number } =>
+        (result): result is ValidatePaymentResult & { actualAmount: number } =>
           typeof result.actualAmount === 'number' && result.actualAmount > 0,
       );
       if (newPayments.length === 0) continue;

@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
@@ -79,9 +80,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       `Error creating PoWs for user ${userId}:`,
       safeStringify(error),
     );
-    return res.status(500).json({
-      error: error.message,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

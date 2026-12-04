@@ -4,7 +4,7 @@
 
 ## Current
 
-The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`.
+The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, runs `prisma migrate deploy` on empty `postgres:17`, then the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test`, then `pnpm test:db`. `prisma db push` is not used. `audit` is non-blocking.
 
