@@ -82,7 +82,7 @@ export async function createListing(input: {
   readonly rewards?: Record<string, number>;
 }) {
   const id = dbId();
-  const rewards = input.rewards ?? { '1': 10 };
+  const rewards = input.rewards ?? { '1': 100 };
   return prisma.bounties.create({
     data: {
       id,
