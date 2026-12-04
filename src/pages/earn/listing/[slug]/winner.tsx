@@ -108,6 +108,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const submissions: StrippedSubmission[] = [];
   try {
     bountyData = await getListingDetailsBySlug(String(slug));
+    if (!bountyData) {
+      return { notFound: true };
+    }
 
     let data = await getWinningSubmissionsByListingId(String(bountyData.id));
     data = data.filter((d) => d.winnerPosition !== BONUS_REWARD_POSITION);
