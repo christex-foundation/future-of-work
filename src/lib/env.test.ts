@@ -171,4 +171,20 @@ describe('env', () => {
 
     expect(env.getAgentEmailDomain()).toBe('agents.local.test');
   });
+
+  it('throws when AGENT_EMAIL_DOMAIN contains @', async () => {
+    process.env.APP_ENV = 'test';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents@example.invalid';
+
+    await expect(loadEnv()).rejects.toThrow(/no @ and no scheme/);
+  });
+
+  it('throws when AGENT_EMAIL_DOMAIN has a scheme', async () => {
+    process.env.APP_ENV = 'test';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'https://agents.example.invalid';
+
+    await expect(loadEnv()).rejects.toThrow(/no @ and no scheme/);
+  });
 });

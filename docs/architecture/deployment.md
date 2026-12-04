@@ -14,7 +14,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
-`AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). Host only, no `@`, no scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. The boot check in `src/lib/env.ts` reads it so a missing value fails at process load, not at first agent register.
+`AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `getAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. The boot check in `src/lib/env.ts` reads it so a missing or invalid value fails at process load, not at first agent register.
 
 Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 

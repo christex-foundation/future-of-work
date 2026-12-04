@@ -138,9 +138,6 @@ interface PersonSchema extends BaseSchema {
   };
 }
 
-/**
- * Generate Organization schema for Future of Work
- */
 export function generateOrganizationSchema(): OrganizationSchema {
   const baseUrl = getURL();
   return {

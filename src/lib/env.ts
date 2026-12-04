@@ -40,9 +40,18 @@ function readSiteUrl(): string {
   return withProtocol.replace(/\/+$/, '');
 }
 
+function isAgentEmailHost(value: string): boolean {
+  return !value.includes('@') && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value);
+}
+
 function readAgentEmailDomain(): string {
   const configured = process.env.AGENT_EMAIL_DOMAIN?.trim();
   if (configured) {
+    if (!isAgentEmailHost(configured)) {
+      throw new Error(
+        'AGENT_EMAIL_DOMAIN must be a host, with no @ and no scheme.',
+      );
+    }
     return configured;
   }
   const appEnv = readAppEnv();

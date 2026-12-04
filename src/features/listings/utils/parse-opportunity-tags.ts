@@ -265,10 +265,6 @@ export function getOpportunityDisplayName(tags: ParsedOpportunityTags): string {
   return parts.join(' ');
 }
 
-/**
- * Generate SEO-friendly description based on tag combination
- * Uses consistent sentence structure with keywords: web3, crypto, Solana, Future of Work
- */
 export function getOpportunityDescription(tags: ParsedOpportunityTags): string {
   const skillName = tags.skill ? findSkillBySlug(tags.skill)?.name : undefined;
   const categoryName = tags.category
