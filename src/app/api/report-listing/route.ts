@@ -1,45 +1,108 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { z, ZodError } from 'zod';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
 
+import { clientIp } from '@/lib/client-ip';
+import { reportListingRateLimiter } from '@/lib/ratelimit';
+import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import {
+  createReport,
+  findDuplicateListingReport,
+  findListingForReport,
+  listingReportUrl,
+} from '@/lib/server/data/reports';
 import logger from '@/lib/server/log';
-import { createReport } from '@/lib/server/data/reports';
+
+const SUCCESS = {
+  ok: true,
+  message: 'Report notification sent successfully.',
+};
+
+function invalidRequest(): NextResponse {
+  return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+}
 
 const reportListingSchema = z.object({
-  listingTitle: z.string().min(1, 'Listing title is required'),
-  listingUrl: z.string().url('A valid listing URL is required'),
-  reasonTitle: z.string().min(1, 'Reason for reporting is required'),
-  userEmail: z.string().email('A valid user email is required'),
-  reasonSubtext: z.string().optional(),
+  listingId: z.string().trim().min(1).max(128),
+  userEmail: z.string().trim().toLowerCase().email(),
+  reasonTitle: z.string().trim().min(1).max(255),
+  reasonSubtext: z.string().trim().max(2000).optional(),
 });
 
 export type ReportListingPayload = z.infer<typeof reportListingSchema>;
 
+function hashEmail(email: string): string {
+  return createHash('sha256').update(email).digest('hex');
+}
+
+function requestIp(request: NextRequest): string {
+  return clientIp({
+    headers: request.headers,
+    socketAddress: undefined,
+  });
+}
+
 export async function POST(request: NextRequest) {
+  const ipLimit = await checkAndApplyRateLimitApp({
+    limiter: reportListingRateLimiter,
+    identifier: `ip:${requestIp(request)}`,
+    routeName: 'report_listing_ip',
+  });
+  if (ipLimit) {
+    return ipLimit;
+  }
+
+  let body: unknown;
   try {
-    const body = await request.json();
-    const payload = reportListingSchema.parse(body);
+    body = await request.json();
+  } catch {
+    return invalidRequest();
+  }
+
+  const parsed = reportListingSchema.safeParse(body);
+  if (!parsed.success) {
+    return invalidRequest();
+  }
+
+  const payload = parsed.data;
+  const emailLimit = await checkAndApplyRateLimitApp({
+    limiter: reportListingRateLimiter,
+    identifier: `email:${hashEmail(payload.userEmail)}`,
+    routeName: 'report_listing_email',
+  });
+  if (emailLimit) {
+    return emailLimit;
+  }
+
+  try {
+    const listing = await findListingForReport(payload.listingId);
+    if (listing === null) {
+      return invalidRequest();
+    }
+
+    const listingUrl = listingReportUrl(listing.slug);
+    const duplicate = await findDuplicateListingReport({
+      reporterEmail: payload.userEmail,
+      reason: payload.reasonTitle,
+      listingUrl,
+    });
+    if (duplicate !== null) {
+      return NextResponse.json(SUCCESS);
+    }
+
     await createReport({
       kind: 'LISTING',
       reporterEmail: payload.userEmail,
       userId: null,
-      listingTitle: payload.listingTitle,
-      listingUrl: payload.listingUrl,
-      listingType: null,
+      listingTitle: listing.title,
+      listingUrl,
+      listingType: listing.type,
       submissionId: null,
       reason: payload.reasonTitle,
       details: payload.reasonSubtext ?? null,
     });
-    return NextResponse.json({
-      ok: true,
-      message: 'Report notification sent successfully.',
-    });
+    return NextResponse.json(SUCCESS);
   } catch (error) {
-    if (error instanceof ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid payload', details: error.errors },
-        { status: 400 },
-      );
-    }
     logger.error(error);
     return NextResponse.json(
       { error: 'Internal Server Error' },

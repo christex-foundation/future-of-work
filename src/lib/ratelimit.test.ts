@@ -37,4 +37,21 @@ describe('ratelimit wiring', () => {
     expect(results[5]?.reset).toBe(Date.parse('2026-01-01T01:00:00.000Z'));
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('enforces the listing-report window in memory when Upstash is unset', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+    const { reportListingRateLimiter } = await import('./ratelimit');
+    const results: Array<
+      Awaited<ReturnType<typeof reportListingRateLimiter.limit>>
+    > = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      results.push(await reportListingRateLimiter.limit('ip:unknown'));
+    }
+
+    expect(results.slice(0, 5).every((result) => result.success)).toBe(true);
+    expect(results[5]?.success).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

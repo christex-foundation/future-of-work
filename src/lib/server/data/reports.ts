@@ -2,6 +2,8 @@ import { prisma } from '@/prisma';
 
 type ReportKind = 'LISTING' | 'SPAM_DISPUTE' | 'PERSON';
 
+const LISTING_REPORT_DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 export type CreateReportInput = {
   readonly kind: ReportKind;
   readonly reporterEmail: string;
@@ -13,6 +15,46 @@ export type CreateReportInput = {
   readonly reason: string | null;
   readonly details: string | null;
 };
+
+export type ListingForReport = {
+  readonly id: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly type: string;
+};
+
+export function listingReportUrl(slug: string): string {
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? '';
+  return `${origin}/earn/listing/${slug}/`;
+}
+
+export async function findListingForReport(
+  listingId: string,
+): Promise<ListingForReport | null> {
+  return prisma.bounties.findUnique({
+    where: { id: listingId },
+    select: { id: true, title: true, slug: true, type: true },
+  });
+}
+
+export async function findDuplicateListingReport(input: {
+  readonly reporterEmail: string;
+  readonly reason: string;
+  readonly listingUrl: string;
+}): Promise<{ readonly id: string } | null> {
+  return prisma.report.findFirst({
+    where: {
+      kind: 'LISTING',
+      reporterEmail: input.reporterEmail,
+      reason: input.reason,
+      listingUrl: input.listingUrl,
+      createdAt: {
+        gte: new Date(Date.now() - LISTING_REPORT_DEDUPE_WINDOW_MS),
+      },
+    },
+    select: { id: true },
+  });
+}
 
 /**
  * Stores one listing report or spam dispute. There is no read path here.
