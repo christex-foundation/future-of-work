@@ -56,9 +56,6 @@ export async function findDuplicateListingReport(input: {
   });
 }
 
-/**
- * Stores one listing report or spam dispute. There is no read path here.
- */
 export async function createReport(input: CreateReportInput): Promise<{
   readonly id: string;
 }> {
