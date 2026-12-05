@@ -6,11 +6,17 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` install Node 24 and pnpm 10.34.9 through `jdx/mise-action` from `mise.toml`, then `pnpm install --frozen-lockfile`. `check` lints, typechecks, runs `prisma migrate deploy` on empty `postgres:17`, then the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test`, then `pnpm test:db`. `prisma db push` is not used. `audit` is non-blocking. Third-party Actions are pinned to a full commit SHA. Checkout sets `persist-credentials: false`.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, and `semgrep`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
+
+`changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, and `semgrep` skip, and `ci` still succeeds. A non-markdown path keeps every gate.
+
+`hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `develop` or `hotfix/<name>` or `ops/<name>`, and that a new direct dependency has the `deps-approved` label.
+
+`check` and `audit` install Node 24 and pnpm 10.34.9 through `jdx/mise-action` from `mise.toml`, then `pnpm install --frozen-lockfile`. `check` lints, typechecks, runs `prisma migrate deploy` on empty `postgres:17`, then the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test`, then `pnpm test:db`. `prisma db push` is not used. `pnpm audit --audit-level=high` fails `audit`. osv-scanner reports and does not fail `audit`. `gitleaks` and `semgrep` run in this workflow. Third-party Actions are pinned to a full commit SHA. Checkout sets `persist-credentials: false`.
 
 `.github/workflows/seed-staging.yml` is manual. You run it on `develop`, in the GitHub Environment `staging`, with `confirm` set to `seed-staging`. It uses the secret `STAGING_DATABASE_URL_UNPOOLED` and the variable `STAGING_NEON_ENDPOINT`. Checkout, then the guard (runner Node, no third-party install), then `jdx/mise-action` and `pnpm install` with a non-secret placeholder URL, then seed and counts. Only the guard, seed, and count steps receive the staging secret. It runs the seed twice and fails when public table counts differ. Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. See [Load synthetic QA data](../dev-staging-data.md).
 
-`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. It is not a required check.
+`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
 
 `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
 
