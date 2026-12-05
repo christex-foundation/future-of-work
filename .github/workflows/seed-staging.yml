@@ -47,11 +47,7 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
         run: node scripts/assert-staging-database-url.mjs
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Seed
