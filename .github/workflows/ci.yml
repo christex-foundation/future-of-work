@@ -107,6 +107,8 @@ jobs:
         run: pnpm check-types
       - name: Remove-list check
         run: node scripts/cleanup/check-remove-list.mjs
+      - name: Migration guard
+        run: node scripts/ci/check-migrations.mjs
       - name: Apply migrations
         run: pnpm exec prisma migrate deploy
       - name: Drift check
