@@ -363,7 +363,7 @@ Today the repo has no tests. Ports are only safe with three minimum layers, whic
 ### 7.6 Dependencies: our own policy, separate from upstream
 
 - **`package.json` is ours.** Upstream version bumps are DEPS rows and information only. We never take upstream's lockfile. Next 16.4.6, and any React or TypeScript move, are our own PRs. See the leverage review.
-- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin the Node LTS version in `.nvmrc` and in `engines`, matching the MoCTI VM.
+- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin Node 24 and pnpm in `mise.toml` and Node in `engines`, matching the MoCTI VM.
 - Critical or high advisory in a shipped dependency: patch PR within 48 hours. Minor versions: one batched PR a month. Majors need an ADR and are not taken after 15 February, before beta.
 - Renovate or Dependabot: security updates on, version updates grouped monthly. It never auto-merges.
 - After the strip, remove the packages from the deleted subsystems (Solana, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise. Cleanup PR 5 already removed the identity-check, spreadsheet, email-validator, separate X login, analytics, and log-drain packages.

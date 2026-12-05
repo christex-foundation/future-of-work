@@ -8,7 +8,7 @@
    ```bash
    git checkout -b my-new-feature
    ```
-3. Install the dependencies with:
+3. Install Node 24 and pnpm 10.34.9 from `mise.toml` (`mise install`, or any matching Node 24 and pnpm), then install the dependencies with:
    ```bash
    pnpm i
    ```
