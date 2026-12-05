@@ -76,7 +76,7 @@ function write(
   rest: readonly unknown[],
 ): void {
   const line: Record<string, unknown> = {
-    ts: new Date().toISOString(),
+    time: new Date().toISOString(),
     level,
     msg: messageText(message),
     requestId: currentRequestId(),
@@ -97,7 +97,7 @@ function write(
     writeLine(
       level,
       JSON.stringify({
-        ts: line.ts,
+        time: line.time,
         level,
         msg: '[unserializable]',
         requestId: line.requestId,
