@@ -29,4 +29,4 @@ Unknown and Prisma failures leave the route through `internalErrorBody` in `src/
 
 ## deps-approved
 
-A pull request that adds a direct dependency has the `deps-approved` label. The label means the dependency was reviewed.
+A pull request that adds a direct dependency has the `deps-approved` label. The label means the dependency was reviewed. The `hygiene` job in `.github/workflows/ci.yml` fails the aggregate check `ci` when a new key appears in `dependencies` or `devDependencies` and the label is missing. A version bump of a package that is already direct does not need the label.
