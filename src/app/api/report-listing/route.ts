@@ -84,19 +84,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const payload = parsed.data;
-  const emailLimit = await checkAndApplyRateLimitApp({
-    limiter: reportListingRateLimiter,
-    identifier: `email:${hashEmail(payload.userEmail)}`,
-    routeName: 'report_listing_email',
-  });
-  if (emailLimit) {
-    return emailLimit;
-  }
 
   try {
     const listing = await findListingForReport(payload.listingId);
     if (listing === null) {
       return invalidRequest();
+    }
+
+    const emailLimit = await checkAndApplyRateLimitApp({
+      limiter: reportListingRateLimiter,
+      identifier: `email:${hashEmail(payload.userEmail)}`,
+      routeName: 'report_listing_email',
+    });
+    if (emailLimit) {
+      return emailLimit;
     }
 
     const listingUrl = listingReportUrl(listing.slug);
