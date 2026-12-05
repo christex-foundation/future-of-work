@@ -59,8 +59,9 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md) | Neon Postgres with `@prisma/adapter-pg` | Accepted |
 | [0032](adr/0032-baseline-schema-rules.md) | Baseline schema rules | Accepted |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
+| [0039](adr/0039-csp-method.md) | CSP on the Pages Router without `unsafe-inline` | Proposed |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0032, and 0037. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0033 through 0036 are not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0032, 0037, and 0039. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0033 through 0036 and 0038 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
