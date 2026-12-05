@@ -136,7 +136,9 @@ function classifyAuth(text, kind) {
     /\bgetSponsorSession\s*\(/.test(text) ||
     /\bvalidateSession\s*\(/.test(text) ||
     /\bvalidateListingSponsorAuth\s*\(/.test(text) ||
-    /\bcheckListingSponsorAuth\s*\(/.test(text)
+    /\bcheckListingSponsorAuth\s*\(/.test(text) ||
+    /\bwithSponsorGssp\s*\(/.test(text) ||
+    /\bsponsorPageGuard\s*\(/.test(text)
   ) {
     return { auth: 'role-gated', failOpen: false, evidence: 'sponsor wrapper' };
   }
@@ -372,6 +374,13 @@ if (exists) {
       problems.push(`new legacy route: ${route.path} (${route.file})`);
     }
   }
+  for (const route of routes) {
+    if (route.failOpen && route.path.startsWith('/earn/dashboard')) {
+      problems.push(
+        `fail-open sponsor dashboard: ${route.path} (${route.file})`,
+      );
+    }
+  }
   if (legacyCount > budget) {
     problems.push(`legacy count ${legacyCount} exceeds budget ${budget}`);
   }
@@ -382,7 +391,10 @@ if (write) {
     line.startsWith('new legacy route:'),
   );
   const overBudget = problems.some((line) => line.startsWith('legacy count '));
-  if (exists && (newLegacy || overBudget)) {
+  const dashboardOpen = problems.some((line) =>
+    line.startsWith('fail-open sponsor dashboard:'),
+  );
+  if (exists && (newLegacy || overBudget || dashboardOpen)) {
     report(stable(routes, budget), problems);
     process.exit(1);
   }
