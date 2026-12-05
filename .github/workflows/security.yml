@@ -52,3 +52,13 @@ jobs:
             --exclude-rule typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml \
             --error \
             --metrics=off
+      - name: Semgrep custom rules
+        run: |
+          semgrep --test semgrep-rules
+          semgrep scan \
+            --config semgrep-rules \
+            --exclude semgrep-rules \
+            --exclude '**/*.test.ts' \
+            --exclude '**/*.test.tsx' \
+            --error \
+            --metrics=off

@@ -43,6 +43,8 @@ jobs:
         run: pnpm check-types
       - name: Remove-list check
         run: node scripts/cleanup/check-remove-list.mjs
+      - name: Log schema
+        run: node scripts/check-log-schema.mjs
       - name: Apply migrations
         run: pnpm exec prisma migrate deploy
       - name: Drift check
