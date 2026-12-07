@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Module map
 
 Source of truth for `src/sldtp/` import rules ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Update this file in the same pull request as a boundary change.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # auth
 
 Purpose: map a Privy token to `User` and a role.

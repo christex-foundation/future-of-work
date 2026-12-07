@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # notifications
 
 Purpose: outbound notifications. Other modules import this through `@/sldtp/platform`, not this path.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # admin
 
 Purpose: admin UI. Reporting lives in `admin/reporting`.

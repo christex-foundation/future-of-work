@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # reporting
 
 Purpose: admin reporting. Other modules import this through `@/sldtp/admin`, not this path.

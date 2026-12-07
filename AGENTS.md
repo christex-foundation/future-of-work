@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Agents
 
 Follow this file. `CLAUDE.md` and `.cursor/rules` point here and do not copy it.

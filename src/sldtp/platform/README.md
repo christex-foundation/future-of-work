@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # platform
 
 Purpose: env, mail, audit, i18n, and media paths. Notifications live in `platform/notifications`. This module imports no domain module.

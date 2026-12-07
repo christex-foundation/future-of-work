@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # skills
 
 Purpose: skills taxonomy and user skills.
