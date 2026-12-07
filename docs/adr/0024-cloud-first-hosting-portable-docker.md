@@ -5,6 +5,10 @@
 - Deciders: CTO
 - Supersedes: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md)
 
+## Amendment (2026-12-07)
+
+`vercel.json` sets the function region to `fra1`. Cache classes: immutable static, short shared cache for public HTML, `no-store` for personal responses and `/healthz`.
+
 ## Context and problem statement
 
 The app runs on Vercel now. A later move to a self-hosted data centre has to use the same build, the same database engine, and a reverse proxy. ADR-0004 put the primary site on-prem, rejected Docker, and set recovery at a 24-hour RPO and an 8-hour RTO from nightly dumps.

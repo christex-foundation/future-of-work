@@ -111,6 +111,8 @@ jobs:
         run: node scripts/check-log-schema.mjs
       - name: Route inventory
         run: node scripts/check-route-inventory.mjs
+      - name: Cache headers
+        run: node scripts/check-cache-headers.mjs
       - name: Migration guard
         run: node scripts/ci/check-migrations.mjs
       - name: Apply migrations

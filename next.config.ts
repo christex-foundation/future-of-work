@@ -2,6 +2,22 @@ import { type NextConfig } from 'next';
 
 import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
 import { baselineSecurityHeaders } from './src/lib/security-headers';
+import vercelConfig from './vercel.json';
+
+type CacheClassHeaderRule = {
+  readonly source: string;
+  readonly headers: readonly {
+    readonly key: string;
+    readonly value: string;
+  }[];
+};
+
+/**
+ * Cache-class header rules from vercel.json so the standalone server
+ * sends the same Cache-Control as Vercel.
+ */
+const cacheClassHeaderRules = (): readonly CacheClassHeaderRule[] =>
+  vercelConfig.headers;
 
 const APP_ENV_VALUES = [
   'development',
@@ -139,6 +155,10 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       });
+    }
+
+    for (const rule of cacheClassHeaderRules()) {
+      headers.push(rule);
     }
 
     headers.push({
