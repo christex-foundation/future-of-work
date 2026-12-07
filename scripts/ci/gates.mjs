@@ -78,6 +78,7 @@ const requiredWhen = {
   ruleset: () => true,
   hygiene: ({ eventName }) => eventName === 'pull_request',
   policy: () => true,
+  bundle: ({ docsOnly: onlyDocs }) => !onlyDocs,
 };
 
 const aggregate = (input) => {
@@ -163,6 +164,7 @@ if (command === 'aggregate') {
     ruleset: process.env.RULESET_RESULT ?? '',
     hygiene: process.env.HYGIENE_RESULT ?? '',
     policy: process.env.POLICY_RESULT ?? '',
+    bundle: process.env.BUNDLE_RESULT ?? '',
   });
   if (!result.ok) fail(result.reason);
   process.stdout.write(`${result.reason}\n`);
