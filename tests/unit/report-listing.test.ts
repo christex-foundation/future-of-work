@@ -42,6 +42,7 @@ import axios from 'axios';
 
 import { POST } from '@/app/api/report-listing/route';
 import { reportListingRateLimiter } from '@/lib/ratelimit';
+import { isPublicRoute } from '@/lib/server/public-routes';
 
 const validBody = {
   listingId: 'listing-1',
@@ -70,6 +71,10 @@ function post(body: unknown, headers?: HeadersInit): NextRequest {
 }
 
 describe('POST /api/report-listing', () => {
+  it('is on the public-route list', () => {
+    expect(isPublicRoute('/api/report-listing')).toBe(true);
+  });
+
   beforeEach(() => {
     mocks.create.mockReset();
     mocks.findFirst.mockReset();

@@ -13,11 +13,17 @@ import {
   listingReportUrl,
 } from '@/lib/server/data/reports';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
 const SUCCESS = {
   ok: true,
   message: 'Report notification sent successfully.',
 };
+
+const REPORT_LISTING_PATH = '/api/report-listing';
+if (!PUBLIC_ROUTES.has(REPORT_LISTING_PATH)) {
+  throw new Error(`${REPORT_LISTING_PATH} must stay on the public-route list`);
+}
 
 function invalidRequest(): NextResponse {
   return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
