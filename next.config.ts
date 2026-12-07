@@ -11,7 +11,8 @@ type CacheClassHeaderRule = {
 
 /**
  * Cache-class header rules from vercel.json so the standalone server
- * sends the same Cache-Control as Vercel.
+ * sends the same Cache-Control as Vercel. Callers skip this list in
+ * development so unhashed `/_next/static` and `/assets` URLs revalidate.
  */
 const cacheClassHeaderRules = (): CacheClassHeaderRule[] =>
   vercelConfig.headers.map((rule) => ({
@@ -160,8 +161,10 @@ const nextConfig: NextConfig = {
       });
     }
 
-    for (const rule of cacheClassHeaderRules()) {
-      headers.push(rule);
+    if (process.env.NODE_ENV !== 'development') {
+      for (const rule of cacheClassHeaderRules()) {
+        headers.push(rule);
+      }
     }
 
     headers.push({

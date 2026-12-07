@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -29,9 +29,38 @@ interface CacheRule {
   readonly headers: readonly CacheHeader[];
 }
 
+const loadNextHeaders = async (): Promise<readonly CacheRule[]> => {
+  const loaded = (await import('../../next.config')) as {
+    headers?: () => Promise<readonly CacheRule[]>;
+    default?: { headers?: () => Promise<readonly CacheRule[]> };
+  };
+  const config = loaded.headers ? loaded : loaded.default;
+  if (!config?.headers) {
+    throw new Error('next.config has no headers()');
+  }
+  return config.headers();
+};
+
+const hasCacheControl = (
+  rules: readonly CacheRule[],
+  source: string,
+  needle: string,
+): boolean =>
+  rules.some(
+    (rule) =>
+      rule.source === source &&
+      rule.headers.some(
+        (header) =>
+          header.key.toLowerCase() === 'cache-control' &&
+          header.value.includes(needle),
+      ),
+  );
+
 const temps: string[] = [];
 
 afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
   for (const dir of temps.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -146,5 +175,32 @@ describe('check-cache-headers', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('/api/:path* must not be no-store');
+  });
+
+  it('does not attach cache classes while NODE_ENV is development', async () => {
+    vi.stubEnv('APP_ENV', 'test');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://example.test');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.resetModules();
+
+    const rules = await loadNextHeaders();
+
+    expect(
+      hasCacheControl(rules, '/_next/static/:path*', 'immutable'),
+    ).toBe(false);
+  });
+
+  it('attaches cache classes when NODE_ENV is production', async () => {
+    vi.stubEnv('APP_ENV', 'test');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://example.test');
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.resetModules();
+
+    const rules = await loadNextHeaders();
+
+    expect(
+      hasCacheControl(rules, '/_next/static/:path*', 'immutable'),
+    ).toBe(true);
+    expect(hasCacheControl(rules, '/healthz', 'no-store')).toBe(true);
   });
 });
