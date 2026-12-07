@@ -1,0 +1,286 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+// Per-route gzip JS budget from Next build output. ADR-0038.
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+
+const SKIP = new Set(['/_app', '/_document']);
+const JS_REF =
+  /(?:^|[^A-Za-z0-9_])(?:\/_next\/)?(static\/[A-Za-z0-9._/-]+\.js)/g;
+
+const arg = (flag, fallback) => {
+  const i = process.argv.indexOf(flag);
+  const value = i > 0 ? process.argv[i + 1] : undefined;
+  return value && !value.startsWith('--') ? value : fallback;
+};
+
+const fail = (message) => {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+};
+
+const root = path.resolve(arg('--root', '.'));
+const nextDir = path.resolve(root, arg('--next', '.next'));
+const budgetsPath = path.resolve(root, arg('--budgets', 'budgets.json'));
+const inventoryPath = path.resolve(
+  root,
+  arg('--inventory', 'docs/architecture/route-inventory.json'),
+);
+const modeOverride = arg('--mode', '');
+
+const exists = (abs) => fs.existsSync(abs) && fs.statSync(abs).isFile();
+
+const readJson = (abs) => {
+  try {
+    return JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch (error) {
+    fail(`${path.relative(root, abs)} is not JSON: ${error.message}`);
+  }
+};
+
+const normRoute = (route) => {
+  if (typeof route !== 'string' || route === '') return '';
+  if (route === '/') return '/';
+  let value = route.replace(/\/+$/, '');
+  if (value.endsWith('/page')) value = value.slice(0, -5) || value;
+  return value.startsWith('/') ? value : `/${value}`;
+};
+
+const isJs = (file) => typeof file === 'string' && file.endsWith('.js');
+
+const parseBudgets = (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    fail('budgets.json is not an object');
+  }
+  const mode = modeOverride || raw.mode;
+  if (mode !== 'report' && mode !== 'enforce') {
+    fail('budgets.json mode must be report or enforce');
+  }
+  for (const key of ['eagerBytes', 'eagerWarnBytes', 'totalBytes']) {
+    if (!Number.isInteger(raw[key]) || raw[key] <= 0) {
+      fail(`budgets.json ${key} must be a positive integer`);
+    }
+  }
+  if (
+    !Array.isArray(raw.forbiddenModules) ||
+    raw.forbiddenModules.some((item) => typeof item !== 'string' || !item)
+  ) {
+    fail('budgets.json forbiddenModules must be a string array');
+  }
+  if (
+    !raw.routes ||
+    typeof raw.routes !== 'object' ||
+    Array.isArray(raw.routes)
+  ) {
+    fail('budgets.json routes must be an object');
+  }
+  const routes = {};
+  for (const [key, value] of Object.entries(raw.routes)) {
+    const route = normRoute(key);
+    if (!route) fail('budgets.json routes has an empty key');
+    routes[route] = value && typeof value === 'object' ? value : {};
+  }
+  return { ...raw, mode, routes };
+};
+
+if (!exists(budgetsPath)) fail(`missing ${path.relative(root, budgetsPath)}`);
+const manifestPath = path.join(nextDir, 'build-manifest.json');
+if (!exists(manifestPath))
+  fail('missing .next/build-manifest.json; run next build first');
+
+const budgets = parseBudgets(readJson(budgetsPath));
+const buildManifest = readJson(manifestPath);
+const appPages = exists(path.join(nextDir, 'app-build-manifest.json'))
+  ? (readJson(path.join(nextDir, 'app-build-manifest.json')).pages ?? {})
+  : {};
+const pages =
+  buildManifest.pages && typeof buildManifest.pages === 'object'
+    ? buildManifest.pages
+    : fail('build-manifest.json pages missing');
+const skipLow = new Set((buildManifest.lowPriorityFiles ?? []).filter(isJs));
+const gzipCache = new Map();
+
+const gzipFile = (rel) => {
+  if (gzipCache.has(rel)) return gzipCache.get(rel);
+  const abs = path.join(nextDir, rel);
+  if (!exists(abs)) fail(`missing chunk ${rel}`);
+  const size = zlib.gzipSync(fs.readFileSync(abs)).length;
+  gzipCache.set(rel, size);
+  return size;
+};
+
+const sumGzip = (files) =>
+  [...files].reduce((n, file) => n + gzipFile(file), 0);
+
+const extractJs = (text) =>
+  new Set([...text.matchAll(JS_REF)].map((match) => match[1]));
+
+const addFiles = (into, list) => {
+  if (!Array.isArray(list)) return;
+  for (const file of list) {
+    if (!isJs(file)) continue;
+    const rel = file.replace(/^\/_next\//, '');
+    if (!skipLow.has(rel)) into.add(rel);
+  }
+};
+
+const inventoryPublic = new Set();
+if (exists(inventoryPath)) {
+  const list = readJson(inventoryPath).routes;
+  if (Array.isArray(list)) {
+    for (const item of list) {
+      if (item?.kind === 'page' && item?.auth === 'public') {
+        const route = normRoute(item.path);
+        if (route) inventoryPublic.add(route);
+      }
+    }
+  }
+}
+
+const routeSet = new Set();
+for (const map of [pages, appPages]) {
+  for (const key of Object.keys(map)) {
+    const route = normRoute(key);
+    if (route && !SKIP.has(route)) routeSet.add(route);
+  }
+}
+
+const filesOf = (map, route) => {
+  if (map[route]) return map[route];
+  const raw = Object.keys(map).find((key) => normRoute(key) === route);
+  return raw ? map[raw] : [];
+};
+
+const eagerFor = (route) => {
+  const files = new Set();
+  addFiles(files, buildManifest.rootMainFiles);
+  addFiles(files, pages['/_app']);
+  addFiles(files, filesOf(pages, route));
+  addFiles(files, filesOf(appPages, route));
+  const bootstrap = buildManifest.pagesChunkGroupBootstrapParams;
+  const params =
+    bootstrap?.[route] ??
+    bootstrap?.[Object.keys(pages).find((key) => normRoute(key) === route)];
+  if (params) addFiles(files, [...extractJs(JSON.stringify(params))]);
+  return files;
+};
+
+const deferredFor = (eager) => {
+  const extra = new Set();
+  for (const rel of eager) {
+    const abs = path.join(nextDir, rel);
+    if (!exists(abs)) continue;
+    for (const ref of extractJs(fs.readFileSync(abs, 'utf8'))) {
+      if (
+        !eager.has(ref) &&
+        !skipLow.has(ref) &&
+        exists(path.join(nextDir, ref))
+      ) {
+        extra.add(ref);
+      }
+    }
+  }
+  return extra;
+};
+
+const isPublic = (route, rule) => {
+  if (rule && Object.hasOwn(rule, 'public')) return rule.public === true;
+  if (inventoryPublic.size > 0) return inventoryPublic.has(route);
+  return true;
+};
+
+const hitsIn = (files, needles) => {
+  const text = [...files]
+    .map((rel) => {
+      const abs = path.join(nextDir, rel);
+      return exists(abs) ? fs.readFileSync(abs, 'utf8') : '';
+    })
+    .join('\n');
+  return needles.filter((needle) => text.includes(needle));
+};
+
+const rows = [];
+const missing = [];
+for (const route of [...routeSet].sort()) {
+  const rule = budgets.routes[route];
+  if (!rule) {
+    missing.push(route);
+    continue;
+  }
+  const eagerFiles = eagerFor(route);
+  const eagerBytes = sumGzip(eagerFiles);
+  const totalBytes = eagerBytes + sumGzip(deferredFor(eagerFiles));
+  const eagerLimit = Number.isInteger(rule.eagerBytes)
+    ? rule.eagerBytes
+    : budgets.eagerBytes;
+  const eagerWarn = Number.isInteger(rule.eagerWarnBytes)
+    ? rule.eagerWarnBytes
+    : budgets.eagerWarnBytes;
+  const totalLimit = Number.isInteger(rule.totalBytes)
+    ? rule.totalBytes
+    : budgets.totalBytes;
+  const issues = [];
+  if (eagerBytes > eagerLimit) issues.push('over-eager');
+  else if (eagerBytes > eagerWarn) issues.push('warn-eager');
+  if (totalBytes > totalLimit) issues.push('over-total');
+  if (isPublic(route, rule)) {
+    for (const hit of hitsIn(eagerFiles, budgets.forbiddenModules)) {
+      issues.push(`forbidden:${hit}`);
+    }
+  }
+  rows.push({ route, eagerBytes, totalBytes, issues });
+}
+
+const failRun =
+  missing.length > 0 ||
+  (budgets.mode === 'enforce' &&
+    rows.some((row) =>
+      row.issues.some(
+        (issue) =>
+          issue === 'over-eager' ||
+          issue === 'over-total' ||
+          issue.startsWith('forbidden:'),
+      ),
+    ));
+
+const fmt = (n) => `${(n / 1024).toFixed(1)} KiB`;
+const issueText = (issues) => (issues.length ? issues.join(',') : 'ok');
+const table = [
+  '| Route | Eager gzip | Total gzip | Issues |',
+  '| --- | ---: | ---: | --- |',
+  ...rows
+    .slice()
+    .sort((a, b) => b.eagerBytes - a.eagerBytes)
+    .map(
+      (row) =>
+        `| ${row.route} | ${fmt(row.eagerBytes)} | ${fmt(row.totalBytes)} | ${issueText(row.issues)} |`,
+    ),
+];
+if (missing.length) {
+  table.push('', 'Missing budget entries:');
+  for (const route of missing) table.push(`- ${route}`);
+}
+
+const body = [
+  `mode ${budgets.mode}`,
+  ...table,
+  '---tsv',
+  'route\teager\ttotal\tissues',
+  ...rows.map(
+    (row) =>
+      `${row.route}\t${row.eagerBytes}\t${row.totalBytes}\t${issueText(row.issues)}`,
+  ),
+  ...missing.map((route) => `${route}\t\t\tmissing`),
+  failRun ? 'FAIL' : 'OK',
+].join('\n');
+
+process.stdout.write(`${body}\n`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `## Bundle budget (${budgets.mode})\n\n${table.join('\n')}\n`,
+  );
+}
+if (failRun) process.exit(1);

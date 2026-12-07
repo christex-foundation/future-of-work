@@ -9,17 +9,18 @@ Run this after the Vercel custom environment `staging` exists (FND-32). Producti
 2. Promote the previous ready deployment for `staging`. Do not create a new production deployment.
 3. Wait until that deployment is Ready.
 4. Point `STAGING_BASE_URL` at the staging origin. Do not put the value in the repository.
-5. Run the checks. Each live HTTP command aborts unless `GET /` returns `X-Robots-Tag: noindex`:
+5. If Preview protection is on, set `VERCEL_AUTOMATION_BYPASS_SECRET` in that same environment. Do not put it in the repository.
+6. Run the checks. Each live HTTP command aborts unless `GET /` returns `X-Robots-Tag: noindex`:
 
 ```bash
-STAGING_BASE_URL="$STAGING_BASE_URL" node scripts/staging-checks.mjs smoke
-STAGING_BASE_URL="$STAGING_BASE_URL" node scripts/staging-checks.mjs headers
-STAGING_BASE_URL="$STAGING_BASE_URL" node scripts/staging-checks.mjs rate-limit
+STAGING_BASE_URL="$STAGING_BASE_URL" VERCEL_AUTOMATION_BYPASS_SECRET="$VERCEL_AUTOMATION_BYPASS_SECRET" node scripts/staging-checks.mjs smoke
+STAGING_BASE_URL="$STAGING_BASE_URL" VERCEL_AUTOMATION_BYPASS_SECRET="$VERCEL_AUTOMATION_BYPASS_SECRET" node scripts/staging-checks.mjs headers
+STAGING_BASE_URL="$STAGING_BASE_URL" VERCEL_AUTOMATION_BYPASS_SECRET="$VERCEL_AUTOMATION_BYPASS_SECRET" node scripts/staging-checks.mjs rate-limit
 ```
 
 You should see `pass` for healthz, home, robots, security headers, noindex, healthz no-store, immutable banner cache, and a 429 from `/api/og/get`. Each rate-limit request sends a distinct forged `X-Forwarded-For` and `X-Real-IP`. A 429 means those headers did not mint a new bucket.
 
-If `STAGING_BASE_URL` is unset, each command prints `skip` and exits 0.
+If `STAGING_BASE_URL` is unset, each command prints `skip` and exits 0. An unset `VERCEL_AUTOMATION_BYPASS_SECRET` does not fail the script.
 
 ## Stop
 
