@@ -4,6 +4,10 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  assertStagingDatabaseUrl,
+  databaseUrlHosts,
+} from '../scripts/assert-staging-database-url.mjs';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { lower } from '../src/utils/normalize';
 
@@ -93,42 +97,59 @@ export function authSubjectWrite(
   return { [AUTH_SUBJECT_FIELD]: authSubjectFor(envValue, unlinkedKey) };
 }
 
-function databaseHost(url: string | undefined): string | undefined {
-  if (url === undefined || url.trim().length === 0) {
-    return undefined;
-  }
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return undefined;
-  }
+function canonicalHost(host: string): string {
+  return host.replace(/-pooler(?=\.|$)/i, '').toLowerCase();
+}
+
+function canonicalDatabaseHosts(url: string | undefined): readonly string[] {
+  return databaseUrlHosts(url)
+    .map(canonicalHost)
+    .filter((host) => host.length > 0);
 }
 
 const envIs = (key: string, value: string): boolean =>
   process.env[key]?.trim() === value;
+
+const envIsProduction = (key: string): boolean =>
+  process.env[key]?.trim().toLowerCase() === 'production';
 
 export function assertSeedAllowed(): void {
   if (!envIs('SEED_ALLOW', 'staging')) {
     throw new Error('Refusing to seed: set SEED_ALLOW=staging');
   }
   if (
-    envIs('NODE_ENV', 'production') ||
-    envIs('VERCEL_ENV', 'production') ||
-    envIs('APP_ENV', 'production')
+    envIsProduction('NODE_ENV') ||
+    envIsProduction('VERCEL_ENV') ||
+    envIsProduction('APP_ENV')
   ) {
     throw new Error('Refusing to seed: production environment');
   }
-  const dbHost = databaseHost(
-    process.env.DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED,
+  const dbUrl = process.env.DATABASE_URL;
+  const productionHosts = canonicalDatabaseHosts(
+    process.env.PRODUCTION_DATABASE_URL,
   );
-  const productionHost = databaseHost(process.env.PRODUCTION_DATABASE_URL);
-  if (
-    dbHost !== undefined &&
-    productionHost !== undefined &&
-    dbHost === productionHost
-  ) {
+  if (productionHosts.length > 0) {
+    const dbHosts = canonicalDatabaseHosts(dbUrl);
+    if (dbHosts.length === 0) {
+      throw new Error(
+        'Refusing to seed: DATABASE_URL host could not be compared to PRODUCTION_DATABASE_URL',
+      );
+    }
+    const production = new Set(productionHosts);
+    if (dbHosts.some((host) => production.has(host))) {
+      throw new Error(
+        'Refusing to seed: database host matches PRODUCTION_DATABASE_URL',
+      );
+    }
+    return;
+  }
+  const staging = assertStagingDatabaseUrl(
+    dbUrl,
+    process.env.STAGING_NEON_ENDPOINT,
+  );
+  if (!staging.ok) {
     throw new Error(
-      'Refusing to seed: database host matches PRODUCTION_DATABASE_URL',
+      `Refusing to seed: PRODUCTION_DATABASE_URL is unset (${staging.reason})`,
     );
   }
 }
@@ -322,8 +343,8 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     ],
     [
       ID.l3,
-      'qa-closed-bounty',
-      'QA closed bounty with winners',
+      'qa-winners-bounty',
+      'QA bounty with winners announced',
       'bounty',
       ID.sA,
       ID.mA,

@@ -83,6 +83,24 @@ const collectHosts = (parsed) => {
 };
 
 /**
+ * Hosts a database URL would use: the authority host, then any `host` or
+ * `hostname` query values. Empty on a missing or unparseable URL.
+ *
+ * @param {string | undefined} url
+ * @returns {readonly string[]}
+ */
+export function databaseUrlHosts(url) {
+  if (typeof url !== 'string' || isBlank(url)) {
+    return [];
+  }
+  try {
+    return collectHosts(new URL(url));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * @param {string} reason
  * @param {typeof EMPTY_PARTS} parts
  * @returns {GuardResult}

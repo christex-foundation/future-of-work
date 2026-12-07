@@ -49,7 +49,7 @@ A Pages route trusts the header only when the socket address is in `TRUSTED_PROX
 
 App Router routes, including `GET /api/og/get`, have no socket address. When `TRUSTED_PROXY_IPS` is set, those routes use the proxy header. Run the app so only the proxy can connect to it. On a Docker network, publish the proxy port and do not publish the app port.
 
-Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address, and App Router routes share the key `unknown`.
+Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address. App Router routes, including `POST /api/report-listing`, share the `ip:unknown` bucket. Off Vercel, set `TRUSTED_PROXY_IPS` or every client shares that bucket.
 
 ## Image
 

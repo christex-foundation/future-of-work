@@ -91,7 +91,7 @@ The setup notes below are the upstream Earn instructions and still describe this
   pnpm exec prisma migrate deploy
   ```
 
-  Load the synthetic QA seed. The command refuses to run unless `SEED_ALLOW` is exactly `staging`. See [Load synthetic QA data](docs/dev-staging-data.md).
+  Load the synthetic QA seed. The command refuses unless `SEED_ALLOW` is exactly `staging`, and unless `STAGING_NEON_ENDPOINT` matches `DATABASE_URL` when `PRODUCTION_DATABASE_URL` is unset. See [Load synthetic QA data](docs/dev-staging-data.md).
 
   ```bash
   SEED_ALLOW=staging pnpm db:seed
