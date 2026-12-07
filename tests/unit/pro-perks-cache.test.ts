@@ -51,8 +51,13 @@ vi.mock('@/lib/server/log', () => ({
 }));
 
 import { GET } from '@/app/api/pro/perks/route';
+import { isPublicRoute } from '@/lib/server/public-routes';
 
 describe('GET /api/pro/perks cache', () => {
+  it('is on the public-route list', () => {
+    expect(isPublicRoute('/api/pro/perks')).toBe(true);
+  });
+
   beforeEach(() => {
     state.isPro = true;
   });

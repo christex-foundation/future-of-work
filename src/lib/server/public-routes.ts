@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Christex Foundation
 
 export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
+  '/api/listings/count',
+  '/api/pro/perks',
   '/api/report-listing',
 ]);
 

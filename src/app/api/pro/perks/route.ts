@@ -2,9 +2,15 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
+
+const PRO_PERKS_PATH = '/api/pro/perks';
+if (!PUBLIC_ROUTES.has(PRO_PERKS_PATH)) {
+  throw new Error(`${PRO_PERKS_PATH} must stay on the public-route list`);
+}
 
 export async function GET() {
   try {

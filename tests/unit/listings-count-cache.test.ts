@@ -52,10 +52,15 @@ vi.mock('@/lib/server/log', () => ({
 }));
 
 import { GET } from '@/app/api/listings/count/route';
+import { isPublicRoute } from '@/lib/server/public-routes';
 
 const PERSONAL = 'private, no-store';
 
 describe('GET /api/listings/count cache', () => {
+  it('is on the public-route list', () => {
+    expect(isPublicRoute('/api/listings/count')).toBe(true);
+  });
+
   beforeEach(() => {
     state.session = {
       status: 401,
