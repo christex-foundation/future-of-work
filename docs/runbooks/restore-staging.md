@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Restore the staging database
 
 Run this after the Neon `staging` branch exists (FND-32). Do not run it against production.

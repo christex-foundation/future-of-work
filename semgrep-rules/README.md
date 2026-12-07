@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Custom Semgrep rules
 
 Each `*.yaml` rule in this directory has a same-name fixture (`*.ts` or `*.js`).
