@@ -54,8 +54,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
         run: |
           unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
+          unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed
       - name: Count after seed 1
         env:
@@ -68,8 +70,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
         run: |
           unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
+          unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed
       - name: Count after seed 2
         env:

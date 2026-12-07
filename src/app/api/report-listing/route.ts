@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
+import { getSiteUrl } from '@/lib/env';
 import { reportListingRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import {
@@ -61,6 +62,38 @@ function requestIp(request: NextRequest): string {
   });
 }
 
+function isJsonContentType(request: NextRequest): boolean {
+  const raw = request.headers.get('content-type');
+  if (raw === null) {
+    return false;
+  }
+  const mediaType = raw.split(';', 1)[0]?.trim().toLowerCase();
+  return mediaType === 'application/json';
+}
+
+function siteOrigin(): string {
+  return new URL(getSiteUrl()).origin;
+}
+
+function isCrossSiteRequest(request: NextRequest): boolean {
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (fetchSite !== null) {
+    const site = fetchSite.trim().toLowerCase();
+    if (site !== 'same-origin' && site !== 'none') {
+      return true;
+    }
+  }
+  const origin = request.headers.get('origin');
+  if (origin === null) {
+    return false;
+  }
+  try {
+    return new URL(origin).origin !== siteOrigin();
+  } catch {
+    return true;
+  }
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const ipLimit = await checkAndApplyRateLimitApp({
     limiter: reportListingRateLimiter,
@@ -69,6 +102,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   });
   if (ipLimit) {
     return ipLimit;
+  }
+
+  if (!isJsonContentType(request)) {
+    return NextResponse.json(
+      { error: 'Unsupported Media Type' },
+      { status: 415 },
+    );
+  }
+
+  if (isCrossSiteRequest(request)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   let body: unknown;
@@ -89,6 +133,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const listing = await findListingForReport(payload.listingId);
     if (listing === null) {
       return invalidRequest();
+    }
+
+    const listingLimit = await checkAndApplyRateLimitApp({
+      limiter: reportListingRateLimiter,
+      identifier: `listing:${listing.id}`,
+      routeName: 'report_listing_listing',
+    });
+    if (listingLimit) {
+      return listingLimit;
     }
 
     const emailLimit = await checkAndApplyRateLimitApp({

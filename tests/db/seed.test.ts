@@ -65,10 +65,26 @@ describe('synthetic QA seed', () => {
         process.env.VERCEL_ENV = previousVercel;
       }
     }
+    process.env.APP_ENV = 'PRODUCTION';
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/production environment/);
+    } finally {
+      if (previousApp === undefined) {
+        delete process.env.APP_ENV;
+      } else {
+        process.env.APP_ENV = previousApp;
+      }
+    }
   });
 
   it('upserts the same row counts on a second run', async () => {
     process.env.SEED_ALLOW = 'staging';
+    delete process.env.PRODUCTION_DATABASE_URL;
+    const dbUrl = process.env.DATABASE_URL;
+    if (dbUrl === undefined || dbUrl.length === 0) {
+      throw new Error('DATABASE_URL is required');
+    }
+    process.env.STAGING_NEON_ENDPOINT = new URL(dbUrl).hostname;
     delete process.env.SEED_TALENT_SUBJECT;
     delete process.env.SEED_SPONSOR_SUBJECT;
     delete process.env.SEED_ADMIN_SUBJECT;
@@ -110,7 +126,7 @@ describe('synthetic QA seed', () => {
 
     expect(listing.pocSocials).toMatch(emailRegex);
     const winners = await prisma.bounties.findFirstOrThrow({
-      where: { slug: 'qa-closed-bounty' },
+      where: { slug: 'qa-winners-bounty' },
     });
     expect(winners.status).toBe('OPEN');
     expect(winners.isWinnersAnnounced).toBe(true);
