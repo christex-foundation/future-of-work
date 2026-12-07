@@ -1,0 +1,568 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from 'pg';
+
+import { pgAdapterConfig } from '../src/lib/server/pg-ssl.ts';
+
+const SLOTS = /** @type {const} */ ([
+  'development',
+  'staging',
+  'preview',
+  'production',
+]);
+const SLOT_INDEX = { development: 0, staging: 1, preview: 2, production: 3 };
+const NEED = { r: 'required', o: 'optional', f: 'forbidden' };
+const CLASS = { p: 'public', s: 'secret' };
+const BURST_PATH = '/api/og/get';
+const BURST_COUNT = 61;
+const FETCH_MS = 15_000;
+const EXAMPLE_EMAIL = '%@example.com';
+const QA_PREFIX = 'qa-%';
+const ENV_EXAMPLE_NAME = /^\s*#?\s*([A-Z][A-Z0-9_]*)=/;
+const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
+const GITHUB_STAGING_NAMES = [
+  'STAGING_DATABASE_URL_UNPOOLED',
+  'STAGING_NEON_ENDPOINT',
+];
+
+const pass = (name, detail) => ({ name, status: 'pass', detail });
+const fail = (name, detail) => ({ name, status: 'fail', detail });
+const skip = (name, detail) => ({ name, status: 'skip', detail });
+const header = (headers, name) => headers.get(name) ?? '';
+
+export function redactText(text) {
+  return text
+    .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s]+/gi, '[redacted]')
+    .replace(/[A-Za-z0-9._%+-]+:[^@\s]+@/g, '[redacted]@');
+}
+
+export function parseStagingOrigin(raw) {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return { ok: false, reason: 'STAGING_BASE_URL unset' };
+  }
+  if (raw !== raw.trim()) {
+    return { ok: false, reason: 'STAGING_BASE_URL has surrounding space' };
+  }
+  try {
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password) {
+      return { ok: false, reason: 'STAGING_BASE_URL has userinfo' };
+    }
+    if (parsed.search || parsed.hash) {
+      return { ok: false, reason: 'STAGING_BASE_URL has query or hash' };
+    }
+    if (parsed.pathname !== '/' && parsed.pathname !== '') {
+      return { ok: false, reason: 'STAGING_BASE_URL has a path' };
+    }
+    const httpLocal =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+    if (parsed.protocol !== 'https:' && !httpLocal) {
+      return { ok: false, reason: 'STAGING_BASE_URL must be https' };
+    }
+    return { ok: true, origin: `${parsed.protocol}//${parsed.host}` };
+  } catch {
+    return { ok: false, reason: 'STAGING_BASE_URL is not a URL' };
+  }
+}
+
+export function joinOriginPath(origin, requestPath) {
+  if (!requestPath.startsWith('/')) {
+    throw new Error('path must be absolute');
+  }
+  return `${origin.replace(/\/+$/, '')}${requestPath}`;
+}
+
+export function parseEnvExampleNames(text) {
+  const names = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    const match = ENV_EXAMPLE_NAME.exec(line);
+    if (match?.[1]) names.add(match[1]);
+  }
+  return [...names].sort();
+}
+
+export function parseNameList(text) {
+  const names = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!ENV_NAME.test(line)) {
+      return { ok: false, reason: 'names-file has a non-name line' };
+    }
+    names.push(line);
+  }
+  return { ok: true, names };
+}
+
+const MATRIX_ROWS = [
+  ['APP_ENV', 'p', 'rrrr'],
+  ['NEXT_PUBLIC_SITE_URL', 'p', 'rrrr'],
+  ['AGENT_EMAIL_DOMAIN', 'p', 'orrr'],
+  ['DATABASE_URL', 's', 'rrrr'],
+  ['DATABASE_URL_UNPOOLED', 's', 'rrrr'],
+  ['NEXT_PUBLIC_PRIVY_APP_ID', 'p', 'rrrr'],
+  ['PRIVY_APP_SECRET', 's', 'rrrr'],
+  ['PRIVY_VERIFICATION_KEY', 's', 'rrrr'],
+  ['CLOUDINARY_API_KEY', 's', 'rrrr'],
+  ['CLOUDINARY_CLOUD_NAME', 'p', 'rrrr'],
+  ['CLOUDINARY_API_SECRET', 's', 'rrrr'],
+  ['RESEND_API_KEY', 's', 'orrr'],
+  ['NEXT_PUBLIC_RPC_WS_URL', 'p', 'rrrr'],
+  ['UPSTASH_REDIS_REST_URL', 's', 'oror'],
+  ['UPSTASH_REDIS_REST_TOKEN', 's', 'oror'],
+  ['TRUSTED_PROXY_IPS', 's', 'offf'],
+  ['TRUSTED_PROXY_HEADER', 'p', 'offf'],
+  ['FEEPAYER_PRIVATE_KEY', 's', 'oooo'],
+  ['NEXT_PUBLIC_FEEPAYER', 'p', 'oooo'],
+  ['OPENROUTER_API_KEY', 's', 'oooo'],
+  ['SENTRY_DSN', 's', 'oooo'],
+  ['JUPITER_API_KEY', 's', 'oooo'],
+  ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
+  ['IS_LOCAL', 'p', 'offf'],
+  ['SEED_ALLOW', 'p', 'ooff'],
+  ['SEED_TALENT_SUBJECT', 's', 'ooff'],
+  ['SEED_SPONSOR_SUBJECT', 's', 'ooff'],
+  ['SEED_ADMIN_SUBJECT', 's', 'ooff'],
+  ['PRODUCTION_DATABASE_URL', 's', 'ooff'],
+  ['GIT_SHA', 'p', 'oooo'],
+];
+
+export function envRowsForSlot(slot) {
+  const index = SLOT_INDEX[slot];
+  return MATRIX_ROWS.map(([name, cls, needs]) => ({
+    name,
+    class: CLASS[cls],
+    need: NEED[needs[index]],
+  }));
+}
+
+export function inventoryNames() {
+  return [...MATRIX_ROWS.map((row) => row[0]), ...GITHUB_STAGING_NAMES].sort();
+}
+
+export function diffEnvMatrix(rows, present) {
+  const have = new Set(present);
+  const missing = [];
+  const forbidden = [];
+  for (const row of rows) {
+    if (row.need === 'required' && !have.has(row.name)) missing.push(row.name);
+    if (row.need === 'forbidden' && have.has(row.name)) {
+      forbidden.push(row.name);
+    }
+  }
+  const expected = new Set(rows.map((row) => row.name));
+  const extra = present.filter((name) => !expected.has(name)).sort();
+  return { missing, extra, forbidden };
+}
+
+export function formatEnvMatrix(slot, source, present) {
+  const lines = [`slot ${slot}`, `source ${source}`, 'names only'];
+  if (source === 'github') {
+    lines.push('required');
+    for (const name of GITHUB_STAGING_NAMES) lines.push(`  ${name} secret`);
+    if (present) {
+      const missing = GITHUB_STAGING_NAMES.filter((n) => !present.includes(n));
+      const extra = present
+        .filter((n) => !GITHUB_STAGING_NAMES.includes(n))
+        .sort();
+      lines.push(`missing ${missing.join(' ') || 'none'}`);
+      lines.push(`extra ${extra.join(' ') || 'none'}`);
+    }
+    return `${lines.join('\n')}\n`;
+  }
+  const rows = envRowsForSlot(slot);
+  for (const need of ['required', 'optional', 'forbidden']) {
+    lines.push(need);
+    for (const row of rows) {
+      if (row.need === need) lines.push(`  ${row.name} ${row.class}`);
+    }
+  }
+  if (present) {
+    const diff = diffEnvMatrix(rows, present);
+    lines.push(`missing ${diff.missing.join(' ') || 'none'}`);
+    lines.push(`forbidden-present ${diff.forbidden.join(' ') || 'none'}`);
+    lines.push(`extra ${diff.extra.join(' ') || 'none'}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+export function evaluateEnvExample(exampleText) {
+  const fromFile = parseEnvExampleNames(exampleText);
+  const known = new Set(inventoryNames());
+  const missing = fromFile.filter((name) => !known.has(name));
+  if (missing.length)
+    return fail('env-example', `unlisted ${missing.join(' ')}`);
+  return pass('env-example', `names ${fromFile.length}`);
+}
+
+export const SMOKE_PATHS = ['/healthz', '/', '/robots.txt'];
+export const HEADER_PATHS = ['/', '/healthz', '/assets/banner/banner.avif'];
+
+const jsonStatus = (text) => {
+  try {
+    const body = JSON.parse(text);
+    return body && typeof body === 'object' && 'status' in body
+      ? String(body.status)
+      : '';
+  } catch {
+    return 'unreadable';
+  }
+};
+
+export function evaluateSmoke(samples) {
+  const healthz = samples['/healthz'];
+  const home = samples['/'];
+  const robots = samples['/robots.txt'];
+  const cache = healthz ? header(healthz.headers, 'cache-control') : '';
+  return [
+    !healthz
+      ? fail('healthz', 'missing sample')
+      : healthz.status === 200 &&
+          jsonStatus(healthz.text) === 'ok' &&
+          cache.includes('no-store')
+        ? pass('healthz', '200 no-store')
+        : fail(
+            'healthz',
+            `status ${healthz.status} json ${jsonStatus(healthz.text)} cache ${cache || 'unset'}`,
+          ),
+    !home
+      ? fail('home', 'missing sample')
+      : home.status === 200
+        ? pass('home', '200')
+        : fail('home', `status ${home.status}`),
+    !robots
+      ? fail('robots', 'missing sample')
+      : robots.status === 200 && robots.text.includes('Disallow: /')
+        ? pass('robots', 'disallow-all')
+        : fail('robots', `status ${robots.status}`),
+  ];
+}
+
+const SECURITY = [
+  ['strict-transport-security', 'max-age='],
+  ['x-content-type-options', 'nosniff'],
+  ['referrer-policy', 'strict-origin-when-cross-origin'],
+  ['x-frame-options', 'SAMEORIGIN'],
+  ['content-security-policy', "default-src 'self'"],
+];
+
+const cacheCheck = (sample, name, needle) => {
+  if (!sample) return fail(name, 'missing sample');
+  const cache = header(sample.headers, 'cache-control');
+  return cache.includes(needle)
+    ? pass(name, needle)
+    : fail(name, cache || 'unset');
+};
+
+export function evaluateHeaders(samples) {
+  const home = samples['/'];
+  if (!home) {
+    return [
+      fail('security-headers', 'missing sample'),
+      fail('noindex', 'missing sample'),
+      cacheCheck(samples['/healthz'], 'healthz-cache', 'no-store'),
+      cacheCheck(
+        samples['/assets/banner/banner.avif'],
+        'static-cache',
+        'immutable',
+      ),
+    ];
+  }
+  const missing = SECURITY.filter(
+    ([name, needle]) => !header(home.headers, name).includes(needle),
+  ).map(([name]) => name);
+  const robots = header(home.headers, 'x-robots-tag');
+  return [
+    missing.length
+      ? fail('security-headers', `missing ${missing.join(' ')}`)
+      : pass('security-headers', 'present'),
+    robots.includes('noindex')
+      ? pass('noindex', 'noindex')
+      : fail('noindex', robots || 'unset'),
+    cacheCheck(samples['/healthz'], 'healthz-cache', 'no-store'),
+    cacheCheck(
+      samples['/assets/banner/banner.avif'],
+      'static-cache',
+      'immutable',
+    ),
+  ];
+}
+
+export function evaluateBurst(statuses, expected = BURST_COUNT) {
+  if (statuses.length !== expected) {
+    return fail('rate-limit', `count ${statuses.length}`);
+  }
+  const limited = statuses.filter((status) => status === 429).length;
+  const serverError = statuses.filter((status) => status >= 500).length;
+  if (serverError) return fail('rate-limit', `server-error ${serverError}`);
+  if (!limited) return fail('rate-limit', 'no-429');
+  return pass('rate-limit', `429:${limited}`);
+}
+
+const countSql = (table, where) =>
+  `SELECT COUNT(*)::text AS count FROM "public"."${table}" WHERE ${where}`;
+const emailWhere = (column) =>
+  `${column} IS NOT NULL AND lower(${column}) NOT LIKE '${EXAMPLE_EMAIL}'`;
+const slugTables = ['sponsors', 'bounties', 'bounties_templates'];
+const emailColumns = [
+  ['user_invites', 'email'],
+  ['email_logs', 'email'],
+  ['resend_logs', 'email'],
+  ['unsubscribed_email', 'email'],
+  ['blocked_email', 'email'],
+  ['report', 'reporter_email'],
+];
+
+export const SCAN_RULES = [
+  ['user', 'present', countSql('user', `username LIKE '${QA_PREFIX}'`)],
+  [
+    'user',
+    'violation',
+    countSql(
+      'user',
+      `email IS NULL OR lower(email) NOT LIKE '${EXAMPLE_EMAIL}'`,
+    ),
+  ],
+  [
+    'user',
+    'violation',
+    countSql('user', `username IS NULL OR username NOT LIKE '${QA_PREFIX}'`),
+  ],
+  ...slugTables.map((table) => [
+    table,
+    'violation',
+    countSql(table, `slug NOT LIKE '${QA_PREFIX}'`),
+  ]),
+  ...emailColumns.map(([table, column]) => [
+    table,
+    'violation',
+    countSql(table, emailWhere(column)),
+  ]),
+];
+
+export async function countScanViolations(client) {
+  const rows = [];
+  for (const [table, kind, sql] of SCAN_RULES) {
+    const result = await client.query(sql);
+    const raw = result.rows[0]?.count;
+    if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
+      throw new Error('unexpected count');
+    }
+    rows.push({ table, kind, count: Number(raw) });
+  }
+  return rows;
+}
+
+export function evaluateScan(rows) {
+  const unseeded = rows.filter(
+    (row) => row.kind === 'present' && row.count === 0,
+  );
+  if (unseeded.length) {
+    return fail(
+      'synthetic-scan',
+      `unseeded ${unseeded.map((row) => row.table).join(' ')}`,
+    );
+  }
+  const hits = rows.filter((row) => row.kind === 'violation' && row.count > 0);
+  if (hits.length) {
+    return fail(
+      'synthetic-scan',
+      hits.map((row) => `${row.table}:${row.count}`).join(' '),
+    );
+  }
+  return pass('synthetic-scan', 'synthetic-only');
+}
+
+export function formatCheckReport(results) {
+  return `${results
+    .map(
+      (result) =>
+        `${result.status} ${result.name} ${redactText(result.detail)}`,
+    )
+    .join('\n')}\n`;
+}
+
+export function exitCodeFor(results) {
+  return results.some((result) => result.status === 'fail') ? 1 : 0;
+}
+
+const arg = (flag) => {
+  const index = process.argv.indexOf(flag);
+  const value = index > 0 ? process.argv[index + 1] : undefined;
+  return value !== undefined && !value.startsWith('--') ? value : undefined;
+};
+
+const makeGet = (origin) => async (requestPath, init) => {
+  const response = await fetch(joinOriginPath(origin, requestPath), {
+    ...init,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(FETCH_MS),
+  });
+  return {
+    status: response.status,
+    headers: response.headers,
+    text: await response.text(),
+  };
+};
+
+const collect = async (paths, get) => {
+  const samples = {};
+  for (const requestPath of paths) {
+    try {
+      samples[requestPath] = await get(requestPath);
+    } catch {
+      return fail('fetch', 'fetch-failed');
+    }
+  }
+  return samples;
+};
+
+const runEnvMatrix = async () => {
+  const slotArg = arg('--slot') ?? 'staging';
+  if (!SLOTS.includes(slotArg)) return [fail('env-matrix', 'unknown slot')];
+  const source = arg('--source') === 'github' ? 'github' : 'vercel';
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  if (process.argv.includes('--check-example')) {
+    return [
+      evaluateEnvExample(
+        fs.readFileSync(path.join(root, '.env.example'), 'utf8'),
+      ),
+    ];
+  }
+  const namesFile = arg('--names-file');
+  let present;
+  if (namesFile !== undefined) {
+    try {
+      const parsed = parseNameList(fs.readFileSync(namesFile, 'utf8'));
+      if (!parsed.ok) return [fail('env-matrix', parsed.reason)];
+      present = parsed.names;
+    } catch {
+      return [fail('env-matrix', 'names-file unreadable')];
+    }
+  }
+  process.stdout.write(formatEnvMatrix(slotArg, source, present));
+  if (!present) return [pass('env-matrix', 'expected-names')];
+  if (source === 'github') {
+    const missing = GITHUB_STAGING_NAMES.filter((n) => !present.includes(n));
+    return [
+      missing.length
+        ? fail('env-matrix', `missing ${missing.join(' ')}`)
+        : pass('env-matrix', 'github-names'),
+    ];
+  }
+  const diff = diffEnvMatrix(envRowsForSlot(slotArg), present);
+  if (diff.missing.length || diff.forbidden.length) {
+    return [
+      fail(
+        'env-matrix',
+        `missing ${diff.missing.join(' ') || 'none'} forbidden-present ${diff.forbidden.join(' ') || 'none'}`,
+      ),
+    ];
+  }
+  return [pass('env-matrix', 'names-match')];
+};
+
+const stagingGet = () => {
+  const parsed = parseStagingOrigin(process.env.STAGING_BASE_URL);
+  return parsed.ok ? makeGet(parsed.origin) : skip('staging', parsed.reason);
+};
+
+const runHttp = (paths, evaluate) => async () => {
+  const get = stagingGet();
+  if (typeof get !== 'function') return [get];
+  const samples = await collect(paths, get);
+  return 'status' in samples ? [samples] : [...evaluate(samples)];
+};
+
+const runRateLimit = async () => {
+  const get = stagingGet();
+  if (typeof get !== 'function') return [get];
+  const statuses = [];
+  for (let i = 0; i < BURST_COUNT; i += 1) {
+    const octet = (i % 250) + 1;
+    try {
+      const sample = await get(BURST_PATH, {
+        headers: {
+          'x-forwarded-for': `203.0.113.${octet}`,
+          'x-real-ip': `203.0.113.${octet}`,
+        },
+      });
+      statuses.push(sample.status);
+    } catch {
+      return [fail('rate-limit', 'fetch-failed')];
+    }
+  }
+  return [evaluateBurst(statuses)];
+};
+
+const runScan = async () => {
+  const url = process.env.DATABASE_URL;
+  if (typeof url !== 'string' || url.trim().length === 0) {
+    return [skip('synthetic-scan', 'DATABASE_URL unset')];
+  }
+  const ignorePgError = () => {};
+  const client = new Client(pgAdapterConfig(url));
+  client.on('error', ignorePgError);
+  try {
+    await client.connect();
+    return [evaluateScan(await countScanViolations(client))];
+  } catch {
+    return [fail('synthetic-scan', 'database-error')];
+  } finally {
+    try {
+      await client.end();
+    } catch {
+      ignorePgError();
+    }
+  }
+};
+
+const COMMANDS = {
+  'env-matrix': runEnvMatrix,
+  smoke: runHttp(SMOKE_PATHS, evaluateSmoke),
+  headers: runHttp(HEADER_PATHS, evaluateHeaders),
+  'rate-limit': runRateLimit,
+  scan: runScan,
+};
+
+const run = async () => {
+  const command = process.argv[2];
+  if (!command || command.startsWith('--')) {
+    process.stderr.write(
+      'usage: node scripts/staging-checks.mjs <env-matrix|smoke|headers|rate-limit|scan|all>\n',
+    );
+    return 2;
+  }
+  const names =
+    command === 'all'
+      ? Object.keys(COMMANDS)
+      : Object.hasOwn(COMMANDS, command)
+        ? [command]
+        : [];
+  if (!names.length) {
+    process.stderr.write('unknown command\n');
+    return 2;
+  }
+  const results = [];
+  for (const name of names) results.push(...(await COMMANDS[name]()));
+  process.stdout.write(formatCheckReport(results));
+  return exitCodeFor(results);
+};
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  run()
+    .then((code) => process.exit(code))
+    .catch((error) => {
+      const message = error instanceof Error ? error.message : 'error';
+      process.stderr.write(`${redactText(message)}\n`);
+      process.exit(1);
+    });
+}

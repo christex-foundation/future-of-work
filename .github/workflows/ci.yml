@@ -111,6 +111,8 @@ jobs:
         run: node scripts/check-log-schema.mjs
       - name: Route inventory
         run: node scripts/check-route-inventory.mjs
+      - name: Env matrix names
+        run: node scripts/staging-checks.mjs env-matrix --check-example
       - name: Migration guard
         run: node scripts/ci/check-migrations.mjs
       - name: Apply migrations
