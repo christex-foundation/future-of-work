@@ -1,9 +1,7 @@
-import type { Resend } from 'resend';
-
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { getResend } from './resend';
+import { sendEmail, type SendEmailResult } from './resend';
 
 export const SEND_TIMEOUT_MS = 5_000;
 
@@ -14,9 +12,9 @@ interface QueuedEmail {
 }
 
 /**
- * Sends the queued notification through Resend. The worker that renders
- * these types is not in this repository, so the message carries the type
- * and record id. The address is not written to the log.
+ * Sends the queued notification through {@link sendEmail}. The worker that
+ * renders these types is not in this repository, so the message carries the
+ * type and record id. The address is not written to the log.
  */
 export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
   const userId = email.userId;
@@ -25,11 +23,6 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
       logger.error(
         `Inline email skipped: type=${email.type}, userId=${userId}, id=${email.id}`,
       );
-      return;
-    }
-    const client = getResend();
-    if (client === undefined) {
-      logger.error(`Email skipped: type=${email.type}, userId=${userId}`);
       return;
     }
     const user = await prisma.user.findUnique({
@@ -42,8 +35,14 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
       );
       return;
     }
-    await sendWithTimeout(client, user.email, email);
-    logger.info(`Inline email sent: type=${email.type}, userId=${userId}`);
+    const result = await sendWithTimeout(user.email, email);
+    if (result.outcome === 'sent') {
+      logger.info(`Inline email sent: type=${email.type}, userId=${userId}`);
+    } else if (result.outcome === 'failed') {
+      logger.error(
+        `Inline email failed: type=${email.type}, userId=${userId}, id=${email.id}, reason=${result.reason}`,
+      );
+    }
   } catch (error: unknown) {
     const reason = (
       error instanceof Error ? error.message : String(error)
@@ -55,10 +54,9 @@ export async function deliverQueuedEmail(email: QueuedEmail): Promise<void> {
 }
 
 async function sendWithTimeout(
-  client: Resend,
   to: string,
   email: QueuedEmail,
-): Promise<void> {
+): Promise<SendEmailResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   const timeout = new Promise<never>((_resolve, reject) => {
@@ -67,13 +65,14 @@ async function sendWithTimeout(
     });
   });
   try {
-    const send = client.emails.send({
+    const send = sendEmail({
+      template: email.type,
       from: 'Earn <notifications@superteamearn.com>',
       to,
       subject: `${email.type} ${email.id}`,
       text: `type=${email.type}\nid=${email.id}`,
     });
-    await Promise.race([send, timeout]);
+    return await Promise.race([send, timeout]);
   } finally {
     clearTimeout(timer);
   }

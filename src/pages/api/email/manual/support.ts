@@ -3,15 +3,15 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/server/log';
 import { supportEmailRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
+import logger from '@/lib/server/log';
 
 import { isBlockedEmailDomain } from '@/features/auth/utils/email';
 import { supportEmailTemplate } from '@/features/emails/components/supportEmailTemplate';
-import { getResend } from '@/features/emails/utils/resend';
+import { sendEmail } from '@/features/emails/utils/resend';
 
 const supportEmailSchema = z.object({
   email: z
@@ -19,12 +19,9 @@ const supportEmailSchema = z.object({
     .trim()
     .toLowerCase()
     .email()
-    .refine(
-      (email) => !isBlockedEmailDomain(email.split('@').at(-1) ?? ''),
-      {
-        message: 'Please use a valid email address',
-      },
-    ),
+    .refine((email) => !isBlockedEmailDomain(email.split('@').at(-1) ?? ''), {
+      message: 'Please use a valid email address',
+    }),
   subject: z.string().trim().min(1),
   description: z.string().trim().min(10),
 });
@@ -90,27 +87,25 @@ export default async function handler(
     });
     if (!emailRateLimitAllowed) return;
 
-    const resend = getResend();
-    if (resend === undefined) {
-      logger.error('Email skipped: type=support, userId=undefined');
-      return res.status(500).json({ error: 'Failed to send email' });
-    }
-
     logger.info('Sending Support Request Email');
-    const { data, error } = await resend.emails.send({
-      from: `Earn Support Form <support-form@superteamearn.com>`,
+    const result = await sendEmail({
+      template: 'support',
+      from: 'Earn Support Form <support-form@superteamearn.com>',
       to: ['eng@christex.foundation'],
       replyTo: email,
       subject: `Support Request: ${subject}`,
       react: supportEmailTemplate({ from: email, subject, description }),
     });
 
-    if (error) {
-      logger.error('Error sending support email');
-      return res.status(500).json({ error: 'Failed to send email' });
+    if (result.outcome === 'sent') {
+      return res.status(200).json({ success: true, messageId: result.id });
+    }
+    if (result.outcome === 'captured') {
+      return res.status(200).json({ success: true });
     }
 
-    return res.status(200).json({ success: true, messageId: data?.id });
+    logger.error('Error sending support email');
+    return res.status(500).json({ error: 'Failed to send email' });
   } catch (error) {
     if (error instanceof z.ZodError) {
       logger.error('Invalid support email request');
