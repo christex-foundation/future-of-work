@@ -51,7 +51,7 @@ vi.mock('@/features/auth/utils/getPrivyToken', () => ({
 import logger from '@/lib/server/log';
 
 const ADDRESS = 'person@example.com';
-const SKIPPED = 'Email skipped: type=application, userId=user-1';
+const CAPTURED = 'Email captured: template=application domain=example.com';
 
 const emailModules = [
   '@/features/emails/utils/resend',
@@ -120,7 +120,7 @@ describe('resend client', () => {
     await expect(queueApplication()).resolves.toBeUndefined();
 
     expect(send).not.toHaveBeenCalled();
-    expect(errorLog).toHaveBeenCalledWith(SKIPPED);
+    expect(infoLog).toHaveBeenCalledWith(CAPTURED);
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
@@ -130,21 +130,18 @@ describe('resend client', () => {
     await expect(queueApplication()).resolves.toBeUndefined();
 
     expect(send).not.toHaveBeenCalled();
-    expect(errorLog).toHaveBeenCalledWith(SKIPPED);
+    expect(infoLog).toHaveBeenCalledWith(CAPTURED);
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
-  it('sends through Resend when the key is set', async () => {
+  it('captures instead of sending when the key is set outside production', async () => {
     process.env.RESEND_API_KEY = 'test-key';
 
     await expect(queueApplication()).resolves.toBeUndefined();
 
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: ADDRESS,
-        subject: 'application record-1',
-      }),
-    );
+    expect(send).not.toHaveBeenCalled();
+    expect(infoLog).toHaveBeenCalledWith(CAPTURED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
   it('returns the support send-error response when the key is unset', async () => {
@@ -181,11 +178,11 @@ describe('resend client', () => {
       res as unknown as NextApiResponse,
     );
 
-    expect(res.statusCode).toBe(500);
-    expect(res.payload).toEqual({ error: 'Failed to send email' });
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toEqual({ success: true });
     expect(send).not.toHaveBeenCalled();
-    expect(errorLog).toHaveBeenCalledWith(
-      'Email skipped: type=support, userId=undefined',
+    expect(infoLog).toHaveBeenCalledWith(
+      'Email captured: template=support domain=christex.foundation',
     );
     expect(joinedLogs([errorLog, infoLog])).not.toContain(supportAddress);
   });
@@ -217,8 +214,8 @@ describe('resend client', () => {
     expect(res.statusCode).toBe(200);
     expect(res.payload).toEqual({ message: 'Ok' });
     expect(send).not.toHaveBeenCalled();
-    expect(errorLog).toHaveBeenCalledWith(
-      'Email skipped: type=welcome-sponsor, userId=user-1',
+    expect(infoLog).toHaveBeenCalledWith(
+      'Email captured: template=welcome-sponsor domain=example.com',
     );
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
@@ -277,10 +274,10 @@ describe('resend client', () => {
     expect(res.statusCode).toBe(200);
     expect(res.payload).toEqual({ message: 'Invite sent successfully.' });
     expect(send).not.toHaveBeenCalled();
-    expect(errorLog).toHaveBeenCalledWith(
-      'Email skipped: type=team-invite, userId=user-1',
+    expect(infoLog).toHaveBeenCalledWith(
+      'Email captured: template=team-invite domain=superteam.fun',
     );
-    expect(String(errorLog.mock.calls.at(-1)?.[0])).not.toContain(
+    expect(joinedLogs([errorLog, infoLog])).not.toContain(
       'person@superteam.fun',
     );
   });

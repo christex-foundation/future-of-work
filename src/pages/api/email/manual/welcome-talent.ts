@@ -9,7 +9,7 @@ import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { WelcomeTalentTemplate } from '@/features/emails/components/welcomeTalentTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { getResend } from '@/features/emails/utils/resend';
+import { sendEmail } from '@/features/emails/utils/resend';
 
 export async function handler(
   req: NextApiRequestWithUser,
@@ -43,21 +43,22 @@ export async function handler(
     return res.status(400).json({ error: 'Blocked Email' });
   }
 
-  const resend = getResend();
-  if (resend === undefined) {
-    logger.error(`Email skipped: type=welcome-talent, userId=${user.id}`);
-    return res.status(200).json({ message: 'Ok' });
-  }
-
   try {
     logger.debug('Sending welcome talent email');
-    await resend.emails.send({
+    const result = await sendEmail({
+      template: 'welcome-talent',
       from: pratikEmail,
       to: [normalizedEmail],
       subject: 'Welcome to Future of Work!',
       react: WelcomeTalentTemplate(),
       replyTo: replyToEmail,
     });
+    if (result.outcome === 'failed') {
+      logger.error(
+        `Error occurred while sending welcome talent email: ${result.reason}`,
+      );
+      return res.status(500).json({ error: 'Something went wrong.' });
+    }
 
     logger.info('Welcome talent email sent successfully');
     return res.status(200).json({ message: 'Ok' });

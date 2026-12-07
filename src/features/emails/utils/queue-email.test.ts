@@ -11,13 +11,13 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-vi.mock('./resend', () => ({
-  getResend: () => ({
-    emails: {
-      send,
-    },
-  }),
-}));
+vi.mock('./resend', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    sendEmail: send,
+  };
+});
 
 import logger from '@/lib/server/log';
 
@@ -29,10 +29,11 @@ let infoLog: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   delete process.env.REDIS_URL;
+  delete process.env.APP_ENV;
   send.mockReset();
   findUnique.mockReset();
   findUnique.mockResolvedValue({ email: 'person@example.com' });
-  send.mockResolvedValue({ data: { id: 'message-1' }, error: null });
+  send.mockResolvedValue({ outcome: 'sent', id: 'message-1' });
   errorLog = vi
     .spyOn(logger, 'error')
     .mockImplementation(() => undefined as never);
@@ -57,6 +58,7 @@ describe('queueEmail without REDIS_URL', () => {
 
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
+        template: 'application',
         to: 'person@example.com',
         subject: 'application record-1',
       }),
@@ -71,7 +73,7 @@ describe('queueEmail without REDIS_URL', () => {
   });
 
   it('logs a send failure and does not throw', async () => {
-    send.mockRejectedValue(new Error('resend down'));
+    send.mockResolvedValue({ outcome: 'failed', reason: 'resend down' });
 
     await expect(
       queueEmail({
@@ -88,6 +90,26 @@ describe('queueEmail without REDIS_URL', () => {
     expect(logged).toContain('type=application');
     expect(logged).toContain('userId=user-1');
     expect(logged).not.toContain('person@example.com');
+  });
+
+  it('captures inline when APP_ENV is not production even if REDIS_URL is set', async () => {
+    process.env.APP_ENV = 'staging';
+    process.env.REDIS_URL = 'redis://127.0.0.1:6379';
+    send.mockResolvedValue({ outcome: 'captured' });
+
+    await queueEmail({
+      type: 'application',
+      id: 'record-1',
+      userId: 'user-1',
+      triggeredBy: 'user-9',
+    });
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        template: 'application',
+        to: 'person@example.com',
+      }),
+    );
   });
 
   it('aborts the inline Resend send at SEND_TIMEOUT_MS and still resolves', async () => {

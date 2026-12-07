@@ -35,7 +35,7 @@ Checked details:
 
 - Login is Privy only. `src/components/providers.tsx` mounts `PrivyProvider` with `loginMethods: ['email']`. The sign-in screen offers Continue with Email. [ADR-0006](../adr/0006-identity-with-privy-roles-in-sldtp.md). The separate X login is gone (cleanup PR 5, [ADR-0030](../adr/0030-payment-recording-in-our-database.md)).
 - `src/lib/privy.ts` constructs `PrivyClient` at import, with `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`.
-- `src/lib/redis.ts` uses Upstash when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are both set. When neither is set, the process logs one warning and keeps the cache and rate limits in memory ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). When only one is set, import throws. When `REDIS_URL` is unset, `queueEmail.ts` sends through Resend in the request with a 5 second abort. When `AGENT_REDIS_URL` is unset, `queueAgent.ts` skips the job and logs one line.
+- `src/lib/redis.ts` uses Upstash when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are both set. When neither is set, the process logs one warning and keeps the cache and rate limits in memory ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). When only one is set, import throws. When `REDIS_URL` is unset, `queueEmail.ts` calls `sendEmail` in the request with a 5 second abort. Live send runs only in production. When `AGENT_REDIS_URL` is unset, `queueAgent.ts` skips the job and logs one line.
 - `src/app/api/dev-tool/dummy-submissions` is not in the tree. It was removed before this head.
 - Server auth goes through `getPrivyToken` in `src/features/auth/utils/getPrivyToken.ts`, which calls `verifyAuthToken` and returns `user_id`.
 - `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party hosts.
@@ -77,7 +77,7 @@ flowchart TB
 
 Design rules for that beta:
 
-1. One Next.js app, one Postgres 17 database, one Node process per site. Redis is optional ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Without it, run one app container. Mail goes through Resend.
+1. One Next.js app, one Postgres 17 database, one Node process per site. Redis is optional ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Without it, run one app container. Mail goes through Resend in production. Other environments capture and do not send.
 2. Pages Router for pages and API routes ([ADR-0014](../adr/0014-pages-router-only.md)).
 3. Product code lives in `src/sldtp/`. Inherited code off the allowlist is deleted ([ADR-0007](../adr/0007-delete-not-flag-allowlist-strip.md)).
 4. Opportunity and Application are new tables ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).

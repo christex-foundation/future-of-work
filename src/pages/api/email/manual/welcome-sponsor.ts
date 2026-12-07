@@ -7,7 +7,7 @@ import { safeStringify } from '@/utils/safeStringify';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { WelcomeSponsorTemplate } from '@/features/emails/components/welcomeSponsorTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { getResend } from '@/features/emails/utils/resend';
+import { sendEmail } from '@/features/emails/utils/resend';
 
 export default async function handler(
   req: NextApiRequest,
@@ -41,21 +41,22 @@ export default async function handler(
     return res.status(400).json({ error: 'Blocked Email' });
   }
 
-  const resend = getResend();
-  if (resend === undefined) {
-    logger.error(`Email skipped: type=welcome-sponsor, userId=${user.id}`);
-    return res.status(200).json({ message: 'Ok' });
-  }
-
   try {
     logger.debug('Sending welcome sponsor email');
-    await resend.emails.send({
+    const result = await sendEmail({
+      template: 'welcome-sponsor',
       from: pratikEmail,
       to: [normalizedEmail],
       subject: 'Welcome!',
       react: WelcomeSponsorTemplate(),
       replyTo: replyToEmail,
     });
+    if (result.outcome === 'failed') {
+      logger.error(
+        `Error occurred while sending welcome sponsor email: ${result.reason}`,
+      );
+      return res.status(500).json({ error: 'Something went wrong.' });
+    }
 
     logger.info('Welcome sponsor email sent successfully');
     return res.status(200).json({ message: 'Ok' });

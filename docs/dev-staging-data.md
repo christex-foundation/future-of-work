@@ -86,3 +86,5 @@ DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs sc
 You should see `pass synthetic-scan`. An unset `DATABASE_URL` prints `skip` and exits 0.
 
 The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.
+
+`env-matrix` for staging and preview does not require `RESEND_API_KEY`. That name is forbidden in those slots. Staging must not send real mail. The app captures outbound mail outside production and logs only the template name and recipient domain.

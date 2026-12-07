@@ -270,6 +270,50 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(JSON.stringify(diff)).not.toMatch(/=/);
   });
 
+  it('requires RESEND_API_KEY only in production and forbids it elsewhere', () => {
+    const need = (slot: 'development' | 'staging' | 'preview' | 'production') =>
+      envRowsForSlot(slot).find((row) => row.name === 'RESEND_API_KEY')?.need;
+    expect(need('development')).toBe('forbidden');
+    expect(need('staging')).toBe('forbidden');
+    expect(need('preview')).toBe('forbidden');
+    expect(need('production')).toBe('required');
+  });
+
+  it('passes staging and preview without RESEND_API_KEY', () => {
+    for (const slot of ['staging', 'preview'] as const) {
+      const rows = envRowsForSlot(slot);
+      const required = rows
+        .filter((row) => row.need === 'required')
+        .map((row) => row.name);
+      expect(required).not.toContain('RESEND_API_KEY');
+      const diff = diffEnvMatrix(rows, required);
+      expect(diff.missing).toEqual([]);
+      expect(diff.forbidden).toEqual([]);
+    }
+  });
+
+  it('fails staging when RESEND_API_KEY is present', () => {
+    const rows = envRowsForSlot('staging');
+    const required = rows
+      .filter((row) => row.need === 'required')
+      .map((row) => row.name);
+    const diff = diffEnvMatrix(rows, [...required, 'RESEND_API_KEY']);
+    expect(diff.forbidden).toEqual(['RESEND_API_KEY']);
+    expect(diff.missing).toEqual([]);
+  });
+
+  it('lists NEXT_PUBLIC_RPC_URL so staging does not flag it extra', () => {
+    const rows = envRowsForSlot('staging');
+    expect(rows.find((row) => row.name === 'NEXT_PUBLIC_RPC_URL')?.need).toBe(
+      'required',
+    );
+    const required = rows
+      .filter((row) => row.need === 'required')
+      .map((row) => row.name);
+    const diff = diffEnvMatrix(rows, required);
+    expect(diff.extra).not.toContain('NEXT_PUBLIC_RPC_URL');
+  });
+
   it('prints names and classes, never values', () => {
     const text = formatEnvMatrix('staging', 'vercel', [
       'APP_ENV',
@@ -564,6 +608,29 @@ describe('staging-checks cli', () => {
     const result = runCli(['env-matrix', '--check-example']);
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/^pass env-example names \d+\n$/);
+  });
+
+  it('passes staging and preview name lists without RESEND_API_KEY', () => {
+    for (const slot of ['staging', 'preview'] as const) {
+      const dir = mkdtempSync(path.join(tmpdir(), 'env-names-'));
+      temps.push(dir);
+      const file = path.join(dir, 'names.txt');
+      const required = envRowsForSlot(slot)
+        .filter((row) => row.need === 'required')
+        .map((row) => row.name);
+      writeFileSync(file, `${required.join('\n')}\n`);
+      const result = runCli([
+        'env-matrix',
+        '--slot',
+        slot,
+        '--names-file',
+        file,
+      ]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('pass env-matrix names-match');
+      expect(result.stdout).toContain('missing none');
+      expect(result.stdout).toContain('forbidden-present none');
+    }
   });
 
   it('compares a names file without printing values', () => {
