@@ -547,6 +547,25 @@ describe('check-cache-headers', () => {
     expect(result.stdout).toContain('missing no-store for /api/listings/count');
   });
 
+  it('accepts withPersonalCache without a handler Cache-Control literal', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      files: {
+        'src/lib/cache-control.ts':
+          "export const PERSONAL_CACHE_CONTROL = 'private, no-store';\nexport const withPersonalCache = (handler) => handler;\n",
+        'src/app/api/listings/count/route.ts':
+          "import { withPersonalCache } from '@/lib/cache-control';\nexport const GET = withPersonalCache(async () => Response.json({}));\n",
+        'src/app/api/pro/perks/route.ts':
+          "import { withPersonalCache } from '@/lib/cache-control';\nexport const GET = withPersonalCache(async () => Response.json({}));\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK\n');
+  });
+
   it('accepts handler-set private, no-store without matching vercel.json rules', () => {
     const dir = writeInventoryRoot({
       vercel: passingConfig,

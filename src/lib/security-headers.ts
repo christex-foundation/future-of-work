@@ -45,9 +45,12 @@ export type CspManifest = {
   readonly hashes: readonly string[];
 };
 
-function scriptSrc(nodeEnv: string, hashes: readonly string[]): string {
+function scriptSrc(
+  nodeEnv: string | undefined,
+  hashes: readonly string[],
+): string {
   const parts = ["'self'"];
-  if (nodeEnv !== 'production') {
+  if (nodeEnv === 'development') {
     parts.push("'unsafe-inline'", "'unsafe-eval'");
   } else {
     for (const hash of hashes) {
@@ -60,7 +63,7 @@ function scriptSrc(nodeEnv: string, hashes: readonly string[]): string {
 }
 
 export function contentSecurityPolicy(
-  nodeEnv: string,
+  nodeEnv: string | undefined,
   hashes: readonly string[] = [],
 ): string {
   const directives = [
@@ -104,7 +107,7 @@ export function parseCspManifest(raw: string): CspManifest {
 
 export function applyContentSecurityPolicy(
   headers: Headers,
-  nodeEnv: string,
+  nodeEnv: string | undefined,
   hashes: readonly string[],
 ): void {
   headers.set(

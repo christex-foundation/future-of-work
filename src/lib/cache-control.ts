@@ -11,3 +11,16 @@ export const setPersonalCacheControl = (res: {
 }): void => {
   res.setHeader('Cache-Control', PERSONAL_CACHE_CONTROL);
 };
+
+/**
+ * Sets {@link PERSONAL_CACHE_CONTROL} on every response the handler returns.
+ */
+export const withPersonalCache = <TArgs extends unknown[]>(
+  handler: (...args: TArgs) => Promise<Response>,
+): ((...args: TArgs) => Promise<Response>) => {
+  return async (...args: TArgs): Promise<Response> => {
+    const response = await handler(...args);
+    response.headers.set('Cache-Control', PERSONAL_CACHE_CONTROL);
+    return response;
+  };
+};
