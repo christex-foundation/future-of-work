@@ -31,6 +31,8 @@ ARG WEBHOOK_SECRET=whsec_YnVpbGQtcGxhY2Vob2xkZXI=
 ARG RESEND_API_KEY=build-placeholder
 ARG NEXT_PUBLIC_RPC_URL=example.invalid
 ARG NEXT_PUBLIC_RPC_WS_URL=wss://example.invalid
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
 RUN pnpm build
 
 FROM deps AS migrate

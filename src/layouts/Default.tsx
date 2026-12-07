@@ -21,9 +21,8 @@ interface IDefaultProps {
   readonly topBanner?: ReactNode;
 }
 
-const Footer = dynamic(
-  () => import('@/features/navbar/components/Footer').then((mod) => mod.Footer),
-  { ssr: false },
+const Footer = dynamic(() =>
+  import('@/features/navbar/components/Footer').then((mod) => mod.Footer),
 );
 
 const OutdatedBrowserWarning = dynamic(

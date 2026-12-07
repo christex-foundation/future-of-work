@@ -11,6 +11,7 @@ These diagrams are the architecture source of truth. **Update them in the same p
 | [data-access-inventory.md](data-access-inventory.md) | Every current database client import, and the pull request sequence |
 | [module-map.md](module-map.md) | `src/sldtp/` modules and what they may import (FND-18) |
 | [route-inventory.json](route-inventory.json) | Every Pages and App Router route, with auth and input class (FND-22) |
+| [learning/README.md](learning/README.md) | R1 learning design pack |
 
 Facts under **Current** were checked against `develop` at `b6c208cf6` on 27 Nov 2026. Sections marked **Planned** are the March 2027 beta. They are decisions, and they are not in the tree yet.
 

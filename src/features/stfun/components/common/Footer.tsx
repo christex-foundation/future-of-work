@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { sourceHref } from '@/lib/source-url';
+
 import NamedLogo from './NamedLogo';
 
 const PLATFORM_LINKS = [
@@ -47,7 +49,7 @@ export default function Footer() {
         className="pointer-events-none absolute -bottom-16 left-2 z-0 select-none md:left-12"
         aria-hidden="true"
       >
-        <span className="flex items-end font-secondary text-[200px] leading-[0.8] font-semibold tracking-[-0.04em] text-[#f4eee3] opacity-[0.07] md:text-[300px]">
+        <span className="font-secondary flex items-end text-[200px] leading-[0.8] font-semibold tracking-[-0.04em] text-[#f4eee3] opacity-[0.07] md:text-[300px]">
           f
           <svg
             className="mb-[30px] ml-1 h-[104px] w-[104px] md:mb-[44px] md:h-[156px] md:w-[156px]"
@@ -92,7 +94,14 @@ export default function Footer() {
       <div className="relative z-10 border-t border-[#f4eee3]/10">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-2 px-10 py-6 md:px-16">
           <p className="font-primary text-[13px] text-[#e7d3c1]/55">
-            © 2026 Future of Work · Built by Christex Foundation
+            © 2026 Future of Work · Built by Christex Foundation ·{' '}
+            <a
+              href={sourceHref()}
+              rel="noopener noreferrer"
+              className="underline-offset-2 hover:text-[#e7d3c1]/80 hover:underline"
+            >
+              Source
+            </a>
           </p>
         </div>
       </div>

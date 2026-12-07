@@ -72,11 +72,11 @@ const requiredWhen = {
   check: ({ docsOnly: onlyDocs }) => !onlyDocs,
   audit: ({ docsOnly: onlyDocs }) => !onlyDocs,
   image: ({ docsOnly: onlyDocs, eventName, ref }) =>
-    !onlyDocs &&
-    (eventName === 'pull_request' || ref === 'refs/heads/develop'),
+    !onlyDocs && (eventName === 'pull_request' || ref === 'refs/heads/develop'),
   gitleaks: ({ docsOnly: onlyDocs }) => !onlyDocs,
   semgrep: ({ docsOnly: onlyDocs }) => !onlyDocs,
   hygiene: ({ eventName }) => eventName === 'pull_request',
+  policy: () => true,
 };
 
 const aggregate = (input) => {
@@ -160,6 +160,7 @@ if (command === 'aggregate') {
     gitleaks: process.env.GITLEAKS_RESULT ?? '',
     semgrep: process.env.SEMGREP_RESULT ?? '',
     hygiene: process.env.HYGIENE_RESULT ?? '',
+    policy: process.env.POLICY_RESULT ?? '',
   });
   if (!result.ok) fail(result.reason);
   process.stdout.write(`${result.reason}\n`);
