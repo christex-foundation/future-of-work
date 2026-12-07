@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # ADR-0039: CSP on the Pages Router without `unsafe-inline`
 
 - Status: Proposed

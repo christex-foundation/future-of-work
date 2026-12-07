@@ -101,6 +101,8 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Licence check
+        run: node scripts/ci/check-licenses.mjs
       - name: Lint
         run: pnpm lint
       - name: Typecheck
@@ -283,6 +285,19 @@ jobs:
             --error \
             --metrics=off
 
+  # ADR index and SPDX headers. Runs on docs-only PRs too.
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: ADR index
+        run: node scripts/ci/check-adr-index.mjs
+      - name: SPDX headers
+        run: node scripts/ci/check-spdx.mjs
+
   # Required check. Fails if a gate fails, or if a gate is skipped when it should have run.
   ci:
     name: ci
@@ -295,6 +310,7 @@ jobs:
       - image
       - gitleaks
       - semgrep
+      - policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -312,4 +328,5 @@ jobs:
           GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
           SEMGREP_RESULT: ${{ needs.semgrep.result }}
           HYGIENE_RESULT: ${{ needs.hygiene.result }}
+          POLICY_RESULT: ${{ needs.policy.result }}
         run: node scripts/ci/gates.mjs aggregate

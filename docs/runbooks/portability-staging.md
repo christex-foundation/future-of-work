@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Take a portable dump of staging
 
 Run this after the Neon `staging` branch exists (FND-32). The target is a local Postgres 17 database. Do not dump production.

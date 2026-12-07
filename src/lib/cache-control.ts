@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
 /**
  * Personal and authenticated responses. Public homepage APIs keep
  * their own Cache-Control; do not apply this as `/api/:path*`.
