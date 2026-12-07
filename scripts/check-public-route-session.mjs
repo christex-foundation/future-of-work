@@ -7,12 +7,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SESSION_HELPERS = [
-  '@/features/auth/utils/getUserSession',
-  '@/features/auth/utils/getSponsorSession',
-  '@/features/auth/utils/getAgentSession',
-  '@/features/auth/utils/withAuth',
-  '@/features/auth/utils/withSponsorAuth',
-  '@/features/auth/utils/withAgentAuth',
+  'getUserSession',
+  'getSponsorSession',
+  'getAgentSession',
+  'withAuth',
+  'withSponsorAuth',
+  'withAgentAuth',
 ];
 
 const PUBLIC_SESSION_ALLOWLIST = new Set([
@@ -36,8 +36,10 @@ const inventoryRel = arg(
 const inventoryPath = path.resolve(root, inventoryRel);
 const problems = [];
 
-const specifierPattern = (specifier) =>
-  new RegExp(specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const helperImportRe = (name) =>
+  new RegExp(
+    String.raw`(?:from|import|require\s*\()\s*['"]([^'"\n]*\b${name}\b)['"]`,
+  );
 
 let inventory;
 if (!fs.existsSync(inventoryPath)) {
@@ -68,9 +70,6 @@ if (inventory !== undefined) {
     const routePath = typeof route.path === 'string' ? route.path : '';
     const file = typeof route.file === 'string' ? route.file : '';
     const relFile = file.split(path.sep).join('/');
-    if (PUBLIC_SESSION_ALLOWLIST.has(relFile)) {
-      continue;
-    }
     if (!file) {
       problems.push(`public route ${routePath} file missing: ${file}`);
       continue;
@@ -85,10 +84,15 @@ if (inventory !== undefined) {
       );
       continue;
     }
-    for (const specifier of SESSION_HELPERS) {
-      if (specifierPattern(specifier).test(text)) {
+    const allowlisted = PUBLIC_SESSION_ALLOWLIST.has(relFile);
+    for (const name of SESSION_HELPERS) {
+      if (allowlisted && name === 'getUserSession') {
+        continue;
+      }
+      const match = text.match(helperImportRe(name));
+      if (match) {
         problems.push(
-          `public route ${routePath} imports session helper ${specifier} (${file})`,
+          `public route ${routePath} imports session helper ${match[1]} (${file})`,
         );
       }
     }

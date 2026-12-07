@@ -178,9 +178,7 @@ if (parsed !== undefined) {
   }
 
   for (const probe of REQUIRED_PERSONAL_PROBES) {
-    const hits = classified.filter((rule) =>
-      matchesSource(rule.source, probe),
-    );
+    const hits = classified.filter((rule) => matchesSource(rule.source, probe));
     if (!hits.some((rule) => isNoStore(rule.value))) {
       problems.push(`missing no-store for ${probe}`);
     } else if (!hits.some((rule) => isPersonal(rule.value))) {
@@ -233,9 +231,7 @@ if (parsed !== undefined) {
           if (/Cache-Control/i.test(text) && isPersonal(text)) {
             return true;
           }
-          return (
-            helperSetsPersonal && /\bsetPersonalCacheControl\b/.test(text)
-          );
+          return helperSetsPersonal && /\bsetPersonalCacheControl\b/.test(text);
         }).map((rel) => path.basename(rel, '.ts'));
 
         const personalRules = classified.filter((rule) =>
@@ -244,22 +240,15 @@ if (parsed !== undefined) {
         const bareNoStoreRules = classified.filter(
           (rule) => isNoStore(rule.value) && !isPersonal(rule.value),
         );
-        const routes = Array.isArray(inventory?.routes)
-          ? inventory.routes
-          : [];
+        const routes = Array.isArray(inventory?.routes) ? inventory.routes : [];
         for (const route of routes) {
-          if (
-            route?.auth !== 'authenticated' &&
-            route?.auth !== 'role-gated'
-          ) {
+          if (route?.auth !== 'authenticated' && route?.auth !== 'role-gated') {
             continue;
           }
           const routePath = typeof route.path === 'string' ? route.path : '';
           const file = typeof route.file === 'string' ? route.file : '';
           const probe = concretePath(routePath);
-          if (
-            personalRules.some((rule) => matchesSource(rule.source, probe))
-          ) {
+          if (personalRules.some((rule) => matchesSource(rule.source, probe))) {
             continue;
           }
 

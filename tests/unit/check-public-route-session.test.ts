@@ -119,6 +119,39 @@ describe('check-public-route-session', () => {
     expect(result.stdout).toBe('OK\n');
   });
 
+  it('fails when an allowlisted public route imports withAuth', () => {
+    const file = 'src/app/api/listings/route.ts';
+    const dir = writeFixture({
+      routes: [{ path: '/api/listings', file, auth: 'public' }],
+      files: {
+        [file]: "import { withAuth } from '@/features/auth/utils/withAuth';\n",
+      },
+    });
+    const result = runCli(['--root', dir]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'public route /api/listings imports session helper @/features/auth/utils/withAuth (src/app/api/listings/route.ts)',
+    );
+  });
+
+  it('fails when a public route imports getUserSession via a relative path', () => {
+    const file = 'src/app/api/open/route.ts';
+    const dir = writeFixture({
+      routes: [{ path: '/api/open', file, auth: 'public' }],
+      files: {
+        [file]:
+          "import { getUserSession } from '../../../features/auth/utils/getUserSession';\nexport function GET() {}\n",
+      },
+    });
+    const result = runCli(['--root', dir]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'public route /api/open imports session helper ../../../features/auth/utils/getUserSession (src/app/api/open/route.ts)',
+    );
+  });
+
   it('fails when the inventory is missing', () => {
     const dir = writeFixture({
       routes: [],
