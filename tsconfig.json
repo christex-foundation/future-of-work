@@ -47,6 +47,7 @@
     "./node_modules/**/*",
     "./utils/functions.ts",
     "./src/generated/**/*",
+    "./semgrep-rules/**/*",
     ".next/types/validator.ts"
   ],
   "include": [
