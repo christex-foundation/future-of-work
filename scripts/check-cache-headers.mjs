@@ -8,6 +8,19 @@ import path from 'node:path';
 
 const REQUIRED_REGION = 'fra1';
 const PUBLIC_HTML_SMAXAGE_MAX = 300;
+const WRAPPER_RELS = [
+  'src/features/auth/utils/withAuth.ts',
+  'src/features/auth/utils/withSponsorAuth.ts',
+  'src/features/auth/utils/withAgentAuth.ts',
+];
+const REQUIRED_PERSONAL_PROBES = [
+  '/api/user',
+  '/api/wallet/assets',
+  '/api/sponsor-dashboard/templates',
+  '/api/listings/bookmark/status',
+  '/earn/claim/x',
+  '/earn/dashboard/',
+];
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -35,9 +48,11 @@ const sMaxAge = (value) => {
   return match ? Number(match[1]) : undefined;
 };
 
+const isNoStore = (value) => /\bno-store\b/i.test(value);
+
 const classify = (value) => {
   const lower = value.toLowerCase();
-  if (/\bno-store\b/.test(lower)) {
+  if (isNoStore(lower)) {
     return 'no-store';
   }
   if (/\bimmutable\b/.test(lower)) {
@@ -54,6 +69,40 @@ const classify = (value) => {
   }
   return 'other';
 };
+
+const sourceToRegex = (source) => {
+  const body = source
+    .split('/')
+    .map((seg) => {
+      if (
+        seg === ':path*' ||
+        seg === '*' ||
+        (seg.startsWith(':') && seg.endsWith('*'))
+      ) {
+        return '.*';
+      }
+      if (seg.startsWith(':')) {
+        return '[^/]+';
+      }
+      return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('/');
+  return new RegExp(`^${body}/?$`);
+};
+
+const matchesSource = (source, routePath) => {
+  const probe = routePath.replace(/\/$/, '') || '/';
+  const withSlash = probe === '/' ? '/' : `${probe}/`;
+  try {
+    const regex = sourceToRegex(source);
+    return regex.test(probe) || regex.test(withSlash);
+  } catch {
+    return false;
+  }
+};
+
+const concretePath = (inventoryPath) =>
+  inventoryPath.replace(/\[[^\]]+\]/g, 'x');
 
 if (!fs.existsSync(vercelPath)) {
   problems.push(`vercel.json missing: ${path.relative(root, vercelPath)}`);
@@ -86,6 +135,7 @@ if (parsed !== undefined) {
   const classified = rules.map((rule) => ({
     source: typeof rule?.source === 'string' ? rule.source : '',
     class: classify(cacheControl(rule)),
+    value: cacheControl(rule),
   }));
 
   if (!classified.some((rule) => rule.class === 'immutable-static')) {
@@ -116,6 +166,76 @@ if (parsed !== undefined) {
   );
   if (apiCatchAll?.class === 'no-store') {
     problems.push('/api/:path* must not be no-store');
+  }
+
+  const noStoreRules = classified.filter((rule) => rule.class === 'no-store');
+  for (const probe of REQUIRED_PERSONAL_PROBES) {
+    const hit = noStoreRules.some((rule) => matchesSource(rule.source, probe));
+    if (!hit) {
+      problems.push(`missing no-store for ${probe}`);
+    }
+  }
+
+  const inventoryPath = path.join(
+    root,
+    'docs/architecture/route-inventory.json',
+  );
+  const checkingRepoVercel =
+    path.resolve(vercelPath) === path.resolve(root, 'vercel.json');
+
+  if (checkingRepoVercel && fs.existsSync(inventoryPath)) {
+    const helperAbs = path.join(root, 'src/lib/cache-control.ts');
+    const helperText = fs.existsSync(helperAbs)
+      ? fs.readFileSync(helperAbs, 'utf8')
+      : '';
+    const helperSetsNoStore = /\bno-store\b/.test(helperText);
+    const coveringWrappers = WRAPPER_RELS.filter((rel) => {
+      const abs = path.join(root, rel);
+      if (!fs.existsSync(abs)) {
+        return false;
+      }
+      const text = fs.readFileSync(abs, 'utf8');
+      if (/Cache-Control/i.test(text) && /\bno-store\b/.test(text)) {
+        return true;
+      }
+      return helperSetsNoStore && /\bsetPersonalCacheControl\b/.test(text);
+    }).map((rel) => path.basename(rel, '.ts'));
+
+    let inventory;
+    try {
+      inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
+    } catch (error) {
+      problems.push(`route inventory is not JSON: ${error.message}`);
+    }
+
+    const routes = Array.isArray(inventory?.routes) ? inventory.routes : [];
+    for (const route of routes) {
+      if (route?.auth !== 'authenticated' && route?.auth !== 'role-gated') {
+        continue;
+      }
+      const routePath = typeof route.path === 'string' ? route.path : '';
+      const file = typeof route.file === 'string' ? route.file : '';
+      const probe = concretePath(routePath);
+      if (noStoreRules.some((rule) => matchesSource(rule.source, probe))) {
+        continue;
+      }
+
+      let wrapped = false;
+      const abs = path.join(root, file);
+      if (coveringWrappers.length && fs.existsSync(abs)) {
+        const text = fs.readFileSync(abs, 'utf8');
+        wrapped = coveringWrappers.some((name) =>
+          new RegExp(`\\b${name}\\b`).test(text),
+        );
+      }
+      if (wrapped) {
+        continue;
+      }
+
+      problems.push(
+        `authenticated route ${routePath} has neither wrapper no-store nor a matching Cache-Control rule`,
+      );
+    }
   }
 }
 

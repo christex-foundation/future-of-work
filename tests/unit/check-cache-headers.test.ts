@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +84,41 @@ const writeVercel = (body: unknown): string => {
   return file;
 };
 
+const writeInventoryRoot = (options: {
+  readonly vercel: unknown;
+  readonly routes: readonly {
+    readonly path: string;
+    readonly file: string;
+    readonly auth: string;
+  }[];
+  readonly files?: Readonly<Record<string, string>>;
+}): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'cache-headers-root-'));
+  temps.push(dir);
+  writeFileSync(path.join(dir, 'vercel.json'), JSON.stringify(options.vercel));
+  mkdirSync(path.join(dir, 'docs/architecture'), { recursive: true });
+  writeFileSync(
+    path.join(dir, 'docs/architecture/route-inventory.json'),
+    JSON.stringify({ routes: options.routes }),
+  );
+  for (const [rel, body] of Object.entries(options.files ?? {})) {
+    const abs = path.join(dir, rel);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    writeFileSync(abs, body);
+  }
+  return dir;
+};
+
+const runCliAtRoot = (dir: string): CliResult => {
+  const result = spawnSync(process.execPath, [script, '--root', dir], {
+    encoding: 'utf8',
+  });
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+  };
+};
+
 const rule = (source: string, value: string): CacheRule => ({
   source,
   headers: [{ key: 'Cache-Control', value }],
@@ -96,7 +131,12 @@ const passingConfig = {
     rule('/', 'public, s-maxage=60, stale-while-revalidate=600'),
     rule('/_next/static/:path*', 'public, max-age=31536000, immutable'),
     rule('/healthz', 'no-store'),
-    rule('/earn/dashboard/:path*', 'no-store'),
+    rule('/earn/dashboard/:path*', 'private, no-store'),
+    rule('/earn/claim/:claimCode', 'private, no-store'),
+    rule('/api/user', 'private, no-store'),
+    rule('/api/wallet/:path*', 'private, no-store'),
+    rule('/api/sponsor-dashboard/:path*', 'private, no-store'),
+    rule('/api/listings/bookmark/:path*', 'private, no-store'),
   ],
 };
 
@@ -166,10 +206,7 @@ describe('check-cache-headers', () => {
     const result = runCli(
       writeVercel({
         ...passingConfig,
-        headers: [
-          ...passingConfig.headers,
-          rule('/api/:path*', 'no-store'),
-        ],
+        headers: [...passingConfig.headers, rule('/api/:path*', 'no-store')],
       }),
     );
 
@@ -185,9 +222,9 @@ describe('check-cache-headers', () => {
 
     const rules = await loadNextHeaders();
 
-    expect(
-      hasCacheControl(rules, '/_next/static/:path*', 'immutable'),
-    ).toBe(false);
+    expect(hasCacheControl(rules, '/_next/static/:path*', 'immutable')).toBe(
+      false,
+    );
   });
 
   it('attaches cache classes when NODE_ENV is production', async () => {
@@ -198,9 +235,103 @@ describe('check-cache-headers', () => {
 
     const rules = await loadNextHeaders();
 
-    expect(
-      hasCacheControl(rules, '/_next/static/:path*', 'immutable'),
-    ).toBe(true);
+    expect(hasCacheControl(rules, '/_next/static/:path*', 'immutable')).toBe(
+      true,
+    );
     expect(hasCacheControl(rules, '/healthz', 'no-store')).toBe(true);
+    expect(
+      hasCacheControl(rules, '/earn/dashboard/', 'private, no-store'),
+    ).toBe(true);
+    expect(
+      hasCacheControl(rules, '/earn/claim/:claimCode/', 'private, no-store'),
+    ).toBe(true);
+    expect(
+      hasCacheControl(
+        rules,
+        '/api/listings/bookmark/:path*',
+        'private, no-store',
+      ),
+    ).toBe(true);
+  });
+
+  it('fails when bookmark status is not no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: passingConfig.headers.filter(
+          (item) => !item.source.includes('/api/listings/bookmark'),
+        ),
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'missing no-store for /api/listings/bookmark/status',
+    );
+  });
+
+  it('fails when an inventory-authenticated route has neither wrapper nor rule', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/secret',
+          file: 'src/app/api/secret/route.ts',
+          auth: 'authenticated',
+        },
+      ],
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/secret has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
+  it('accepts an inventory-authenticated route covered by a prefix rule', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/secret/:path*', 'private, no-store'),
+        ],
+      },
+      routes: [
+        {
+          path: '/api/secret/me',
+          file: 'src/app/api/secret/me/route.ts',
+          auth: 'authenticated',
+        },
+      ],
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK\n');
+  });
+
+  it('accepts an inventory-authenticated Pages route covered by a wrapper', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/legacy/me',
+          file: 'src/pages/api/legacy/me.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          "res.setHeader('Cache-Control', 'private, no-store');\n",
+        'src/pages/api/legacy/me.ts':
+          'export default withAuth(async function handler() {});\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK\n');
   });
 });

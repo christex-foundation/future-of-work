@@ -7,7 +7,7 @@
 
 ## Amendment (2026-12-07)
 
-`vercel.json` sets the function region to `fra1`. Cache classes: immutable static, short shared cache for public HTML, `no-store` for personal responses and `/healthz`.
+`vercel.json` sets the function region to `fra1`. Cache classes: immutable static, short shared cache for public HTML, `no-store` for personal responses and `/healthz`. Personal APIs send `private, no-store` from the Pages auth wrappers and targeted prefixes (not `/api/:path*`).
 
 ## Context and problem statement
 

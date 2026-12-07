@@ -10,18 +10,32 @@ type CacheClassHeaderRule = {
 };
 
 /**
+ * Vercel and Next treat `/earn/dashboard` and `/earn/dashboard/` as
+ * distinct when `skipTrailingSlashRedirect` is on. Twin the exact
+ * sources so both forms get the same Cache-Control.
+ */
+const withTrailingSlashTwin = (source: string): readonly string[] => {
+  if (source === '/' || source.endsWith('/') || source.includes('*')) {
+    return [source];
+  }
+  return [source, `${source}/`];
+};
+
+/**
  * Cache-class header rules from vercel.json so the standalone server
  * sends the same Cache-Control as Vercel. Callers skip this list in
  * development so unhashed `/_next/static` and `/assets` URLs revalidate.
  */
 const cacheClassHeaderRules = (): CacheClassHeaderRule[] =>
-  vercelConfig.headers.map((rule) => ({
-    source: rule.source,
-    headers: rule.headers.map((header) => ({
-      key: header.key,
-      value: header.value,
+  vercelConfig.headers.flatMap((rule) =>
+    withTrailingSlashTwin(rule.source).map((source) => ({
+      source,
+      headers: rule.headers.map((header) => ({
+        key: header.key,
+        value: header.value,
+      })),
     })),
-  }));
+  );
 
 const APP_ENV_VALUES = [
   'development',
