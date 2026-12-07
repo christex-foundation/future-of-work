@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import { formatString, loadOgFont } from '@/utils/ogHelpers';
 
 export async function GET(request: Request) {
   try {
@@ -19,8 +19,8 @@ export async function GET(request: Request) {
     const allText = `${name || ''}${username || ''}`;
 
     const [interRegular, interMedium] = await Promise.all([
-      loadGoogleFont('Inter:wght@400', allText),
-      loadGoogleFont('Inter:wght@500', allText),
+      loadOgFont('Inter:wght@400', allText),
+      loadOgFont('Inter:wght@500', allText),
     ]);
 
     return new ImageResponse(

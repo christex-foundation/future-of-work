@@ -17,11 +17,11 @@ const PRODUCTION_CSP =
   [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://us-assets.i.posthog.com https://challenges.cloudflare.com",
-    "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://us.posthog.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com",
     "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com",
     "media-src 'self' blob: data: https://res.cloudinary.com",
-    "font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
+    "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -118,6 +118,11 @@ describe('baselineSecurityHeaders', () => {
     expect(csp).toContain('https://www.youtube.com');
     expect(csp).toContain('https://verify.walletconnect.com');
     expect(csp).toContain('https://challenges.cloudflare.com');
+    expect(csp).not.toContain('unpkg.com');
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
+    expect(csp).toContain("'unsafe-inline'");
+    expect(csp).toContain("'unsafe-eval'");
   });
 });
 

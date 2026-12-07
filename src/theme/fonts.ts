@@ -1,24 +1,40 @@
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 
-const fontSans = Inter({
-  subsets: ['latin'],
+const fontSans = localFont({
+  src: [
+    {
+      path: '../../public/fonts/Inter-latin-variable.woff2',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Inter-latin-variable-italic.woff2',
+      style: 'italic',
+    },
+  ],
   display: 'swap',
-  adjustFontFallback: true,
+  adjustFontFallback: 'Arial',
   preload: true,
-  fallback: ['Inter'],
-  style: ['normal', 'italic'],
-  weight: 'variable',
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+  weight: '100 900',
   variable: '--font-sans',
 });
 
-const fontMono = JetBrains_Mono({
-  subsets: ['latin'],
+const fontMono = localFont({
+  src: [
+    {
+      path: '../../public/fonts/JetBrainsMono-latin-variable.woff2',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/JetBrainsMono-latin-variable-italic.woff2',
+      style: 'italic',
+    },
+  ],
   display: 'swap',
-  adjustFontFallback: true,
+  adjustFontFallback: false,
   preload: false,
-  fallback: ['Courier New'],
-  style: ['normal', 'italic'],
-  weight: 'variable',
+  fallback: ['ui-monospace', 'Courier New', 'monospace'],
+  weight: '100 800',
   variable: '--font-mono',
 });
 

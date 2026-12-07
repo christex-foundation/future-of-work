@@ -10,6 +10,7 @@ import {
   CarouselDots,
   CarouselItem,
 } from '@/components/ui/carousel';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 
 interface Feature {
   readonly imageLink: string;
@@ -73,7 +74,7 @@ export function SponsorFeatures() {
                 <div className="rounded-lg bg-slate-100">
                   <div className="relative aspect-16/6 w-full overflow-hidden rounded-lg rounded-b-none">
                     <Image
-                      src={feature.imageLink}
+                      src={cloudinaryDeliveryUrl(feature.imageLink)}
                       alt={feature.title}
                       fill
                       className="object-cover"

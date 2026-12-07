@@ -1,6 +1,6 @@
 import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
-import { IBM_Plex_Serif } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { cn } from '@/utils/cn';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
 import { userStatsQuery } from '@/features/home/queries/user-stats';
+
 import { ProBadge } from './ProBadge';
 import { ProUpgradeButton } from './ProUpgradeButton';
 
@@ -19,11 +20,16 @@ interface ProBannerProps {
   readonly totalEarnings?: number | null;
 }
 
-const plex = IBM_Plex_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['italic'],
+const plex = localFont({
+  src: [
+    {
+      path: '../../../../public/fonts/IBMPlexSerif-latin-400-italic.woff2',
+      weight: '400',
+      style: 'italic',
+    },
+  ],
   display: 'swap',
+  preload: false,
 });
 
 const EligibleUser = () => {
