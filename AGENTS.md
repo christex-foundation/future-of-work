@@ -8,23 +8,14 @@ Secure coding: [docs/security/secure-coding.md](docs/security/secure-coding.md).
 
 ## Setup
 
-Node 24 and pnpm 10.34.9 come from `mise.toml`. There is no `mise run setup` yet.
+Node 24 and pnpm 10.34.9 come from `mise.toml`.
 
 ```bash
-mise install
-pnpm i
-cp .env.example .env
+mise run setup
+mise run dev
 ```
 
-Set `APP_ENV` and `NEXT_PUBLIC_SITE_URL`. Names only: `.env.example`.
-
-```bash
-pnpm exec prisma generate
-pnpm exec prisma migrate deploy
-pnpm dev
-```
-
-Optional synthetic seed: `SEED_ALLOW=staging pnpm db:seed`. See [docs/dev-staging-data.md](docs/dev-staging-data.md).
+`mise run setup` installs tools and dependencies, creates `.env` from `.env.example` when `.env` is missing, applies migrations, and runs the synthetic seed. It does not overwrite an existing `.env`. Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `.env`. Names only: `.env.example`. The task sets `SEED_ALLOW=staging`. The host guard still applies. See [docs/dev-staging-data.md](docs/dev-staging-data.md).
 
 ## Test and lint
 
