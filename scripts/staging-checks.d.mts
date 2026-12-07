@@ -47,6 +47,11 @@ export function parseStagingOrigin(
 ):
   | { readonly ok: true; readonly origin: string }
   | { readonly ok: false; readonly reason: string };
+export function isAllowedProtectionBypassHost(
+  hostname: string,
+  productionHosts: readonly string[],
+  stagingHosts: readonly string[],
+): boolean;
 export function joinOriginPath(origin: string, requestPath: string): string;
 export function parseEnvExampleNames(text: string): string[];
 export function parseNameList(
