@@ -311,9 +311,8 @@ jobs:
       # Trivy off: the image job builds without push, so there is no
       # digest-pinned image-ref to scan.
 
-  # Post-build CSP inventory (ADR-0039). Append-only: PR 10 may add a
-  # bundle job that already runs next build; hook this check into that
-  # job instead of a second build if that job lands first.
+  # Post-build CSP inventory (ADR-0039). Append-only. The bundle job also
+  # runs next build; keep this job until they share one build.
   csp:
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
