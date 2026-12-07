@@ -39,12 +39,12 @@ Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redi
 
 ## Planned containers
 
-[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)).
+[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 ```mermaid
 flowchart LR
   subgraph device ["Learner device"]
-    br["Browser<br>Pages Router, React Query, Privy"]
+    br["Browser<br>Pages Router, React Query, signed-out default"]
     sw["Serwist service worker<br>precache and lesson cache"]
     ob[("Outbox<br>idb-keyval")]
     br <--> sw
@@ -64,7 +64,7 @@ flowchart LR
   app --> files
   app --> smtp
   app -.-> privy
-  br --> privy
+  br -.-> privy
   sw --> media
 ```
 
