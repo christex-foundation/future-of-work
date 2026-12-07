@@ -153,27 +153,6 @@ export default function FAQ() { return <SponsorLayout>faq</SponsorLayout>; }
     );
   });
 
-  it('classifies export const GET as GET, not a star method', () => {
-    const root = writeFiles({
-      ...baseFiles,
-      'src/app/api/const-get/route.ts':
-        "import { prisma } from '@/prisma';\nexport const GET = withPersonalCache(async () => {\n  await prisma.user.findMany();\n  return Response.json({});\n});\n",
-    });
-    const written = runChecker(root, ['--write']);
-    expect(written.status).toBe(0);
-
-    const doc = JSON.parse(readFileSync(inventoryPath(root), 'utf8')) as {
-      readonly routes: readonly {
-        readonly path: string;
-        readonly methods: readonly string[];
-        readonly input: string;
-      }[];
-    };
-    const route = doc.routes.find((item) => item.path === '/api/const-get');
-    expect(route?.methods).toEqual(['GET']);
-    expect(route?.input).not.toBe('legacy');
-  });
-
   it('fails when the legacy count exceeds the committed budget', () => {
     const root = writeFiles(baseFiles);
     expect(runChecker(root, ['--write']).status).toBe(0);

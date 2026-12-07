@@ -50,4 +50,6 @@ async function getProPerks(): Promise<NextResponse> {
   }
 }
 
-export const GET = withPersonalCache(getProPerks);
+export async function GET(): Promise<Response> {
+  return withPersonalCache(getProPerks)();
+}

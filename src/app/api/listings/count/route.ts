@@ -131,4 +131,6 @@ async function getListingsCount(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export const GET = withPersonalCache(getListingsCount);
+export async function GET(request: NextRequest): Promise<Response> {
+  return withPersonalCache(getListingsCount)(request);
+}
