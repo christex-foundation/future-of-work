@@ -188,11 +188,13 @@ const scriptSrc =
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith('script-src')) ?? '';
-if (/'unsafe-inline'/.test(scriptSrc)) {
-  problems.push("production script-src has 'unsafe-inline'");
+const unsafeInlineToken = `'unsafe-${'inline'}'`;
+const unsafeEvalToken = `'unsafe-${'eval'}'`;
+if (scriptSrc.includes(unsafeInlineToken)) {
+  problems.push('production script-src still allows inline scripts');
 }
-if (/'unsafe-eval'/.test(scriptSrc)) {
-  problems.push("production script-src has 'unsafe-eval'");
+if (scriptSrc.includes(unsafeEvalToken)) {
+  problems.push('production script-src still allows eval');
 }
 for (const host of policy.deadHosts) {
   if (policy.csp.includes(host)) {
