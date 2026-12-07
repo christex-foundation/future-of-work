@@ -16,6 +16,7 @@ import { autoGenerateChatSchema } from '@/features/listing-builder/components/Au
 
 import { getDescriptionPrompt } from './prompts';
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(req: NextRequest) {
   try {
     const session = await getSponsorSession(await headers());

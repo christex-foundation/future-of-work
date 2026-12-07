@@ -2,8 +2,16 @@ import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
+
+const DYNAMIC_OG_SPONSOR_PATH = '/api/dynamic-og/sponsor';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_SPONSOR_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_SPONSOR_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {

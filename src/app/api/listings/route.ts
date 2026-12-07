@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import {
   type JsonValue,
@@ -17,6 +19,11 @@ import {
 } from '@/features/listings/constants/schema';
 import { buildListingQuery } from '@/features/listings/utils/query-builder';
 import { reorderFeaturedOngoing } from '@/features/listings/utils/reorderFeaturedOngoing';
+
+const LISTINGS_PATH = '/api/listings';
+if (!PUBLIC_ROUTES.has(LISTINGS_PATH)) {
+  throw new Error(`${LISTINGS_PATH} must stay on the public-route list`);
+}
 
 export async function GET(request: NextRequest) {
   try {

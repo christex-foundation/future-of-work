@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server';
 
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+
 export const dynamic = 'force-dynamic';
+
+const HEALTHZ_PATH = '/healthz';
+if (!PUBLIC_ROUTES.has(HEALTHZ_PATH)) {
+  throw new Error(`${HEALTHZ_PATH} must stay on the public-route list`);
+}
 
 const DATABASE_CHECK_MS = 1_000;
 

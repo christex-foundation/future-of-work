@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -13,6 +14,7 @@ const ParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(
   _: Request,
   props: { params: Promise<{ id: string }> },

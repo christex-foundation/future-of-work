@@ -1,8 +1,15 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
+
+const USER_COUNT_PATH = '/api/homepage/user-count';
+if (!PUBLIC_ROUTES.has(USER_COUNT_PATH)) {
+  throw new Error(`${USER_COUNT_PATH} must stay on the public-route list`);
+}
 
 export async function GET(_request: NextRequest) {
   try {

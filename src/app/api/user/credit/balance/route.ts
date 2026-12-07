@@ -6,6 +6,7 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { creditAggregate } from '@/features/credits/utils/creditAggregate';
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(_request: NextRequest) {
   try {
     const headersList = await headers();

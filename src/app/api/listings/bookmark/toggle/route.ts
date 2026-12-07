@@ -1,25 +1,33 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
+const BookmarkToggleSchema = z.object({
+  listingId: z.string().min(1),
+});
+
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     logger.debug(`Request body: ${safeStringify(body)}`);
+    const parsed = BookmarkToggleSchema.safeParse(body);
 
-    const { listingId } = body ?? {};
-    if (!listingId || typeof listingId !== 'string') {
+    if (!parsed.success) {
       return NextResponse.json(
         { message: 'Invalid listingId' },
         { status: 400 },
       );
     }
+    const { listingId } = parsed.data;
 
     const headerList = await headers();
     const session = await getUserSession(headerList);

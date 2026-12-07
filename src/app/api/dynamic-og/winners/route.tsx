@@ -3,11 +3,19 @@ import { ImageResponse } from 'next/og';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import type { SubmissionWithUser } from '@/interface/submission';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
 import { nthLabelGenerator } from '@/utils/rank';
 
 import { type Rewards } from '@/features/listings/types';
+
+const DYNAMIC_OG_WINNERS_PATH = '/api/dynamic-og/winners';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_WINNERS_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_WINNERS_PATH} must stay on the public-route list`,
+  );
+}
 
 const formatter = new Intl.NumberFormat('en-US', {
   style: 'decimal',

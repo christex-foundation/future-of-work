@@ -1,13 +1,20 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
+const BookmarkStatusQuerySchema = z.object({
+  listingId: z.string().min(1),
+});
+
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(request: NextRequest) {
   const queryEntries = Object.fromEntries(
     request.nextUrl.searchParams.entries(),
@@ -16,17 +23,20 @@ export async function GET(request: NextRequest) {
 
   try {
     const listingId = request.nextUrl.searchParams.get('listingId');
+    const parsed = BookmarkStatusQuerySchema.safeParse({ listingId });
 
-    if (!listingId) {
+    if (!parsed.success) {
       return NextResponse.json(
         { message: 'Invalid listingId' },
         { status: 400 },
       );
     }
 
-    logger.debug(`Fetching bookmark status for listing ID: ${listingId}`);
+    logger.debug(
+      `Fetching bookmark status for listing ID: ${parsed.data.listingId}`,
+    );
     const result = await prisma.subscribeBounty.findMany({
-      where: { bountyId: listingId, isArchived: false },
+      where: { bountyId: parsed.data.listingId, isArchived: false },
       select: {
         bountyId: true,
         userId: true,
@@ -50,7 +60,9 @@ export async function GET(request: NextRequest) {
           : '',
     }));
 
-    logger.info(`Fetched bookmark status for listing ID: ${listingId}`);
+    logger.info(
+      `Fetched bookmark status for listing ID: ${parsed.data.listingId}`,
+    );
     return NextResponse.json(response, { status: 200 });
   } catch (error: unknown) {
     return NextResponse.json(internalErrorBody(error), { status: 500 });

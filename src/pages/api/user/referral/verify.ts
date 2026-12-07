@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
 
@@ -9,7 +10,9 @@ export default async function handler(
   res: NextApiResponse,
 ) {
   try {
-    const code = lower((req.query.code || req.body?.code || '').toString().trim());
+    const code = lower(
+      (req.query.code || req.body?.code || '').toString().trim(),
+    );
     if (!code) {
       return res.status(400).json({ valid: false, reason: 'MISSING_CODE' });
     }

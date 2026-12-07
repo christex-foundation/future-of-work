@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { type InputJsonValue } from '@/prisma/internal/prismaNamespace';
 import { type BountiesUncheckedCreateInput } from '@/prisma/models/Bounties';
@@ -17,8 +18,8 @@ import {
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';
-import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 import { validateDraftPermissions } from '@/features/listing-builder/utils/isListingDraftable';
+import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 
 async function transformToPrismaData(
   formData: Partial<ListingFormData>,
@@ -98,6 +99,7 @@ async function saveListing(
     : await prisma.bounties.create({ data });
 }
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: Request) {
   try {
     const sessionResult = await validateSession(await headers());

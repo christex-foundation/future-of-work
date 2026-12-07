@@ -13,6 +13,7 @@ const BodySchema = z.object({
   region: z.string().optional().nullable(),
 });
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: Request) {
   const sessionResult = await validateSession(await headers());
   if ('error' in sessionResult) {

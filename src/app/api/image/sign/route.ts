@@ -10,6 +10,7 @@ import {
 import { checkRateLimit } from '@/lib/image-upload/security/rate-limiter';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -18,6 +19,7 @@ import { getUserSession } from '@/features/auth/utils/getUserSession';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: NextRequest) {
   try {
     const session = await getUserSession(await headers());

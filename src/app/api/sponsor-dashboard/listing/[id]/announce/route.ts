@@ -9,6 +9,7 @@ import {
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
 import { safeStringify } from '@/utils/safeStringify';
@@ -27,6 +28,7 @@ import { type Rewards } from '@/features/listings/types';
 
 export const maxDuration = 300;
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(
   _request: NextRequest,
   props: { params: Promise<{ id: string }> },

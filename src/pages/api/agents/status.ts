@@ -1,5 +1,6 @@
 import type { NextApiResponse } from 'next';
 
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 import { type NextApiRequestWithAgent } from '@/features/auth/types';

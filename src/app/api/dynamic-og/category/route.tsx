@@ -2,12 +2,20 @@ import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
 
 import {
   type CategoryType,
   getCategoryInfo,
 } from '@/features/listings/utils/category';
+
+const DYNAMIC_OG_CATEGORY_PATH = '/api/dynamic-og/category';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_CATEGORY_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_CATEGORY_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {

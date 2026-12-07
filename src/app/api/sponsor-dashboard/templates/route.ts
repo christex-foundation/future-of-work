@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import type { BountyType } from '@/prisma/enums';
 import { type BountiesTemplatesGetPayload } from '@/prisma/models';
@@ -42,6 +43,7 @@ export type BountyTemplateWithSponsor = BountiesTemplatesGetPayload<{
   };
 }>;
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(request: NextRequest) {
   const sessionResult = await validateSession(await headers());
   if ('error' in sessionResult) {

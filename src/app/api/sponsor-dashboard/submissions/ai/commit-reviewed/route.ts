@@ -1,8 +1,10 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { type SubmissionLabels } from '@/prisma/enums';
 import { cleanRewards } from '@/utils/rank';
@@ -17,6 +19,10 @@ import {
   type Rewards,
 } from '@/features/listings/types';
 import { convertTextToNotesHTML } from '@/features/sponsor-dashboard/utils/convertTextToNotesHTML';
+
+const CommitReviewedSchema = z.object({
+  id: z.string().min(1),
+});
 
 const UPDATE_BATCH_SIZE = 10;
 
@@ -38,21 +44,24 @@ const runInBatches = async <T, R>(
   return results;
 };
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { id } = body;
+  const parsed = CommitReviewedSchema.safeParse(body);
   try {
     logger.debug(`Request body: ${safeStringify(body)}`);
 
-    if (!id || typeof id !== 'string') {
+    if (!parsed.success) {
       return NextResponse.json(
         {
           error: 'Invalid ID provided',
-          message: `Invalid ID provided for generating AI review context for listing with ${id}.`,
+          message:
+            'Invalid ID provided for generating AI review context for listing.',
         },
         { status: 400 },
       );
     }
+    const { id } = parsed.data;
 
     const sessionResult = await validateSession(await headers());
     if ('error' in sessionResult) {

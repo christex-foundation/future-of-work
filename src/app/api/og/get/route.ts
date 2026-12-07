@@ -2,12 +2,18 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/server/log';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
 import { isSafeRemoteUrl, safeRemoteFetch } from '@/utils/safeRemoteFetch';
 import { safeStringify } from '@/utils/safeStringify';
+
+const OG_GET_PATH = '/api/og/get';
+if (!PUBLIC_ROUTES.has(OG_GET_PATH)) {
+  throw new Error(`${OG_GET_PATH} must stay on the public-route list`);
+}
 
 type UnfurlResult = Awaited<ReturnType<typeof unfurl>>;
 

@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 
 import { getSiteUrl, isProduction } from '@/lib/env';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
 import { generateSitemaps } from '../sitemap';
+
+const ROBOTS_PATH = '/robots.txt';
+if (!PUBLIC_ROUTES.has(ROBOTS_PATH)) {
+  throw new Error(`${ROBOTS_PATH} must stay on the public-route list`);
+}
 
 export async function GET(): Promise<NextResponse> {
   const production = isProduction();

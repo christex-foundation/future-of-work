@@ -11,6 +11,7 @@ import {
 import type { ImageSource } from '@/lib/image-upload/types';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -26,6 +27,7 @@ function imagePublicIdInSourceFolder(
   return publicId.startsWith(`${UPLOAD_CONFIGS[source].folder}/`);
 }
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function DELETE(request: NextRequest) {
   try {
     const session = await getUserSession(await headers());

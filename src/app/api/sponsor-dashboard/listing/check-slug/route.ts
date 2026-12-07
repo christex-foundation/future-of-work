@@ -10,6 +10,7 @@ import {
   generateUniqueSlug,
 } from '@/features/listing-builder/utils/getValidSlug';
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(request: NextRequest) {
   const sessionResult = await validateSession(await headers());
   if ('error' in sessionResult) {

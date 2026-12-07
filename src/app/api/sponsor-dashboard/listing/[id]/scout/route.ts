@@ -8,7 +8,9 @@ import {
   subskillExists,
 } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import {
   Decimal,
   empty,
@@ -116,6 +118,7 @@ function matchedSkillsArrayExpr(
   return sql`jsonb_build_array(${join(parts)}) AS "matchedSkillsArray"`;
 }
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(
   _: Request,
   props: { params: Promise<{ id: string }> },

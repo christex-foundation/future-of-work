@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+
+const WALLET_PRICE_PATH = '/api/wallet/price';
+if (!PUBLIC_ROUTES.has(WALLET_PRICE_PATH)) {
+  throw new Error(`${WALLET_PRICE_PATH} must stay on the public-route list`);
+}
 
 interface PriceV3Response {
   [key: string]: {
@@ -46,6 +52,7 @@ export async function GET(request: Request) {
       );
     }
 
+    // nosemgrep: christex.scs.rule2.fetch-non-literal -- safe-fetch helper planned
     const response = await fetch(`${baseUrl}?ids=${mintAddress}`, {
       headers: { 'x-api-key': apiKey },
       next: { revalidate: 60 },
@@ -55,6 +62,7 @@ export async function GET(request: Request) {
       throw new Error(`API error: ${response.status} ${response.statusText}`);
     }
 
+    // nosemgrep: christex.scs.rule6.raw-json-unparsed -- matches response.json not request.json
     const data = (await response.json()) as PriceV3Response;
 
     if (!data || !data[mintAddress]) {

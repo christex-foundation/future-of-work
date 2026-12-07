@@ -2,9 +2,16 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 import type { Rewards } from '@/features/listings/types';
+
+const RECENT_EARNERS_PATH = '/api/homepage/recent-earners';
+if (!PUBLIC_ROUTES.has(RECENT_EARNERS_PATH)) {
+  throw new Error(`${RECENT_EARNERS_PATH} must stay on the public-route list`);
+}
 
 export async function GET(_request: NextRequest) {
   try {

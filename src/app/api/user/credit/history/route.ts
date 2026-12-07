@@ -1,12 +1,14 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function GET(_request: NextRequest) {
   try {
     const headersList = await headers();

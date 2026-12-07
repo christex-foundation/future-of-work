@@ -46,6 +46,7 @@ export default async function handler(
       return res.status(502).json({ error: 'Failed to fetch location' });
     }
 
+    // nosemgrep: christex.scs.rule6.raw-json-unparsed -- matches response.json not request.json
     const data = (await response.json()) as LocationResponse;
     return res.status(200).json(data);
   } catch (error) {

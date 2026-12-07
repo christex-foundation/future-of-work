@@ -4,6 +4,7 @@ import { clientIp } from '@/lib/client-ip';
 import { inviteVerifyRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 const INVITE_ERROR = { error: 'Invalid or expired invitation' } as const;

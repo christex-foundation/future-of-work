@@ -1,8 +1,14 @@
 import { type NextRequest } from 'next/server';
 
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
 export const runtime = 'nodejs';
+
+const SERVER_TIME_PATH = '/api/server-time';
+if (!PUBLIC_ROUTES.has(SERVER_TIME_PATH)) {
+  throw new Error(`${SERVER_TIME_PATH} must stay on the public-route list`);
+}
 
 export async function GET(_request: NextRequest) {
   if (process.env.IS_LOCAL === 'true') {

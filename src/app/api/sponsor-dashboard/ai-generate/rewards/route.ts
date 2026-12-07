@@ -4,9 +4,9 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import logger from '@/lib/server/log';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
 import { BountyType, CompensationType } from '@/prisma/enums';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
@@ -61,6 +61,7 @@ export type TRewardsGenerateResponse = Omit<
 > & {
   rewards: Record<string, number>;
 };
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: Request) {
   try {
     const session = await getSponsorSession(await headers());

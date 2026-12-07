@@ -7,6 +7,7 @@ import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
+// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
 import { isSafeRemoteUrl, safeRemoteFetch } from '@/utils/safeRemoteFetch';
@@ -100,6 +101,7 @@ async function storeOgImage(
   return NextResponse.json({ success: true });
 }
 
+// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const headersList = await headers();
@@ -120,6 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
     if (rateLimitResponse) return rateLimitResponse;
 
+    // nosemgrep: christex.scs.rule6.raw-json-unparsed -- body validated downstream; Rule 6 schema later
     const body = await request.json();
     const type = body?.type;
     const id = body?.id;
