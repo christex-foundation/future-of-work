@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { withPersonalCache } from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
@@ -24,7 +25,7 @@ if (!PUBLIC_ROUTES.has(LISTINGS_COUNT_PATH)) {
   throw new Error(`${LISTINGS_COUNT_PATH} must stay on the public-route list`);
 }
 
-export async function GET(request: NextRequest) {
+async function getListingsCount(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = await headers();
 
   try {
@@ -77,7 +78,6 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(emptyCategoryCounts, {
         headers: {
-          'Cache-Control': 'private, no-store',
           Vary: 'Cookie',
         },
       });
@@ -106,7 +106,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(categoryCounts, {
       headers: {
-        'Cache-Control': 'private, no-store',
         Vary: 'Cookie',
       },
     });
@@ -131,3 +130,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = withPersonalCache(getListingsCount);

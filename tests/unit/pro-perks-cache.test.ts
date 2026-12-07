@@ -9,6 +9,7 @@ vi.hoisted(() => {
 
 const state = vi.hoisted(() => ({
   isPro: true,
+  throwFindMany: false,
 }));
 
 vi.mock('next/headers', () => ({
@@ -29,16 +30,21 @@ vi.mock('@/prisma', () => ({
       findUnique: async () => ({ isPro: state.isPro }),
     },
     proPerks: {
-      findMany: async () => [
-        {
-          id: 1,
-          header: 'Perk',
-          description: 'A perk',
-          cta: 'Open',
-          logo: null,
-          ctaLink: 'https://example.invalid/perk',
-        },
-      ],
+      findMany: async () => {
+        if (state.throwFindMany) {
+          throw new Error('perks failed');
+        }
+        return [
+          {
+            id: 1,
+            header: 'Perk',
+            description: 'A perk',
+            cta: 'Open',
+            logo: null,
+            ctaLink: 'https://example.invalid/perk',
+          },
+        ];
+      },
     },
   },
 }));
@@ -60,6 +66,7 @@ describe('GET /api/pro/perks cache', () => {
 
   beforeEach(() => {
     state.isPro = true;
+    state.throwFindMany = false;
   });
 
   it('sends private, no-store on the isPro success response', async () => {
@@ -79,5 +86,14 @@ describe('GET /api/pro/perks cache', () => {
         },
       ],
     });
+  });
+
+  it('sends private, no-store on a 500 response', async () => {
+    state.throwFindMany = true;
+
+    const response = await GET();
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 });

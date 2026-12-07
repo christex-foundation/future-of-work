@@ -139,7 +139,8 @@ const handlerCacheControlValues = (text) => {
 
 const handlerUsesPersonalHelper = (text) =>
   /\bPERSONAL_CACHE_CONTROL\b/.test(text) ||
-  /\bsetPersonalCacheControl\b/.test(text);
+  /\bsetPersonalCacheControl\b/.test(text) ||
+  /\bwithPersonalCache\s*\(/.test(text);
 
 if (!fs.existsSync(vercelPath)) {
   problems.push(`vercel.json missing: ${path.relative(root, vercelPath)}`);
