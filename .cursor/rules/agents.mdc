@@ -1,0 +1,6 @@
+---
+description: Point agents at the repo-root AGENTS.md
+alwaysApply: true
+---
+
+Follow [AGENTS.md](../../AGENTS.md) at the repo root. Do not copy it into this file or into other Cursor rules.

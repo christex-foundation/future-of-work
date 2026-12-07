@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Pair this file with sldtp-data-access-layer.ts. CI runs `semgrep --test semgrep-rules`.
+# Scoped to src/sldtp. Kept Earn code still imports Prisma until ADR-0028 moves it.
+rules:
+  - id: sldtp-data-access-layer
+    message: >-
+      Database access from src/sldtp goes through src/lib/server/data
+      (ADR-0028). Do not import @/prisma here.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    paths:
+      include:
+        - /src/sldtp
+    pattern-either:
+      - pattern: import { prisma } from "@/prisma"
+      - pattern: import { $X } from "@/prisma"
+      - pattern: import $X from "@/prisma"
+      - pattern: import * as $X from "@/prisma"
