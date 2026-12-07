@@ -8,7 +8,7 @@
    ```bash
    git checkout -b my-new-feature
    ```
-3. Install the dependencies with:
+3. Install Node 24 and pnpm 10.34.9 from `mise.toml` (`mise install`, or any matching Node 24 and pnpm), then install the dependencies with:
    ```bash
    pnpm i
    ```
@@ -73,10 +73,13 @@
 
 ## Making a Pull Request
 
-- Be sure to [check the "Allow edits from maintainers" option](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork) while creating your PR as we may suggest some changes or request improvements.
-- Set the base branch as `staging` when opening a pull request.
-- If your PR refers to or fixes an issue, be sure to add `refs #XXX` or `fixes #XXX` to the PR description. Replacing `XXX` with the respective issue number. See more about [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
-- Be sure to fill the PR Template accordingly.
+- Open the pull request against `develop`.
+- Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
+- Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
+- A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
+- A pull request that adds a package to `dependencies` or `devDependencies` needs the `deps-approved` label.
+- Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
+- If the pull request refers to or fixes an issue, add `refs #XXX` or `fixes #XXX` to the body. See [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
 
 ## Guidelines for committing pnpm lockfile
 

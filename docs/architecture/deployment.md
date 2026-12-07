@@ -6,13 +6,25 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. `check` and `audit` use Node 24 and `pnpm install --frozen-lockfile`. `check` lints, typechecks, runs `prisma migrate deploy` on empty `postgres:17`, then the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test`, then `pnpm test:db`. `prisma db push` is not used. `audit` is non-blocking.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, and `semgrep`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
 
-`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. It is not a required check.
+`changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, and `semgrep` skip, and `ci` still succeeds. A non-markdown path keeps every gate.
+
+`hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `develop` or `hotfix/<name>` or `ops/<name>`, and that a new direct dependency has the `deps-approved` label.
+
+`check` and `audit` install Node 24 and pnpm 10.34.9 through `jdx/mise-action` from `mise.toml`, then `pnpm install --frozen-lockfile`. `check` lints, typechecks, runs `prisma migrate deploy` on empty `postgres:17`, then the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test`, then `pnpm test:db`. `prisma db push` is not used. `pnpm audit --audit-level=high` fails `audit`. osv-scanner reports and does not fail `audit`. `gitleaks` and `semgrep` run in this workflow. Third-party Actions are pinned to a full commit SHA. Checkout sets `persist-credentials: false`.
+
+`.github/workflows/seed-staging.yml` is manual. You run it on `develop`, in the GitHub Environment `staging`, with `confirm` set to `seed-staging`. It uses the secret `STAGING_DATABASE_URL_UNPOOLED` and the variable `STAGING_NEON_ENDPOINT`. Checkout, then the guard (runner Node, no third-party install), then `jdx/mise-action` and `pnpm install` with a non-secret placeholder URL, then seed and counts. Only the guard, seed, and count steps receive the staging secret. It runs the seed twice and fails when public table counts differ. Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. See [Load synthetic QA data](../dev-staging-data.md).
+
+`scripts/staging-checks.mjs` is the staging drill script (FND-29). Commands: `env-matrix`, `smoke`, `headers`, `rate-limit`, `scan`, `all`. Live HTTP commands need `STAGING_BASE_URL` and abort unless `GET /` returns `X-Robots-Tag: noindex`. `scan` needs `DATABASE_URL` and refuses a non-local host that fails `assert-staging-database-url`. If those are unset, the command prints `skip` and exits 0, so CI does not fail when staging is missing. `env-matrix --check-example` is in `ci` and compares names in `.env.example` to the inventory. It never prints values. Runbooks: [restore](../runbooks/restore-staging.md), [portability](../runbooks/portability-staging.md), [rollback](../runbooks/rollback-staging.md). Those drills wait for FND-32.
+
+`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
 
 `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
+
+`AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 
 Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 
@@ -41,10 +53,10 @@ Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. For
 
 `Dockerfile` has two targets. Both use `node:24-bookworm-slim` and pnpm from corepack.
 
-| Target | Command | When it exits |
-| --- | --- | --- |
-| `app` (default) | `node server.js` | When the process is stopped |
-| `migrate` | `prisma migrate deploy` | After the command finishes |
+| Target          | Command                 | When it exits               |
+| --------------- | ----------------------- | --------------------------- |
+| `app` (default) | `node server.js`        | When the process is stopped |
+| `migrate`       | `prisma migrate deploy` | After the command finishes  |
 
 The `app` stage copies `.next/standalone`, `.next/static`, and `public`. It runs as `node`. `PORT` defaults to 3000 and `HOSTNAME` is `0.0.0.0`. `NODE_OPTIONS` is `--max-old-space-size=1536`. A `HEALTHCHECK` calls `GET /healthz`.
 

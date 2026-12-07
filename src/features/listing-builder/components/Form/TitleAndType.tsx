@@ -60,7 +60,7 @@ export function TitleAndType() {
 
   const isEditing = useAtomValue(isEditingAtom);
   const placeholder = useMemo(() => {
-    if (type === 'project') return 'Frontend Development for Superteam';
+    if (type === 'project') return 'Frontend Development for Acme';
     else return 'Write a Deep Dive on IBRL';
   }, [type]);
 

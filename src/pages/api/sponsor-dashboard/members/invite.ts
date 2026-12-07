@@ -103,7 +103,7 @@ async function sendInvites(
     await resend.emails.send({
       from: pratikEmail,
       to: [normalizedEmail],
-      subject: `${user.firstName} has invited you to join ${user.currentSponsor.name}'s profile on Superteam Earn`,
+      subject: `${user.firstName} has invited you to join ${user.currentSponsor.name}'s profile on Future of Work`,
       react: InviteMemberTemplate({
         sponsorName: user.currentSponsor.name,
         senderName: `${user.firstName} ${user.lastName}`,

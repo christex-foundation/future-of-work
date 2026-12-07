@@ -20,6 +20,7 @@ import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Tooltip } from '@/components/ui/tooltip';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
@@ -437,3 +438,5 @@ export default function UpdateSponsor() {
     </SponsorLayout>
   );
 }
+
+export const getServerSideProps = withSponsorGssp();

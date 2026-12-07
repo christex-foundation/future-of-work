@@ -4,7 +4,7 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
 import { getTokenIcon } from '@/server/tokenList';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatNumber, formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import { formatNumber, formatString, loadOgFont } from '@/utils/ogHelpers';
 import { getURL } from '@/utils/validUrl';
 
 export async function GET(request: Request) {
@@ -53,9 +53,9 @@ export async function GET(request: Request) {
     const allText = `${title || ''}${type || ''}${sponsor || ''}${token || ''}${reward || ''}${minRewardAsk || ''}${maxRewardAsk || ''}`;
 
     const [interMedium, interSemiBold, interBold] = await Promise.all([
-      loadGoogleFont('Inter:wght@500', allText),
-      loadGoogleFont('Inter:wght@600', allText),
-      loadGoogleFont('Inter:wght@700', allText),
+      loadOgFont('Inter:wght@500', allText),
+      loadOgFont('Inter:wght@600', allText),
+      loadOgFont('Inter:wght@700', allText),
     ]);
 
     let displayReward;

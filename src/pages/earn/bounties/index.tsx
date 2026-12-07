@@ -5,9 +5,9 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
-import { getURL } from '@/utils/validUrl';
 
 interface BountiesPageProps {
   readonly potentialSession: boolean;
@@ -26,7 +26,7 @@ export default function BountiesPage({ potentialSession }: BountiesPageProps) {
       meta={
         <>
           <Meta
-            title="Crypto Bounties | Web3 Bounties | Solana Bounties | Superteam Earn"
+            title="Crypto Bounties | Web3 Bounties | Solana Bounties | Future of Work"
             description="Earn crypto by completing bounties. Find web3 bounties, Solana bounties, and crypto tasks in development, design, and content. Get paid in USDC for your skills."
             canonical={`${getURL()}earn/bounties/`}
             og={ASSET_URL + `/og/og.png`}

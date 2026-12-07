@@ -21,8 +21,9 @@ import { LargeRandomArrow } from './LargeRandomArrow';
 import { ProBadge } from './ProBadge';
 
 const celebratoryFont = localFont({
-  src: '../../../../public/PerfectlyNineties.otf',
+  src: '../../../../public/fonts/PerfectlyNineties.woff2',
   variable: '--font-perfectly-nineties',
+  display: 'swap',
   preload: false,
 });
 
@@ -550,7 +551,7 @@ export const ProUpgradeOverlay = () => {
                     }
 
                     const shareUrl = `${getURL()}earn/t/${user.username}/pro`;
-                    const message = `Hanging out with the 1% on @SuperteamEarn`;
+                    const message = `Hanging out with the 1% on Future of Work`;
                     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(shareUrl)}`;
 
                     window.open(twitterUrl, '_blank', 'noopener,noreferrer');

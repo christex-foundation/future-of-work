@@ -57,3 +57,32 @@ The seed does not call an auth vendor. Optional env vars fill the User column th
 | `SEED_ADMIN_SUBJECT`   | `qa-admin@example.com`         |
 
 When a var is unset, that user is created unlinked with a synthetic `seed:<key>` subject. Never commit the values. Change the mapping in `prisma/seed.ts` (`AUTH_SUBJECT_FIELD`) if the column name changes.
+
+## Seed staging from Actions
+
+Open the Actions tab and run `.github/workflows/seed-staging.yml`. It does not run on a push, a pull request, or a schedule.
+
+Select the `develop` branch. The job fails on any other ref.
+
+Set the input `confirm` to `seed-staging`. The job fails on any other value.
+
+The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to a value specific to staging. The full endpoint id is enough. The guard checks the URL authority host and any `host` or `hostname` query values. Each must equal that variable, or start with that variable plus a dot. The URL must have no leading or trailing space.
+
+Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secret.
+
+The workflow runs `pnpm db:seed` twice with `SEED_ALLOW=staging`. It counts public tables after each run. It fails when a table name or a row count differs.
+
+Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. The workflow unsets them before each seed.
+
+## Scan after seed
+
+Once staging exists, confirm the URL host matches `STAGING_NEON_ENDPOINT`, then scan. The scan prints table names and counts. It does not print emails or slugs.
+
+```bash
+DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/assert-staging-database-url.mjs
+DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs scan
+```
+
+You should see `pass synthetic-scan`. An unset `DATABASE_URL` prints `skip` and exits 0.
+
+The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.

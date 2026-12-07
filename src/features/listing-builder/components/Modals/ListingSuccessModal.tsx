@@ -36,7 +36,7 @@ export const ListingSuccessModal = () => {
     [type, slug],
   );
 
-  const tweetShareContent = `Check out my newly added @SuperteamEarn opportunity!\n\n${listingLink('twitter')}`;
+  const tweetShareContent = `Check out my newly added opportunity!\n\n${listingLink('twitter')}`;
   const twitterShareLink = tweetEmbedLink(tweetShareContent);
 
   const { hasCopied, onCopy } = useClipboard(listingLink());

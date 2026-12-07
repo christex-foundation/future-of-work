@@ -1,5 +1,5 @@
 {
-  "name": "superteam",
+  "name": "future-of-work",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed": "prisma db seed",
+    "staging:check": "node scripts/staging-checks.mjs",
     "prepare": "husky",
     "postinstall": "prisma generate",
     "knip": "knip",
@@ -208,7 +209,7 @@
       "brace-expansion@1": "1.1.20",
       "brace-expansion@2": "2.1.6",
       "browserslist": "4.28.7",
-      "cross-spawn": "7.1.0",
+      "cross-spawn": "7.1.1",
       "decode-uri-component": "0.5.1",
       "defu": "6.1.7",
       "effect": "3.22.1",
@@ -257,6 +258,14 @@
       "@walletconnect/jsonrpc-ws-connection>ws": "7.5.14",
       "dompurify": "3.5.1"
     },
+    "minimumReleaseAge": 1440,
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma",
+      "protobufjs"
+    ],
     "auditConfig": {
       "ignoreGhsas": [
         "GHSA-mrhx-c7xc-m3w5"

@@ -5,10 +5,10 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
 import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
-import { getURL } from '@/utils/validUrl';
 
 interface ProjectsPageProps {
   readonly potentialSession: boolean;
@@ -27,7 +27,7 @@ export default function ProjectsPage({ potentialSession }: ProjectsPageProps) {
       meta={
         <>
           <Meta
-            title="Crypto Projects & Web3 Jobs | Solana Projects | Superteam Earn"
+            title="Crypto Projects & Web3 Jobs | Solana Projects | Future of Work"
             description="Find remote crypto projects, web3 jobs, and Solana opportunities. Browse freelance projects, contract work, and full-time positions in blockchain, DeFi, NFTs, and more. Earn crypto for your skills."
             canonical={`${getURL()}earn/projects/`}
             og={ASSET_URL + `/og/og.png`}

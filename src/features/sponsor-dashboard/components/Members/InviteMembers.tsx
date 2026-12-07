@@ -31,10 +31,13 @@ export function InviteMembers({ isOpen, onClose }: Props) {
 
   const inviteMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.post('/api/sponsor-dashboard/members/invite/', {
-        email,
-        memberType,
-      });
+      const response = await api.post(
+        '/api/sponsor-dashboard/members/invite/',
+        {
+          email,
+          memberType,
+        },
+      );
       return response.data;
     },
     onSuccess: () => {
@@ -61,7 +64,7 @@ export function InviteMembers({ isOpen, onClose }: Props) {
         className="m-0 border border-[#E6DCC9] bg-[#FFFDF8] p-0 shadow-[0_28px_80px_-58px_rgba(54,38,22,0.55)]"
         hideCloseIcon
       >
-        <DialogTitle className="text-md font-serif -mb-1 px-6 pt-4 font-semibold text-[#221A14]">
+        <DialogTitle className="text-md -mb-1 px-6 pt-4 font-serif font-semibold text-[#221A14]">
           Invite Member
         </DialogTitle>
         <Separator />
@@ -70,12 +73,12 @@ export function InviteMembers({ isOpen, onClose }: Props) {
           <div className="px-6 pb-6 text-[0.95rem]">
             <div className="py-6 text-center">
               <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-[#2C3A2E]" />
-              <h3 className="font-serif mb-2 text-lg font-semibold text-[#221A14]">
+              <h3 className="mb-2 font-serif text-lg font-semibold text-[#221A14]">
                 Invite Sent!
               </h3>
               <p className="text-sm text-[#5C5147]">
                 Your team member will receive an email with a link to join
-                Superteam Earn.
+                Future of Work.
               </p>
             </div>
             <div className="flex justify-end">

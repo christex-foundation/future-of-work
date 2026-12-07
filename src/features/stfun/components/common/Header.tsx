@@ -78,7 +78,7 @@ export default function Header({ className }: HeaderProps) {
       )}
       style={{ transform: 'translateY(-100px)' }}
     >
-      <Link href="/" aria-label="superteam">
+      <Link href="/" aria-label="Future of Work">
         <NamedLogo />
       </Link>
 

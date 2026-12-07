@@ -1,6 +1,41 @@
 import { type NextConfig } from 'next';
 
+import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
 import { baselineSecurityHeaders } from './src/lib/security-headers';
+import vercelConfig from './vercel.json';
+
+type CacheClassHeaderRule = {
+  source: string;
+  headers: { key: string; value: string }[];
+};
+
+/**
+ * Vercel and Next treat `/earn/dashboard` and `/earn/dashboard/` as
+ * distinct when `skipTrailingSlashRedirect` is on. Twin the exact
+ * sources so both forms get the same Cache-Control.
+ */
+const withTrailingSlashTwin = (source: string): readonly string[] => {
+  if (source === '/' || source.endsWith('/') || source.includes('*')) {
+    return [source];
+  }
+  return [source, `${source}/`];
+};
+
+/**
+ * Cache-class header rules from vercel.json so the standalone server
+ * sends the same Cache-Control as Vercel. Callers skip this list in
+ * development so unhashed `/_next/static` and `/assets` URLs revalidate.
+ */
+const cacheClassHeaderRules = (): CacheClassHeaderRule[] =>
+  vercelConfig.headers.flatMap((rule) =>
+    withTrailingSlashTwin(rule.source).map((source) => ({
+      source,
+      headers: rule.headers.map((header) => ({
+        key: header.key,
+        value: header.value,
+      })),
+    })),
+  );
 
 const APP_ENV_VALUES = [
   'development',
@@ -40,6 +75,7 @@ function resolveBuildSiteUrl(appEnv: (typeof APP_ENV_VALUES)[number]): string {
 }
 
 const buildAppEnv = readBuildAppEnv();
+resolveAgentEmailDomain(buildAppEnv, process.env.AGENT_EMAIL_DOMAIN);
 const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
 process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -137,6 +173,12 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       });
+    }
+
+    if (process.env.NODE_ENV !== 'development') {
+      for (const rule of cacheClassHeaderRules()) {
+        headers.push(rule);
+      }
     }
 
     headers.push({

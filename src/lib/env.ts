@@ -1,3 +1,5 @@
+import { resolveAgentEmailDomain } from './agent-email-domain';
+
 const APP_ENV_VALUES = [
   'development',
   'test',
@@ -40,6 +42,10 @@ function readSiteUrl(): string {
   return withProtocol.replace(/\/+$/, '');
 }
 
+function readAgentEmailDomain(): string {
+  return resolveAgentEmailDomain(readAppEnv(), process.env.AGENT_EMAIL_DOMAIN);
+}
+
 /**
  * Runs when this module loads in Node. The browser bundle skips it:
  * `APP_ENV` is not a public variable, and `NEXT_PUBLIC_SITE_URL` is inlined.
@@ -47,6 +53,7 @@ function readSiteUrl(): string {
 function assertBootEnv(): void {
   const appEnv = readAppEnv();
   readSiteUrl();
+  getAgentEmailDomain();
   if (appEnv === 'production' && process.env.SKIP_EMAIL_VALIDATION === 'true') {
     throw new Error(
       'SKIP_EMAIL_VALIDATION must not be true when APP_ENV is production.',
@@ -64,6 +71,10 @@ export function getAppEnv(): AppEnv {
 
 export function getSiteUrl(): string {
   return readSiteUrl();
+}
+
+export function getAgentEmailDomain(): string {
+  return readAgentEmailDomain();
 }
 
 export function isProduction(): boolean {

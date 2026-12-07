@@ -428,11 +428,11 @@ function TalentProfile({
 
     const statsStr = `$${Math.round(
       stats?.totalWinnings || 0,
-    ).toLocaleString()} earned, ${stats?.wins || 0} wins on Superteam Earn.`;
+    ).toLocaleString()} earned, ${stats?.wins || 0} wins on Future of Work.`;
 
     return parts.length > 0
       ? `${parts.join(' | ')}. ${statsStr}`
-      : `Talent profile on Superteam Earn. ${statsStr}`;
+      : `Talent profile on Future of Work. ${statsStr}`;
   }, [talent, workPreferenceText, stats, isPublicProfile]);
 
   const ogImage = useMemo(() => {
@@ -467,8 +467,8 @@ function TalentProfile({
 
   const title =
     talent?.firstName && talent?.lastName
-      ? `${talent?.firstName} ${talent?.lastName} | Superteam Earn Talent`
-      : 'Superteam Earn';
+      ? `${talent?.firstName} ${talent?.lastName} | Future of Work Talent`
+      : 'Future of Work';
 
   // Generate JSON-LD schemas for public profiles only
   const personSchema = isPublicProfile
@@ -518,8 +518,8 @@ function TalentProfile({
               property="og:image:alt"
               content={
                 isPublicProfile
-                  ? `${talent?.firstName} ${talent?.lastName} - Talent profile on Superteam Earn`
-                  : 'Talent on Superteam'
+                  ? `${talent?.firstName} ${talent?.lastName} - Talent profile on Future of Work`
+                  : 'Talent on Future of Work'
               }
             />
             <meta property="og:type" content="profile" />

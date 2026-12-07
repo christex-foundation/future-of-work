@@ -16,13 +16,13 @@ import { Meta } from '@/layouts/Meta';
 import { getSponsorStats, type SponsorStats } from '@/pages/api/sponsors/stats';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
-import { lower } from '@/utils/normalize';
 import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 import {
   generateBreadcrumbListSchema,
   generateSponsorOrganizationSchema,
 } from '@/utils/json-ld';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
 
 import {
@@ -68,7 +68,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
   const getTwitterIntentUrl = () => {
     const twitterHandle = twitter ? twitter.split('/').pop() : name;
     const sponsorHandle = `@${twitterHandle}`;
-    const message = `Would love to contribute to ${sponsorHandle}\nHow about you add a listing on @SuperteamEarn!`;
+    const message = `Would love to contribute to ${sponsorHandle}\nHow about you add a listing on Future of Work!`;
     return `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}`;
   };
 

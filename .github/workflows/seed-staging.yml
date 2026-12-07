@@ -1,0 +1,81 @@
+name: Seed staging
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type seed-staging
+        required: true
+        type: string
+
+concurrency: seed-staging
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+    env:
+      HUSKY: 0
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - name: Confirm
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "seed-staging" ]; then
+            echo "confirm must be seed-staging"
+            exit 1
+          fi
+      - name: Ref
+        env:
+          GIT_REF: ${{ github.ref }}
+        run: |
+          if [ "$GIT_REF" != "refs/heads/develop" ]; then
+            echo "ref must be refs/heads/develop"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Guard database URL
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
+        run: node scripts/assert-staging-database-url.mjs
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Seed
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+        run: |
+          unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
+          SEED_ALLOW=staging pnpm db:seed
+      - name: Count after seed 1
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+        run: |
+          node scripts/public-table-counts.mjs \
+            --heading "After seed 1" \
+            --out "$RUNNER_TEMP/public-table-counts-1.json"
+      - name: Seed again
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+        run: |
+          unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
+          SEED_ALLOW=staging pnpm db:seed
+      - name: Count after seed 2
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+        run: |
+          node scripts/public-table-counts.mjs \
+            --heading "After seed 2" \
+            --out "$RUNNER_TEMP/public-table-counts-2.json" \
+            --compare "$RUNNER_TEMP/public-table-counts-1.json"

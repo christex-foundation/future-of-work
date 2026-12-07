@@ -3,9 +3,10 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
-import logger from '@/lib/server/log';
+import { getAgentEmailDomain } from '@/lib/env';
 import { agentRegisterRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
@@ -40,7 +41,7 @@ export default async function handler(
 ) {
   if (req.method === 'GET') {
     return res.status(200).json({
-      message: 'Superteam Earn Agent API',
+      message: 'Future of Work Agent API',
       docs: '/skill.md',
       heartbeat: '/heartbeat.md',
       register: 'POST /api/agents',
@@ -66,7 +67,7 @@ export default async function handler(
     const { name } = schema.parse(req.body);
 
     const userId = crypto.randomUUID();
-    const email = `agent+${userId}@agents.superteam.fun`;
+    const email = `agent+${userId}@${getAgentEmailDomain()}`;
     const privyDid = `agent:${userId}`;
     const firstNameSeed = name.trim().split(/\s+/)[0];
 

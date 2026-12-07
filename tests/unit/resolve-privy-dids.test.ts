@@ -59,6 +59,9 @@ function pagesResponse(): NextApiResponse & {
       this.payload = body;
       return this;
     },
+    setHeader() {
+      return this;
+    },
   };
   return response as unknown as NextApiResponse & {
     statusCode: number;

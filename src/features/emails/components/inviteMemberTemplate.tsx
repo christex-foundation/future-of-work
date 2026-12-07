@@ -16,7 +16,7 @@ export const InviteMemberTemplate = ({
       <p style={styles.greetings}>Hello,</p>
       <p style={styles.textWithMargin}>
         You have been invited by {senderName} to join{' '}
-        <strong>{sponsorName}</strong> {''} on Superteam Earn!{' '}
+        <strong>{sponsorName}</strong> {''} on Future of Work!{' '}
         <a href={link} style={styles.link}>
           Click here
         </a>{' '}
@@ -25,7 +25,7 @@ export const InviteMemberTemplate = ({
       <p style={styles.salutation}>
         Best,
         <br />
-        Superteam Earn
+        Future of Work
       </p>
     </div>
   );

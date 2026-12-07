@@ -153,7 +153,7 @@ export const MobileNavbar = () => {
         >
           <LocalImage
             className="h-[1.3rem] cursor-pointer object-contain"
-            alt="Superteam Earn"
+            alt="Future of Work"
             src="/assets/logo.svg"
             loading="eager"
           />

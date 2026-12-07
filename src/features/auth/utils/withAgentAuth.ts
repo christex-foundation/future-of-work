@@ -1,8 +1,9 @@
 import { type NextApiHandler, type NextApiResponse } from 'next';
 
-import logger from '@/lib/server/log';
+import { setPersonalCacheControl } from '@/lib/cache-control';
 import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
+import logger from '@/lib/server/log';
 
 import { type NextApiRequestWithAgent } from '../types';
 import { getAgentSession } from './getAgentSession';
@@ -15,6 +16,7 @@ type Handler = (
 export const withAgentAuth = (handler: Handler): NextApiHandler => {
   return async (req: NextApiRequestWithAgent, res: NextApiResponse) => {
     enterRequestId(requestIdFromNodeHeader(req.headers['x-request-id']));
+    setPersonalCacheControl(res);
     const session = await getAgentSession(req);
 
     if (!session) {

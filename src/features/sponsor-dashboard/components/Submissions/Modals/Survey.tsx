@@ -73,7 +73,7 @@ export function Survey({ open, setOpen }: Props) {
                 transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
                 className="bg-[#F2EAD9] p-1"
               >
-                <div className="bg-[#FBF7EF] relative rounded-lg border-[0.09375rem] border-dashed border-[#1d1815]/30 p-5">
+                <div className="relative rounded-lg border-[0.09375rem] border-dashed border-[#1d1815]/30 bg-[#FBF7EF] p-5">
                   <button
                     type="button"
                     aria-label="Close survey"
@@ -85,7 +85,7 @@ export function Survey({ open, setOpen }: Props) {
                   <DialogHeader>
                     <DialogHeader className="font-serif font-medium text-[#1d1815]">
                       How likely are you to recommend other companies to use
-                      Superteam Earn?
+                      Future of Work?
                     </DialogHeader>
                   </DialogHeader>
                   <Rating
