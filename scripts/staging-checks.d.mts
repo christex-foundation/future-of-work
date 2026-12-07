@@ -35,6 +35,11 @@ export type ScanCount = {
 };
 
 export function redactText(text: string): string;
+export function clampRemoteText(text: string): string;
+export function assertScanDatabaseUrl(
+  url: string,
+  prefix: string | undefined,
+): { readonly ok: true } | { readonly ok: false; readonly reason: string };
 export function parseStagingOrigin(
   raw: string | undefined,
 ):
@@ -67,6 +72,7 @@ export const HEADER_PATHS: readonly string[];
 export function evaluateHeaders(
   samples: Readonly<Record<string, HttpSample>>,
 ): readonly CheckResult[];
+export function evaluateNoindexGate(sample: HttpSample): CheckResult;
 export function evaluateBurst(
   statuses: readonly number[],
   expected?: number,

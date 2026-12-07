@@ -6,7 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 
-import { pgAdapterConfig } from '../src/lib/server/pg-ssl.ts';
+import {
+  isLocalPostgresHost,
+  pgAdapterConfig,
+} from '../src/lib/server/pg-ssl.ts';
+import { assertStagingDatabaseUrl } from './assert-staging-database-url.mjs';
 
 const SLOTS = ['development', 'staging', 'preview', 'production'];
 const SLOT_INDEX = { development: 0, staging: 1, preview: 2, production: 3 };
@@ -19,6 +23,7 @@ const EXAMPLE_EMAIL = '%@example.com';
 const QA_PREFIX = 'qa-%';
 const ENV_EXAMPLE_NAME = /^\s*#?\s*([A-Z][A-Z0-9_]*)=/;
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
+const ECHO_MAX = 80;
 const GITHUB_STAGING_NAMES = [
   'STAGING_DATABASE_URL_UNPOOLED',
   'STAGING_NEON_ENDPOINT',
@@ -33,6 +38,49 @@ export function redactText(text) {
   return text
     .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s]+/gi, '[redacted]')
     .replace(/[A-Za-z0-9._%+-]+:[^@\s]+@/g, '[redacted]@');
+}
+
+export function clampRemoteText(text) {
+  let out = '';
+  for (let i = 0; i < text.length && out.length < ECHO_MAX; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 32 && code !== 127 && code !== 0x2028 && code !== 0x2029) {
+      out += text[i];
+    }
+  }
+  return out;
+}
+
+const urlHosts = (parsed) => {
+  const hosts = parsed.hostname ? [parsed.hostname] : [];
+  for (const key of ['host', 'hostname']) {
+    for (const value of parsed.searchParams.getAll(key)) {
+      for (const part of value.split(',')) {
+        const host = part.trim();
+        if (host) hosts.push(host);
+      }
+    }
+  }
+  return hosts;
+};
+
+export function assertScanDatabaseUrl(url, prefix) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, reason: 'invalid-url' };
+  }
+  const hosts = urlHosts(parsed);
+  if (
+    (parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:') &&
+    hosts.length > 0 &&
+    hosts.every((host) => isLocalPostgresHost(host))
+  ) {
+    return { ok: true };
+  }
+  const result = assertStagingDatabaseUrl(url, prefix);
+  return result.ok ? { ok: true } : { ok: false, reason: result.reason };
 }
 
 export function parseStagingOrigin(raw) {
@@ -112,7 +160,7 @@ const MATRIX_ROWS = [
   ['UPSTASH_REDIS_REST_TOKEN', 's', 'oror'],
   ['TRUSTED_PROXY_IPS', 's', 'offf'],
   ['TRUSTED_PROXY_HEADER', 'p', 'offf'],
-  ['FEEPAYER_PRIVATE_KEY', 's', 'oooo'],
+  ['FEEPAYER_PRIVATE_KEY', 's', 'offo'],
   ['NEXT_PUBLIC_FEEPAYER', 'p', 'oooo'],
   ['OPENROUTER_API_KEY', 's', 'oooo'],
   ['SENTRY_DSN', 's', 'oooo'],
@@ -120,10 +168,10 @@ const MATRIX_ROWS = [
   ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
   ['IS_LOCAL', 'p', 'offf'],
   ['SEED_ALLOW', 'p', 'ooff'],
-  ['SEED_TALENT_SUBJECT', 's', 'ooff'],
-  ['SEED_SPONSOR_SUBJECT', 's', 'ooff'],
-  ['SEED_ADMIN_SUBJECT', 's', 'ooff'],
-  ['PRODUCTION_DATABASE_URL', 's', 'ooff'],
+  ['SEED_TALENT_SUBJECT', 's', 'offf'],
+  ['SEED_SPONSOR_SUBJECT', 's', 'offf'],
+  ['SEED_ADMIN_SUBJECT', 's', 'offf'],
+  ['PRODUCTION_DATABASE_URL', 's', 'offf'],
   ['GIT_SHA', 'p', 'oooo'],
 ];
 
@@ -202,18 +250,22 @@ const jsonStatus = (text) => {
   try {
     const body = JSON.parse(text);
     return body && typeof body === 'object' && 'status' in body
-      ? String(body.status)
+      ? clampRemoteText(String(body.status))
       : '';
   } catch {
     return 'unreadable';
   }
 };
 
+const echoStatus = (status) => clampRemoteText(String(status));
+
 export function evaluateSmoke(samples) {
   const healthz = samples['/healthz'];
   const home = samples['/'];
   const robots = samples['/robots.txt'];
-  const cache = healthz ? header(healthz.headers, 'cache-control') : '';
+  const cache = healthz
+    ? clampRemoteText(header(healthz.headers, 'cache-control'))
+    : '';
   return [
     !healthz
       ? fail('healthz', 'missing sample')
@@ -223,18 +275,18 @@ export function evaluateSmoke(samples) {
         ? pass('healthz', '200 no-store')
         : fail(
             'healthz',
-            `status ${healthz.status} json ${jsonStatus(healthz.text)} cache ${cache || 'unset'}`,
+            `status ${echoStatus(healthz.status)} json ${jsonStatus(healthz.text)} cache ${cache || 'unset'}`,
           ),
     !home
       ? fail('home', 'missing sample')
       : home.status === 200
         ? pass('home', '200')
-        : fail('home', `status ${home.status}`),
+        : fail('home', `status ${echoStatus(home.status)}`),
     !robots
       ? fail('robots', 'missing sample')
       : robots.status === 200 && robots.text.includes('Disallow: /')
         ? pass('robots', 'disallow-all')
-        : fail('robots', `status ${robots.status}`),
+        : fail('robots', `status ${echoStatus(robots.status)}`),
   ];
 }
 
@@ -248,11 +300,19 @@ const SECURITY = [
 
 const cacheCheck = (sample, name, needle) => {
   if (!sample) return fail(name, 'missing sample');
-  const cache = header(sample.headers, 'cache-control');
+  const cache = clampRemoteText(header(sample.headers, 'cache-control'));
   return cache.includes(needle)
     ? pass(name, needle)
     : fail(name, cache || 'unset');
 };
+
+export function evaluateNoindexGate(sample) {
+  const robots = clampRemoteText(header(sample.headers, 'x-robots-tag'));
+  if (robots.toLowerCase().includes('noindex')) {
+    return pass('noindex-gate', 'noindex');
+  }
+  return fail('noindex-gate', robots ? 'indexable' : 'unset');
+}
 
 export function evaluateHeaders(samples) {
   const home = samples['/'];
@@ -271,14 +331,14 @@ export function evaluateHeaders(samples) {
   const missing = SECURITY.filter(
     ([name, needle]) => !header(home.headers, name).includes(needle),
   ).map(([name]) => name);
-  const robots = header(home.headers, 'x-robots-tag');
+  const robots = clampRemoteText(header(home.headers, 'x-robots-tag'));
   return [
     missing.length
       ? fail('security-headers', `missing ${missing.join(' ')}`)
       : pass('security-headers', 'present'),
-    robots.includes('noindex')
+    robots.toLowerCase().includes('noindex')
       ? pass('noindex', 'noindex')
-      : fail('noindex', robots || 'unset'),
+      : fail('noindex', robots ? 'indexable' : 'unset'),
     cacheCheck(samples['/healthz'], 'healthz-cache', 'no-store'),
     cacheCheck(
       samples['/assets/banner/banner.avif'],
@@ -377,7 +437,7 @@ export function formatCheckReport(results) {
   return `${results
     .map(
       (result) =>
-        `${result.status} ${result.name} ${redactText(result.detail)}`,
+        `${result.status} ${result.name} ${clampRemoteText(redactText(result.detail))}`,
     )
     .join('\n')}\n`;
 }
@@ -467,16 +527,35 @@ const stagingGet = () => {
   return parsed.ok ? makeGet(parsed.origin) : skip('staging', parsed.reason);
 };
 
+const readHome = async (get) => {
+  try {
+    const home = await get('/');
+    const gate = evaluateNoindexGate(home);
+    return gate.status === 'pass' ? { home } : { result: gate };
+  } catch {
+    return { result: fail('fetch', 'fetch-failed') };
+  }
+};
+
 const runHttp = (paths, evaluate) => async () => {
   const get = stagingGet();
   if (typeof get !== 'function') return [get];
-  const samples = await collect(paths, get);
-  return 'status' in samples ? [samples] : [...evaluate(samples)];
+  const gated = await readHome(get);
+  if (!gated.home) return [gated.result];
+  const samples = await collect(
+    paths.filter((pathName) => pathName !== '/'),
+    get,
+  );
+  return 'status' in samples
+    ? [samples]
+    : [...evaluate({ ...samples, '/': gated.home })];
 };
 
 const runRateLimit = async () => {
   const get = stagingGet();
   if (typeof get !== 'function') return [get];
+  const gated = await readHome(get);
+  if (!gated.home) return [gated.result];
   const statuses = [];
   for (let i = 0; i < BURST_COUNT; i += 1) {
     const octet = (i % 250) + 1;
@@ -500,19 +579,24 @@ const runScan = async () => {
   if (typeof url !== 'string' || url.trim().length === 0) {
     return [skip('synthetic-scan', 'DATABASE_URL unset')];
   }
+  const guard = assertScanDatabaseUrl(url, process.env.STAGING_NEON_ENDPOINT);
+  if (!guard.ok) return [fail('synthetic-scan', guard.reason)];
   const ignorePgError = () => {};
-  const client = new Client(pgAdapterConfig(url));
-  client.on('error', ignorePgError);
+  let client;
   try {
+    client = new Client(pgAdapterConfig(url));
+    client.on('error', ignorePgError);
     await client.connect();
     return [evaluateScan(await countScanViolations(client))];
   } catch {
     return [fail('synthetic-scan', 'database-error')];
   } finally {
-    try {
-      await client.end();
-    } catch {
-      ignorePgError();
+    if (client !== undefined) {
+      try {
+        await client.end();
+      } catch {
+        ignorePgError();
+      }
     }
   }
 };

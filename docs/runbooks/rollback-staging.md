@@ -8,7 +8,7 @@ Run this after the Vercel custom environment `staging` exists (FND-32). Producti
 2. Promote the previous ready deployment for `staging`. Do not create a new production deployment.
 3. Wait until that deployment is Ready.
 4. Point `STAGING_BASE_URL` at the staging origin. Do not put the value in the repository.
-5. Run the checks:
+5. Run the checks. Each live HTTP command aborts unless `GET /` returns `X-Robots-Tag: noindex`:
 
 ```bash
 STAGING_BASE_URL="$STAGING_BASE_URL" node scripts/staging-checks.mjs smoke

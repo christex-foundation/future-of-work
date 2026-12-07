@@ -76,9 +76,10 @@ Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT
 
 ## Scan after seed
 
-Once staging exists, scan it. The scan prints table names and counts. It does not print emails or slugs.
+Once staging exists, confirm the URL host matches `STAGING_NEON_ENDPOINT`, then scan. The scan prints table names and counts. It does not print emails or slugs.
 
 ```bash
+DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/assert-staging-database-url.mjs
 DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs scan
 ```
 
