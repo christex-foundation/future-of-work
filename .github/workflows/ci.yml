@@ -287,6 +287,19 @@ jobs:
             --error \
             --metrics=off
 
+  # Christex engineering-standards reusable ruleset (SCS v1.2).
+  # Pin is a commit SHA, never @main. Public callee: no STANDARDS_READ_TOKEN.
+  ruleset:
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@400eff2211ea077a316b0556937503e48536f198
+    with:
+      migrations-path: prisma/migrations
+      # migrate-command omitted on purpose: the catalog job has no Node/Prisma.
+      # SQL files under prisma/migrations are applied with psql. Trusted literal
+      # only — never interpolate the PR title or body if this is added later.
+      # Checkov off: no Terraform/CloudFormation/Kubernetes/Helm/Bicep/Pulumi.
+      # Trivy off: the image job builds without push, so there is no
+      # digest-pinned image-ref to scan.
+
   # ADR index and SPDX headers. Runs on docs-only PRs too.
   policy:
     runs-on: ubuntu-latest
@@ -312,6 +325,7 @@ jobs:
       - image
       - gitleaks
       - semgrep
+      - ruleset
       - policy
     runs-on: ubuntu-latest
     steps:
@@ -329,6 +343,7 @@ jobs:
           IMAGE_RESULT: ${{ needs.image.result }}
           GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
           SEMGREP_RESULT: ${{ needs.semgrep.result }}
+          RULESET_RESULT: ${{ needs.ruleset.result }}
           HYGIENE_RESULT: ${{ needs.hygiene.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
         run: node scripts/ci/gates.mjs aggregate
