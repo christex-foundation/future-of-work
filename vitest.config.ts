@@ -10,6 +10,8 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     // Next compiles every file under src/pages as a route.
     exclude: [...configDefaults.exclude, 'src/pages/**'],
+    retry: 0,
+    setupFiles: ['tests/unit/setup.ts'],
   },
   resolve: {
     alias: [
