@@ -7,7 +7,6 @@ import {
   List,
   Plus,
 } from 'lucide-react';
-import { type GetServerSideProps } from 'next';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -24,6 +23,7 @@ import { SponsorLayout } from '@/layouts/Sponsor';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { type ListingWithSubmissions } from '@/features/listings/types';
 import { getListingStatus } from '@/features/listings/utils/status';
 import { CreateListingModal } from '@/features/sponsor-dashboard/components/CreateListingModal';
@@ -536,7 +536,7 @@ export default function SponsorListings({ tab: queryTab }: { tab: string }) {
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ query }) => {
+export const getServerSideProps = withSponsorGssp(async ({ query }) => {
   let tab: string = 'all';
   if (typeof query.tab === 'string') {
     tab = query.tab;
@@ -546,4 +546,4 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => {
       tab,
     },
   };
-};
+});

@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
@@ -7,10 +8,17 @@ import { dayjs } from '@/utils/dayjs';
 import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
+import { validateSession } from '@/features/auth/utils/getSponsorSession';
+
 export async function GET(
   _: Request,
   props: { params: Promise<{ slug: string }> },
 ) {
+  const sessionResult = await validateSession(await headers());
+  if ('error' in sessionResult) {
+    return sessionResult.error;
+  }
+
   const { slug } = await props.params;
 
   logger.debug(`Request for bounty template with slug: ${slug}`);
