@@ -1,14 +1,21 @@
+import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
+import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import {
   checkSlug,
   generateUniqueSlug,
 } from '@/features/listing-builder/utils/getValidSlug';
 
 export async function GET(request: NextRequest) {
+  const sessionResult = await validateSession(await headers());
+  if ('error' in sessionResult) {
+    return sessionResult.error;
+  }
+
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get('slug');
   const check = searchParams.get('check');

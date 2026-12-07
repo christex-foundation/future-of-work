@@ -4,6 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 
 interface FAQSection {
@@ -260,3 +261,5 @@ export default function FAQ() {
     </SponsorLayout>
   );
 }
+
+export const getServerSideProps = withSponsorGssp();

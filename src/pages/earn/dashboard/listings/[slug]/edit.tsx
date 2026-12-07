@@ -1,5 +1,4 @@
-import type { GetServerSideProps } from 'next';
-
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { ListingBuilder } from '@/features/listing-builder/components/ListingBuilder';
 
 interface Props {
@@ -10,11 +9,11 @@ function EditBounty({ slug }: Props) {
   return <ListingBuilder route="edit" slug={slug} />;
 }
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
+export const getServerSideProps = withSponsorGssp(async (context) => {
   const { slug } = context.query;
   return {
     props: { slug },
   };
-};
+});
 
 export default EditBounty;

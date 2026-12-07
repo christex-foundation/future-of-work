@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { atom, useAtom } from 'jotai';
 import { LucideFlag } from 'lucide-react';
-import type { GetServerSideProps } from 'next';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
@@ -20,6 +19,7 @@ import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
 import { cleanRewards } from '@/utils/rank';
 
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
 import {
   selectedSubmissionAtom,
@@ -845,9 +845,9 @@ export default function BountySubmissions({ slug }: Props) {
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
+export const getServerSideProps = withSponsorGssp(async (context) => {
   const { slug } = context.query;
   return {
     props: { slug },
   };
-};
+});

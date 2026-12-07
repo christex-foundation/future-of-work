@@ -1250,13 +1250,12 @@
       "methods": [
         "GET"
       ],
-      "auth": "public",
+      "auth": "role-gated",
       "input": "legacy",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "sponsor-dashboard handler has no session check",
-        "no session guard"
+        "sponsor wrapper"
       ]
     },
     {
@@ -1283,13 +1282,12 @@
       "methods": [
         "POST"
       ],
-      "auth": "public",
+      "auth": "role-gated",
       "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "sponsor-dashboard handler has no session check",
-        "no session guard"
+        "sponsor wrapper"
       ]
     },
     {
@@ -1300,13 +1298,12 @@
       "methods": [
         "POST"
       ],
-      "auth": "public",
+      "auth": "role-gated",
       "input": "legacy",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "sponsor-dashboard handler has no session check",
-        "no session guard"
+        "sponsor wrapper"
       ]
     },
     {
@@ -1638,13 +1635,12 @@
       "methods": [
         "GET"
       ],
-      "auth": "public",
+      "auth": "role-gated",
       "input": "no-input",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "sponsor-dashboard handler has no session check",
-        "no session guard"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2506,11 +2502,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2523,11 +2518,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2540,11 +2534,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "ListingBuilder client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2557,11 +2550,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "ListingBuilder client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2574,11 +2566,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2591,11 +2582,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2608,11 +2598,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "ListingBuilder client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2625,11 +2614,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
@@ -2642,11 +2630,10 @@
       ],
       "auth": "role-gated",
       "input": "no-input",
-      "failOpen": true,
+      "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
-        "HTML is served without a server session check",
-        "SponsorLayout client-only"
+        "sponsor wrapper"
       ]
     },
     {
