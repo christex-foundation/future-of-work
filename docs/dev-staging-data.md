@@ -73,3 +73,16 @@ Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed a
 The workflow runs `pnpm db:seed` twice with `SEED_ALLOW=staging`. It counts public tables after each run. It fails when a table name or a row count differs.
 
 Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. The workflow unsets them before each seed.
+
+## Scan after seed
+
+Once staging exists, confirm the URL host matches `STAGING_NEON_ENDPOINT`, then scan. The scan prints table names and counts. It does not print emails or slugs.
+
+```bash
+DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/assert-staging-database-url.mjs
+DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs scan
+```
+
+You should see `pass synthetic-scan`. An unset `DATABASE_URL` prints `skip` and exits 0.
+
+The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.
