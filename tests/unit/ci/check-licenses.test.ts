@@ -19,6 +19,10 @@ const repoRoot = path.resolve(
 );
 const script = path.join(repoRoot, 'scripts/ci/check-licenses.mjs');
 const repoLicense = path.join(repoRoot, 'LICENSE');
+const mitText = readFileSync(
+  path.join(repoRoot, 'scripts/ci/license-texts/MIT.txt'),
+  'utf8',
+);
 
 interface CheckerResult {
   readonly status: number;
@@ -54,11 +58,8 @@ const writeTree = (files: Readonly<Record<string, string>>): string => {
   return dir;
 };
 
-const licensesJson = (
-  groups: Readonly<
-    Record<string, readonly { name: string; license: string }[]>
-  >,
-): string => `${JSON.stringify(groups, null, 2)}\n`;
+const licensesJson = (groups: Readonly<Record<string, unknown>>): string =>
+  `${JSON.stringify(groups, null, 2)}\n`;
 
 describe('check-licenses', () => {
   it('accepts the repo LICENSE file', () => {
@@ -92,6 +93,100 @@ describe('check-licenses', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('forbidden wiredtiger@? SSPL-1.0');
+  });
+
+  it('fails an unlisted CC-BY-4.0 code package', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        'CC-BY-4.0': [{ name: 'evil-code', license: 'CC-BY-4.0' }],
+      }),
+      'exceptions.txt':
+        'data-docs\tcaniuse-lite\tCC-BY-4.0\tBrowser compatibility data tables, not executable code.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('data-docs evil-code@? CC-BY-4.0');
+  });
+
+  it('passes caniuse-lite as a named CC-BY-4.0 data package', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        'CC-BY-4.0': [{ name: 'caniuse-lite', license: 'CC-BY-4.0' }],
+      }),
+      'exceptions.txt':
+        'data-docs\tcaniuse-lite\tCC-BY-4.0\tBrowser compatibility data tables, not executable code.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.stdout).toBe('OK\n');
+    expect(result.status).toBe(0);
+  });
+
+  it('fails an Unknown package whose LICENSE file is ambiguous', () => {
+    const root = writeTree({
+      'node_modules/weird/LICENSE': `${mitText}\n\nYou must also pay a fee.\n`,
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: 'weird',
+            license: 'Unknown',
+            paths: ['node_modules/weird'],
+          },
+        ],
+      }),
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('ambiguous weird@? Unknown');
+  });
+
+  it('passes an Unknown package whose LICENSE matches MIT after copyright and whitespace normalisation', () => {
+    const root = writeTree({
+      'node_modules/eyes/LICENSE': mitText,
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: 'eyes',
+            license: 'Unknown',
+            paths: ['node_modules/eyes'],
+          },
+        ],
+      }),
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+    ]);
+
+    expect(result.stdout).toBe('OK\n');
+    expect(result.status).toBe(0);
   });
 
   it('accepts an allowlisted MIT tree', () => {
@@ -132,7 +227,7 @@ describe('check-licenses', () => {
     expect(result.status).toBe(0);
   });
 
-  it('does not silently allow MIT OR BSL-1.1', () => {
+  it('passes a dual licence when one option is allowed', () => {
     const root = writeTree({
       'licenses.json': licensesJson({
         '(MIT OR BSL-1.1)': [{ name: 'mixed', license: 'MIT OR BSL-1.1' }],
@@ -146,16 +241,38 @@ describe('check-licenses', () => {
       path.join(root, 'licenses.json'),
     ]);
 
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('needs-decision mixed@? MIT OR BSL-1.1');
+    expect(result.stdout).toBe('OK\n');
+    expect(result.status).toBe(0);
   });
 
-  it('passes an excepted package that would otherwise fail', () => {
+  it('does not let an elect line waive a forbidden licence', () => {
     const root = writeTree({
       'licenses.json': licensesJson({
         'SSPL-1.0': [{ name: 'wiredtiger', license: 'SSPL-1.0' }],
       }),
-      'exceptions.txt': 'wiredtiger\tSSPL-1.0\n',
+      'exceptions.txt': 'elect\twiredtiger\tBSD-3-Clause\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('forbidden wiredtiger@? SSPL-1.0');
+  });
+
+  it('passes a waived package that would otherwise fail', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        'EPL-2.0': [{ name: 'elkjs', license: 'EPL-2.0' }],
+      }),
+      'exceptions.txt':
+        'waive\telkjs\tstanding\tEPL-2.0 (unmodified, transitive).\n',
     });
     const result = runChecker([
       '--root',
@@ -169,5 +286,61 @@ describe('check-licenses', () => {
 
     expect(result.stdout).toBe('OK\n');
     expect(result.status).toBe(0);
+  });
+
+  it('waives a scoped package that matches an explicit glob', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: '@reown/appkit-ui',
+            license: 'Unknown',
+          },
+        ],
+      }),
+      'exceptions.txt':
+        'waive\t@reown/appkit*\tuntil-public-launch\tProprietary/community licence in a client bundle handed to MoCTI; remove the wallet stack or bring an ADR before launch.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.stdout).toBe('OK\n');
+    expect(result.status).toBe(0);
+  });
+
+  it('does not let a scope glob waive an unlisted sibling package', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: '@metamask/eth-json-rpc-provider',
+            license: 'Unknown',
+          },
+        ],
+      }),
+      'exceptions.txt':
+        'waive\t@metamask/sdk*\tuntil-public-launch\tMetaMask SDK client bundle.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'no-licence @metamask/eth-json-rpc-provider@? Unknown',
+    );
   });
 });

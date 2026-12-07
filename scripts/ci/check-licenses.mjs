@@ -3,11 +3,12 @@
 // Copyright (c) 2026 Christex Foundation
 // Dependency licence allowlist (Exit Bar H13).
 // Reads `pnpm licenses list --json` (prod + dev) unless --licenses-json is set.
-// node scripts/ci/check-licenses.mjs [--root .] [--licenses-json path] [--exceptions path] [--skip-file] [--skip-tree]
+// node scripts/ci/check-licenses.mjs [--root .] [--licenses-json path] [--exceptions path] [--texts-dir path] [--skip-file] [--skip-tree]
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // GitHub's AGPL-3.0 body (FSF text, https://fsf.org/). Do not edit LICENSE by hand.
 const EXPECTED_LICENSE_SHA256 =
@@ -21,19 +22,33 @@ const ALLOWED_IDS = new Set([
   'ISC',
   '0BSD',
   'MPL-2.0',
+  'BlueOak-1.0.0',
+  'Python-2.0',
+  'Unlicense',
+  'CC0-1.0',
+  'MIT-0',
 ]);
 
 const COPYLEFT_ID =
   /^(LGPL|AGPL|GPL)(-[0-9]+(\.[0-9]+)*)?(\+|-only|-or-later)?$/i;
 
-const DECISION_IDS = new Set([
-  'CC0-1.0',
-  'Unlicense',
-  'BlueOak-1.0.0',
-  'CC-BY-4.0',
-  'Python-2.0',
-  'MIT-0',
-]);
+const DATA_DOCS_ID = 'CC-BY-4.0';
+
+const LICENSE_FILE_NAMES = [
+  'LICENSE',
+  'LICENCE',
+  'LICENSE.md',
+  'LICENCE.md',
+  'LICENSE.txt',
+  'LICENCE.txt',
+  'COPYING',
+  'license',
+  'licence',
+  'license.md',
+];
+
+const TITLE_LINE =
+  /^(the\s+)?(mit(\s+no\s+attribution)?|apache|isc|bsd\s+[23]-clause|unlicense|blue\s+oak\s+model|cc0\s+1\.0\s+universal|mozilla\s+public|python\s+software\s+foundation|zero-clause\s+bsd|mit-0)(\s+license)?(\s*\(mit\))?(\s+version\s+[\d.]+)?$/i;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -51,6 +66,11 @@ const exceptionsPath = path.resolve(
   root,
   arg('--exceptions', 'scripts/ci/license-exceptions.txt'),
 );
+const defaultTextsDir = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'license-texts',
+);
+const textsDir = path.resolve(arg('--texts-dir', defaultTextsDir));
 
 const problems = [];
 
@@ -109,20 +129,20 @@ const classifyId = (id) => {
     return 'no-licence';
   }
   if (/\sWITH\s/i.test(token)) {
-    return DECISION_IDS.has(token) ? 'needs-decision' : 'forbidden';
+    return 'forbidden';
   }
   if (ALLOWED_IDS.has(token) || COPYLEFT_ID.test(token)) {
     return 'allowed';
   }
-  if (DECISION_IDS.has(token)) {
-    return 'needs-decision';
+  if (token === DATA_DOCS_ID) {
+    return 'data-docs';
   }
   return 'forbidden';
 };
 
 const rank = {
   allowed: 0,
-  'needs-decision': 1,
+  'data-docs': 1,
   forbidden: 2,
   'no-licence': 3,
 };
@@ -135,9 +155,7 @@ const classifyExpr = (raw) => {
   const orParts = splitTop(text, 'OR');
   if (orParts.length > 1) {
     const kinds = orParts.map(classifyExpr);
-    const allowedCount = kinds.filter((k) => k === 'allowed').length;
-    if (allowedCount === kinds.length) return 'allowed';
-    if (allowedCount > 0) return 'needs-decision';
+    if (kinds.some((k) => k === 'allowed')) return 'allowed';
     return kinds.reduce(worse);
   }
   const andParts = splitTop(text, 'AND');
@@ -147,25 +165,129 @@ const classifyExpr = (raw) => {
   return classifyId(text);
 };
 
+const globToRegExp = (pattern) => {
+  const escaped = pattern
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*');
+  return new RegExp(`^${escaped}$`);
+};
+
 const parseExceptions = (text) => {
-  const map = new Map();
+  const waivers = [];
+  const dataDocs = new Map();
+  const elections = new Map();
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (trimmed.length === 0 || trimmed.startsWith('#')) continue;
-    const tab = trimmed.indexOf('\t');
-    if (tab <= 0) {
-      problems.push(`exceptions-invalid ${trimmed}`);
+    const cols = trimmed.split('\t').map((c) => c.trim());
+    const kind = cols[0];
+    if (kind === 'elect') {
+      const name = cols[1];
+      const id = cols[2];
+      if (!name || !id) {
+        problems.push(`exceptions-invalid ${trimmed}`);
+        continue;
+      }
+      elections.set(name, id);
       continue;
     }
-    const name = trimmed.slice(0, tab).trim();
-    const license = trimmed.slice(tab + 1).trim();
-    if (!name || !license) {
-      problems.push(`exceptions-invalid ${trimmed}`);
+    if (kind === 'data-docs') {
+      const name = cols[1];
+      const license = cols[2];
+      const reason = cols[3];
+      if (!name || license !== DATA_DOCS_ID || !reason) {
+        problems.push(`exceptions-invalid ${trimmed}`);
+        continue;
+      }
+      dataDocs.set(name, license);
       continue;
     }
-    map.set(`${name}\t${license}`, true);
+    if (kind === 'waive') {
+      const pattern = cols[1];
+      const review = cols[2];
+      const reason = cols[3];
+      if (!pattern || !review || !reason) {
+        problems.push(`exceptions-invalid ${trimmed}`);
+        continue;
+      }
+      waivers.push({ pattern, re: globToRegExp(pattern), review, reason });
+      continue;
+    }
+    problems.push(`exceptions-invalid ${trimmed}`);
   }
-  return map;
+  return { waivers, dataDocs, elections };
+};
+
+const isWaived = (name, waivers) => waivers.some((w) => w.re.test(name));
+
+const isCopyrightLine = (line) => {
+  const s = line.trim();
+  if (/^copyright\s+(\([cC]\)|©)\s+/i.test(s)) return true;
+  if (/^copyright\s+\d{4}/i.test(s)) return true;
+  if (/^copyright\s+\[yyyy\]/i.test(s)) return true;
+  if (/^©\s*\d{4}/.test(s)) return true;
+  if (/^\([cC]\)\s*\d{4}/.test(s)) return true;
+  return false;
+};
+
+const normalizeLicenseText = (text) => {
+  const lines = [];
+  for (const line of String(text)
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')) {
+    if (isCopyrightLine(line)) continue;
+    lines.push(line.trimEnd());
+  }
+  while (
+    lines.length > 0 &&
+    (lines[0].trim().length === 0 || TITLE_LINE.test(lines[0].trim()))
+  ) {
+    lines.shift();
+  }
+  return lines.join(' ').replace(/\s+/g, ' ').trim();
+};
+
+const loadAllowedTexts = () => {
+  const texts = new Map();
+  if (!fs.existsSync(textsDir)) return texts;
+  for (const name of fs.readdirSync(textsDir)) {
+    if (!name.endsWith('.txt')) continue;
+    const id = name.slice(0, -4);
+    if (!ALLOWED_IDS.has(id)) continue;
+    const abs = path.join(textsDir, name);
+    if (!fs.statSync(abs).isFile()) continue;
+    texts.set(id, normalizeLicenseText(fs.readFileSync(abs, 'utf8')));
+  }
+  return texts;
+};
+
+const findLicenseFile = (dir) => {
+  for (const name of LICENSE_FILE_NAMES) {
+    const abs = path.join(dir, name);
+    try {
+      if (fs.statSync(abs).isFile()) return abs;
+    } catch {
+      // missing
+    }
+  }
+  return null;
+};
+
+const matchLicenseFile = (pkgDirs, allowedTexts) => {
+  let sawFile = false;
+  for (const dir of pkgDirs) {
+    const file = findLicenseFile(dir);
+    if (!file) continue;
+    sawFile = true;
+    const normalized = normalizeLicenseText(fs.readFileSync(file, 'utf8'));
+    for (const canonical of allowedTexts.values()) {
+      if (normalized === canonical) return 'allowed';
+    }
+  }
+  if (!sawFile) return 'no-licence';
+  return 'ambiguous';
 };
 
 const flattenLicenses = (json) => {
@@ -186,7 +308,19 @@ const flattenLicenses = (json) => {
       const versions = Array.isArray(entry.versions)
         ? entry.versions.map(String)
         : [];
-      packages.push({ name, license, versions });
+      const rawPaths = entry.paths;
+      const paths = [];
+      if (Array.isArray(rawPaths)) {
+        for (const p of rawPaths) paths.push(String(p));
+      } else if (rawPaths && typeof rawPaths === 'object') {
+        for (const p of Object.values(rawPaths)) paths.push(String(p));
+      }
+      packages.push({
+        name,
+        license,
+        versions,
+        paths: paths.map((p) => (path.isAbsolute(p) ? p : path.join(root, p))),
+      });
     }
   }
   return packages;
@@ -224,10 +358,12 @@ if (!skipFile) {
 }
 
 if (!skipTree) {
-  let exceptions = new Map();
+  let exceptions = { waivers: [], dataDocs: new Map(), elections: new Map() };
   if (fs.existsSync(exceptionsPath)) {
     exceptions = parseExceptions(fs.readFileSync(exceptionsPath, 'utf8'));
   }
+  void exceptions.elections;
+  const allowedTexts = loadAllowedTexts();
   let json = {};
   try {
     json = readTreeJson();
@@ -238,10 +374,22 @@ if (!skipTree) {
   for (const pkg of packages) {
     if (!pkg.name) continue;
     if (pkg.name === 'future-of-work') continue;
-    if (exceptions.has(`${pkg.name}\t${pkg.license}`)) continue;
+    if (isWaived(pkg.name, exceptions.waivers)) continue;
     const kind = classifyExpr(pkg.license);
     if (kind === 'allowed') continue;
+    if (
+      kind === 'data-docs' &&
+      exceptions.dataDocs.get(pkg.name) === DATA_DOCS_ID
+    ) {
+      continue;
+    }
     const versions = pkg.versions.length ? pkg.versions.join(',') : '?';
+    if (kind === 'no-licence') {
+      const fileKind = matchLicenseFile(pkg.paths, allowedTexts);
+      if (fileKind === 'allowed') continue;
+      problems.push(`${fileKind} ${pkg.name}@${versions} ${pkg.license}`);
+      continue;
+    }
     problems.push(`${kind} ${pkg.name}@${versions} ${pkg.license}`);
   }
 }
