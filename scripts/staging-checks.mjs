@@ -8,12 +8,7 @@ import { Client } from 'pg';
 
 import { pgAdapterConfig } from '../src/lib/server/pg-ssl.ts';
 
-const SLOTS = /** @type {const} */ ([
-  'development',
-  'staging',
-  'preview',
-  'production',
-]);
+const SLOTS = ['development', 'staging', 'preview', 'production'];
 const SLOT_INDEX = { development: 0, staging: 1, preview: 2, production: 3 };
 const NEED = { r: 'required', o: 'optional', f: 'forbidden' };
 const CLASS = { p: 'public', s: 'secret' };
