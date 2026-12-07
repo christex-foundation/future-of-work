@@ -24,6 +24,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
+`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log template and recipient domain and do not call the provider. `NEXT_PUBLIC_RPC_URL` is required in every slot. The root Privy provider and wallet helpers still read it.
+
 `AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 
 Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
@@ -47,7 +49,7 @@ A Pages route trusts the header only when the socket address is in `TRUSTED_PROX
 
 App Router routes, including `GET /api/og/get`, have no socket address. When `TRUSTED_PROXY_IPS` is set, those routes use the proxy header. Run the app so only the proxy can connect to it. On a Docker network, publish the proxy port and do not publish the app port.
 
-Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address, and App Router routes share the key `unknown`.
+Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address. App Router routes, including `POST /api/report-listing`, share the `ip:unknown` bucket. Off Vercel, set `TRUSTED_PROXY_IPS` or every client shares that bucket.
 
 ## Image
 

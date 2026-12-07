@@ -30,8 +30,14 @@ export function listingReportUrl(slug: string): string {
 export async function findListingForReport(
   listingId: string,
 ): Promise<ListingForReport | null> {
-  return prisma.bounties.findUnique({
-    where: { id: listingId },
+  return prisma.bounties.findFirst({
+    where: {
+      id: listingId,
+      isPublished: true,
+      isPrivate: false,
+      isActive: true,
+      isArchived: false,
+    },
     select: { id: true, title: true, slug: true, type: true },
   });
 }

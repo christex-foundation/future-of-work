@@ -6,7 +6,7 @@
     "dev": "cross-env NODE_ENV=development next dev",
     "build": "prisma generate && next build",
     "start": "cross-env NODE_ENV=production next start",
-    "lint": "oxlint . --quiet && node scripts/check-pages-tests.mjs",
+    "lint": "oxlint . --quiet && node scripts/check-pages-tests.mjs && node scripts/ci/check-sldtp-readmes.mjs",
     "format": "oxlint . --fix --quiet && oxfmt --write .",
     "check-types": "tsc --noEmit --pretty",
     "test": "vitest run",

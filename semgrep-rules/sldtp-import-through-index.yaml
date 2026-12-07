@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Pair this file with sldtp-import-through-index.ts. CI runs `semgrep --test semgrep-rules`.
+rules:
+  - id: sldtp-import-through-index
+    message: >-
+      Import another src/sldtp module only through its index.ts
+      (`@/sldtp/<module>`). Nested paths are internals.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    paths:
+      include:
+        - /src/sldtp
+    pattern-either:
+      - pattern-regex: from ['"]@/sldtp/(auth|learning|skills|hubs|admin|platform)/.+['"]
+      - pattern-regex: from ['"](\.\./)+(auth|learning|skills|hubs|admin|platform)/[^'"]+['"]

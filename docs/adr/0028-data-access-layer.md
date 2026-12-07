@@ -162,6 +162,8 @@ Pages that gate only in the browser (`SponsorLayout`, `ListingBuilder`) are `rol
 
 `src/lib/server/public-routes.ts` is not in this tree. The JSON `auth=public` set is that list until the `data/` move adds the typed module.
 
+CI runs `scripts/check-public-route-session.mjs` against that `auth=public` set. The check fails when a public route imports `getUserSession`, `getSponsorSession`, `getAgentSession`, `withAuth`, `withSponsorAuth`, or `withAgentAuth`. Four catalog files may import `getUserSession` until the typed public-routes module exists: `src/app/api/listings/route.ts`, `src/app/api/listings/bookmark/status/route.ts`, `src/app/api/listings/count/route.ts`, and `src/app/api/pro/perks/route.ts`. New public routes that need an optional token use `getPrivyToken`.
+
 ### What Semgrep matches
 
 One rule. It matches a file outside `src/lib/server/data/` and outside `src/prisma.ts` when the file does any of the following.

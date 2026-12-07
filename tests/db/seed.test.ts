@@ -65,6 +65,16 @@ describe('synthetic QA seed', () => {
         process.env.VERCEL_ENV = previousVercel;
       }
     }
+    process.env.APP_ENV = 'PRODUCTION';
+    try {
+      expect(() => assertSeedAllowed()).toThrow(/production environment/);
+    } finally {
+      if (previousApp === undefined) {
+        delete process.env.APP_ENV;
+      } else {
+        process.env.APP_ENV = previousApp;
+      }
+    }
   });
 
   it('upserts the same row counts on a second run', async () => {
@@ -110,7 +120,7 @@ describe('synthetic QA seed', () => {
 
     expect(listing.pocSocials).toMatch(emailRegex);
     const winners = await prisma.bounties.findFirstOrThrow({
-      where: { slug: 'qa-closed-bounty' },
+      where: { slug: 'qa-winners-bounty' },
     });
     expect(winners.status).toBe('OPEN');
     expect(winners.isWinnersAnnounced).toBe(true);

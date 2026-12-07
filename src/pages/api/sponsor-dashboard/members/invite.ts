@@ -11,7 +11,7 @@ import { type NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { InviteMemberTemplate } from '@/features/emails/components/inviteMemberTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { getResend } from '@/features/emails/utils/resend';
+import { sendEmail } from '@/features/emails/utils/resend';
 
 async function sendInvites(
   req: NextApiRequestWithSponsor,
@@ -93,14 +93,9 @@ async function sendInvites(
       },
     });
 
-    const resend = getResend();
-    if (resend === undefined) {
-      logger.error(`Email skipped: type=team-invite, userId=${userId}`);
-      return res.status(200).json({ message: 'Invite sent successfully.' });
-    }
-
     logger.debug('Sending invite email');
-    await resend.emails.send({
+    const result = await sendEmail({
+      template: 'team-invite',
       from: pratikEmail,
       to: [normalizedEmail],
       subject: `${user.firstName} has invited you to join ${user.currentSponsor.name}'s profile on Future of Work`,
@@ -111,6 +106,10 @@ async function sendInvites(
       }),
       replyTo: replyToEmail,
     });
+    if (result.outcome === 'failed') {
+      logger.error(`User ${userId} unable to send invite: ${result.reason}`);
+      return res.status(500).json(internalErrorBody(result.reason));
+    }
 
     logger.info(`Invite sent by user ${userId}`);
     return res.status(200).json({ message: 'Invite sent successfully.' });

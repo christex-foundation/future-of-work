@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import logger from '@/lib/server/log';
 
 import { deliverQueuedEmail } from './deliver-queued-email';
+import { isLiveEmailEnabled } from './resend';
 
 type EmailType =
   | 'addPayment'
@@ -62,10 +63,12 @@ export async function queueEmail({
   );
 
   if (
+    !isLiveEmailEnabled() ||
     process.env.REDIS_URL === undefined ||
     process.env.REDIS_URL.length === 0
   ) {
-    // Redis disabled for launch; inline Resend. Restore queue after launch.
+    // Non-production always captures inline. Redis is also disabled for
+    // launch; restore the production queue after launch.
     await deliverQueuedEmail({ type, id, userId });
     return;
   }

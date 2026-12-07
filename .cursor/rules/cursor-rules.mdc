@@ -1,71 +1,23 @@
 ---
-description: 
-globs: 
+description: How to add or edit Cursor rules in this project
 alwaysApply: false
 ---
----
-description: How to add or edit Cursor rules in our project
-globs: 
-alwaysApply: false
----
-# Cursor Rules Location
 
-How to add new cursor rules to the project
+# Cursor rules
 
-1. Always place rule files in PROJECT_ROOT/.cursor/rules/:
-    ```
-    .cursor/rules/
-    ├── your-rule-name.mdc
-    ├── another-rule.mdc
-    └── ...
-    ```
+Put rule files in `.cursor/rules/`, kebab-case, `.mdc` extension.
 
-2. Follow the naming convention:
-    - Use kebab-case for filenames
-    - Always use .mdc extension
-    - Make names descriptive of the rule's purpose
+Do not copy [AGENTS.md](../../AGENTS.md) into a rule. Point at it.
 
-3. Directory structure:
-    ```
-    PROJECT_ROOT/
-    ├── .cursor/
-    │   └── rules/
-    │       ├── your-rule-name.mdc
-    │       └── ...
-    └── ...
-    ```
+Do not add a rule that contradicts the handbook or [AGENTS.md](../../AGENTS.md). Prefer a Semgrep rule or CI script over a second copy of a machine-checkable rule.
 
-4. Never place rule files:
-    - In the project root
-    - In subdirectories outside .cursor/rules
-    - In any other location
-
-5. Cursor rules have the following structure:
-
-````
----
-description: Short description of the rule's purpose
-globs: optional/path/pattern/**/* 
-alwaysApply: false
----
-# Rule Title
-
-Main content explaining the rule with markdown formatting.
-
-1. Step-by-step instructions
-2. Code examples
-3. Guidelines
-
-Example:
-```typescript
-// Good example
-function goodExample() {
-  // Implementation following guidelines
-}
-
-// Bad example
-function badExample() {
-  // Implementation not following guidelines
-}
 ```
-````
+---
+description: Short description of the rule
+globs:
+alwaysApply: false
+---
+# Rule title
+
+One rule. Examples if the failure mode is not obvious.
+```

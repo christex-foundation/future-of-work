@@ -44,22 +44,21 @@
   pnpm exec prisma migrate deploy
   ```
 
-  Load the synthetic QA seed. The command refuses to run unless `SEED_ALLOW` is exactly `staging`. See [Load synthetic QA data](docs/dev-staging-data.md).
+  Load the synthetic QA seed. The command refuses unless `SEED_ALLOW` is exactly `staging`, and unless `STAGING_NEON_ENDPOINT` matches `DATABASE_URL` when `PRODUCTION_DATABASE_URL` is unset. See [Load synthetic QA data](docs/dev-staging-data.md).
 
   ```bash
   SEED_ALLOW=staging pnpm db:seed
   ```
 
-- You have to set up resend to run the app:
-  - [Resend](https://resend.com): To obtain your `RESEND_API_KEY`, visit the Resend dashboard. This credential is essential for setting up Email Auth.
+- Resend is production only. Do not set `RESEND_API_KEY` in development, staging, or preview. Outside production the app logs the template and recipient domain and does not send. Sign-in uses Privy email, not Resend.
 
 - Set up Jupiter API:
   - Visit [portal.jup.ag](https://portal.jup.ag) to generate a free API key
   - Add `JUPITER_API_KEY` to your `.env` file
   - Required for token price fetching functionality
 
-- Set up Solana RPC WebSocket URL:
-  - Set `NEXT_PUBLIC_RPC_WS_URL` in your `.env` file. This is required for wallet-related features.
+- Set up Solana RPC:
+  - Set `NEXT_PUBLIC_RPC_URL` (host only, no scheme) and `NEXT_PUBLIC_RPC_WS_URL` in your `.env` file. Both are required for wallet-related features.
   - You can use a public RPC endpoint or get one from providers like [Helius](https://helius.dev/), [Triton.one](https://triton.one/).
     ```
     NEXT_PUBLIC_RPC_WS_URL='wss://api.mainnet-beta.solana.com?api-key=abc-xyz'

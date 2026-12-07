@@ -40,9 +40,14 @@ You should see one log line per subject env var, then a JSON object of row count
 
 The seed exits without writing when any of these is true:
 
-- `SEED_ALLOW` is not the exact value `staging`
-- `NODE_ENV`, `VERCEL_ENV`, or `APP_ENV` is `production`
-- `PRODUCTION_DATABASE_URL` is set and its host matches `DATABASE_URL`
+- `SEED_ALLOW` is not the exact value `staging` after trim. `STAGING` does not match.
+- `NODE_ENV`, `VERCEL_ENV`, or `APP_ENV` is `production` after trim, in any case
+- `PRODUCTION_DATABASE_URL` is set and a host on `DATABASE_URL` matches a host on that URL after stripping a `-pooler` suffix and ignoring letter case. Query `host` and `hostname` values count.
+- `PRODUCTION_DATABASE_URL` is unset and `DATABASE_URL` fails `assertStagingDatabaseUrl` with `STAGING_NEON_ENDPOINT`
+
+The guard reads `DATABASE_URL` only. That is the URL the Prisma client uses. `DATABASE_URL_UNPOOLED` is ignored.
+
+When `PRODUCTION_DATABASE_URL` is unset, set `STAGING_NEON_ENDPOINT` so it matches the `DATABASE_URL` host. For local Postgres, use the host from `DATABASE_URL`, such as `127.0.0.1`. The match rule is the same as [assert-staging-database-url](../scripts/assert-staging-database-url.mjs): the host equals that value, or starts with that value plus a dot.
 
 Do not set `SEED_ALLOW=staging` in a production environment.
 
@@ -68,7 +73,7 @@ Set the input `confirm` to `seed-staging`. The job fails on any other value.
 
 The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to a value specific to staging. The full endpoint id is enough. The guard checks the URL authority host and any `host` or `hostname` query values. Each must equal that variable, or start with that variable plus a dot. The URL must have no leading or trailing space.
 
-Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secret.
+Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secret. The seed steps also receive `STAGING_NEON_ENDPOINT` and unset `PRODUCTION_DATABASE_URL`, so `assertSeedAllowed` uses the same staging marker as the guard script.
 
 The workflow runs `pnpm db:seed` twice with `SEED_ALLOW=staging`. It counts public tables after each run. It fails when a table name or a row count differs.
 
@@ -86,3 +91,5 @@ DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs sc
 You should see `pass synthetic-scan`. An unset `DATABASE_URL` prints `skip` and exits 0.
 
 The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. Live HTTP commands need `STAGING_BASE_URL`. If Preview protection is on, set `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment that runs those commands. Do not put it in the repository. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.
+
+`env-matrix` for staging and preview does not require `RESEND_API_KEY`. That name is forbidden in those slots. Staging must not send real mail. The app captures outbound mail outside production and logs only the template name and recipient domain.

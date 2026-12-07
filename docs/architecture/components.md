@@ -70,7 +70,9 @@ flowchart LR
 
 ## Planned modules
 
-Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. Until that module exists, `src/lib/env.ts` reads `APP_ENV` and `NEXT_PUBLIC_SITE_URL` once at Node boot ([ADR-0021](../adr/0021-app-env-helper.md)). The Privy client is created lazily, so `next build` does not need secrets.
+Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. Env reading still lives in `src/lib/env.ts` until `platform` grows that behaviour ([ADR-0021](../adr/0021-app-env-helper.md)). The Privy client is created lazily, so `next build` does not need secrets.
+
+The accepted module list and import rules are the [module map](module-map.md). `jobs` is not a module. The Earn job board stays in `src/features`. Reporting is `admin/reporting`. Notifications are `platform/notifications`.
 
 ```mermaid
 flowchart TB
@@ -78,7 +80,6 @@ flowchart TB
   subgraph sldtp ["src/sldtp"]
     auth["auth"]
     learn["learning"]
-    jobs["jobs"]
     hubs["hubs"]
     skills["skills"]
     admin["admin"]
@@ -87,29 +88,25 @@ flowchart TB
   ui["src/components/ui"]
   pages --> auth
   pages --> learn
-  pages --> jobs
   pages --> hubs
   pages --> admin
   pages --> ui
   learn --> skills
-  jobs --> skills
   hubs --> learn
   hubs --> auth
   admin --> learn
-  admin --> jobs
   auth --> platform
   learn --> platform
-  jobs --> platform
   hubs --> platform
   admin --> platform
   skills --> platform
 ```
 
-`auth` maps a Privy token to `User` and a role. `learning` owns courses, quizzes, sync, and certificates. `jobs` owns employers, opportunities, applications, and matching. `hubs` owns the roster, CSV import, and attendance. `platform` owns the database client, env, mail, audit, i18n, and media URLs.
+`auth` maps a Privy token to `User` and a role. `learning` owns courses, quizzes, sync, and certificates. `hubs` owns the roster, CSV import, and attendance. `platform` owns env, mail, audit, i18n, media URLs, and notifications. `admin` owns admin UI and reporting.
 
 ## Planned data access
 
-[ADR-0028](../adr/0028-data-access-layer.md) puts every read and write behind `src/lib/server/data/`. Route handlers, pages, jobs, and scripts stop importing `src/prisma.ts`. `platform` does not exist yet, so the functions stay in `src/lib/server/` until that module lands. The current diagram above stays true until those pull requests merge.
+[ADR-0028](../adr/0028-data-access-layer.md) puts every read and write behind `src/lib/server/data/`. Route handlers, pages, jobs, and scripts stop importing `src/prisma.ts`. `src/sldtp/platform` is a skeleton, so those functions stay in `src/lib/server/` until that module grows them. The current diagram above stays true until those pull requests merge.
 
 ```mermaid
 flowchart LR
