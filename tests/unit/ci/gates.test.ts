@@ -218,6 +218,7 @@ describe('aggregate', () => {
     IMAGE_RESULT: 'success',
     GITLEAKS_RESULT: 'success',
     SEMGREP_RESULT: 'success',
+    RULESET_RESULT: 'success',
     HYGIENE_RESULT: 'success',
     POLICY_RESULT: 'success',
   });
@@ -301,6 +302,32 @@ describe('aggregate', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('hygiene is skipped, required success\n');
+  });
+
+  it('fails when the shared ruleset is skipped', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      RULESET_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('ruleset is skipped, required success\n');
+  });
+
+  it('still requires the shared ruleset on a docs-only PR', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      DOCS_ONLY: 'true',
+      CHECK_RESULT: 'skipped',
+      AUDIT_RESULT: 'skipped',
+      IMAGE_RESULT: 'skipped',
+      GITLEAKS_RESULT: 'skipped',
+      SEMGREP_RESULT: 'skipped',
+      RULESET_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('ruleset is skipped, required success\n');
   });
 
   it('fails when policy is skipped', () => {
