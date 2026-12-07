@@ -4,7 +4,7 @@ import { ExternalImage } from '@/components/ui/cloudinary-image';
 import type { SubmissionWithUser } from '@/interface/submission';
 import logger from '@/lib/server/log';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import { formatString, loadOgFont } from '@/utils/ogHelpers';
 import { nthLabelGenerator } from '@/utils/rank';
 
 import { type Rewards } from '@/features/listings/types';
@@ -145,7 +145,7 @@ export async function GET(request: Request) {
         '',
       )}Winners Winner ${token || 'USD'} ${Object.values(rewards).join('')}`;
 
-    const interSemiBold = await loadGoogleFont('Inter:wght@600', allText);
+    const interSemiBold = await loadOgFont('Inter:wght@600', allText);
 
     return new ImageResponse(
       <div

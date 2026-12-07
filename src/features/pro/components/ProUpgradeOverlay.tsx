@@ -21,8 +21,9 @@ import { LargeRandomArrow } from './LargeRandomArrow';
 import { ProBadge } from './ProBadge';
 
 const celebratoryFont = localFont({
-  src: '../../../../public/PerfectlyNineties.otf',
+  src: '../../../../public/fonts/PerfectlyNineties.woff2',
   variable: '--font-perfectly-nineties',
+  display: 'swap',
   preload: false,
 });
 
