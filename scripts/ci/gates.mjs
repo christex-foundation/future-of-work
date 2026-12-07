@@ -75,6 +75,7 @@ const requiredWhen = {
     !onlyDocs && (eventName === 'pull_request' || ref === 'refs/heads/develop'),
   gitleaks: ({ docsOnly: onlyDocs }) => !onlyDocs,
   semgrep: ({ docsOnly: onlyDocs }) => !onlyDocs,
+  ruleset: () => true,
   hygiene: ({ eventName }) => eventName === 'pull_request',
   policy: () => true,
 };
@@ -159,6 +160,7 @@ if (command === 'aggregate') {
     image: process.env.IMAGE_RESULT ?? '',
     gitleaks: process.env.GITLEAKS_RESULT ?? '',
     semgrep: process.env.SEMGREP_RESULT ?? '',
+    ruleset: process.env.RULESET_RESULT ?? '',
     hygiene: process.env.HYGIENE_RESULT ?? '',
     policy: process.env.POLICY_RESULT ?? '',
   });

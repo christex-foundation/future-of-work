@@ -1,0 +1,44 @@
+# Christex Semgrep ignore list (Secure Coding Standard v1.2).
+# Syntax is gitignore-like.
+# Do not ignore application source or real tests — only generated, vendored,
+# and fixture paths so SAST stays quiet unless there is a real finding.
+
+# Dependencies and generated output
+node_modules/
+.next/
+.turbo/
+.vercel/
+out/
+dist/
+build/
+coverage/
+vendor/
+*.min.js
+*.min.css
+
+# Lockfiles (not application code)
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+bun.lock
+bun.lockb
+
+# Test fixtures and snapshots (not production sinks)
+**/__fixtures__/
+**/__mocks__/
+**/testdata/
+**/fixtures/
+**/test/fixtures/
+**/tests/fixtures/
+**/e2e/fixtures/
+# This repo's own Semgrep --test fixtures (positive examples on purpose)
+semgrep.ts
+semgrep.py
+tests/sql/
+examples/e2e/
+semgrep-rules/
+# CI checkout of engineering-standards at job.workflow_sha (also --exclude on the scan)
+.christex-standards/
+**/*.snap
+**/*.generated.ts
+**/*.generated.js
