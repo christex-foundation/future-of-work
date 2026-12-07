@@ -113,6 +113,8 @@ jobs:
         run: node scripts/check-route-inventory.mjs
       - name: Cache headers
         run: node scripts/check-cache-headers.mjs
+      - name: Env matrix names
+        run: node scripts/staging-checks.mjs env-matrix --check-example
       - name: Media policy
         run: node scripts/ci/check-assets.mjs media
       - name: Unreferenced assets
