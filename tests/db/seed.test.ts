@@ -79,12 +79,6 @@ describe('synthetic QA seed', () => {
 
   it('upserts the same row counts on a second run', async () => {
     process.env.SEED_ALLOW = 'staging';
-    delete process.env.PRODUCTION_DATABASE_URL;
-    const dbUrl = process.env.DATABASE_URL;
-    if (dbUrl === undefined || dbUrl.length === 0) {
-      throw new Error('DATABASE_URL is required');
-    }
-    process.env.STAGING_NEON_ENDPOINT = new URL(dbUrl).hostname;
     delete process.env.SEED_TALENT_SUBJECT;
     delete process.env.SEED_SPONSOR_SUBJECT;
     delete process.env.SEED_ADMIN_SUBJECT;
