@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
 import type { GetServerSidePropsContext } from 'next';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

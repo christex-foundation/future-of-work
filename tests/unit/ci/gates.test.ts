@@ -219,6 +219,7 @@ describe('aggregate', () => {
     GITLEAKS_RESULT: 'success',
     SEMGREP_RESULT: 'success',
     HYGIENE_RESULT: 'success',
+    POLICY_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -300,6 +301,16 @@ describe('aggregate', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('hygiene is skipped, required success\n');
+  });
+
+  it('fails when policy is skipped', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      POLICY_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('policy is skipped, required success\n');
   });
 
   it('fails closed when changes did not succeed', () => {

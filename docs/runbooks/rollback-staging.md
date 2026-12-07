@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Roll back a staging deployment
 
 Run this after the Vercel custom environment `staging` exists (FND-32). Production stays on `main`. Do not promote a staging rollback to production.

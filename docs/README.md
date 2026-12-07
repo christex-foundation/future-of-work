@@ -49,6 +49,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0017](adr/0017-privy-saas-identity-and-data-residency.md) | Privy holds learner identity outside the data centre | Proposed |
 | [0018](adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md) | Amend ADR-0002. Advisories always checked | Accepted |
 | [0019](adr/0019-future-of-work-project-stack.md) | Future of Work project stack | Accepted |
+| 0020 | Journey tests and thin Vitest | Skipped. Record lives on unmerged PR #8 and is not in this tree |
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
 | [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
@@ -61,10 +62,15 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0030](adr/0030-payment-recording-in-our-database.md) | Payment recording in our own database | Accepted. A Payment table is an additive migration after this baseline |
 | [0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md) | Neon Postgres with `@prisma/adapter-pg` | Accepted |
 | [0032](adr/0032-baseline-schema-rules.md) | Baseline schema rules | Accepted |
+| 0033 | — | Skipped. Not in this tree yet |
+| 0034 | — | Skipped. Not in this tree yet |
+| 0035 | — | Skipped. Not in this tree yet |
+| 0036 | — | Skipped. Not in this tree yet |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
+| 0038 | — | Skipped. Not in this tree yet |
 | [0039](adr/0039-csp-method.md) | CSP on the Pages Router without `unsafe-inline` | Proposed |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. This tree has 0001 through 0019, 0021 through 0032, 0037, and 0039. 0020 is the journey-tests record on PR #8 and is not in this tree yet. 0033 through 0036 and 0038 are not in this tree yet.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 and 0038 are not in this tree yet.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

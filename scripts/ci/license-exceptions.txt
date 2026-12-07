@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+#
+# Packages outside the allowlist. The CTO must clear each entry.
+# One entry per line: <package-name><TAB><license-string>
+# The license string must match `pnpm licenses list --json` exactly.
+# None of these are silently on the allowlist.
+
+# Harmless variants from Christex Engineering Practices v1.6, pending CTO.
+@isaacs/nonrecursive-glob-match	BlueOak-1.0.0
+argparse	Python-2.0
+caniuse-lite	CC-BY-4.0
+fast-sha256	Unlicense
+fastestsmallesttextencoderdecoder	CC0-1.0
+glob	BlueOak-1.0.0
+json-schema	(AFL-2.1 OR BSD-3-Clause)
+lru-cache	BlueOak-1.0.0
+mdn-data	CC0-1.0
+minimatch	BlueOak-1.0.0
+minipass	BlueOak-1.0.0
+path-is-inside	(WTFPL OR MIT)
+path-scurry	BlueOak-1.0.0
+postgres	Unlicense
+robust-predicates	Unlicense
+type-fest	(MIT OR CC0-1.0)
+@csstools/color-helpers	MIT-0
+@csstools/css-syntax-patches-for-csstree	MIT-0
+
+# pnpm reports Unknown. LICENSE file is Apache-2.0.
+@privy-io/api-base	Unknown
+
+# pnpm reports Unknown. LICENSE file is MIT.
+eyes	Unknown
+
+# pnpm reports Unknown. LICENSE file is Unlicense / public domain.
+text-encoding-utf-8	Unknown
+
+# pnpm reports Unknown. LICENSE is ConsenSys proprietary (MetaMask SDK).
+@metamask/eth-json-rpc-provider	Unknown
+@metamask/sdk	Unknown
+@metamask/sdk-communication-layer	Unknown
+@metamask/sdk-install-modal-web	Unknown
+
+# pnpm reports Unknown. LICENSE.md is the Reown / WalletConnect Community License, not OSS.
+@reown/appkit	Unknown
+@reown/appkit-common	Unknown
+@reown/appkit-controllers	Unknown
+@reown/appkit-pay	Unknown
+@reown/appkit-polyfills	Unknown
+@reown/appkit-scaffold-ui	Unknown
+@reown/appkit-ui	Unknown
+@reown/appkit-utils	Unknown
+@reown/appkit-wallet	Unknown
+@walletconnect/core	Unknown
+@walletconnect/ethereum-provider	Unknown
+@walletconnect/sign-client	Unknown
+@walletconnect/types	Unknown
+@walletconnect/universal-provider	Unknown
+@walletconnect/utils	Unknown
+
+# Direct dependency. GSAP standard no-charge terms, not an OSI licence.
+gsap	Standard 'no charge' license: https://gsap.com/standard-license.
+
+# Transitive of @sentry/nextjs. Functional Source License, not Apache until the FSL clock ends.
+sentry	FSL-1.1-Apache-2.0
+
+# Transitive EPL-2.0 (elkjs). Not on the allowlist.
+elkjs	EPL-2.0
+

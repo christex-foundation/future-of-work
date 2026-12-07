@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { sourceHref } from '@/lib/source-url';
+
 type FooterLink = { label: string; href: string; external?: boolean };
 
 const EXPLORE_LINKS: FooterLink[] = [
@@ -66,7 +68,13 @@ function Wordmark() {
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: FooterLink[];
+}) {
   return (
     <div>
       <h4 className="mb-4 text-[12px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
@@ -109,6 +117,13 @@ export const Footer = () => {
 
         <div className="mt-[50px] flex flex-col gap-2 border-t border-[#E6DCC9] pt-6 text-[13px] text-[#5C5147] sm:flex-row sm:justify-between">
           <span>© 2026 Future of Work — built by Christex Foundation.</span>
+          <a
+            href={sourceHref()}
+            rel="noopener noreferrer"
+            className="text-[#5C5147] transition-colors hover:text-[#C4502E] hover:no-underline"
+          >
+            Source
+          </a>
           <span>Paid in USDC · Remote, worldwide</span>
         </div>
       </div>
