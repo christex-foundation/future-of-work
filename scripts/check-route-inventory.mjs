@@ -89,8 +89,9 @@ function methodsOf(text, kind) {
   if (kind === 'page') return ['GET'];
   const found = new Set();
   for (const method of METHODS) {
-    if (new RegExp(`export async function ${method}\\b`).test(text))
+    if (new RegExp(`export (?:async function|const) ${method}\\b`).test(text)) {
       found.add(method);
+    }
     if (new RegExp(`method !== ['"]${method}['"]`).test(text))
       found.add(method);
     if (new RegExp(`method === ['"]${method}['"]`).test(text))

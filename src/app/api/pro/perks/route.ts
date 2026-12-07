@@ -13,7 +13,7 @@ if (!PUBLIC_ROUTES.has(PRO_PERKS_PATH)) {
   throw new Error(`${PRO_PERKS_PATH} must stay on the public-route list`);
 }
 
-export const GET = withPersonalCache(async (): Promise<NextResponse> => {
+async function getProPerks(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -48,4 +48,6 @@ export const GET = withPersonalCache(async (): Promise<NextResponse> => {
       { status: 500 },
     );
   }
-});
+}
+
+export const GET = withPersonalCache(getProPerks);
