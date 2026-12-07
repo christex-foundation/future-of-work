@@ -1,6 +1,6 @@
 # ADR-0011: Offline learning with Serwist (versioned precache + Cache API) and an idb-keyval outbox; quizzes scored at sync; apply online
 
-- Status: Accepted (scope: David, CTO rev 2). Implementation: Serwist + `idb-keyval`, per the CTO's review of the YAGNI list (27 Nov 2026). The tech lead's hand-written worker proposal (cut C3) was rejected.
+- Status: Accepted; superseded in part by ADR-0041
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-010; CTO stack-review rev 2 §5.3 (OFL-01 to OFL-06); ADR-0004 (CDN), ADR-0014 (Pages Router only)
