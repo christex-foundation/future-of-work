@@ -6,6 +6,7 @@
 - Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [deployment](../architecture/deployment.md)
 
 Updated: cleanup PR 5 removes the identity-check, spreadsheet, and analytics hosts from the policy and denies camera, microphone, and geolocation.
+Updated: FND-16 removes Google Fonts and unpkg from style-src and font-src. Fonts are self-hosted woff2 with font-display: swap.
 
 ## Context and problem statement
 

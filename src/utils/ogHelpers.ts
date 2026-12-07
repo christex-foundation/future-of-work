@@ -1,7 +1,19 @@
-const formatString = (str: string, maxLength: number) =>
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const OG_FONT_FILES: Readonly<Record<string, string>> = {
+  '400': 'Inter-latin-400.woff2',
+  '500': 'Inter-latin-500.woff2',
+  '600': 'Inter-latin-600.woff2',
+  '700': 'Inter-latin-700.woff2',
+};
+
+const ogFontCache = new Map<string, ArrayBuffer>();
+
+const formatString = (str: string, maxLength: number): string =>
   str?.length > maxLength ? `${str.slice(0, maxLength)}...` : str;
 
-const formatNumber = (num: string) => {
+const formatNumber = (num: string): string => {
   const number = Number(num);
 
   if (isNaN(number)) {
@@ -17,21 +29,34 @@ const formatNumber = (num: string) => {
   }
 };
 
-async function loadGoogleFont(font: string, text: string) {
-  const url = `https://fonts.googleapis.com/css2?family=${font}&text=${encodeURIComponent(text)}`;
-  const css = await (await fetch(url)).text();
-  const resource = css.match(
-    /src: url\((.+)\) format\('(opentype|truetype)'\)/,
-  );
-
-  if (resource) {
-    const response = await fetch(resource[1] as string);
-    if (response.status === 200) {
-      return await response.arrayBuffer();
-    }
+function ogFontWeight(font: string): string {
+  const match = /wght@(\d+)/.exec(font);
+  const weight = match?.[1];
+  if (weight !== undefined && weight in OG_FONT_FILES) {
+    return weight;
   }
-
-  throw new Error('Failed to load font data');
+  return '400';
 }
 
-export { formatNumber, formatString, loadGoogleFont };
+/**
+ * Loads a self-hosted Inter woff2 for next/og. The family string still
+ * carries a wght so existing callers keep their weight.
+ */
+async function loadOgFont(font: string, _text = ''): Promise<ArrayBuffer> {
+  const weight = ogFontWeight(font);
+  const cached = ogFontCache.get(weight);
+  if (cached) {
+    return cached;
+  }
+  const fileName = OG_FONT_FILES[weight] ?? 'Inter-latin-400.woff2';
+  const filePath = path.join(process.cwd(), 'public/fonts', fileName);
+  const buf = await readFile(filePath);
+  const data = buf.buffer.slice(
+    buf.byteOffset,
+    buf.byteOffset + buf.byteLength,
+  ) as ArrayBuffer;
+  ogFontCache.set(weight, data);
+  return data;
+}
+
+export { formatNumber, formatString, loadOgFont };

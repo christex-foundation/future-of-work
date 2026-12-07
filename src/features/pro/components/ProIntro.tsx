@@ -11,8 +11,9 @@ import { ProUpgradeButton } from './ProUpgradeButton';
 import { RandomArrow } from './RandomArrow';
 
 const font = localFont({
-  src: '../../../../public/PerfectlyNineties.otf',
+  src: '../../../../public/fonts/PerfectlyNineties.woff2',
   variable: '--font-perfectly-nineties',
+  display: 'swap',
   preload: false,
 });
 
