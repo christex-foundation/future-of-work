@@ -323,6 +323,8 @@ jobs:
         run: node scripts/ci/check-adr-index.mjs
       - name: SPDX headers
         run: node scripts/ci/check-spdx.mjs
+      - name: README headings
+        run: node scripts/ci/check-readme-headings.mjs
 
   # Gzip JS budget after one next build. Report mode until PR 13. See ADR-0038.
   bundle:
