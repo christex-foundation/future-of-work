@@ -363,6 +363,48 @@ describe('check-cache-headers', () => {
     expect(result.stdout).not.toContain('/healthz must be no-store');
   });
 
+  it('rejects a wrapper file that only comments private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/legacy/me',
+          file: 'src/pages/api/legacy/me.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          '// Cache-Control: private, no-store\nexport const withAuth = (handler) => handler;\n',
+        'src/pages/api/legacy/me.ts':
+          'export default withAuth(async function handler() {});\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/legacy/me has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
+  it('fails when a later matching rule is bare no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: [...passingConfig.headers, rule('/earn/:path*', 'no-store')],
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'personal route /earn/new needs private, no-store (bare no-store is not enough)',
+    );
+    expect(result.stdout).toContain(
+      'personal route /earn/dashboard/ needs private, no-store (bare no-store is not enough)',
+    );
+  });
+
   it('rejects an inventory-authenticated route that only mentions withAuth in a comment', () => {
     const dir = writeInventoryRoot({
       vercel: passingConfig,

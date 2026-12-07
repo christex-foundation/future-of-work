@@ -182,9 +182,10 @@ if (parsed !== undefined) {
 
   for (const probe of REQUIRED_PERSONAL_PROBES) {
     const hits = classified.filter((rule) => matchesSource(rule.source, probe));
-    if (!hits.some((rule) => isNoStore(rule.value))) {
+    const noStoreHits = hits.filter((rule) => isNoStore(rule.value));
+    if (!noStoreHits.length) {
       problems.push(`missing no-store for ${probe}`);
-    } else if (!hits.some((rule) => isPersonal(rule.value))) {
+    } else if (!noStoreHits.every((rule) => isPersonal(rule.value))) {
       problems.push(
         `personal route ${probe} needs private, no-store (bare no-store is not enough)`,
       );
@@ -230,7 +231,7 @@ if (parsed !== undefined) {
           if (!fs.existsSync(abs)) {
             return false;
           }
-          const text = fs.readFileSync(abs, 'utf8');
+          const text = withoutComments(fs.readFileSync(abs, 'utf8'));
           if (/Cache-Control/i.test(text) && isPersonal(text)) {
             return true;
           }
@@ -251,10 +252,6 @@ if (parsed !== undefined) {
           const routePath = typeof route.path === 'string' ? route.path : '';
           const file = typeof route.file === 'string' ? route.file : '';
           const probe = concretePath(routePath);
-          if (personalRules.some((rule) => matchesSource(rule.source, probe))) {
-            continue;
-          }
-
           let wrapped = false;
           const abs = path.join(root, file);
           if (coveringWrappers.length && file && fs.existsSync(abs)) {
@@ -267,13 +264,17 @@ if (parsed !== undefined) {
             continue;
           }
 
-          if (
-            bareNoStoreRules.some((rule) => matchesSource(rule.source, probe))
-          ) {
+          const personalHit = personalRules.some((rule) =>
+            matchesSource(rule.source, probe),
+          );
+          const bareHit = bareNoStoreRules.some((rule) =>
+            matchesSource(rule.source, probe),
+          );
+          if (bareHit) {
             problems.push(
               `authenticated route ${routePath} needs private, no-store (bare no-store is not enough)`,
             );
-          } else {
+          } else if (!personalHit) {
             problems.push(
               `authenticated route ${routePath} has neither wrapper no-store nor a matching Cache-Control rule`,
             );
