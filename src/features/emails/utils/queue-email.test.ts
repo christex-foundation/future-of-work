@@ -11,13 +11,11 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-vi.mock('./resend', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    sendEmail: send,
-  };
-});
+vi.mock('./resend', () => ({
+  sendEmail: send,
+  isLiveEmailEnabled: (): boolean =>
+    process.env.APP_ENV?.trim() === 'production',
+}));
 
 import logger from '@/lib/server/log';
 
