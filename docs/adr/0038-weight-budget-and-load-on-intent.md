@@ -1,0 +1,47 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# ADR-0038: Weight budget and load on intent
+
+- Status: Accepted
+- Date: 2026-12-07
+- Deciders: CTO (Exit Bar P1, P2, P3, D1)
+- Relates to: [ADR-0014](0014-pages-router-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [deployment](../architecture/deployment.md)
+
+## Context and problem statement
+
+Public and learner pages ship too much JavaScript on a first visit. Auth, wallet, animation, and editor libraries sit in `_app` and load before the page can be read. Later diet PRs need a measured baseline, and new routes must not skip the limit.
+
+## Decision drivers
+
+- CTO D1. "First load" is eager JavaScript, the files the HTML starts before the page is readable
+- 200 KiB eager gzip (warn at 170 KiB) and 500 KiB total gzip (eager plus deferred) on every public and learner route
+- Signed-out default. Auth and wallet code load on intent, behind an auth facade
+- No new npm dependency for the check
+
+## Considered options
+
+1. Parse `next build` stdout "First Load JS" only
+2. Gzip the files in `.next/build-manifest.json` (and per-route `client-build-manifest.json`) after `next build` (chosen)
+3. Add webpack-bundle-analyzer or a similar package
+
+Option 1 drifts when Next changes its table. Option 3 needs `deps-approved`. Option 2 matches what the browser downloads.
+
+## Decision outcome
+
+Option 2.
+
+**Eager JS** is the unique `.js` files in `rootMainFiles`, `pages["/_app"]`, and `pages[route]` from `.next/build-manifest.json`, plus that route's `client-build-manifest.json` and `app-build-manifest.json` entries. `lowPriorityFiles` and nomodule `polyfillFiles` are out. **Deferred JS** is further `.js` files those eager files name under `static/`. Each file is gzipped once. The route total is eager plus deferred.
+
+Limits live in `budgets.json`: `eagerBytes` 204800, `eagerWarnBytes` 174080, `totalBytes` 512000. A route with no key fails in `report` and in `enforce`, so a new page cannot skip the budget. `mode` starts as `report` (print, exit 0 unless a route is missing). PR 13 switches it to `enforce`.
+
+Public-route eager chunks must not contain Privy, Solana kit, Solana wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. `scripts/check-bundle-budget.mjs` scans the eager bytes for those strings. Size and forbidden hits fail only in `enforce`. CI runs the check after one `next build` in the `bundle` job.
+
+Auth and wallet code load on intent. The signed-out tree does not mount Privy or wallet adapters. An auth facade owns the dynamic import. Sign-in is the intent that loads that chunk.
+
+### Consequences
+
+- Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI even in report mode.
+- Bad: report mode still exits 0 while today's first load is over the limit. Enforce waits for the diet.
+
+### Confirmation
+
+`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, and a missing route. The `bundle` job is in the aggregate `ci` job.

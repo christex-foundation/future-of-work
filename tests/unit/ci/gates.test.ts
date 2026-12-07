@@ -221,6 +221,7 @@ describe('aggregate', () => {
     RULESET_RESULT: 'success',
     HYGIENE_RESULT: 'success',
     POLICY_RESULT: 'success',
+    BUNDLE_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -249,6 +250,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -263,6 +265,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(1);
@@ -323,6 +326,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -338,6 +342,16 @@ describe('aggregate', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('policy is skipped, required success\n');
+  });
+
+  it('fails when a code change skips bundle', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      BUNDLE_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('bundle is skipped, required success\n');
   });
 
   it('fails closed when changes did not succeed', () => {
