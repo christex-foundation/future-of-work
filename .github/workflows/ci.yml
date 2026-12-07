@@ -312,6 +312,8 @@ jobs:
         run: node scripts/ci/check-adr-index.mjs
       - name: SPDX headers
         run: node scripts/ci/check-spdx.mjs
+      - name: README headings
+        run: node scripts/ci/check-readme-headings.mjs
 
   # Required check. Fails if a gate fails, or if a gate is skipped when it should have run.
   ci:
