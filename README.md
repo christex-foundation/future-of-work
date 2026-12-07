@@ -64,4 +64,5 @@ pnpm test:db
 
 The app deploys on Vercel. The database is Postgres 17. See [Deployment](docs/architecture/deployment.md).
 
-`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`.
+`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, and `bundle`.
+
