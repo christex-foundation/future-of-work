@@ -1,22 +1,10 @@
 ---
-description: 
-globs: 
+description: JSDoc only when TypeScript does not already say it
 alwaysApply: true
 ---
-Use JSDoc comments to annotate functions and types.
 
-Be concise in JSDoc comments, and only provide JSDoc comments if the function's behaviour is not self-evident.
+This repo is TypeScript ([ADR-0019](../../docs/adr/0019-future-of-work-project-stack.md)). Types are the contract.
 
-Use the JSDoc inline `@link` tag to link to other functions and types within the same file.
+Do not add JSDoc that restates a TypeScript type or a self-evident name. The handbook comment rule is: only where the code does not explain itself, and say why, not what.
 
-```ts
-/**
- * Subtracts two numbers
- */
-const subtract = (a: number, b: number) => a - b;
-
-/**
- * Does the opposite to {@link subtract}
- */
-const add = (a: number, b: number) => a + b;
-```
+When behaviour is not self-evident, a short JSDoc is allowed. Use `{@link}` for a symbol in the same file.

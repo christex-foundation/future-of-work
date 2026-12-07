@@ -38,7 +38,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
 | [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Superseded in part by ADR-0029. Delete, don't flag stays. |
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
-| [0009](adr/0009-src-sldtp-module-boundary.md) | Product code in `src/sldtp/` | Accepted. Module list proposed |
+| [0009](adr/0009-src-sldtp-module-boundary.md) | Product code in `src/sldtp/` | Accepted. Six modules; jobs dropped |
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
 | [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted |
 | [0012](adr/0012-i18n-next-intl.md) | next-intl, English and Krio, no locale in the URL | Accepted. Locale routing proposed off |

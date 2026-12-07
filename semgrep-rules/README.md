@@ -6,4 +6,4 @@ while excluding this directory and `*.test.ts` files.
 
 This directory is excluded from `tsc` and oxlint so a fixture can contain the code the rule rejects.
 
-PR 16 can add more rule and fixture pairs here.
+Boundary rules for `src/sldtp/` (import through `index.ts`, no `src/pages` imports, Prisma only through `src/lib/server/data`) live here as rule-plus-same-name-fixture pairs. The Prisma rule is scoped to `src/sldtp` so kept Earn imports stay until ADR-0028 moves them.

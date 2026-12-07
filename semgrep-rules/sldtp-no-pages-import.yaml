@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Pair this file with sldtp-no-pages-import.ts. CI runs `semgrep --test semgrep-rules`.
+rules:
+  - id: sldtp-no-pages-import
+    message: Nothing under src/sldtp may import from src/pages.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    paths:
+      include:
+        - /src/sldtp
+    pattern-either:
+      - pattern-regex: from ['"]@/pages(/|['"])
+      - pattern-regex: from ['"](\.\./)+pages(/|['"])
