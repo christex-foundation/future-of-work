@@ -13,7 +13,7 @@ const SESSION_HELPERS = [
   'withAgentAuth',
 ];
 
-const PUBLIC_SESSION_ALLOWLIST = new Set([
+const GET_USER_SESSION_PUBLIC_FILES = new Set([
   'src/app/api/listings/route.ts',
   'src/app/api/listings/bookmark/status/route.ts',
   'src/app/api/listings/count/route.ts',
@@ -82,9 +82,9 @@ if (inventory !== undefined) {
       );
       continue;
     }
-    const allowlisted = PUBLIC_SESSION_ALLOWLIST.has(relFile);
+    const optionalGetUserSession = GET_USER_SESSION_PUBLIC_FILES.has(relFile);
     for (const name of SESSION_HELPERS) {
-      if (allowlisted && name === 'getUserSession') {
+      if (optionalGetUserSession && name === 'getUserSession') {
         continue;
       }
       const match = text.match(helperImportRe(name));
