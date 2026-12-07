@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import MdOutlineMail from '@/components/icons/MdOutlineMail';
 import { SupportFormDialog } from '@/components/shared/SupportFormDialog';
+import { sourceHref } from '@/lib/source-url';
 import { cn } from '@/utils/cn';
 
 import { maxW } from '../utils/styles';
@@ -184,7 +185,14 @@ export const Footer = () => {
         >
           <div className="flex flex-col items-start justify-between md:flex-row md:items-center">
             <p className="mb-3 text-sm text-slate-400 md:mb-0">
-              © {currentYear} Christex Foundation All Rights Reserved
+              © {currentYear} Christex Foundation All Rights Reserved ·{' '}
+              <a
+                href={sourceHref()}
+                rel="noopener noreferrer"
+                className="text-slate-400 transition-colors hover:text-white"
+              >
+                Source
+              </a>
             </p>
             <p className="hidden text-sm text-slate-400 md:block">
               Thanks for reading this far, use coupon{' '}
