@@ -68,10 +68,12 @@ const repoRoot = path.resolve(
 function pagesResponse(): NextApiResponse & {
   statusCode: number;
   payload: unknown;
+  headers: Record<string, string>;
 } {
   const response = {
     statusCode: 200,
     payload: undefined as unknown,
+    headers: {} as Record<string, string>,
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -80,10 +82,15 @@ function pagesResponse(): NextApiResponse & {
       this.payload = body;
       return this;
     },
+    setHeader(name: string, value: string) {
+      this.headers[name] = value;
+      return this;
+    },
   };
   return response as unknown as NextApiResponse & {
     statusCode: number;
     payload: unknown;
+    headers: Record<string, string>;
   };
 }
 
@@ -105,7 +112,11 @@ const okUser: UserRow = {
 async function invoke(
   wrapper: (handler: never) => NextApiHandler,
   req: NextApiRequest,
-): Promise<{ statusCode: number; payload: unknown }> {
+): Promise<{
+  statusCode: number;
+  payload: unknown;
+  headers: Record<string, string>;
+}> {
   const res = pagesResponse();
   const inner = async (
     innerReq: { userId?: string },
@@ -118,7 +129,11 @@ async function invoke(
   };
   const handler = wrapper(inner as never);
   await handler(req, res);
-  return { statusCode: res.statusCode, payload: res.payload };
+  return {
+    statusCode: res.statusCode,
+    payload: res.payload,
+    headers: res.headers,
+  };
 }
 
 describe('auth wrapper matrix', () => {
@@ -131,6 +146,7 @@ describe('auth wrapper matrix', () => {
     it('returns 401 when the credential is missing', async () => {
       const result = await invoke(withAuth, pagesRequest());
       expect(result.statusCode).toBe(401);
+      expect(result.headers['Cache-Control']).toBe('private, no-store');
     });
 
     it('returns 401 when the credential is forged', async () => {
@@ -175,6 +191,7 @@ describe('auth wrapper matrix', () => {
       expect(result).toEqual({
         statusCode: 200,
         payload: { ok: true, userId: 'user-1' },
+        headers: { 'Cache-Control': 'private, no-store' },
       });
     });
   });
