@@ -48,7 +48,7 @@ const CategoryPage = ({
       meta={
         <>
           <Meta
-            title={`${categoryName} Opportunities | Superteam Earn`}
+            title={`${categoryName} Opportunities | Future of Work`}
             description={categoryDescription}
             canonical={`${getURL()}earn/category/${slug}/`}
             og={ogImage.toString()}
@@ -59,7 +59,7 @@ const CategoryPage = ({
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`${categoryName} Opportunities on Superteam Earn`}
+              content={`${categoryName} Opportunities on Future of Work`}
             />
             <meta name="twitter:card" content="summary_large_image" />
           </Head>

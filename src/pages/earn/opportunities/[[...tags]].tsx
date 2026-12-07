@@ -54,7 +54,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
       meta={
         <>
           <Meta
-            title={`${displayName} | Superteam Earn`}
+            title={`${displayName} | Future of Work`}
             description={description}
             canonical={canonical}
             og={ogImage}
@@ -65,7 +65,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`${displayName} on Superteam Earn`}
+              content={`${displayName} on Future of Work`}
             />
             <meta name="twitter:card" content="summary_large_image" />
           </Head>

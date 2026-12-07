@@ -17,15 +17,15 @@ import { HowItWorks } from '@/features/sponsor/components/HowItWorks';
 import { ListingExamples } from '@/features/sponsor/components/ListingExamples';
 import { Pricing } from '@/features/sponsor/components/Pricing';
 import { Stats } from '@/features/sponsor/components/Stats';
-import { SuperteamNetwork } from '@/features/sponsor/components/SuperteamNetwork';
 import { Testimonials } from '@/features/sponsor/components/Testimonials';
 import { TrustedTeams } from '@/features/sponsor/components/TrustedTeams';
 import { Video } from '@/features/sponsor/components/Video';
 import { WhyChooseEarn } from '@/features/sponsor/components/WhyChooseEarn';
 
 const font = localFont({
-  src: '../../../../public/OverusedGrotesk-VF.woff2',
+  src: '../../../../public/fonts/OverusedGrotesk-VF.woff2',
   variable: '--font-overused-grotesk',
+  display: 'swap',
   preload: false,
 });
 
@@ -57,8 +57,8 @@ const Sponsor = () => {
   return (
     <>
       <Meta
-        title="Find Top Talent for Your Crypto Projects on Superteam Earn"
-        description="Seeking top talent for your crypto project? Superteam Earn connects you with experts for Bounties and Projects in the crypto space."
+        title="Find talent for paid work on Future of Work"
+        description="Hiring for paid work? Future of Work connects you with talent for bounties and projects."
         canonical={`${getURL()}earn/sponsor/`}
         og={ASSET_URL + `/og/sponsor.png`}
       />
@@ -83,7 +83,6 @@ const Sponsor = () => {
           <ListingExamples />
           <Stats />
           <Testimonials />
-          <SuperteamNetwork />
           <Pricing />
           <FAQs />
           <CallOut />

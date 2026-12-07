@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { useMemo } from 'react';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 
 import {
   getOpportunityDescription,
@@ -25,7 +26,10 @@ export function OpportunityBanner({ tags }: OpportunityBannerProps) {
   return (
     <div className="relative flex h-52 w-full flex-col items-center md:h-72">
       <Image
-        src={ASSET_URL + '/banner/banner'}
+        src={cloudinaryDeliveryUrl(ASSET_URL + '/banner/banner', {
+          saveData: false,
+          extra: ['w_1440'],
+        })}
         alt={displayName}
         width={1440}
         height={290}

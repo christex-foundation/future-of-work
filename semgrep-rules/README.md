@@ -1,0 +1,9 @@
+# Custom Semgrep rules
+
+Each `*.yaml` rule in this directory has a same-name fixture (`*.ts` or `*.js`).
+CI runs `semgrep --test semgrep-rules`, then scans the tree with `--config semgrep-rules`
+while excluding this directory and `*.test.ts` files.
+
+This directory is excluded from `tsc` and oxlint so a fixture can contain the code the rule rejects.
+
+PR 16 can add more rule and fixture pairs here.

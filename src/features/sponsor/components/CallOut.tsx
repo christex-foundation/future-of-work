@@ -45,9 +45,9 @@ export function CallOut() {
 
       <div className="relative z-10 mx-auto flex max-w-[46rem] flex-col items-center gap-6">
         <h2 className="text-[2rem] leading-[1.1] font-semibold text-white md:text-[3.25rem]">
-          Ship Faster With 150K
+          Find talent for paid work
           <br className="hidden sm:block" />
-          Solana Freelancers
+          on Future of Work
         </h2>
 
         <div className="flex w-full justify-center">

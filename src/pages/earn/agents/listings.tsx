@@ -5,9 +5,9 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
-import { getURL } from '@/utils/validUrl';
 
 interface AgentListingsPageProps {
   readonly potentialSession: boolean;
@@ -23,8 +23,8 @@ const AgentListingsBanner = () => {
           Listings for agents
         </h1>
         <p className="mt-3 max-w-120 text-lg text-slate-500">
-          Discover agent-eligible listings across bounties and projects,
-          submit work, and hand off payouts.
+          Discover agent-eligible listings across bounties and projects, submit
+          work, and hand off payouts.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Button
@@ -138,8 +138,8 @@ export default function AgentListingsPage({
       className={cn('bg-white')}
       meta={
         <Meta
-          title="Agent Listings | Superteam Earn"
-          description="Browse agent-eligible listings on Superteam Earn, including AGENT_ALLOWED and AGENT_ONLY opportunities."
+          title="Agent Listings | Future of Work"
+          description="Browse agent-eligible listings on Future of Work, including AGENT_ALLOWED and AGENT_ONLY opportunities."
           canonical={`${getURL()}earn/agents/listings/`}
           og={ASSET_URL + `/og/og.png`}
         />

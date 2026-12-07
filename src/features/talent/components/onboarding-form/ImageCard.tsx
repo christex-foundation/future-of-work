@@ -117,7 +117,7 @@ export const TalentImageCard = () => {
             </div>
             <div className="col-span-2">
               <p className="text-sm text-slate-500">
-                has been earned by freelancers like you on Superteam Earn
+                has been earned by freelancers like you on Future of Work
               </p>
             </div>
             <div className="flex items-center gap-3 pl-3">

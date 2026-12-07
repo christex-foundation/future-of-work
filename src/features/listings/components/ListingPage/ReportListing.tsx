@@ -260,7 +260,7 @@ function MainContent({
                   className="h-fit p-0 text-[#5C5147] underline underline-offset-3"
                 >
                   <a
-                    href="mailto:support@superteam.fun"
+                    href="mailto:eng@christex.foundation"
                     target="_blank"
                     rel="noopener noreferrer"
                   >

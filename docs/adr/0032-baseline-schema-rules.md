@@ -75,3 +75,11 @@ Opaque ids or keys (not lower-cased): `user.privy_did`, `token_metadata.token_sy
 | Report | targetUser | User | Restrict |
 | Report | submission | Submission | Restrict |
 | Report | resolvedBy | User | SetNull |
+
+## Expand-then-contract guard
+
+CI runs `scripts/ci/check-migrations.mjs` (Exit Bar H12). Any migration after `0000_baseline` that contains DROP, RENAME, or an `ALTER COLUMN ... TYPE` change fails unless the SQL file has a `-- contract:` line comment. The `0000_baseline` folder is exempt.
+
+## Audit-log grants
+
+`AuditLog` and `Payment` are not in this 22-table baseline. The INSERT-only app-role grants and the database test that uses real roles move to the PR that first adds those tables (R1). This PR does not add the tables or the grants.

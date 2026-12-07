@@ -4,8 +4,6 @@ import MdOutlineMail from '@/components/icons/MdOutlineMail';
 import { SupportFormDialog } from '@/components/shared/SupportFormDialog';
 import { cn } from '@/utils/cn';
 
-import { Twitter } from '@/features/social/components/SocialIcons';
-
 import { maxW } from '../utils/styles';
 
 type FooterLink = { href?: string; text: string; supportForm?: boolean };
@@ -59,10 +57,6 @@ export const Footer = () => {
   ];
 
   const resources: FooterLink[] = [
-    {
-      text: 'Changelog',
-      href: 'https://superteamdao.notion.site/Superteam-Earn-Changelog-faf0c85972a742699ecc07a52b569827',
-    },
     {
       text: 'Rate Card',
       href: 'https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0',
@@ -158,22 +152,18 @@ export const Footer = () => {
               </p>
             </div>
             <p className="mb-5 max-w-sm text-lg text-slate-300">
-              Superteam Earn is the largest talent marketplace on Solana.
+              Future of Work is a marketplace for paid work.
             </p>
             <div className="flex items-center gap-4">
               <button
                 className="text-slate-100 transition-opacity hover:text-white"
                 onClick={() => {
-                  window.open('mailto:support@superteam.fun', '_blank');
+                  window.open('mailto:eng@christex.foundation', '_blank');
                 }}
                 aria-label="Email"
               >
                 <MdOutlineMail className="size-5" />
               </button>
-              <Twitter
-                link="https://twitter.com/superteamearn"
-                className="text-slate-100 hover:text-white"
-              />
             </div>
           </div>
 
@@ -194,7 +184,7 @@ export const Footer = () => {
         >
           <div className="flex flex-col items-start justify-between md:flex-row md:items-center">
             <p className="mb-3 text-sm text-slate-400 md:mb-0">
-              © {currentYear} Superteam All Rights Reserved
+              © {currentYear} Christex Foundation All Rights Reserved
             </p>
             <p className="hidden text-sm text-slate-400 md:block">
               Thanks for reading this far, use coupon{' '}

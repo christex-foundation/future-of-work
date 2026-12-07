@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { api } from '@/lib/api';
+import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 
@@ -605,6 +606,7 @@ export default function ClaimPage({
 export const getServerSideProps: GetServerSideProps<ClaimPageProps> = async (
   context,
 ) => {
+  context.res.setHeader('Cache-Control', PERSONAL_CACHE_CONTROL);
   const claimCodeParam = context.params?.claimCode;
   if (!claimCodeParam || typeof claimCodeParam !== 'string') {
     return { notFound: true };

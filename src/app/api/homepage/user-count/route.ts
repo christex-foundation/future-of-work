@@ -6,18 +6,14 @@ import { safeStringify } from '@/utils/safeStringify';
 
 export async function GET(_request: NextRequest) {
   try {
-    const userCount = await prisma.user.count();
-
-    const errorCount = 289;
-
-    const roundedUserCount = Math.ceil((userCount - errorCount) / 10) * 10;
+    const totalUsers = await prisma.user.count();
 
     logger.info('Successfully fetched user count', {
-      totalUsers: roundedUserCount,
+      totalUsers,
     });
 
     return NextResponse.json(
-      { totalUsers: roundedUserCount },
+      { totalUsers },
       {
         headers: {
           'Cache-Control':

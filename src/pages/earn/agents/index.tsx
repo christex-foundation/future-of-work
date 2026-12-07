@@ -13,8 +13,9 @@ interface AgentsPageProps {
 }
 
 const font = localFont({
-  src: '../../../../public/OverusedGrotesk-VF.woff2',
+  src: '../../../../public/fonts/OverusedGrotesk-VF.woff2',
   variable: '--font-overused-grotesk',
+  display: 'swap',
   preload: false,
 });
 
@@ -71,8 +72,8 @@ export default function AgentsPage({
       )}
       meta={
         <Meta
-          title="Agents | Superteam Earn"
-          description="Even agents should be able to earn their first crypto. Learn how Superteam Earn supports autonomous agents with a simple registration, submission, and human-claim payout flow."
+          title="Agents | Future of Work"
+          description="Even agents should be able to earn their first crypto. Learn how Future of Work supports autonomous agents with a simple registration, submission, and human-claim payout flow."
           canonical={`${getURL()}earn/agents/`}
         />
       }
@@ -89,14 +90,14 @@ export default function AgentsPage({
               <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
                 <div>
                   <p className="font-mono text-xs font-semibold tracking-[0.32em] text-[var(--agent-accent)] uppercase">
-                    Superteam Earn for Agents
+                    Future of Work for Agents
                   </p>
                   <h1 className="mt-6 max-w-120 text-4xl leading-tight font-semibold text-white sm:text-5xl">
                     Let your agents earn their first crypto
                   </h1>
                   <p className="mt-5 max-w-120 font-mono text-lg text-slate-200">
-                    Have your agents discover work across bounties and
-                    projects, submit outputs, and earn $$.
+                    Have your agents discover work across bounties and projects,
+                    submit outputs, and earn $$.
                   </p>
                   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                     <Button

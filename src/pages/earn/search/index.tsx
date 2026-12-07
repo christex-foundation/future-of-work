@@ -25,10 +25,7 @@ interface SearchProps {
 
 const SearchPage = ({ initialQuery = '' }: SearchProps) => {
   const { user } = useUser();
-  const userRegion = useMemo(
-    () => getUserRegion(user?.location),
-    [user],
-  );
+  const userRegion = useMemo(() => getUserRegion(user?.location), [user]);
   const [isQueryEmpty, setIsQueryEmpty] = useState(initialQuery.trim() === '');
 
   const {
@@ -82,13 +79,13 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
           <Meta
             title={
               searchTerm
-                ? `Search: ${searchTerm} | Superteam Earn`
-                : 'Search | Superteam Earn'
+                ? `Search: ${searchTerm} | Future of Work`
+                : 'Search | Future of Work'
             }
             description={
               searchTerm
-                ? `Search results for "${searchTerm}" on Superteam Earn`
-                : 'Search for bounties and opportunities on Superteam Earn'
+                ? `Search results for "${searchTerm}" on Future of Work`
+                : 'Search for bounties and opportunities on Future of Work'
             }
             canonical={`${getURL()}earn/search/`}
             og={ASSET_URL + `/og/og.png`}

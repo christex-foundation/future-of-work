@@ -363,14 +363,16 @@ Today the repo has no tests. Ports are only safe with three minimum layers, whic
 ### 7.6 Dependencies: our own policy, separate from upstream
 
 - **`package.json` is ours.** Upstream version bumps are DEPS rows and information only. We never take upstream's lockfile. Next 16.4.6, and any React or TypeScript move, are our own PRs. See the leverage review.
-- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin the Node LTS version in `.nvmrc` and in `engines`, matching the MoCTI VM.
+- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin Node 24 and pnpm in `mise.toml` and Node in `engines`, matching the MoCTI VM.
 - Critical or high advisory in a shipped dependency: patch PR within 48 hours. Minor versions: one batched PR a month. Majors need an ADR and are not taken after 15 February, before beta.
 - Renovate or Dependabot: security updates on, version updates grouped monthly. It never auto-merges.
 - After the strip, remove the packages from the deleted subsystems (Solana, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise. Cleanup PR 5 already removed the identity-check, spreadsheet, email-validator, separate X login, analytics, and log-drain packages.
 
 ## 8. CI and automation (FND-02, FND-11)
 
-`.github/workflows/ci.yml` installs with `pnpm install --frozen-lockfile`, runs `tsc --noEmit`, and runs the ledger import check. A loose install resolves past the lockfile and is what produces the extra typecheck errors. The same workflow runs `audit` (`pnpm audit --prod --audit-level=high` and `osv-scanner --lockfile pnpm-lock.yaml`) and does not fail the workflow on the advisories already in the lockfile. The other jobs below are still the FND-02 shape. Branch protection on `main` is recommended and is not turned on here (section 3). The regenerated triage sample is [triage-4b9492b-6544345.md](triage-4b9492b-6544345.md).
+Updated (FND-11): `.github/workflows/ci.yml` is the only required-check workflow. The aggregate job `ci` needs every gate, including Gitleaks and Semgrep. There is no `security.yml`. Docs-only changes skip the heavy gates. A pull request into `main` must come from `develop`, `hotfix/<name>`, or `ops/<name>`. Branch protection should require only `ci`. It is not turned on here.
+
+`.github/workflows/ci.yml` installs with `pnpm install --frozen-lockfile`, runs `tsc --noEmit`, and runs the ledger import check. A loose install resolves past the lockfile and is what produces the extra typecheck errors. The same workflow runs `audit` (`pnpm audit --audit-level=high` and `osv-scanner --lockfile pnpm-lock.yaml`) and does not fail `audit` on osv-scanner findings. The other jobs below are still the FND-02 shape. The regenerated triage sample is [triage-4b9492b-6544345.md](triage-4b9492b-6544345.md).
 
 | Job | Trigger | Fails when | Blocks merge? |
 | --- | --- | --- | --- |
