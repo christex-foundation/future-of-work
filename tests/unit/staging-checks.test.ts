@@ -217,6 +217,7 @@ describe('isAllowedProtectionBypassHost', () => {
         [],
       ),
     ).toBe(true);
+    expect(isAllowedProtectionBypassHost('app.vercel.app', [], [])).toBe(true);
     expect(
       isAllowedProtectionBypassHost('app.vercel.app', ['app.vercel.app'], []),
     ).toBe(false);

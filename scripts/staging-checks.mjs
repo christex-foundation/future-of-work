@@ -125,7 +125,9 @@ const splitHostList = (raw) => {
 
 /**
  * True when hostname is a `.vercel.app` DNS label suffix or an exact staging
- * host, and is not an exact production host.
+ * host, and is not an exact production host. Pass PRODUCTION_HOST. If
+ * production is a `.vercel.app` host and productionHosts is empty, the
+ * suffix rule allows it.
  */
 export function isAllowedProtectionBypassHost(
   hostname,
