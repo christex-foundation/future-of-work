@@ -106,7 +106,7 @@ The setup notes below are the upstream Earn instructions and still describe this
   -
 - <img src="https://avatars.githubusercontent.com/u/109384852" title="Resend" alt="resend" width="28" height="28" /> [Resend](https://resend.com) setup:
   - Production only. Do not set `RESEND_API_KEY` outside production.
-  - Outside production the app logs the template and recipient domain and does not send.
+  - Outside production the app logs the template name and does not send.
 - <img src="https://avatars.githubusercontent.com/u/1460763" title="Cloudinary" alt="cloudinary" width="28" height="28" /> [Cloudinary](https://cloudinary.com/) setup:
   - To obtain your `CLOUDINARY_*` API keys, visit the Cloudinary dashboard.
 - <img src="https://avatars.githubusercontent.com/u/109384852" title="Jupiter" alt="jupiter" width="28" height="28" /> [Jupiter](https://jup.ag/) API setup:

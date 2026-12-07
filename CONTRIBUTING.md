@@ -50,7 +50,7 @@
   SEED_ALLOW=staging pnpm db:seed
   ```
 
-- Resend is production only. Do not set `RESEND_API_KEY` in development, staging, or preview. Outside production the app logs the template and recipient domain and does not send. Sign-in uses Privy email, not Resend.
+- Resend is production only. Do not set `RESEND_API_KEY` in development, staging, or preview. Outside production the app logs the template name and does not send. Sign-in uses Privy email, not Resend.
 
 - Set up Jupiter API:
   - Visit [portal.jup.ag](https://portal.jup.ag) to generate a free API key

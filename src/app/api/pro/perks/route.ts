@@ -33,7 +33,15 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ perks }, { status: 200 });
+    return NextResponse.json(
+      { perks },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'private, no-store',
+        },
+      },
+    );
   } catch (error) {
     logger.error('Error fetching pro perks:', error);
     return NextResponse.json(

@@ -480,6 +480,90 @@ describe('check-cache-headers', () => {
     );
   });
 
+  it('fails when the listings count handler sets max-age even if vercel.json is private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/listings/count', 'private, no-store'),
+          rule('/api/pro/perks', 'private, no-store'),
+        ],
+      },
+      routes: [],
+      files: {
+        'src/app/api/listings/count/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, max-age=300' } }); }\n",
+        'src/app/api/pro/perks/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, no-store' } }); }\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'personal route /api/listings/count needs private, no-store (handler Cache-Control is weaker)',
+    );
+  });
+
+  it('fails when the pro perks handler omits Cache-Control even if vercel.json is private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/listings/count', 'private, no-store'),
+          rule('/api/pro/perks', 'private, no-store'),
+        ],
+      },
+      routes: [],
+      files: {
+        'src/app/api/listings/count/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, no-store' } }); }\n",
+        'src/app/api/pro/perks/route.ts':
+          'export async function GET() { return Response.json({}); }\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing no-store for /api/pro/perks');
+  });
+
+  it('rejects a listings count handler that only comments private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      files: {
+        'src/app/api/listings/count/route.ts':
+          '// Cache-Control: private, no-store\nexport async function GET() { return Response.json({}); }\n',
+        'src/app/api/pro/perks/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, no-store' } }); }\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing no-store for /api/listings/count');
+  });
+
+  it('accepts handler-set private, no-store without matching vercel.json rules', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      files: {
+        'src/app/api/listings/count/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, no-store' } }); }\n",
+        'src/app/api/pro/perks/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'private, no-store' } }); }\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK\n');
+  });
+
   it('accepts an inventory-authenticated Pages route covered by a wrapper', () => {
     const dir = writeInventoryRoot({
       vercel: passingConfig,

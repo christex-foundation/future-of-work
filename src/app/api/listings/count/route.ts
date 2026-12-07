@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(emptyCategoryCounts, {
         headers: {
-          'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
+          'Cache-Control': 'private, no-store',
           Vary: 'Cookie',
         },
       });
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(categoryCounts, {
       headers: {
-        'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
+        'Cache-Control': 'private, no-store',
         Vary: 'Cookie',
       },
     });
