@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-import { Client } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { pgAdapterConfig } from '@/lib/server/pg-ssl';
 import { prisma } from '@/prisma';
 
 import { runSeed } from '../../prisma/seed';
@@ -11,6 +9,12 @@ import {
   countScanViolations,
   evaluateScan,
 } from '../../scripts/staging-checks.mjs';
+
+const queryClient = {
+  query: async (sql: string) => ({
+    rows: await prisma.$queryRawUnsafe<readonly Record<string, unknown>[]>(sql),
+  }),
+};
 
 describe('synthetic-data scan', () => {
   afterEach(() => {
@@ -21,28 +25,21 @@ describe('synthetic-data scan', () => {
     process.env.SEED_ALLOW = 'staging';
     await runSeed(prisma);
 
-    const url = process.env.DATABASE_URL;
-    expect(typeof url).toBe('string');
-    const client = new Client(pgAdapterConfig(url));
-    await client.connect();
-    try {
-      const seeded = await countScanViolations(client);
-      expect(evaluateScan(seeded).status).toBe('pass');
-      expect(
-        seeded.some((row) => row.kind === 'present' && row.count >= 6),
-      ).toBe(true);
+    const seeded = await countScanViolations(queryClient);
+    expect(evaluateScan(seeded).status).toBe('pass');
+    expect(seeded.some((row) => row.kind === 'present' && row.count >= 6)).toBe(
+      true,
+    );
 
-      await client.query(
-        `UPDATE "public"."user" SET email = 'not-synthetic@gmail.com' WHERE username = 'qa-talent-1'`,
-      );
-      const dirty = await countScanViolations(client);
-      const result = evaluateScan(dirty);
-      expect(result.status).toBe('fail');
-      expect(result.detail).toContain('user:1');
-      expect(result.detail).not.toContain('gmail');
-      expect(result.detail).not.toContain('qa-talent-1');
-    } finally {
-      await client.end();
-    }
+    await prisma.user.update({
+      where: { username: 'qa-talent-1' },
+      data: { email: 'not-synthetic@gmail.com' },
+    });
+    const dirty = await countScanViolations(queryClient);
+    const result = evaluateScan(dirty);
+    expect(result.status).toBe('fail');
+    expect(result.detail).toContain('user:1');
+    expect(result.detail).not.toContain('gmail');
+    expect(result.detail).not.toContain('qa-talent-1');
   });
 });

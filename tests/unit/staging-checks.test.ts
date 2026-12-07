@@ -39,6 +39,8 @@ interface CliResult {
   readonly stderr: string;
 }
 
+type EnvOverlay = Readonly<Record<string, string | undefined>>;
+
 const temps: string[] = [];
 
 afterEach(() => {
@@ -47,10 +49,7 @@ afterEach(() => {
   }
 });
 
-const runCli = (
-  args: readonly string[],
-  env: NodeJS.ProcessEnv = {},
-): CliResult => {
+const runCli = (args: readonly string[], env: EnvOverlay = {}): CliResult => {
   const result = spawnSync(process.execPath, [script, ...args], {
     encoding: 'utf8',
     env: { ...process.env, ...env },
