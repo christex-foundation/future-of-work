@@ -85,4 +85,4 @@ DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs sc
 
 You should see `pass synthetic-scan`. An unset `DATABASE_URL` prints `skip` and exits 0.
 
-The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.
+The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `node scripts/staging-checks.mjs <command>`. Live HTTP commands need `STAGING_BASE_URL`. If Preview protection is on, set `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment that runs those commands. Do not put it in the repository. See [Deployment](architecture/deployment.md) and the runbooks under `docs/runbooks/`.

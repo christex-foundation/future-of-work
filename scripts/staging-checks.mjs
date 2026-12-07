@@ -453,8 +453,14 @@ const arg = (flag) => {
 };
 
 const makeGet = (origin) => async (requestPath, init) => {
+  const headers = new Headers(init?.headers);
+  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  if (typeof secret === 'string' && secret.length > 0) {
+    headers.set('x-vercel-protection-bypass', secret);
+  }
   const response = await fetch(joinOriginPath(origin, requestPath), {
     ...init,
+    headers,
     redirect: 'manual',
     signal: AbortSignal.timeout(FETCH_MS),
   });

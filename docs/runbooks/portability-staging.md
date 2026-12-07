@@ -18,7 +18,7 @@ The command prints a reason token on failure. It does not print the URL.
 DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs scan
 ```
 
-You should see `pass synthetic-scan`. The scan prints table names and counts. It does not print emails, slugs, or hosts.
+You should see `pass synthetic-scan`. The scan prints table names and counts. It does not print emails, slugs, or hosts. This runbook only uses `scan`, so it does not need `VERCEL_AUTOMATION_BYPASS_SECRET`.
 
 3. Dump schema and data to a local file. Keep the file off the repository and off shared disks. Pass the URL in the environment, not on the command line:
 

@@ -598,4 +598,110 @@ describe('staging-checks cli', () => {
     expect(result.stdout).not.toContain('secret');
     expect(result.stdout).not.toContain('postgresql://');
   });
+
+  it('sends x-vercel-protection-bypass only when VERCEL_AUTOMATION_BYPASS_SECRET is set', async () => {
+    const token = 'unit-test-bypass-token';
+    const bypass: Array<string | undefined> = [];
+    const cookie: Array<string | undefined> = [];
+    const server = createServer((req, res) => {
+      bypass.push(req.headers['x-vercel-protection-bypass']);
+      cookie.push(req.headers['x-vercel-set-bypass-cookie']);
+      res.setHeader('x-robots-tag', 'noindex');
+      res.setHeader('cache-control', 'no-store');
+      if (req.url === '/healthz') {
+        res.end('{"status":"ok"}');
+        return;
+      }
+      if (req.url === '/robots.txt') {
+        res.end('User-agent: *\nDisallow: /');
+        return;
+      }
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const origin = `http://127.0.0.1:${addr.port}`;
+      const unset = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: origin,
+        VERCEL_AUTOMATION_BYPASS_SECRET: undefined,
+      });
+      expect(unset.status).toBe(0);
+      const unsetCount = bypass.length;
+      expect(unsetCount).toBeGreaterThan(0);
+      expect(bypass.every((value) => value === undefined)).toBe(true);
+      expect(cookie.every((value) => value === undefined)).toBe(true);
+      const set = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: origin,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(set.status).toBe(0);
+      expect(bypass.length).toBeGreaterThan(unsetCount);
+      expect(bypass.slice(unsetCount).every((value) => value === token)).toBe(
+        true,
+      );
+      expect(cookie.every((value) => value === undefined)).toBe(true);
+      expect(`${unset.stdout}${unset.stderr}`).not.toContain(token);
+      expect(`${set.stdout}${set.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('keeps rate-limit forged addresses when the bypass secret is set', async () => {
+    const token = 'unit-test-bypass-token';
+    const og: Array<{
+      readonly bypass: string | undefined;
+      readonly forwarded: string | undefined;
+    }> = [];
+    const server = createServer((req, res) => {
+      if (req.url === '/api/og/get') {
+        og.push({
+          bypass: req.headers['x-vercel-protection-bypass'],
+          forwarded: req.headers['x-forwarded-for'],
+        });
+        res.statusCode = 429;
+        res.end('limited');
+        return;
+      }
+      res.setHeader('x-robots-tag', 'noindex');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const result = await runCliAsync(['rate-limit'], {
+        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(result.status).toBe(0);
+      expect(og).toHaveLength(61);
+      expect(og.every((row) => row.bypass === token)).toBe(true);
+      expect(new Set(og.map((row) => row.forwarded)).size).toBe(61);
+      expect(`${result.stdout}${result.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('does not print VERCEL_AUTOMATION_BYPASS_SECRET when a live fetch fails', async () => {
+    const token = 'unit-test-bypass-token';
+    const result = await runCliAsync(['smoke'], {
+      STAGING_BASE_URL: 'http://127.0.0.1:1',
+      VERCEL_AUTOMATION_BYPASS_SECRET: token,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('fail fetch fetch-failed\n');
+    expect(result.stdout).not.toContain(token);
+    expect(result.stderr).not.toContain(token);
+    expect(result.stderr).not.toContain('x-vercel-protection-bypass');
+  });
 });
