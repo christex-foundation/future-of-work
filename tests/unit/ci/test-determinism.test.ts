@@ -51,7 +51,7 @@ describe('unit-test determinism', () => {
 
   it('still allows loopback fetch', async () => {
     try {
-      await fetch('http://127.0.0.1:1/', { signal: AbortSignal.abort() });
+      await fetch('https://127.0.0.1:1/', { signal: AbortSignal.abort() });
     } catch (error) {
       expect(String(error)).not.toMatch(/unexpected outbound fetch/);
     }
