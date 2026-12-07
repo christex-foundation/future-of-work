@@ -77,6 +77,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     services:
       postgres:
         image: postgres:17
@@ -107,6 +110,14 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm check-types
+      - name: Knip
+        run: pnpm knip
+      - name: Forbidden patterns
+        run: node scripts/ci/check-forbidden-patterns.mjs
+      - name: CI duration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/report-ci-time.mjs
       - name: Remove-list check
         run: node scripts/cleanup/check-remove-list.mjs
       - name: Log schema
@@ -145,7 +156,7 @@ jobs:
             --to-schema prisma/schema.prisma \
             --exit-code
       - name: Unit tests
-        run: pnpm test
+        run: node scripts/ci/run-with-budget.mjs --seconds 90 -- pnpm test
       - name: Postgres tests
         run: pnpm test:db
 

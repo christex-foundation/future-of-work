@@ -1,0 +1,57 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  // Unused files and unused direct dependencies fail CI. Unused exports
+  // are a follow-up; they would need a large cleanup of the Earn UI kit.
+  "include": ["files", "dependencies", "devDependencies"],
+  "entry": [
+    // Launched from GitHub Actions, package.json, or an operator. Not imported.
+    "scripts/**/*.mjs",
+    // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
+    "semgrep-rules/**/*.ts",
+    // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].
+    "src/shims/walletconnect-logger.ts",
+  ],
+  "ignore": [
+    // Target March schema and its helper. Not the live prisma/schema.prisma.
+    "docs/data/**",
+    // Scaffolded SLDTP modules (ADR-0009). Empty until product PRs fill them.
+    "src/sldtp/**",
+    // Unused Earn UI leftovers. Listed in the PR body. Not a dead integration.
+    "src/components/icons/BiListUl.tsx",
+    "src/components/icons/MdTimer.tsx",
+    "src/components/shared/SuperteamBadge.tsx",
+    "src/features/announcements/components/ProListingsAnnouncement.tsx",
+    "src/features/home/components/LiveListings.tsx",
+    "src/features/home/components/VibeCard.tsx",
+    "src/features/home/queries/vibe-pfps.ts",
+    "src/features/leaderboard/components/Banner.tsx",
+    "src/features/leaderboard/components/Introduction.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/AgentAccess.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/Foundation.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/GeoLock.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/ProOnly.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/ProSlideout.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/Slug.tsx",
+    "src/features/listing-builder/components/Form/PrePublish/Visibility.tsx",
+    "src/features/listings/components/ListingPage/PrizesList.tsx",
+    "src/features/navbar/components/FooterCompact.tsx",
+    "src/features/pro/components/ProBg.tsx",
+    "src/features/sponsor-dashboard/components/daybreak/ListingBoardCard.tsx",
+    "src/features/talent/components/onboarding-form/**",
+    "src/features/talent/components/TalentProfileBackground.tsx",
+    "src/svg/google.tsx",
+  ],
+  "ignoreDependencies": [
+    // Runtime client is imported as @/prisma (generated). This package still
+    // has to be installed for `prisma generate`.
+    "@prisma/client",
+    // Peers of @tiptap/pm. The editor imports @tiptap/*, not these names.
+    "prosemirror-model",
+    "prosemirror-state",
+    "prosemirror-view",
+    // Next.js runtime. App code does not import this name.
+    "styled-jsx",
+    // Unused leftover. Follow-up: drop the direct dependency.
+    "@floating-ui/dom",
+  ],
+}
