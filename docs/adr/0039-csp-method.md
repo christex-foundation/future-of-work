@@ -1,9 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
 # ADR-0039: CSP on the Pages Router without `unsafe-inline`
 
-- Status: Proposed
+- Status: Accepted (CTO, 7 Dec 2026)
 - Date: 2026-12-05
-- Deciders: CTO (Exit Bar S7, decision D2). Accept this ADR before PR 18 starts.
+- Deciders: CTO (Exit Bar S7, decision D2). Accepted option 2 on 7 Dec 2026.
 - Relates to: [ADR-0023](0023-baseline-security-headers.md), [ADR-0014](0014-pages-router-only.md), spec §10, Exit Bar P12
 - Measured on: `develop` at `56c9f08a168800bb0f3e0c5f11652ad8782dee50`, Next.js 16.4.6 (Turbopack production build)
 
@@ -29,14 +30,14 @@ Pages routes in this build: 14 static (`○`), 1 SSG (`●` `/earn/agents`), 42 
 
 Prerendered HTML under `.next/server/pages/` (17 files, including root `404.html`, `500.html`, and `/earn/404`):
 
-| Kind | Count |
-| --- | --- |
-| External `<script src>` | 666, all `/_next/static/...` (host `self`) |
-| Executable inline | 1 Turbopack bootstrap per file (17 unique SHA-256 hashes). Root `404.html` also has 2 App Router `__next_f` inlines |
-| `__NEXT_DATA__` | 16, `type="application/json"` (not `script-src`) |
-| JSON-LD | 1, on `/earn/sponsor`, `type="application/ld+json"` |
-| GTM, `gtag`, third-party `src` | 0 |
-| Theme FOUC script | 0. `data-theme="light"` is a static attribute on `<Html>` |
+| Kind                           | Count                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| External `<script src>`        | 666, all `/_next/static/...` (host `self`)                                                                          |
+| Executable inline              | 1 Turbopack bootstrap per file (17 unique SHA-256 hashes). Root `404.html` also has 2 App Router `__next_f` inlines |
+| `__NEXT_DATA__`                | 16, `type="application/json"` (not `script-src`)                                                                    |
+| JSON-LD                        | 1, on `/earn/sponsor`, `type="application/ld+json"`                                                                 |
+| GTM, `gtag`, third-party `src` | 0                                                                                                                   |
+| Theme FOUC script              | 0. `data-theme="light"` is a static attribute on `<Html>`                                                           |
 
 Each Turbopack inline is two `TURBOPACK.push({otherChunks, runtimeModuleIds})` calls in one tag. Size 1,033 to 1,696 bytes on product Pages HTML (211 bytes on the App Router 404). The chunk list is per route and is fixed at build. It does not include `__NEXT_DATA__`.
 
@@ -60,25 +61,27 @@ Next's Pages CSP guide. `proxy` mints a nonce, puts `'nonce-...'` in `script-src
 
 ## Decision outcome
 
-Proposed: option 2.
+Accepted (CTO, 7 Dec 2026): option 2. Build-time SHA-256 hashes. No per-request nonces.
 
-Production `script-src` becomes `'self'`, the SHA-256 hashes of every Pages (and App `_not-found`) inline bootstrap, and `https://challenges.cloudflare.com` for Privy Turnstile. No `'unsafe-inline'`. No `'unsafe-eval'`. Development may add `'unsafe-eval'`.
+Production `script-src` becomes `'self'`, the SHA-256 hashes of every Pages (and App `_not-found`) inline bootstrap, and `https://challenges.cloudflare.com` for Privy Turnstile. No `'unsafe-inline'`. No `'unsafe-eval'`. Development may add `'unsafe-eval'`. `style-src 'unsafe-inline'` stays.
 
-PR 18 implements it in `src/lib/security-headers.ts`, extends `tests/unit/security-headers.test.ts`, and adds a check that reruns the inventory in the appendix. Status stays Proposed until the CTO accepts (D2).
+`scripts/csp-hashes.mjs` runs after `next build`. It hashes executable inline scripts (not `__NEXT_DATA__` or `application/ld+json`) from `.next/server/pages/**/*.html` and `.next/server/app/**/*.html`. For remaining `getServerSideProps` (`ƒ`) routes it renders the same NextScript bootstrap Next emits: `getTurbopackChunkGroupBootstrap` from `.next/build-manifest.json` for `['/_app', page]`, then `htmlEscapeJsonString`. Those bootstraps are build-time constants. The script writes `.next/csp-manifest.json` (and copies into standalone). Hashes are never committed as constants in `src/lib/security-headers.ts` or anywhere else in source.
+
+`next.config.ts` `headers()` does not emit `Content-Security-Policy`. It evaluates before the post-build hashes exist, and a leftover `'unsafe-inline'` header would AND with the hashed policy. `src/proxy.ts` (Node.js) reads the manifest at request time and sets the complete production CSP from `contentSecurityPolicy('production', hashes)`. The deployed header cannot drift from the build: each `next build` overwrites the manifest, `pnpm build` runs the hasher, and the proxy only serves hashes from that artefact. Missing hashes fail closed (no `'unsafe-inline'` fallback).
 
 Dead hosts to remove in the same PR 18 pass (not present in `src/` except this policy, or only used on the server):
 
-| Host | Directive | Why dead |
-| --- | --- | --- |
-| `unpkg.com` | `style-src` | No reference in `src/` |
-| `fonts.googleapis.com` | `style-src`, `font-src` | `next/font` self-hosts. `src/utils/ogHelpers.ts` fetches CSS on the server for OG images |
-| `fonts.gstatic.com` | `font-src` | No reference in `src/` |
-| `us-assets.i.posthog.com` | `script-src` | Browser uses same-origin `/docs-keep` (rewrite in `next.config.ts`) |
-| `us.posthog.com` | `style-src`, `connect-src` | No reference in `src/` |
-| `internal-j.posthog.com` | `connect-src` | No reference in `src/` |
-| `ipapi.co` | `connect-src` | `src/pages/api/location.ts` is server-only |
-| `*.helius-rpc.com`, `wss://mainnet.helius-rpc.com` | `connect-src` | No RPC usage. `helius.webp` is a local image |
-| `loom.com`, `www.loom.com` | `child-src`, `frame-src` | No embed in `src/` |
+| Host                                               | Directive                  | Why dead                                                                                 |
+| -------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `unpkg.com`                                        | `style-src`                | No reference in `src/`                                                                   |
+| `fonts.googleapis.com`                             | `style-src`, `font-src`    | `next/font` self-hosts. `src/utils/ogHelpers.ts` fetches CSS on the server for OG images |
+| `fonts.gstatic.com`                                | `font-src`                 | No reference in `src/`                                                                   |
+| `us-assets.i.posthog.com`                          | `script-src`               | Browser uses same-origin `/docs-keep` (rewrite in `next.config.ts`)                      |
+| `us.posthog.com`                                   | `style-src`, `connect-src` | No reference in `src/`                                                                   |
+| `internal-j.posthog.com`                           | `connect-src`              | No reference in `src/`                                                                   |
+| `ipapi.co`                                         | `connect-src`              | `src/pages/api/location.ts` is server-only                                               |
+| `*.helius-rpc.com`, `wss://mainnet.helius-rpc.com` | `connect-src`              | No RPC usage. `helius.webp` is a local image                                             |
+| `loom.com`, `www.loom.com`                         | `child-src`, `frame-src`   | No embed in `src/`                                                                       |
 
 Keep `https://challenges.cloudflare.com` (`script-src` and `frame-src`). `@marsidev/react-turnstile` (via Privy) loads `https://challenges.cloudflare.com/turnstile/v0/api.js`. Keep Privy, Cloudinary, YouTube, PostHog `connect-src` and `ui_host` (`app.posthog.com`, `us.i.posthog.com`), and WalletConnect verify hosts that Privy still pulls.
 
@@ -92,7 +95,7 @@ Keep `https://challenges.cloudflare.com` (`script-src` and `frame-src`). `@marsi
 
 ### Confirmation
 
-When accepted, PR 18 drops `'unsafe-inline'` and `'unsafe-eval'` from the production policy. The unit test fails if they return, if a listed dead host returns, or if the inline-script inventory finds an unhashed tag. A production `next start` fetch of `/earn/signin/` must match the hashed bootstrap.
+Production `script-src` has no `'unsafe-inline'` or `'unsafe-eval'`. The unit test fails if they return, if a listed dead host returns, or if a source file stores hash constants. CI reruns the inventory after `next build` and fails on an unhashed executable inline, a restored unsafe directive, or a restored dead host. After `next start`, one static and one dynamic route return a `Content-Security-Policy` that matches the manifest.
 
 ## Appendix: rerun the measurements
 

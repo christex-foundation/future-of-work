@@ -17,6 +17,9 @@ describe('proxy request id', () => {
     expect(response.headers.get('x-middleware-request-x-request-id')).toBe(
       'abc12345',
     );
+    expect(response.headers.get('content-security-policy')).toContain(
+      "default-src 'self'",
+    );
   });
 
   it('replaces an unusable token and echoes the replacement', () => {

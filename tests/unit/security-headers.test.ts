@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   baselineSecurityHeaders,
+  contentSecurityPolicy,
+  CSP_DEAD_HOSTS,
+  parseCspManifest,
   type SecurityHeader,
 } from '@/lib/security-headers';
 
@@ -13,30 +16,21 @@ const root = path.resolve(
   '../..',
 );
 
-const PRODUCTION_CSP =
-  [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://us-assets.i.posthog.com https://challenges.cloudflare.com",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com",
-    "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com",
-    "media-src 'self' blob: data: https://res.cloudinary.com",
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "child-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://loom.com https://www.loom.com",
-    "frame-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://res.cloudinary.com https://loom.com https://www.loom.com",
-    "frame-ancestors 'self'",
-    "worker-src 'self'",
-    "manifest-src 'self'",
-    'upgrade-insecure-requests',
-  ].join('; ') + ';';
+const PRODUCTION_HASH = 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
 function headerValue(headers: readonly SecurityHeader[], key: string): string {
   const header = headers.find((item) => item.key === key);
   expect(header, key).toBeDefined();
   return header?.value ?? '';
+}
+
+function scriptSrc(csp: string): string {
+  return (
+    csp
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('script-src')) ?? ''
+  );
 }
 
 afterEach(() => {
@@ -56,9 +50,9 @@ describe('baselineSecurityHeaders', () => {
       'strict-origin-when-cross-origin',
     );
     expect(headerValue(headers, 'X-Frame-Options')).toBe('SAMEORIGIN');
-    expect(headerValue(headers, 'Content-Security-Policy')).toBe(
-      PRODUCTION_CSP,
-    );
+    expect(
+      headers.find((item) => item.key === 'Content-Security-Policy'),
+    ).toBeUndefined();
   });
 
   it('does not preload HSTS', () => {
@@ -85,27 +79,42 @@ describe('baselineSecurityHeaders', () => {
     expect(policy).not.toContain('encrypted-media=');
     expect(policy).not.toContain('clipboard-write=');
   });
+});
 
+describe('contentSecurityPolicy', () => {
   it('adds upgrade-insecure-requests only in production', () => {
-    expect(
-      headerValue(
-        baselineSecurityHeaders('development'),
-        'Content-Security-Policy',
-      ),
-    ).not.toContain('upgrade-insecure-requests');
-    expect(
-      headerValue(
-        baselineSecurityHeaders('production'),
-        'Content-Security-Policy',
-      ),
-    ).toContain('upgrade-insecure-requests');
+    expect(contentSecurityPolicy('development', [])).not.toContain(
+      'upgrade-insecure-requests',
+    );
+    expect(contentSecurityPolicy('production', [PRODUCTION_HASH])).toContain(
+      'upgrade-insecure-requests',
+    );
+  });
+
+  it('drops unsafe-inline and unsafe-eval from production script-src', () => {
+    const csp = contentSecurityPolicy('production', [PRODUCTION_HASH]);
+    const script = scriptSrc(csp);
+    expect(script).not.toMatch(/'unsafe-inline'/);
+    expect(script).not.toMatch(/'unsafe-eval'/);
+    expect(script).toContain(`'${PRODUCTION_HASH}'`);
+    expect(script).toContain('https://challenges.cloudflare.com');
+    expect(csp).toMatch(/style-src [^;]*'unsafe-inline'/);
+  });
+
+  it('allows unsafe-eval in development script-src', () => {
+    const script = scriptSrc(contentSecurityPolicy('development', []));
+    expect(script).toContain("'unsafe-eval'");
+  });
+
+  it('fails when a listed dead host returns', () => {
+    const csp = contentSecurityPolicy('production', [PRODUCTION_HASH]);
+    for (const host of CSP_DEAD_HOSTS) {
+      expect(csp, host).not.toContain(host);
+    }
   });
 
   it('drops removed service hosts and keeps Privy, Cloudinary, and YouTube', () => {
-    const csp = headerValue(
-      baselineSecurityHeaders('production'),
-      'Content-Security-Policy',
-    );
+    const csp = contentSecurityPolicy('production', [PRODUCTION_HASH]);
 
     expect(csp).not.toContain('earn-vibe');
     expect(csp).not.toContain('railway.app');
@@ -121,8 +130,24 @@ describe('baselineSecurityHeaders', () => {
     expect(csp).not.toContain('unpkg.com');
     expect(csp).not.toContain('fonts.googleapis.com');
     expect(csp).not.toContain('fonts.gstatic.com');
-    expect(csp).toContain("'unsafe-inline'");
-    expect(csp).toContain("'unsafe-eval'");
+    expect(csp).toContain('https://app.posthog.com');
+    expect(csp).toContain('https://us.i.posthog.com');
+  });
+
+  it('does not store hash constants in source', () => {
+    const source = readFileSync(
+      path.join(root, 'src/lib/security-headers.ts'),
+      'utf8',
+    );
+    expect(source).not.toMatch(/sha256-[A-Za-z0-9+/=]+/);
+  });
+});
+
+describe('parseCspManifest', () => {
+  it('reads hashes from a build artefact', () => {
+    expect(
+      parseCspManifest(JSON.stringify({ hashes: [PRODUCTION_HASH] })),
+    ).toEqual({ hashes: [PRODUCTION_HASH] });
   });
 });
 
@@ -155,6 +180,9 @@ describe('next.config headers()', () => {
     const rules = await config!.headers!();
     const baseline = rules.find((rule) => rule.source === '/:path*');
     expect(baseline?.headers).toEqual(baselineSecurityHeaders('production'));
+    expect(
+      baseline?.headers.find((item) => item.key === 'Content-Security-Policy'),
+    ).toBeUndefined();
   });
 
   it('keeps the policy out of a second copy in next.config.ts', () => {

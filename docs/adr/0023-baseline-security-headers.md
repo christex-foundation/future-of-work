@@ -7,6 +7,7 @@
 
 Updated: cleanup PR 5 removes the identity-check, spreadsheet, and analytics hosts from the policy and denies camera, microphone, and geolocation.
 Updated: FND-16 removes Google Fonts and unpkg from style-src and font-src. Fonts are self-hosted woff2 with font-display: swap.
+Updated: ADR-0039. Production script-src is hashed. `headers()` no longer sends Content-Security-Policy.
 
 ## Context and problem statement
 
@@ -38,7 +39,7 @@ Option 2. `baselineSecurityHeaders` returns this list for source `/:path*`:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy` denying unused features, listed below
 - `X-Frame-Options: SAMEORIGIN`
-- `Content-Security-Policy`, unchanged except for the host removed below
+- `Content-Security-Policy` is not on this list. `src/proxy.ts` sets it from the post-build hash manifest. Production `script-src` is `'self'`, SHA-256 hashes of Pages (and App `_not-found`) inline bootstraps, and `https://challenges.cloudflare.com`. No `'unsafe-inline'` or `'unsafe-eval'`. See [ADR-0039](0039-csp-method.md).
 
 `max-age` is 31536000 seconds (one year). `includeSubDomains` is the R-20 value. There is no `preload`. Preload is a one-way public list, and R-20 does not ask for it.
 
@@ -48,7 +49,7 @@ Option 2. `baselineSecurityHeaders` returns this list for source `/:path*`:
 
 Camera, microphone, and geolocation are not denied. `@sumsub/websdk` 2.5.0 sets its iframe `allow` to `camera; microphone; geolocation; clipboard-write`. A parent `camera=()` (or the same for microphone or geolocation) would block that iframe. The app does not call `getUserMedia` or `navigator.geolocation` itself. KYC still mounts `SumsubWebSdk`. `clipboard-write`, `autoplay`, `encrypted-media`, and `fullscreen` are not denied, because copy buttons and the YouTube iframes use them.
 
-The Content Security Policy no longer names `wss://earn-vibe-production.up.railway.app`. No rendered page opens that socket. `VibeCard` still contains the URL, and no other file imports `VibeCard`. Every other directive is unchanged, including `upgrade-insecure-requests` in production only.
+The Content Security Policy no longer names `wss://earn-vibe-production.up.railway.app`. No rendered page opens that socket. `VibeCard` still contains the URL, and no other file imports `VibeCard`. Production `script-src` is hashed per [ADR-0039](0039-csp-method.md). `upgrade-insecure-requests` stays production only. `src/proxy.ts` sets `Content-Security-Policy`. `headers()` in `next.config.ts` does not, so a leftover `'unsafe-inline'` policy cannot AND with the hashed one.
 
 `src/pages/api/token-icon.ts` no longer sets `X-Content-Type-Options`. The shared list already does.
 
@@ -60,4 +61,4 @@ The Content Security Policy no longer names `wss://earn-vibe-production.up.railw
 
 ### Confirmation
 
-`tests/unit/security-headers.test.ts` calls `baselineSecurityHeaders` and `next.config.ts` `headers()`.
+`tests/unit/security-headers.test.ts` calls `baselineSecurityHeaders`, `contentSecurityPolicy`, and `next.config.ts` `headers()`.

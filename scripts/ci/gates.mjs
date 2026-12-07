@@ -78,6 +78,7 @@ const requiredWhen = {
   ruleset: () => true,
   hygiene: ({ eventName }) => eventName === 'pull_request',
   policy: () => true,
+  csp: ({ docsOnly: onlyDocs }) => !onlyDocs,
   bundle: ({ docsOnly: onlyDocs }) => !onlyDocs,
 };
 
@@ -164,6 +165,7 @@ if (command === 'aggregate') {
     ruleset: process.env.RULESET_RESULT ?? '',
     hygiene: process.env.HYGIENE_RESULT ?? '',
     policy: process.env.POLICY_RESULT ?? '',
+    csp: process.env.CSP_RESULT ?? '',
     bundle: process.env.BUNDLE_RESULT ?? '',
   });
   if (!result.ok) fail(result.reason);

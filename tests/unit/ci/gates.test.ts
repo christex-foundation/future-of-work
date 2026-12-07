@@ -221,6 +221,7 @@ describe('aggregate', () => {
     RULESET_RESULT: 'success',
     HYGIENE_RESULT: 'success',
     POLICY_RESULT: 'success',
+    CSP_RESULT: 'success',
     BUNDLE_RESULT: 'success',
   });
 
@@ -250,6 +251,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
     });
 
@@ -265,6 +267,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
     });
 
@@ -326,6 +329,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
@@ -352,6 +356,16 @@ describe('aggregate', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('bundle is skipped, required success\n');
+  });
+
+  it('fails when a code change skips csp', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      CSP_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('csp is skipped, required success\n');
   });
 
   it('fails closed when changes did not succeed', () => {

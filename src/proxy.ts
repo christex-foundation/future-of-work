@@ -1,6 +1,35 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { REQUEST_ID_HEADER, requestIdFromHeader } from '@/lib/request-id';
+import {
+  applyContentSecurityPolicy,
+  parseCspManifest,
+} from '@/lib/security-headers';
+
+let cachedCspHashes: readonly string[] | undefined;
+
+function cspScriptHashes(): readonly string[] {
+  if (cachedCspHashes) {
+    return cachedCspHashes;
+  }
+  const files = [
+    path.join(process.cwd(), '.next', 'csp-manifest.json'),
+    path.join(process.cwd(), '.next', 'server', 'csp-manifest.json'),
+  ];
+  for (const file of files) {
+    try {
+      const raw = readFileSync(/*turbopackIgnore: true*/ file, 'utf8');
+      cachedCspHashes = parseCspManifest(raw).hashes;
+      return cachedCspHashes;
+    } catch {
+      continue;
+    }
+  }
+  cachedCspHashes = [];
+  return cachedCspHashes;
+}
 
 export function proxy(request: NextRequest): NextResponse {
   const requestId = requestIdFromHeader(request.headers.get(REQUEST_ID_HEADER));
@@ -12,6 +41,11 @@ export function proxy(request: NextRequest): NextResponse {
     },
   });
   response.headers.set(REQUEST_ID_HEADER, requestId);
+  applyContentSecurityPolicy(
+    response.headers,
+    process.env.NODE_ENV ?? '',
+    cspScriptHashes(),
+  );
   return response;
 }
 
