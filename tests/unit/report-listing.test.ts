@@ -15,7 +15,7 @@ vi.hoisted(() => {
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   findFirst: vi.fn(),
-  findUnique: vi.fn(),
+  listingFindFirst: vi.fn(),
 }));
 
 vi.mock('@/prisma', () => ({
@@ -25,7 +25,7 @@ vi.mock('@/prisma', () => ({
       findFirst: mocks.findFirst,
     },
     bounties: {
-      findUnique: mocks.findUnique,
+      findFirst: mocks.listingFindFirst,
     },
   },
 }));
@@ -73,10 +73,10 @@ describe('POST /api/report-listing', () => {
   beforeEach(() => {
     mocks.create.mockReset();
     mocks.findFirst.mockReset();
-    mocks.findUnique.mockReset();
+    mocks.listingFindFirst.mockReset();
     mocks.create.mockResolvedValue({ id: 'report-1' });
     mocks.findFirst.mockResolvedValue(null);
-    mocks.findUnique.mockResolvedValue({
+    mocks.listingFindFirst.mockResolvedValue({
       id: 'listing-1',
       title: 'A listing',
       slug: 'a-listing',
@@ -153,6 +153,17 @@ describe('POST /api/report-listing', () => {
     expect(logged).not.toContain('Ada@Example.com');
     expect(logged).not.toContain('ada@example.com');
     expect(logged).not.toContain('203.0.113.50');
+    expect(mocks.listingFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'listing-1',
+          isPublished: true,
+          isPrivate: false,
+          isActive: true,
+          isArchived: false,
+        },
+      }),
+    );
     expect(axios.post).not.toHaveBeenCalled();
     expect(axios.get).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -211,23 +222,26 @@ describe('POST /api/report-listing', () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when the listing id does not exist', async () => {
-    const identifiers: string[] = [];
-    vi.spyOn(reportListingRateLimiter, 'limit').mockImplementation(
-      async (identifier: string) => {
-        identifiers.push(identifier);
-        return allowedLimit;
-      },
-    );
-    mocks.findUnique.mockResolvedValue(null);
-    const response = await POST(post(validBody));
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({
-      error: 'Invalid request',
-    });
-    expect(mocks.create).not.toHaveBeenCalled();
-    expect(identifiers).toEqual(['ip:unknown']);
-  });
+  it.each(['unpublished', 'private', 'missing'] as const)(
+    'returns 400 for a %s listing without listing or email buckets',
+    async () => {
+      const identifiers: string[] = [];
+      vi.spyOn(reportListingRateLimiter, 'limit').mockImplementation(
+        async (identifier: string) => {
+          identifiers.push(identifier);
+          return allowedLimit;
+        },
+      );
+      mocks.listingFindFirst.mockResolvedValue(null);
+      const response = await POST(post(validBody));
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error: 'Invalid request',
+      });
+      expect(mocks.create).not.toHaveBeenCalled();
+      expect(identifiers).toEqual(['ip:unknown']);
+    },
+  );
 
   it('returns 200 without inserting a duplicate within the window', async () => {
     mocks.findFirst
@@ -295,7 +309,7 @@ describe('POST /api/report-listing', () => {
     const response = await POST(post({ listingId: '' }));
     expect(response.status).toBe(429);
     expect(mocks.create).not.toHaveBeenCalled();
-    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.listingFindFirst).not.toHaveBeenCalled();
   });
 
   it('returns 429 when the listing limiter rejects', async () => {
