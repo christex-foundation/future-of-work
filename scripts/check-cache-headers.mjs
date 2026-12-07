@@ -20,6 +20,7 @@ const REQUIRED_PERSONAL_PROBES = [
   '/api/listings/bookmark/status',
   '/earn/claim/x',
   '/earn/dashboard/',
+  '/earn/new',
 ];
 
 const arg = (flag, fallback) => {
@@ -49,6 +50,11 @@ const sMaxAge = (value) => {
 };
 
 const isNoStore = (value) => /\bno-store\b/i.test(value);
+
+const isPersonal = (value) => {
+  const lower = value.toLowerCase();
+  return /\bprivate\b/.test(lower) && /\bno-store\b/.test(lower);
+};
 
 const classify = (value) => {
   const lower = value.toLowerCase();
@@ -104,6 +110,9 @@ const matchesSource = (source, routePath) => {
 const concretePath = (inventoryPath) =>
   inventoryPath.replace(/\[[^\]]+\]/g, 'x');
 
+const withoutComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 if (!fs.existsSync(vercelPath)) {
   problems.push(`vercel.json missing: ${path.relative(root, vercelPath)}`);
 }
@@ -150,12 +159,15 @@ if (parsed !== undefined) {
     problems.push('/healthz must be no-store');
   }
 
-  const hasDashboardNoStore = classified.some(
-    (rule) =>
-      rule.class === 'no-store' && rule.source.includes('/earn/dashboard'),
+  const dashboardRules = classified.filter((rule) =>
+    rule.source.includes('/earn/dashboard'),
   );
-  if (!hasDashboardNoStore) {
+  if (!dashboardRules.some((rule) => isNoStore(rule.value))) {
     problems.push('missing no-store for personal responses');
+  } else if (!dashboardRules.some((rule) => isPersonal(rule.value))) {
+    problems.push(
+      'personal route /earn/dashboard needs private, no-store (bare no-store is not enough)',
+    );
   }
 
   const apiCatchAll = classified.find(
@@ -168,11 +180,15 @@ if (parsed !== undefined) {
     problems.push('/api/:path* must not be no-store');
   }
 
-  const noStoreRules = classified.filter((rule) => rule.class === 'no-store');
   for (const probe of REQUIRED_PERSONAL_PROBES) {
-    const hit = noStoreRules.some((rule) => matchesSource(rule.source, probe));
-    if (!hit) {
+    const hits = classified.filter((rule) => matchesSource(rule.source, probe));
+    const noStoreHits = hits.filter((rule) => isNoStore(rule.value));
+    if (!noStoreHits.length) {
       problems.push(`missing no-store for ${probe}`);
+    } else if (!noStoreHits.every((rule) => isPersonal(rule.value))) {
+      problems.push(
+        `personal route ${probe} needs private, no-store (bare no-store is not enough)`,
+      );
     }
   }
 
@@ -183,58 +199,88 @@ if (parsed !== undefined) {
   const checkingRepoVercel =
     path.resolve(vercelPath) === path.resolve(root, 'vercel.json');
 
-  if (checkingRepoVercel && fs.existsSync(inventoryPath)) {
-    const helperAbs = path.join(root, 'src/lib/cache-control.ts');
-    const helperText = fs.existsSync(helperAbs)
-      ? fs.readFileSync(helperAbs, 'utf8')
-      : '';
-    const helperSetsNoStore = /\bno-store\b/.test(helperText);
-    const coveringWrappers = WRAPPER_RELS.filter((rel) => {
-      const abs = path.join(root, rel);
-      if (!fs.existsSync(abs)) {
-        return false;
-      }
-      const text = fs.readFileSync(abs, 'utf8');
-      if (/Cache-Control/i.test(text) && /\bno-store\b/.test(text)) {
-        return true;
-      }
-      return helperSetsNoStore && /\bsetPersonalCacheControl\b/.test(text);
-    }).map((rel) => path.basename(rel, '.ts'));
-
-    let inventory;
-    try {
-      inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
-    } catch (error) {
-      problems.push(`route inventory is not JSON: ${error.message}`);
-    }
-
-    const routes = Array.isArray(inventory?.routes) ? inventory.routes : [];
-    for (const route of routes) {
-      if (route?.auth !== 'authenticated' && route?.auth !== 'role-gated') {
-        continue;
-      }
-      const routePath = typeof route.path === 'string' ? route.path : '';
-      const file = typeof route.file === 'string' ? route.file : '';
-      const probe = concretePath(routePath);
-      if (noStoreRules.some((rule) => matchesSource(rule.source, probe))) {
-        continue;
-      }
-
-      let wrapped = false;
-      const abs = path.join(root, file);
-      if (coveringWrappers.length && fs.existsSync(abs)) {
-        const text = fs.readFileSync(abs, 'utf8');
-        wrapped = coveringWrappers.some((name) =>
-          new RegExp(`\\b${name}\\b`).test(text),
-        );
-      }
-      if (wrapped) {
-        continue;
-      }
-
+  if (checkingRepoVercel) {
+    if (!fs.existsSync(inventoryPath)) {
       problems.push(
-        `authenticated route ${routePath} has neither wrapper no-store nor a matching Cache-Control rule`,
+        'route-inventory.json missing: docs/architecture/route-inventory.json',
       );
+    } else {
+      let inventory;
+      let inventoryText;
+      try {
+        inventoryText = fs.readFileSync(inventoryPath, 'utf8');
+      } catch (error) {
+        problems.push(`route inventory is not readable: ${error.message}`);
+      }
+      if (inventoryText !== undefined) {
+        try {
+          inventory = JSON.parse(inventoryText);
+        } catch (error) {
+          problems.push(`route inventory is not JSON: ${error.message}`);
+        }
+      }
+
+      if (inventory !== undefined) {
+        const helperAbs = path.join(root, 'src/lib/cache-control.ts');
+        const helperText = fs.existsSync(helperAbs)
+          ? fs.readFileSync(helperAbs, 'utf8')
+          : '';
+        const helperSetsPersonal = isPersonal(helperText);
+        const coveringWrappers = WRAPPER_RELS.filter((rel) => {
+          const abs = path.join(root, rel);
+          if (!fs.existsSync(abs)) {
+            return false;
+          }
+          const text = withoutComments(fs.readFileSync(abs, 'utf8'));
+          if (/Cache-Control/i.test(text) && isPersonal(text)) {
+            return true;
+          }
+          return helperSetsPersonal && /\bsetPersonalCacheControl\b/.test(text);
+        }).map((rel) => path.basename(rel, '.ts'));
+
+        const personalRules = classified.filter((rule) =>
+          isPersonal(rule.value),
+        );
+        const bareNoStoreRules = classified.filter(
+          (rule) => isNoStore(rule.value) && !isPersonal(rule.value),
+        );
+        const routes = Array.isArray(inventory?.routes) ? inventory.routes : [];
+        for (const route of routes) {
+          if (route?.auth !== 'authenticated' && route?.auth !== 'role-gated') {
+            continue;
+          }
+          const routePath = typeof route.path === 'string' ? route.path : '';
+          const file = typeof route.file === 'string' ? route.file : '';
+          const probe = concretePath(routePath);
+          let wrapped = false;
+          const abs = path.join(root, file);
+          if (coveringWrappers.length && file && fs.existsSync(abs)) {
+            const text = withoutComments(fs.readFileSync(abs, 'utf8'));
+            wrapped = coveringWrappers.some((name) =>
+              new RegExp(`\\b${name}\\s*\\(`).test(text),
+            );
+          }
+          if (wrapped) {
+            continue;
+          }
+
+          const personalHit = personalRules.some((rule) =>
+            matchesSource(rule.source, probe),
+          );
+          const bareHit = bareNoStoreRules.some((rule) =>
+            matchesSource(rule.source, probe),
+          );
+          if (bareHit) {
+            problems.push(
+              `authenticated route ${routePath} needs private, no-store (bare no-store is not enough)`,
+            );
+          } else if (!personalHit) {
+            problems.push(
+              `authenticated route ${routePath} has neither wrapper no-store nor a matching Cache-Control rule`,
+            );
+          }
+        }
+      }
     }
   }
 }

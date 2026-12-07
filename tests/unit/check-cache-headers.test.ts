@@ -92,15 +92,19 @@ const writeInventoryRoot = (options: {
     readonly auth: string;
   }[];
   readonly files?: Readonly<Record<string, string>>;
+  readonly inventoryBody?: string;
+  readonly skipInventory?: boolean;
 }): string => {
   const dir = mkdtempSync(path.join(tmpdir(), 'cache-headers-root-'));
   temps.push(dir);
   writeFileSync(path.join(dir, 'vercel.json'), JSON.stringify(options.vercel));
-  mkdirSync(path.join(dir, 'docs/architecture'), { recursive: true });
-  writeFileSync(
-    path.join(dir, 'docs/architecture/route-inventory.json'),
-    JSON.stringify({ routes: options.routes }),
-  );
+  if (!options.skipInventory) {
+    mkdirSync(path.join(dir, 'docs/architecture'), { recursive: true });
+    writeFileSync(
+      path.join(dir, 'docs/architecture/route-inventory.json'),
+      options.inventoryBody ?? JSON.stringify({ routes: options.routes }),
+    );
+  }
   for (const [rel, body] of Object.entries(options.files ?? {})) {
     const abs = path.join(dir, rel);
     mkdirSync(path.dirname(abs), { recursive: true });
@@ -132,6 +136,7 @@ const passingConfig = {
     rule('/_next/static/:path*', 'public, max-age=31536000, immutable'),
     rule('/healthz', 'no-store'),
     rule('/earn/dashboard/:path*', 'private, no-store'),
+    rule('/earn/new', 'private, no-store'),
     rule('/earn/claim/:claimCode', 'private, no-store'),
     rule('/api/user', 'private, no-store'),
     rule('/api/wallet/:path*', 'private, no-store'),
@@ -242,6 +247,9 @@ describe('check-cache-headers', () => {
     expect(
       hasCacheControl(rules, '/earn/dashboard/', 'private, no-store'),
     ).toBe(true);
+    expect(hasCacheControl(rules, '/earn/new/', 'private, no-store')).toBe(
+      true,
+    );
     expect(
       hasCacheControl(rules, '/earn/claim/:claimCode/', 'private, no-store'),
     ).toBe(true);
@@ -310,6 +318,166 @@ describe('check-cache-headers', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('OK\n');
+  });
+
+  it('fails when route-inventory.json is missing', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      skipInventory: true,
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('route-inventory.json missing');
+  });
+
+  it('fails when route-inventory.json is not JSON', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      inventoryBody: '{',
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('route inventory is not JSON');
+  });
+
+  it('fails when a personal probe is bare no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: passingConfig.headers.map((item) =>
+          item.source === '/earn/dashboard/:path*'
+            ? rule(item.source, 'no-store')
+            : item,
+        ),
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'personal route /earn/dashboard/ needs private, no-store (bare no-store is not enough)',
+    );
+    expect(result.stdout).not.toContain('/healthz must be no-store');
+  });
+
+  it('rejects a wrapper file that only comments private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/legacy/me',
+          file: 'src/pages/api/legacy/me.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          '// Cache-Control: private, no-store\nexport const withAuth = (handler) => handler;\n',
+        'src/pages/api/legacy/me.ts':
+          'export default withAuth(async function handler() {});\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/legacy/me has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
+  it('fails when a later matching rule is bare no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: [...passingConfig.headers, rule('/earn/:path*', 'no-store')],
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'personal route /earn/new needs private, no-store (bare no-store is not enough)',
+    );
+    expect(result.stdout).toContain(
+      'personal route /earn/dashboard/ needs private, no-store (bare no-store is not enough)',
+    );
+  });
+
+  it('rejects an inventory-authenticated route that only mentions withAuth in a comment', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/commented',
+          file: 'src/pages/api/commented.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          "res.setHeader('Cache-Control', 'private, no-store');\n",
+        'src/pages/api/commented.ts':
+          '/* wrap with withAuth(handler) */\nexport default async function handler() {}\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/commented has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
+  it('rejects an inventory-authenticated route that only mentions withAuth', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/mentioned',
+          file: 'src/pages/api/mentioned.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          "res.setHeader('Cache-Control', 'private, no-store');\n",
+        'src/pages/api/mentioned.ts':
+          "import { withAuth } from '@/features/auth/utils/withAuth';\nexport default async function handler() {}\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/mentioned has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
+  it('rejects an inventory-authenticated route covered only by bare no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/secret/:path*', 'no-store'),
+        ],
+      },
+      routes: [
+        {
+          path: '/api/secret/me',
+          file: 'src/app/api/secret/me/route.ts',
+          auth: 'authenticated',
+        },
+      ],
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/secret/me needs private, no-store (bare no-store is not enough)',
+    );
   });
 
   it('accepts an inventory-authenticated Pages route covered by a wrapper', () => {
