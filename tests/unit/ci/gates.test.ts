@@ -221,6 +221,7 @@ describe('aggregate', () => {
     RULESET_RESULT: 'success',
     HYGIENE_RESULT: 'success',
     POLICY_RESULT: 'success',
+    CSP_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -249,6 +250,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -263,6 +265,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(1);
@@ -323,6 +326,7 @@ describe('aggregate', () => {
       IMAGE_RESULT: 'skipped',
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 

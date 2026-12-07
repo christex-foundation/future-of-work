@@ -69,7 +69,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | 0036 | — | Skipped. Not in this tree yet |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
 | 0038 | — | Skipped. Not in this tree yet |
-| [0039](adr/0039-csp-method.md) | CSP on the Pages Router without `unsafe-inline` | Proposed |
+| [0039](adr/0039-csp-method.md) | CSP on the Pages Router without `unsafe-inline` | Accepted (CTO, 7 Dec 2026) |
 | [0040](adr/0040-course-content-format-and-storage.md) | Course content as imported Markdown and JSON packages, stored as database rows | Proposed |
 | [0041](adr/0041-learning-progress-and-offline-sync.md) | Learning progress and offline sync on the Serwist shell | Proposed |
 | [0042](adr/0042-assessment-storage-and-scoring.md) | Server-authoritative assessments, timed attempts and stage completion | Proposed |

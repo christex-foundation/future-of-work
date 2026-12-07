@@ -6,9 +6,9 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, and `policy`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, and `csp`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
 
-`changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, and `semgrep` skip, and `ci` still succeeds. `policy` still runs. A non-markdown path keeps every gate.
+`changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, `semgrep`, and `csp` skip, and `ci` still succeeds. `policy` and `ruleset` still run. A non-markdown path keeps every gate.
 
 `hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `develop` or `hotfix/<name>` or `ops/<name>`, and that a new direct dependency has the `deps-approved` label.
 
@@ -20,7 +20,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
 
-`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers, and `headers()` sends them on `/:path*`. The Content Security Policy names Privy, Solana, PostHog, WalletConnect, and Cloudinary. It does not name `earn-vibe-production.up.railway.app`. See [ADR-0023](../adr/0023-baseline-security-headers.md).
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers. `headers()` sends them on `/:path*` except `Content-Security-Policy`. After `next build`, `scripts/csp-hashes.mjs` writes `.next/csp-manifest.json`. `src/proxy.ts` sets the production CSP from that artefact. See [ADR-0023](../adr/0023-baseline-security-headers.md) and [ADR-0039](../adr/0039-csp-method.md).
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
@@ -74,7 +74,7 @@ On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docke
 
 The fields are `ts`, `level`, `msg`, `requestId`, and `env`. `env` is `APP_ENV`, or `unset` when that variable is empty. `sha` is present only when `GIT_SHA` is set.
 
-`src/proxy.ts` reads `x-request-id`. It keeps the value when the value is 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Otherwise it generates a UUID. It sets that value on the request forwarded to the route and on the response.
+`src/proxy.ts` reads `x-request-id`. It keeps the value when the value is 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Otherwise it generates a UUID. It sets that value on the request forwarded to the route and on the response. In the same pass it sets `Content-Security-Policy` from `contentSecurityPolicy` and the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
 
 App Router logs read that request header from the Next.js request store. Pages routes that use `withAuth`, `withSponsorAuth`, or `withAgentAuth` bind the same header for the handler. `POST /api/email/manual/support` binds it too, because that route rate-limits before auth. Other Pages routes still return the header. Their log lines have `requestId` null until they bind it.
 

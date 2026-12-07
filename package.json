@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "cross-env NODE_ENV=development next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build && node --experimental-strip-types --no-warnings scripts/csp-hashes.mjs",
     "start": "cross-env NODE_ENV=production next start",
     "lint": "oxlint . --quiet && node scripts/check-pages-tests.mjs && node scripts/ci/check-sldtp-readmes.mjs",
     "format": "oxlint . --fix --quiet && oxfmt --write .",
