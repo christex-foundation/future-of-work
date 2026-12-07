@@ -67,7 +67,6 @@ const passingConfig = {
     rule('/', 'public, s-maxage=60, stale-while-revalidate=600'),
     rule('/_next/static/:path*', 'public, max-age=31536000, immutable'),
     rule('/healthz', 'no-store'),
-    rule('/api/:path*', 'no-store'),
     rule('/earn/dashboard/:path*', 'no-store'),
   ],
 };
@@ -132,5 +131,20 @@ describe('check-cache-headers', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('missing no-store for personal responses');
+  });
+
+  it('fails when /api/:path* is no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/:path*', 'no-store'),
+        ],
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('/api/:path* must not be no-store');
   });
 });

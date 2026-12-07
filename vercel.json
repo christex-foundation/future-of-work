@@ -48,15 +48,6 @@
       ]
     },
     {
-      "source": "/api/:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
-      ]
-    },
-    {
       "source": "/earn/dashboard",
       "headers": [
         {

@@ -100,15 +100,22 @@ if (parsed !== undefined) {
     problems.push('/healthz must be no-store');
   }
 
-  const hasApiNoStore = classified.some(
-    (rule) => rule.class === 'no-store' && rule.source.includes('/api'),
-  );
   const hasDashboardNoStore = classified.some(
     (rule) =>
       rule.class === 'no-store' && rule.source.includes('/earn/dashboard'),
   );
-  if (!hasApiNoStore || !hasDashboardNoStore) {
+  if (!hasDashboardNoStore) {
     problems.push('missing no-store for personal responses');
+  }
+
+  const apiCatchAll = classified.find(
+    (rule) =>
+      rule.source === '/api/:path*' ||
+      rule.source === '/api/(.*)' ||
+      rule.source === '/api/:path(.*)',
+  );
+  if (apiCatchAll?.class === 'no-store') {
+    problems.push('/api/:path* must not be no-store');
   }
 }
 
