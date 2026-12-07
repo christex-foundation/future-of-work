@@ -7,7 +7,7 @@
 
 ## Amendment (2026-12-07)
 
-`vercel.json` sets the function region to `fra1`. Cache classes: immutable static, short shared cache for public HTML, `no-store` for personal responses and `/healthz`. Personal APIs send `private, no-store` from the Pages auth wrappers and targeted prefixes (not `/api/:path*`).
+`vercel.json` sets the function region to `fra1`. Cache classes are immutable static assets, a short shared cache for public HTML, `private, no-store` for personal responses, and `no-store` for `/healthz`. Personal responses require `private` and `no-store` together. Bare `no-store` is not enough. `scripts/check-cache-headers.mjs` credits `withAuth`, `withSponsorAuth`, and `withAgentAuth` only in call form. That check fails when `docs/architecture/route-inventory.json` is missing or is not JSON. Personal APIs use those wrapper calls or a targeted prefix. The prefix is not `/api/:path*`. `/earn/new` is personal because `getServerSideProps` in `src/pages/earn/new/index.tsx` forwards the request cookie to `/api/user`.
 
 ## Context and problem statement
 
