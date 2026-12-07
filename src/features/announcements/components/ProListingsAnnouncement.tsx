@@ -18,8 +18,9 @@ import { RandomArrow } from '@/features/pro/components/RandomArrow';
 const LOCAL_STORAGE_KEY = 'sponsorAnnouncementsSeen-pro-listings';
 
 const font = localFont({
-  src: '../../../../public/PerfectlyNineties.otf',
+  src: '../../../../public/fonts/PerfectlyNineties.woff2',
   variable: '--font-perfectly-nineties',
+  display: 'swap',
   preload: false,
 });
 

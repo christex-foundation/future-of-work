@@ -1,9 +1,3 @@
-import {
-  Bricolage_Grotesque,
-  Fraunces,
-  Hanken_Grotesk,
-  Manrope,
-} from 'next/font/google';
 import localFont from 'next/font/local';
 
 /**
@@ -29,17 +23,17 @@ const satoshi = localFont({
 const archivo = localFont({
   src: [
     {
-      path: '../../public/fonts/Archivo_SemiExpanded-Regular.ttf',
+      path: '../../public/fonts/Archivo_SemiExpanded-Regular.woff2',
       weight: '400',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Archivo_SemiExpanded-SemiBold.ttf',
+      path: '../../public/fonts/Archivo_SemiExpanded-SemiBold.woff2',
       weight: '600',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Archivo_SemiExpanded-Bold.ttf',
+      path: '../../public/fonts/Archivo_SemiExpanded-Bold.woff2',
       weight: '700',
       style: 'normal',
     },
@@ -53,7 +47,7 @@ const archivo = localFont({
  * Supports weights 100-900 (use font-weight to control)
  */
 const dmSans = localFont({
-  src: '../../public/fonts/DMSans-Variable.ttf',
+  src: '../../public/fonts/DMSans-Variable.woff2',
   variable: '--font-dm-sans',
   display: 'swap',
   weight: '100 900',
@@ -63,43 +57,51 @@ const dmSans = localFont({
  * Fraunces - Serif display font for the Future of Work brand.
  * Used for hero/section headings and the wordmark (matches the design system).
  */
-const fraunces = Fraunces({
-  subsets: ['latin'],
+const fraunces = localFont({
+  src: [
+    {
+      path: '../../public/fonts/Fraunces-latin-variable.woff2',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Fraunces-latin-variable-italic.woff2',
+      style: 'italic',
+    },
+  ],
   variable: '--font-fraunces',
   display: 'swap',
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+  weight: '100 900',
 });
 
 /**
  * Bricolage Grotesque - Chunky display font for the "Pop" listing detail theme.
  */
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
+const bricolage = localFont({
+  src: '../../public/fonts/BricolageGrotesque-latin-variable.woff2',
   variable: '--font-bricolage',
   display: 'swap',
-  weight: ['500', '700', '800'],
+  weight: '200 800',
 });
 
 /**
  * Manrope - Friendly body font paired with Bricolage on the "Pop" listing theme.
  */
-const manrope = Manrope({
-  subsets: ['latin'],
+const manrope = localFont({
+  src: '../../public/fonts/Manrope-latin-variable.woff2',
   variable: '--font-manrope',
   display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
+  weight: '200 800',
 });
 
 /**
  * Hanken Grotesk - Calm grotesk body font for the Daybreak landing,
  * paired with Fraunces (matches the agreed design system).
  */
-const hanken = Hanken_Grotesk({
-  subsets: ['latin'],
+const hanken = localFont({
+  src: '../../public/fonts/HankenGrotesk-latin-variable.woff2',
   variable: '--font-hanken',
   display: 'swap',
-  weight: ['400', '500', '600', '700'],
+  weight: '100 900',
 });
 
 /**

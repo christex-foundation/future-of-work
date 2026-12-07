@@ -1,6 +1,7 @@
 import Image from 'next/image';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 
 interface SkillBannerProps {
   skillName: string;
@@ -14,7 +15,10 @@ export function SkillBanner({ skillName }: SkillBannerProps) {
   return (
     <div className="relative flex h-52 w-full flex-col items-center md:h-72">
       <Image
-        src={ASSET_URL + '/banner/banner'}
+        src={cloudinaryDeliveryUrl(ASSET_URL + '/banner/banner', {
+          saveData: false,
+          extra: ['w_1440'],
+        })}
         alt={skillName}
         width={1440}
         height={290}
