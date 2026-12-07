@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
+import { withPersonalCache } from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 // nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
@@ -13,7 +14,7 @@ if (!PUBLIC_ROUTES.has(PRO_PERKS_PATH)) {
   throw new Error(`${PRO_PERKS_PATH} must stay on the public-route list`);
 }
 
-export async function GET() {
+async function getProPerks(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -40,15 +41,7 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(
-      { perks },
-      {
-        status: 200,
-        headers: {
-          'Cache-Control': 'private, no-store',
-        },
-      },
-    );
+    return NextResponse.json({ perks }, { status: 200 });
   } catch (error) {
     logger.error('Error fetching pro perks:', error);
     return NextResponse.json(
@@ -56,4 +49,8 @@ export async function GET() {
       { status: 500 },
     );
   }
+}
+
+export async function GET(): Promise<Response> {
+  return withPersonalCache(getProPerks)();
 }

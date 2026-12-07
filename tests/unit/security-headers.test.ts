@@ -101,9 +101,26 @@ describe('contentSecurityPolicy', () => {
     expect(csp).toMatch(/style-src [^;]*'unsafe-inline'/);
   });
 
-  it('allows unsafe-eval in development script-src', () => {
-    const script = scriptSrc(contentSecurityPolicy('development', []));
-    expect(script).toContain("'unsafe-eval'");
+  it('relaxes script-src only when nodeEnv is development', () => {
+    const development = scriptSrc(contentSecurityPolicy('development', []));
+    expect(development).toContain("'unsafe-inline'");
+    expect(development).toContain("'unsafe-eval'");
+
+    const strictCases: readonly (string | undefined)[] = [
+      'production',
+      '',
+      undefined,
+    ];
+    for (const nodeEnv of strictCases) {
+      const csp = contentSecurityPolicy(nodeEnv, [PRODUCTION_HASH]);
+      const script = scriptSrc(csp);
+      expect(script, String(nodeEnv)).not.toMatch(/'unsafe-inline'/);
+      expect(script, String(nodeEnv)).not.toMatch(/'unsafe-eval'/);
+      expect(script, String(nodeEnv)).toContain(`'${PRODUCTION_HASH}'`);
+      if (nodeEnv !== 'production') {
+        expect(csp, String(nodeEnv)).not.toContain('upgrade-insecure-requests');
+      }
+    }
   });
 
   it('fails when a listed dead host returns', () => {
