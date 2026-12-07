@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Christex pre-commit hooks (Secure Coding Standard v1.2).
+# Copied from christex-foundation/engineering-standards@400eff2211ea077a316b0556937503e48536f198
+# and kept next to Husky (lint-staged). Install the framework separately:
+#   pipx install pre-commit && pre-commit install
+#
+# Pin `rev` to the commit SHA of the v8.30.1 tag (same CLI version as CI).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e
+    hooks:
+      - id: gitleaks
