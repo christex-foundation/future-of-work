@@ -358,6 +358,16 @@ describe('aggregate', () => {
     expect(result.stderr).toBe('bundle is skipped, required success\n');
   });
 
+  it('fails when a code change skips csp', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      CSP_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('csp is skipped, required success\n');
+  });
+
   it('fails closed when changes did not succeed', () => {
     const result = runCli(['aggregate'], {
       ...greenPr(),
