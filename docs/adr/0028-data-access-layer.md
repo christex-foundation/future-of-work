@@ -3,9 +3,9 @@
 - Status: Proposed
 - Date: 2026-12-01
 - Deciders: Pending review
-- Relates to: [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0009](0009-src-sldtp-module-boundary.md), [ADR-0014](0014-pages-router-only.md), [data-access inventory](../architecture/data-access-inventory.md)
+- Relates to: [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0009](0009-src-sldtp-module-boundary.md), [ADR-0014](0014-pages-router-only.md), [data-access inventory](../architecture/data-access-inventory.md), [route inventory](../architecture/route-inventory.json)
 
-Updated: grants removed (cleanup PR 2). Hackathon pages and `/api/hello` are removed (cleanup PR 3).
+Updated: grants removed (cleanup PR 2). Hackathon pages and `/api/hello` are removed (cleanup PR 3). FND-22 adds the route inventory and the auth wrapper matrix.
 
 0028 is the next free number. 0027 is Sentry. 0020 is reserved and is not in this tree. 0025 is [Postgres TLS](0025-postgres-tls-verify.md).
 
@@ -145,26 +145,22 @@ The queue retries a job. A write that a job calls must leave the same row if it 
 
 `scripts/*.mjs` open `mysql2` directly. They are dev seeds, not routes. They still count as database access. They call `data/` with `SystemAuthContext` and a `job` of the script name. They do not gain new `mysql2` calls. New functions do not use `$queryRaw`, `$queryRawUnsafe`, or `$executeRawUnsafe`. Existing raw SQL is rewritten to the Prisma query API in that domain's pull request, or it stays until the engine decision if it cannot be expressed that way. The pull request says which.
 
-### Public routes
+### Route inventory
 
-The list is `src/lib/server/public-routes.ts`.
+The list is [`docs/architecture/route-inventory.json`](../architecture/route-inventory.json). `scripts/check-route-inventory.mjs` derives it from each Pages and App Router handler. It does not classify from the path name.
 
-```ts
-type PublicRoute = {
-  readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  readonly path: string;
-};
+Each route has one auth class and one input class.
 
-export const publicRoutes: readonly PublicRoute[] = [
-  { method: "GET", path: "/api/listings/live" },
-];
-```
+- Auth: `public` (no required session), `authenticated` (`withAuth`, `getUserSession`, or a required `getPrivyToken`), `role-gated` (`withSponsorAuth`, `withAgentAuth`, a GOD 403, or a client-only `SponsorLayout` / `ListingBuilder` page).
+- Input: `validated` (zod `parse` / `safeParse` on the request), `no-input`, `legacy` (request input without a schema).
 
-`path` is the Next.js route. Dynamic segments stay in brackets, as in `/api/listings/details/[slug]`. There is no regular expression in the list.
+A new `legacy` path, or a legacy count above `legacyBudget`, fails CI. `--write` may lower the budget. It must not add a legacy path.
 
-A listed route may be called with no session. It may still require its own credential. The email webhook checks a provider signature. Unsubscribe checks an HMAC. Invite verify checks the invite token. A listed route may also read a session when one is present. `GET /api/listings/live` does that today. A route that is not listed rejects a missing session before it calls `data/`.
+A listed `public` route may still require its own credential. The email webhook checks a provider signature. Unsubscribe checks an HMAC. Invite verify checks the invite token. A public route may also read a session when one is present. `GET /api/listings/live` does that today.
 
-The draft list is in the inventory. Adding a path is a reviewed line in that file.
+Pages that gate only in the browser (`SponsorLayout`, `ListingBuilder`) are `role-gated` with `failOpen: true`. The HTML is served without a server session check.
+
+`src/lib/server/public-routes.ts` is not in this tree. The JSON `auth=public` set is that list until the `data/` move adds the typed module.
 
 ### What Semgrep matches
 
@@ -179,7 +175,7 @@ Test files named `*.test.ts` or `*.spec.ts` are excluded. Generated client outpu
 
 CI passes the merge base as the Semgrep baseline. A finding that exists on that commit does not fail the job. A new match does.
 
-Semgrep does not see whether a handler returns 401. A unit test imports `publicRoutes` and fails when a route module is neither listed nor calling `withAuth`, `withSponsorAuth`, `withAgentAuth`, `getUserSession`, `getSponsorSession`, or `getAgentSession`. The test is the session half of the rule. The first code pull request adds the rule and the test together. The test's path list is `publicRoutes`. It is not a second hand-written list.
+Semgrep does not see whether a handler returns 401. `scripts/check-route-inventory.mjs` is the session half of the rule. It classifies each route from those wrapper and session calls. The JSON is the path list. It is not a second hand-written list. The wrapper matrix in `tests/unit/authz-matrix.test.ts` covers 401 and 403 at `withAuth`, `withSponsorAuth`, and `withAgentAuth`. There is no admin wrapper and no step-up cookie in this tree.
 
 ### Migration order
 
@@ -202,5 +198,6 @@ Each pull request is one domain and stays under about 400 non-test lines of diff
 ## Confirmation
 
 - The inventory command in [data-access-inventory.md](../architecture/data-access-inventory.md) lists every current client import.
-- The first code pull request adds the Semgrep rule and the public-route test. Diff-aware mode stays green on this tree before any domain moves.
+- `node scripts/check-route-inventory.mjs` in the `check` job matches [route-inventory.json](../architecture/route-inventory.json). A new `legacy` route fails.
+- The first code pull request adds the Semgrep rule. Diff-aware mode stays green on this tree before any domain moves.
 - A domain pull request is done when its files no longer import `@/prisma`, `mysql2`, or `PrismaClient`, and its tests cover one missing id and one id the caller does not own. Both return the same not-found.
