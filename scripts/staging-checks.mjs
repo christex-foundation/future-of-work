@@ -113,6 +113,49 @@ export function parseStagingOrigin(raw) {
   }
 }
 
+const VERCEL_APP_SUFFIX = '.vercel.app';
+
+const splitHostList = (raw) => {
+  if (typeof raw !== 'string') return [];
+  return raw
+    .split(',')
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.length > 0);
+};
+
+/**
+ * True when hostname is a `.vercel.app` DNS label suffix or an exact staging
+ * host, and is not an exact production host.
+ */
+export function isAllowedProtectionBypassHost(
+  hostname,
+  productionHosts,
+  stagingHosts,
+) {
+  if (typeof hostname !== 'string' || hostname.length === 0) return false;
+  const host = hostname.toLowerCase();
+  for (const item of productionHosts) {
+    if (item.toLowerCase() === host) return false;
+  }
+  if (
+    host.endsWith(VERCEL_APP_SUFFIX) &&
+    host.length > VERCEL_APP_SUFFIX.length
+  ) {
+    return true;
+  }
+  for (const item of stagingHosts) {
+    if (item.toLowerCase() === host) return true;
+  }
+  return false;
+}
+
+const mayAttachProtectionBypass = (hostname) =>
+  isAllowedProtectionBypassHost(
+    hostname,
+    splitHostList(process.env.PRODUCTION_HOST),
+    splitHostList(process.env.STAGING_ALLOWED_HOSTS),
+  );
+
 export function joinOriginPath(origin, requestPath) {
   if (!requestPath.startsWith('/')) {
     throw new Error('path must be absolute');
@@ -455,7 +498,12 @@ const arg = (flag) => {
 const makeGet = (origin) => async (requestPath, init) => {
   const headers = new Headers(init?.headers);
   const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  if (typeof secret === 'string' && secret.length > 0) {
+  const hostname = new URL(origin).hostname;
+  if (
+    typeof secret === 'string' &&
+    secret.length > 0 &&
+    mayAttachProtectionBypass(hostname)
+  ) {
     headers.set('x-vercel-protection-bypass', secret);
   }
   const response = await fetch(joinOriginPath(origin, requestPath), {
@@ -530,7 +578,15 @@ const runEnvMatrix = async () => {
 
 const stagingGet = () => {
   const parsed = parseStagingOrigin(process.env.STAGING_BASE_URL);
-  return parsed.ok ? makeGet(parsed.origin) : skip('staging', parsed.reason);
+  if (!parsed.ok) return skip('staging', parsed.reason);
+  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  if (typeof secret === 'string' && secret.length > 0) {
+    const hostname = new URL(parsed.origin).hostname;
+    if (!mayAttachProtectionBypass(hostname)) {
+      return fail('staging', 'STAGING_BASE_URL host is not allowed');
+    }
+  }
+  return makeGet(parsed.origin);
 };
 
 const readHome = async (get) => {

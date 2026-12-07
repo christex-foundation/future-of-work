@@ -24,6 +24,7 @@ import {
   formatCheckReport,
   formatEnvMatrix,
   inventoryNames,
+  isAllowedProtectionBypassHost,
   joinOriginPath,
   parseEnvExampleNames,
   parseNameList,
@@ -200,6 +201,33 @@ describe('parseStagingOrigin', () => {
       false,
     );
     expect(parseStagingOrigin('http://app.example.invalid').ok).toBe(false);
+    expect(parseStagingOrigin('http://preview.vercel.app').ok).toBe(false);
+  });
+});
+
+describe('isAllowedProtectionBypassHost', () => {
+  it('allows a vercel.app preview host and refuses production, lookalikes, and http hosts', () => {
+    expect(isAllowedProtectionBypassHost('preview.vercel.app', [], [])).toBe(
+      true,
+    );
+    expect(
+      isAllowedProtectionBypassHost(
+        'git-branch-team.vercel.app',
+        ['app.vercel.app'],
+        [],
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedProtectionBypassHost('app.vercel.app', ['app.vercel.app'], []),
+    ).toBe(false);
+    expect(
+      isAllowedProtectionBypassHost('x.vercel.app.attacker.example', [], []),
+    ).toBe(false);
+    expect(isAllowedProtectionBypassHost('127.0.0.1', [], ['127.0.0.1'])).toBe(
+      true,
+    );
+    expect(isAllowedProtectionBypassHost('127.0.0.1', [], [])).toBe(false);
+    expect(isAllowedProtectionBypassHost('vercel.app', [], [])).toBe(false);
   });
 });
 
@@ -640,6 +668,7 @@ describe('staging-checks cli', () => {
       const set = await runCliAsync(['smoke'], {
         STAGING_BASE_URL: origin,
         VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        STAGING_ALLOWED_HOSTS: '127.0.0.1',
       });
       expect(set.status).toBe(0);
       expect(bypass.length).toBeGreaterThan(unsetCount);
@@ -683,6 +712,7 @@ describe('staging-checks cli', () => {
       const result = await runCliAsync(['rate-limit'], {
         STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
         VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        STAGING_ALLOWED_HOSTS: '127.0.0.1',
       });
       expect(result.status).toBe(0);
       expect(og).toHaveLength(61);
@@ -701,11 +731,71 @@ describe('staging-checks cli', () => {
     const result = await runCliAsync(['smoke'], {
       STAGING_BASE_URL: 'http://127.0.0.1:1',
       VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      STAGING_ALLOWED_HOSTS: '127.0.0.1',
     });
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('fail fetch fetch-failed\n');
     expect(result.stdout).not.toContain(token);
     expect(result.stderr).not.toContain(token);
     expect(result.stderr).not.toContain('x-vercel-protection-bypass');
+  });
+
+  it('refuses the bypass secret for production, lookalike, and http hosts before any request', async () => {
+    const token = 'unit-test-bypass-token';
+    const hits: string[] = [];
+    const server = createServer((_req, res) => {
+      hits.push('hit');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const local = `http://127.0.0.1:${addr.port}`;
+      const production = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'https://app.vercel.app',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        PRODUCTION_HOST: 'app.vercel.app',
+      });
+      expect(production.status).toBe(1);
+      expect(production.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(`${production.stdout}${production.stderr}`).not.toContain(token);
+
+      const lookalike = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'https://x.vercel.app.attacker.example',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(lookalike.status).toBe(1);
+      expect(lookalike.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(`${lookalike.stdout}${lookalike.stderr}`).not.toContain(token);
+
+      const remoteHttp = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'http://preview.vercel.app',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(remoteHttp.status).toBe(0);
+      expect(remoteHttp.stdout).toContain('STAGING_BASE_URL must be https');
+      expect(`${remoteHttp.stdout}${remoteHttp.stderr}`).not.toContain(token);
+
+      const localDenied = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: local,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(localDenied.status).toBe(1);
+      expect(localDenied.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(hits).toHaveLength(0);
+      expect(`${localDenied.stdout}${localDenied.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
   });
 });
