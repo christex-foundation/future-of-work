@@ -46,6 +46,10 @@ interface CliResult {
 
 type EnvOverlay = Readonly<Record<string, string | undefined>>;
 
+const requestHeader = (
+  value: string | readonly string[] | undefined,
+): string | undefined => (typeof value === 'string' ? value : undefined);
+
 const temps: string[] = [];
 
 afterEach(() => {
@@ -604,8 +608,8 @@ describe('staging-checks cli', () => {
     const bypass: Array<string | undefined> = [];
     const cookie: Array<string | undefined> = [];
     const server = createServer((req, res) => {
-      bypass.push(req.headers['x-vercel-protection-bypass']);
-      cookie.push(req.headers['x-vercel-set-bypass-cookie']);
+      bypass.push(requestHeader(req.headers['x-vercel-protection-bypass']));
+      cookie.push(requestHeader(req.headers['x-vercel-set-bypass-cookie']));
       res.setHeader('x-robots-tag', 'noindex');
       res.setHeader('cache-control', 'no-store');
       if (req.url === '/healthz') {
@@ -661,8 +665,8 @@ describe('staging-checks cli', () => {
     const server = createServer((req, res) => {
       if (req.url === '/api/og/get') {
         og.push({
-          bypass: req.headers['x-vercel-protection-bypass'],
-          forwarded: req.headers['x-forwarded-for'],
+          bypass: requestHeader(req.headers['x-vercel-protection-bypass']),
+          forwarded: requestHeader(req.headers['x-forwarded-for']),
         });
         res.statusCode = 429;
         res.end('limited');
