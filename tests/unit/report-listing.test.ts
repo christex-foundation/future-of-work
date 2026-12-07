@@ -204,6 +204,13 @@ describe('POST /api/report-listing', () => {
   });
 
   it('returns 400 when the listing id does not exist', async () => {
+    const identifiers: string[] = [];
+    vi.spyOn(reportListingRateLimiter, 'limit').mockImplementation(
+      async (identifier: string) => {
+        identifiers.push(identifier);
+        return allowedLimit;
+      },
+    );
     mocks.findUnique.mockResolvedValue(null);
     const response = await POST(post(validBody));
     expect(response.status).toBe(400);
@@ -211,6 +218,7 @@ describe('POST /api/report-listing', () => {
       error: 'Invalid request',
     });
     expect(mocks.create).not.toHaveBeenCalled();
+    expect(identifiers).toEqual(['ip:unknown']);
   });
 
   it('returns 200 without inserting a duplicate within the window', async () => {
