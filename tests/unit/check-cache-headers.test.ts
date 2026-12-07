@@ -119,4 +119,18 @@ describe('check-cache-headers', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('missing immutable static class');
   });
+
+  it('fails when dashboard HTML is not no-store', () => {
+    const result = runCli(
+      writeVercel({
+        ...passingConfig,
+        headers: passingConfig.headers.filter(
+          (item) => !item.source.includes('/earn/dashboard'),
+        ),
+      }),
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing no-store for personal responses');
+  });
 });

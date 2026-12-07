@@ -5,19 +5,22 @@ import { baselineSecurityHeaders } from './src/lib/security-headers';
 import vercelConfig from './vercel.json';
 
 type CacheClassHeaderRule = {
-  readonly source: string;
-  readonly headers: readonly {
-    readonly key: string;
-    readonly value: string;
-  }[];
+  source: string;
+  headers: { key: string; value: string }[];
 };
 
 /**
  * Cache-class header rules from vercel.json so the standalone server
  * sends the same Cache-Control as Vercel.
  */
-const cacheClassHeaderRules = (): readonly CacheClassHeaderRule[] =>
-  vercelConfig.headers;
+const cacheClassHeaderRules = (): CacheClassHeaderRule[] =>
+  vercelConfig.headers.map((rule) => ({
+    source: rule.source,
+    headers: rule.headers.map((header) => ({
+      key: header.key,
+      value: header.value,
+    })),
+  }));
 
 const APP_ENV_VALUES = [
   'development',
