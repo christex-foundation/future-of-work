@@ -4,7 +4,7 @@ import logger, { maskLogString } from '.';
 import { enterRequestId, runWithRequestId } from '@/lib/request-context';
 
 type LogLine = {
-  readonly ts: string;
+  readonly time: string;
   readonly level: string;
   readonly msg: string;
   readonly requestId: string | null;
@@ -49,7 +49,15 @@ describe('logger', () => {
     expect(line.requestId).toBeNull();
     expect(line.env).toBe('test');
     expect(line.sha).toBeUndefined();
-    expect(Number.isNaN(Date.parse(line.ts))).toBe(false);
+    expect(line).not.toHaveProperty('ts');
+    expect(Object.keys(line).sort()).toEqual([
+      'env',
+      'level',
+      'msg',
+      'requestId',
+      'time',
+    ]);
+    expect(Number.isNaN(Date.parse(line.time))).toBe(false);
     expect(lines[0]?.endsWith('\n')).toBe(true);
   });
 

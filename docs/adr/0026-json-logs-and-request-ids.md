@@ -5,6 +5,10 @@
 - Deciders: CTO readiness criterion R-04
 - Relates to: [ADR-0021](0021-app-env-helper.md), [ADR-0024](0024-cloud-first-hosting-portable-docker.md), [deployment](../architecture/deployment.md)
 
+## Amendment (2026-12-05)
+
+The timestamp field is `time`. It was `ts`. Exit Bar H9. `scripts/check-log-schema.mjs` fails the build if the writer uses `ts` or drops a required field.
+
 ## Context and problem statement
 
 Server code logged through `tslog` pretty-printing and through `console`. Those lines did not share a request id, and some of them included an email address, a name, or the client IP used as a rate-limit key. ADR-0024 left JSON request logs as a follow-up. Readiness criterion R-04 asks for structured logs without that personal data.
@@ -26,7 +30,7 @@ Server code logged through `tslog` pretty-printing and through `console`. Those 
 
 Option 3.
 
-`logger.debug`, `logger.info`, `logger.warn`, and `logger.error` each write one JSON line. `debug` and `info` go to stdout. `warn` and `error` go to stderr. The fields are `ts`, `level`, `msg`, `requestId`, and `env`. `env` is `APP_ENV`, or `unset` when that variable is empty. `sha` is added only when `GIT_SHA` is non-empty. The writer does not call `getAppEnv()`, because that throws when `APP_ENV` is missing and must not run in the browser.
+`logger.debug`, `logger.info`, `logger.warn`, and `logger.error` each write one JSON line. `debug` and `info` go to stdout. `warn` and `error` go to stderr. The fields are `time`, `level`, `msg`, `requestId`, and `env`. `env` is `APP_ENV`, or `unset` when that variable is empty. `sha` is added only when `GIT_SHA` is non-empty. The writer does not call `getAppEnv()`, because that throws when `APP_ENV` is missing and must not run in the browser.
 
 `src/proxy.ts` is the Next.js 16 proxy. It runs on the Node.js runtime. The file does not set `runtime`, and it does not import a Node built-in. It accepts `x-request-id` when the value is 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Any other value is replaced with `crypto.randomUUID()`. The chosen value is set on the request that the route sees and on the response.
 

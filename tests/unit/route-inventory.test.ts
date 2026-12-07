@@ -131,6 +131,28 @@ describe('check-route-inventory', () => {
     expect(write.stdout).toContain('new legacy route: /api/new-legacy');
   });
 
+  it('fails a fail-open sponsor dashboard page even if --write is passed', () => {
+    const root = writeFiles({
+      ...baseFiles,
+      'src/pages/earn/dashboard/faq.tsx': `import { SponsorLayout } from '@/layouts/Sponsor';
+export default function FAQ() { return <SponsorLayout>faq</SponsorLayout>; }
+`,
+    });
+    expect(runChecker(root, ['--write']).status).toBe(0);
+
+    const check = runChecker(root);
+    expect(check.status).toBe(1);
+    expect(check.stdout).toContain(
+      'fail-open sponsor dashboard: /earn/dashboard/faq',
+    );
+
+    const write = runChecker(root, ['--write']);
+    expect(write.status).toBe(1);
+    expect(write.stdout).toContain(
+      'fail-open sponsor dashboard: /earn/dashboard/faq',
+    );
+  });
+
   it('fails when the legacy count exceeds the committed budget', () => {
     const root = writeFiles(baseFiles);
     expect(runChecker(root, ['--write']).status).toBe(0);

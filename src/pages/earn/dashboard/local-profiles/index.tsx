@@ -5,6 +5,7 @@ import posthog from 'posthog-js';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 import { useUser } from '@/store/user';
 
@@ -180,3 +181,5 @@ export default function LocalProfiles() {
     </SponsorLayout>
   );
 }
+
+export const getServerSideProps = withSponsorGssp();
