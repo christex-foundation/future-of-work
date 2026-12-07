@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-// Public routes must not import session helpers (ADR-0028).
-// node scripts/check-public-route-session.mjs [--root .] [--inventory docs/architecture/route-inventory.json]
 import fs from 'node:fs';
 import path from 'node:path';
 
