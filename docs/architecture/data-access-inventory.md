@@ -507,6 +507,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 
 | Method | Path | Why it is public |
 | --- | --- | --- |
+| GET | `/api/listings/count` | Catalog counts. Optional session for bookmarks and region |
 | GET | `/api/listings/live` | Catalog. Optional session for region |
 | GET | `/api/listings/live-opportunities` | Catalog |
 | GET | `/api/listings/details/[slug]` | Public listing page. The query must also require published and not private |
@@ -539,6 +540,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/healthz` | `SELECT 1` |
 | GET | `/api/server-time` | Timestamp. No database |
 | GET | `/api/wallet/price` | Token price. No database |
+| GET | `/api/pro/perks` | Perk catalog. Optional session gates `ctaLink` |
 | POST | `/api/report-listing` | Writes one `Report` row (`LISTING`) through `createReport`. No session |
 | GET | `/sitemap` | Sitemap |
 | GET | `/api/auth/[...nextauth]` | Gone (cleanup PR 5). Returns 404 |

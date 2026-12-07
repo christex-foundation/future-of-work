@@ -22,6 +22,16 @@ const REQUIRED_PERSONAL_PROBES = [
   '/earn/dashboard/',
   '/earn/new',
 ];
+const HANDLER_PERSONAL_ROUTES = [
+  {
+    probe: '/api/listings/count',
+    file: 'src/app/api/listings/count/route.ts',
+  },
+  {
+    probe: '/api/pro/perks',
+    file: 'src/app/api/pro/perks/route.ts',
+  },
+];
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -112,6 +122,24 @@ const concretePath = (inventoryPath) =>
 
 const withoutComments = (text) =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+const handlerCacheControlValues = (text) => {
+  const values = [];
+  const literal = /['"]Cache-Control['"]\s*:\s*['"]([^'"]+)['"]/gi;
+  for (const match of text.matchAll(literal)) {
+    values.push(match[1]);
+  }
+  const setHeader =
+    /setHeader\(\s*['"]Cache-Control['"]\s*,\s*['"]([^'"]+)['"]/gi;
+  for (const match of text.matchAll(setHeader)) {
+    values.push(match[1]);
+  }
+  return values;
+};
+
+const handlerUsesPersonalHelper = (text) =>
+  /\bPERSONAL_CACHE_CONTROL\b/.test(text) ||
+  /\bsetPersonalCacheControl\b/.test(text);
 
 if (!fs.existsSync(vercelPath)) {
   problems.push(`vercel.json missing: ${path.relative(root, vercelPath)}`);
@@ -282,6 +310,33 @@ if (parsed !== undefined) {
         }
       }
     }
+  }
+}
+
+const helperAbs = path.join(root, 'src/lib/cache-control.ts');
+const helperText = fs.existsSync(helperAbs)
+  ? fs.readFileSync(helperAbs, 'utf8')
+  : '';
+const helperIsPersonal = isPersonal(helperText);
+
+for (const route of HANDLER_PERSONAL_ROUTES) {
+  const abs = path.join(root, route.file);
+  if (!fs.existsSync(abs)) {
+    continue;
+  }
+  const text = withoutComments(fs.readFileSync(abs, 'utf8'));
+  const values = handlerCacheControlValues(text);
+  const usesHelper = handlerUsesPersonalHelper(text);
+  const weaker = values.some((value) => !isPersonal(value));
+  const covered =
+    (values.length > 0 && values.every((value) => isPersonal(value))) ||
+    (values.length === 0 && usesHelper && helperIsPersonal);
+  if (weaker) {
+    problems.push(
+      `personal route ${route.probe} needs private, no-store (handler Cache-Control is weaker)`,
+    );
+  } else if (!covered) {
+    problems.push(`missing no-store for ${route.probe}`);
   }
 }
 

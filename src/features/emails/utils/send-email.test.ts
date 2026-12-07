@@ -124,8 +124,10 @@ describe('sendEmail', () => {
       expect(result).toEqual({ outcome: 'captured' });
       expect(send).not.toHaveBeenCalled();
       expect(joinedLogs(seam)).toContain(
-        'Email captured: template=application domain=example.com',
+        'Email captured: template=application',
       );
+      expect(joinedLogs(seam)).not.toContain('domain=');
+      expect(joinedLogs(seam)).not.toContain('example.com');
       expect(joinedLogs(seam)).not.toContain(ADDRESS);
       expect(joinedLogs(seam)).not.toContain(BODY);
       expect(joinedLogs(seam)).not.toContain('person');
@@ -163,9 +165,9 @@ describe('sendEmail', () => {
 
     expect(result).toEqual({ outcome: 'captured' });
     expect(send).not.toHaveBeenCalled();
-    expect(joinedLogs(seam)).toContain(
-      'Email captured: template=application domain=example.com',
-    );
+    expect(joinedLogs(seam)).toContain('Email captured: template=application');
+    expect(joinedLogs(seam)).not.toContain('domain=');
+    expect(joinedLogs(seam)).not.toContain('example.com');
     expect(joinedLogs(seam)).not.toContain(ADDRESS);
     expect(joinedLogs(seam)).not.toContain(BODY);
   });

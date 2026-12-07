@@ -51,7 +51,7 @@ vi.mock('@/features/auth/utils/getPrivyToken', () => ({
 import logger from '@/lib/server/log';
 
 const ADDRESS = 'person@example.com';
-const CAPTURED = 'Email captured: template=application domain=example.com';
+const CAPTURED = 'Email captured: template=application';
 
 const emailModules = [
   '@/features/emails/utils/resend',
@@ -121,6 +121,7 @@ describe('resend client', () => {
 
     expect(send).not.toHaveBeenCalled();
     expect(infoLog).toHaveBeenCalledWith(CAPTURED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
@@ -131,6 +132,7 @@ describe('resend client', () => {
 
     expect(send).not.toHaveBeenCalled();
     expect(infoLog).toHaveBeenCalledWith(CAPTURED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
@@ -141,6 +143,7 @@ describe('resend client', () => {
 
     expect(send).not.toHaveBeenCalled();
     expect(infoLog).toHaveBeenCalledWith(CAPTURED);
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
@@ -181,9 +184,8 @@ describe('resend client', () => {
     expect(res.statusCode).toBe(200);
     expect(res.payload).toEqual({ success: true });
     expect(send).not.toHaveBeenCalled();
-    expect(infoLog).toHaveBeenCalledWith(
-      'Email captured: template=support domain=christex.foundation',
-    );
+    expect(infoLog).toHaveBeenCalledWith('Email captured: template=support');
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(supportAddress);
   });
 
@@ -215,8 +217,9 @@ describe('resend client', () => {
     expect(res.payload).toEqual({ message: 'Ok' });
     expect(send).not.toHaveBeenCalled();
     expect(infoLog).toHaveBeenCalledWith(
-      'Email captured: template=welcome-sponsor domain=example.com',
+      'Email captured: template=welcome-sponsor',
     );
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(ADDRESS);
   });
 
@@ -275,8 +278,9 @@ describe('resend client', () => {
     expect(res.payload).toEqual({ message: 'Invite sent successfully.' });
     expect(send).not.toHaveBeenCalled();
     expect(infoLog).toHaveBeenCalledWith(
-      'Email captured: template=team-invite domain=superteam.fun',
+      'Email captured: template=team-invite',
     );
+    expect(joinedLogs([errorLog, infoLog])).not.toContain('domain=');
     expect(joinedLogs([errorLog, infoLog])).not.toContain(
       'person@superteam.fun',
     );

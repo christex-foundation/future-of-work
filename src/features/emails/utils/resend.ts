@@ -33,18 +33,6 @@ function toRecipients(to: string | readonly string[]): string | string[] {
   return typeof to === 'string' ? to : [...to];
 }
 
-function firstRecipientDomain(to: string | readonly string[]): string {
-  const first = typeof to === 'string' ? to : to[0];
-  if (first === undefined) {
-    return 'unknown';
-  }
-  const at = first.lastIndexOf('@');
-  if (at <= 0 || at === first.length - 1) {
-    return 'unknown';
-  }
-  return first.slice(at + 1).toLowerCase();
-}
-
 function redactReason(error: unknown): string {
   const reason = error instanceof Error ? error.message : String(error);
   return reason.replace(/[^\s@]+@[^\s@]+/g, '[redacted]');
@@ -65,16 +53,15 @@ function getResend(): Resend | undefined {
 }
 
 /**
- * Sends through the provider in production. Otherwise logs template and
- * recipient domain and returns captured. The log line never includes the
- * address or body.
+ * Sends through the provider in production. Otherwise logs the template
+ * name and returns captured. The log line never includes the address,
+ * recipient domain, or body.
  */
 export async function sendEmail(
   input: SendEmailInput,
 ): Promise<SendEmailResult> {
-  const domain = firstRecipientDomain(input.to);
   if (!isLiveEmailEnabled()) {
-    logger.info(`Email captured: template=${input.template} domain=${domain}`);
+    logger.info(`Email captured: template=${input.template}`);
     return { outcome: 'captured' };
   }
   const client = getResend();

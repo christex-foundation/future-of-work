@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 import {
   type JsonValue,
@@ -17,6 +18,11 @@ import {
 import { buildListingQuery } from '@/features/listings/utils/query-builder';
 
 const CountQueryParamsSchema = QueryParamsSchema.omit({ category: true });
+
+const LISTINGS_COUNT_PATH = '/api/listings/count';
+if (!PUBLIC_ROUTES.has(LISTINGS_COUNT_PATH)) {
+  throw new Error(`${LISTINGS_COUNT_PATH} must stay on the public-route list`);
+}
 
 export async function GET(request: NextRequest) {
   const requestHeaders = await headers();
@@ -71,7 +77,7 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(emptyCategoryCounts, {
         headers: {
-          'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
+          'Cache-Control': 'private, no-store',
           Vary: 'Cookie',
         },
       });
@@ -100,7 +106,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(categoryCounts, {
       headers: {
-        'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
+        'Cache-Control': 'private, no-store',
         Vary: 'Cookie',
       },
     });

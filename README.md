@@ -39,7 +39,7 @@ Needed for the seed host guard when `PRODUCTION_DATABASE_URL` is unset:
 
 `mise run setup` sets `SEED_ALLOW=staging` for the seed step. Do not set `SEED_ALLOW` in a production environment.
 
-Sign-in, media, and wallet features need the Privy, Cloudinary, and RPC names in `.env.example`. Do not set `RESEND_API_KEY` outside production.
+Sign-in, media, and wallet features need the Privy, Cloudinary, and RPC names in `.env.example`. Do not set `RESEND_API_KEY` outside production. Outside production the app logs the template name and does not send.
 
 ## How to run
 
@@ -64,4 +64,5 @@ pnpm test:db
 
 The app deploys on Vercel. The database is Postgres 17. See [Deployment](docs/architecture/deployment.md).
 
-`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`.
+`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, and `bundle`.
+
