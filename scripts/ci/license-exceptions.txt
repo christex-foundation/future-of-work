@@ -11,9 +11,9 @@
 #   data-docs  <package>     CC-BY-4.0     <reason>
 #     Named CC-BY-4.0 allowance for a data or docs package, not for code.
 #
-#   waive      <name-or-glob>  <review-point>  <reason>
-#     Pin to this package name or the listed glob. Review-point is standing
-#     or until-public-launch.
+#   waive      <name-or-glob[@version]>  <review-point>  <reason>
+#     Pin to this package name, name@version, or the listed glob.
+#     Review-point is standing or until-public-launch.
 
 # Dual-licence elections
 elect	json-schema	BSD-3-Clause
@@ -27,9 +27,11 @@ data-docs	caniuse-lite	CC-BY-4.0	Browser compatibility data tables, not executab
 waive	@sentry/*	standing	FSL-1.1-Apache-2.0 on the Sentry SDK (unmodified, transitive).
 waive	sentry	standing	Unscoped sentry package, same FSL as @sentry/* (unmodified, transitive).
 waive	elkjs	standing	EPL-2.0 (unmodified, transitive).
+waive	text-encoding-utf-8@1.0.2	standing	Unlicense with a WHATWG encoding-standard attribution preamble, so not an exact LICENSE match.
 
 # Until the public launch release
 waive	gsap	until-public-launch	Non-OSI GSAP standard licence, heavy bundle; replace with CSS or an MIT library before launch.
 waive	@reown/appkit*	until-public-launch	Proprietary/community licence in a client bundle handed to MoCTI; remove the wallet stack or bring an ADR before launch.
 waive	@walletconnect/*	until-public-launch	Proprietary/community licence in a client bundle handed to MoCTI; remove the wallet stack or bring an ADR before launch.
 waive	@metamask/sdk*	until-public-launch	Proprietary/community licence in a client bundle handed to MoCTI; remove the wallet stack or bring an ADR before launch.
+waive	@metamask/eth-json-rpc-provider@1.0.1	until-public-launch	No licence field and no LICENSE file. A package with no licence counts as all rights reserved; remove the wallet stack or bring an ADR before launch.

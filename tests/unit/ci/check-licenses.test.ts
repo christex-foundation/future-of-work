@@ -315,6 +315,62 @@ describe('check-licenses', () => {
     expect(result.status).toBe(0);
   });
 
+  it('passes a version-pinned waiver only for that version', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: 'text-encoding-utf-8',
+            license: 'Unknown',
+            versions: ['1.0.2'],
+          },
+        ],
+      }),
+      'exceptions.txt':
+        'waive\ttext-encoding-utf-8@1.0.2\tstanding\tUnlicense with a WHATWG encoding-standard attribution preamble, so not an exact LICENSE match.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.stdout).toBe('OK\n');
+    expect(result.status).toBe(0);
+  });
+
+  it('does not let a version-pinned waiver cover another version', () => {
+    const root = writeTree({
+      'licenses.json': licensesJson({
+        Unknown: [
+          {
+            name: 'text-encoding-utf-8',
+            license: 'Unknown',
+            versions: ['1.0.3'],
+          },
+        ],
+      }),
+      'exceptions.txt':
+        'waive\ttext-encoding-utf-8@1.0.2\tstanding\tUnlicense with a WHATWG encoding-standard attribution preamble, so not an exact LICENSE match.\n',
+    });
+    const result = runChecker([
+      '--root',
+      root,
+      '--skip-file',
+      '--licenses-json',
+      path.join(root, 'licenses.json'),
+      '--exceptions',
+      path.join(root, 'exceptions.txt'),
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('no-licence text-encoding-utf-8@1.0.3 Unknown');
+  });
+
   it('does not let a scope glob waive an unlisted sibling package', () => {
     const root = writeTree({
       'licenses.json': licensesJson({

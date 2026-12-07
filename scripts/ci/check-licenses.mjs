@@ -172,6 +172,18 @@ const globToRegExp = (pattern) => {
   return new RegExp(`^${escaped}$`);
 };
 
+/**
+ * `name@version` pins a waiver to one version. A leading `@scope/` is not a version.
+ */
+const parsePinned = (pattern) => {
+  if (pattern.includes('*')) return { name: pattern, version: null };
+  const lastAt = pattern.lastIndexOf('@');
+  if (lastAt <= 0) return { name: pattern, version: null };
+  const version = pattern.slice(lastAt + 1);
+  if (!/^\d/.test(version)) return { name: pattern, version: null };
+  return { name: pattern.slice(0, lastAt), version };
+};
+
 const parseExceptions = (text) => {
   const waivers = [];
   const dataDocs = new Map();
@@ -210,7 +222,15 @@ const parseExceptions = (text) => {
         problems.push(`exceptions-invalid ${trimmed}`);
         continue;
       }
-      waivers.push({ pattern, re: globToRegExp(pattern), review, reason });
+      const pinned = parsePinned(pattern);
+      waivers.push({
+        pattern,
+        re: globToRegExp(pinned.name),
+        exactName: pinned.name,
+        pinnedVersion: pinned.version,
+        review,
+        reason,
+      });
       continue;
     }
     problems.push(`exceptions-invalid ${trimmed}`);
@@ -218,7 +238,17 @@ const parseExceptions = (text) => {
   return { waivers, dataDocs, elections };
 };
 
-const isWaived = (name, waivers) => waivers.some((w) => w.re.test(name));
+const isWaived = (name, versions, waivers) => {
+  const list = versions.length > 0 ? versions : [undefined];
+  return list.every((version) =>
+    waivers.some((w) => {
+      if (w.pinnedVersion) {
+        return w.exactName === name && w.pinnedVersion === version;
+      }
+      return w.re.test(name);
+    }),
+  );
+};
 
 const isCopyrightLine = (line) => {
   const s = line.trim();
@@ -374,7 +404,7 @@ if (!skipTree) {
   for (const pkg of packages) {
     if (!pkg.name) continue;
     if (pkg.name === 'future-of-work') continue;
-    if (isWaived(pkg.name, exceptions.waivers)) continue;
+    if (isWaived(pkg.name, pkg.versions, exceptions.waivers)) continue;
     const kind = classifyExpr(pkg.license);
     if (kind === 'allowed') continue;
     if (
