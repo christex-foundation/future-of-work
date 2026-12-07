@@ -68,14 +68,14 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | 0035 | — | Skipped. Not in this tree yet |
 | 0036 | — | Skipped. Not in this tree yet |
 | [0037](adr/0037-ai-help.md) | AI help for task writing and review | Accepted |
-| 0038 | — | Skipped. Not in this tree yet |
+| [0038](adr/0038-weight-budget-and-load-on-intent.md) | Weight budget and load on intent | Accepted |
 | [0039](adr/0039-csp-method.md) | CSP on the Pages Router without `unsafe-inline` | Proposed |
 | [0040](adr/0040-course-content-format-and-storage.md) | Course content as imported Markdown and JSON packages, stored as database rows | Proposed |
 | [0041](adr/0041-learning-progress-and-offline-sync.md) | Learning progress and offline sync on the Serwist shell | Proposed |
 | [0042](adr/0042-assessment-storage-and-scoring.md) | Server-authoritative assessments, timed attempts and stage completion | Proposed |
 | [0043](adr/0043-certificate-issue-and-verification.md) | Programme certificate with a random serial and a public verify page | Proposed |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 and 0038 are not in this tree yet. 0040 through 0043 are in this tree.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 are not in this tree yet. 0038 is in this tree. 0040 through 0043 are in this tree.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
