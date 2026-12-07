@@ -363,6 +363,31 @@ describe('check-cache-headers', () => {
     expect(result.stdout).not.toContain('/healthz must be no-store');
   });
 
+  it('rejects an inventory-authenticated route that only mentions withAuth in a comment', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [
+        {
+          path: '/api/commented',
+          file: 'src/pages/api/commented.ts',
+          auth: 'authenticated',
+        },
+      ],
+      files: {
+        'src/features/auth/utils/withAuth.ts':
+          "res.setHeader('Cache-Control', 'private, no-store');\n",
+        'src/pages/api/commented.ts':
+          '/* wrap with withAuth(handler) */\nexport default async function handler() {}\n',
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'authenticated route /api/commented has neither wrapper no-store nor a matching Cache-Control rule',
+    );
+  });
+
   it('rejects an inventory-authenticated route that only mentions withAuth', () => {
     const dir = writeInventoryRoot({
       vercel: passingConfig,

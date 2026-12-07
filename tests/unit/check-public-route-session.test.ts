@@ -135,6 +135,23 @@ describe('check-public-route-session', () => {
     );
   });
 
+  it('fails when a public route dynamically imports getUserSession', () => {
+    const file = 'src/app/api/open/route.ts';
+    const dir = writeFixture({
+      routes: [{ path: '/api/open', file, auth: 'public' }],
+      files: {
+        [file]:
+          "const { getUserSession } = await import('@/features/auth/utils/getUserSession');\n",
+      },
+    });
+    const result = runCli(['--root', dir]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'public route /api/open imports session helper @/features/auth/utils/getUserSession (src/app/api/open/route.ts)',
+    );
+  });
+
   it('fails when a public route imports getUserSession via a relative path', () => {
     const file = 'src/app/api/open/route.ts';
     const dir = writeFixture({

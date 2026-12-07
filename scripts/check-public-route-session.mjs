@@ -34,9 +34,12 @@ const inventoryRel = arg(
 const inventoryPath = path.resolve(root, inventoryRel);
 const problems = [];
 
+const withoutComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 const helperImportRe = (name) =>
   new RegExp(
-    String.raw`(?:from|import|require\s*\()\s*['"]([^'"\n]*\b${name}\b)['"]`,
+    String.raw`(?:from|import|require)\s*\(?\s*['"]([^'"\n]*\b${name}\b)['"]`,
   );
 
 let inventory;
@@ -87,7 +90,7 @@ if (inventory !== undefined) {
       if (optionalGetUserSession && name === 'getUserSession') {
         continue;
       }
-      const match = text.match(helperImportRe(name));
+      const match = withoutComments(text).match(helperImportRe(name));
       if (match) {
         problems.push(
           `public route ${routePath} imports session helper ${match[1]} (${file})`,

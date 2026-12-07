@@ -110,6 +110,9 @@ const matchesSource = (source, routePath) => {
 const concretePath = (inventoryPath) =>
   inventoryPath.replace(/\[[^\]]+\]/g, 'x');
 
+const withoutComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 if (!fs.existsSync(vercelPath)) {
   problems.push(`vercel.json missing: ${path.relative(root, vercelPath)}`);
 }
@@ -255,7 +258,7 @@ if (parsed !== undefined) {
           let wrapped = false;
           const abs = path.join(root, file);
           if (coveringWrappers.length && file && fs.existsSync(abs)) {
-            const text = fs.readFileSync(abs, 'utf8');
+            const text = withoutComments(fs.readFileSync(abs, 'utf8'));
             wrapped = coveringWrappers.some((name) =>
               new RegExp(`\\b${name}\\s*\\(`).test(text),
             );
