@@ -3,7 +3,43 @@
 prisma/ @davxdo
 .sldtp/ @davxdo
 src/sldtp/auth/ @davxdo
+src/sldtp/platform/ @davxdo
+src/features/auth/ @davxdo
+src/features/emails/ @davxdo
 next.config.ts @davxdo
 package.json @davxdo
 pnpm-lock.yaml @davxdo
 mise.toml @davxdo
+
+# Payments, payouts, wallets
+src/app/api/wallet/ @davxdo
+src/features/wallet/ @davxdo
+src/pages/api/sponsor-dashboard/submission/add-payment.ts @davxdo
+src/pages/api/sponsor-dashboard/listings/verify-external-payment.ts @davxdo
+**/total-payments-made/ @davxdo
+src/features/sponsor-dashboard/utils/paymentRecord.ts @davxdo
+src/features/sponsor-dashboard/utils/paymentRPCValidation.ts @davxdo
+src/features/sponsor-dashboard/components/Submissions/PayoutButton.tsx @davxdo
+src/features/sponsor-dashboard/components/Submissions/PayoutSection.tsx @davxdo
+src/features/sponsor-dashboard/components/Submissions/WalletConnectionBadge.tsx @davxdo
+src/features/sponsor-dashboard/components/Modals/VerifyPayment.tsx @davxdo
+src/features/listing-builder/components/Form/Rewards/PaymentType.tsx @davxdo
+src/context/SolanaWallet.tsx @davxdo
+src/utils/payout-date.ts @davxdo
+src/utils/solanaTransactionHelpers.ts @davxdo
+src/lib/post-launch-feature.ts @davxdo
+
+# Env, secrets, headers, ratelimit, middleware
+.env.example @davxdo
+src/lib/env.ts @davxdo
+src/lib/flags.ts @davxdo
+src/lib/security-headers.ts @davxdo
+src/lib/ratelimit.ts @davxdo
+src/lib/memory-rate-limit.ts @davxdo
+src/lib/rateLimiterService.ts @davxdo
+src/lib/rate-limit-unavailable.ts @davxdo
+src/lib/image-upload/security/ @davxdo
+src/lib/server/ @davxdo
+src/proxy.ts @davxdo
+scripts/csp-hashes.mjs @davxdo
+scripts/check-cache-headers.mjs @davxdo
