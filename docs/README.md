@@ -6,6 +6,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 
 | Document | What it answers |
 | --- | --- |
+| [spec.md](spec.md) | Product spec v0.13. How FoW is built. Internal planning details are removed from this public copy. |
 | [architecture/README.md](architecture/README.md) | Diagrams. Update them in the same PR as any architectural change. |
 | [architecture/learning/README.md](architecture/learning/README.md) | R1 learning design pack |
 | [architecture/system-context.md](architecture/system-context.md) | People and external systems, current and planned |
