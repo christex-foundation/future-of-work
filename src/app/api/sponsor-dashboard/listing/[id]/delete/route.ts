@@ -9,7 +9,7 @@ import { safeStringify } from '@/utils/safeStringify';
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 
-export async function DELETE(
+export async function DELETE /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string }> },
 ) {

@@ -37,6 +37,13 @@ export const ogMetadataRateLimiter = createRateLimiter({
   onUnavailable: 'allow',
 });
 
+export const walletPriceRateLimiter = createRateLimiter({
+  tokens: 60,
+  window: '1 m',
+  prefix: 'ratelimit:wallet_price',
+  onUnavailable: 'deny',
+});
+
 export const supportEmailRateLimiter = createRateLimiter({
   tokens: 5,
   window: '1 h',

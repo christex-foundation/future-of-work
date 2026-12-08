@@ -27,7 +27,7 @@ import { type Rewards } from '@/features/listings/types';
 
 export const maxDuration = 300;
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
   _request: NextRequest,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -106,7 +106,7 @@ export async function POST(
             listing.maxBonusSpots,
           );
 
-          if (!!totalRewards && winners.length !== totalRewards) {
+          if (totalRewards && winners.length !== totalRewards) {
             const remainingSubmissions = await prisma.submission.count({
               where: {
                 listingId: id,

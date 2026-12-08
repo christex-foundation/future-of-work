@@ -18,7 +18,9 @@ import { getUserSession } from '@/features/auth/utils/getUserSession';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const session = await getUserSession(await headers());
 

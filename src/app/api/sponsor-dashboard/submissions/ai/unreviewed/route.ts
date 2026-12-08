@@ -15,7 +15,9 @@ import {
 
 export const maxDuration = 300;
 
-export async function GET(request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: NextRequest,
+) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   if (!id || typeof id !== 'string') {

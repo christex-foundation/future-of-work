@@ -26,7 +26,9 @@ function imagePublicIdInSourceFolder(
   return publicId.startsWith(`${UPLOAD_CONFIGS[source].folder}/`);
 }
 
-export async function DELETE(request: NextRequest) {
+export async function DELETE /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const session = await getUserSession(await headers());
 

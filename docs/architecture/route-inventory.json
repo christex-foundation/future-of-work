@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "legacyBudget": 97,
+  "legacyBudget": 94,
   "routes": [
     {
       "path": "/",
@@ -485,7 +485,7 @@
       "kind": "api",
       "methods": ["GET"],
       "auth": "public",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["getUserSession optional"]
@@ -497,7 +497,7 @@
       "kind": "api",
       "methods": ["POST"],
       "auth": "authenticated",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["getUserSession required"]
@@ -629,7 +629,7 @@
       "kind": "api",
       "methods": ["POST"],
       "auth": "authenticated",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["getUserSession required"]
@@ -1196,7 +1196,7 @@
       "kind": "api",
       "methods": ["POST"],
       "auth": "role-gated",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["sponsor wrapper"]
@@ -1688,7 +1688,7 @@
       "kind": "api",
       "methods": ["GET"],
       "auth": "public",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["no session guard"]

@@ -15,7 +15,7 @@ import { validateListing } from '@/features/listing-builder/utils/listingValidat
 import { handlePostSaveOperations } from '@/features/listing-builder/utils/postListingSaveOperation';
 import { handleWinnerResets } from '@/features/listing-builder/utils/winnerResets';
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {

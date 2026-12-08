@@ -7,7 +7,7 @@ import { prisma } from '@/prisma';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import { buildFeaturedAvailabilityWhere } from '@/features/listing-builder/utils/featured-availability';
 
-export async function POST() {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */() {
   const sessionResult = await validateSession(await headers());
   if ('error' in sessionResult) {
     return sessionResult.error;

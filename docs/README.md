@@ -13,6 +13,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [architecture/data-flow.md](architecture/data-flow.md) | Login, offline sync, domain model, API |
 | [architecture/deployment.md](architecture/deployment.md) | Where it runs today, and the self-hosted image |
 | [security/secure-coding.md](security/secure-coding.md) | Christex Secure Coding Standard helpers and the deps-approved label |
+| [security/semgrep-register.md](security/semgrep-register.md) | Generated Semgrep findings register (false positives, ADR-0028 debt, open Low) |
 | [strip-map.md](strip-map.md) | Allowlist strip from Superteam Earn to the SLDTP base. Superseded by ADR-0029. Kept for history. |
 | [cleanup/](cleanup/) | Remove-list, keep-guard, and the checker. [ADR-0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md). |
 | [strip/](strip/) | Security-first triage sample. The allowlist tooling moved to [archive/strip/](archive/strip/). |

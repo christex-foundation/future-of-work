@@ -5,9 +5,9 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { skillsArraySchema } from '@/interface/skills';
-import logger from '@/lib/server/log';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getSponsorSession } from '@/features/auth/utils/getSponsorSession';
@@ -30,7 +30,9 @@ const getFallbackSkills = (
   return [{ skills: 'Other', subskills: ['Product Manager'] }];
 };
 
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
+  request: Request,
+) {
   try {
     const session = await getSponsorSession(await headers());
 

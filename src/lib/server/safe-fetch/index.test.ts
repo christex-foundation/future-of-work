@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+
+import { EventEmitter } from 'node:events';
+import type {
+  IncomingMessage,
+  OutgoingHttpHeaders,
+  RequestOptions,
+} from 'node:http';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  process.env.APP_ENV = 'test';
+  process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
+});
+
+const dns = vi.hoisted(() => ({
+  answers: [] as Array<ReadonlyArray<{ address: string; family: number }>>,
+  calls: 0,
+}));
+
+type CapturedRequest = {
+  readonly host: string | undefined;
+  readonly family: number | undefined;
+  readonly servername: string | undefined;
+  readonly headerHost: string | undefined;
+  readonly cookie: string | undefined;
+  readonly path: string | undefined;
+};
+
+type ScriptedReply = {
+  readonly status: number;
+  readonly headers: Record<string, string>;
+  readonly body: string | Buffer;
+  readonly hang?: boolean;
+};
+
+const sockets = vi.hoisted(() => ({
+  requests: [] as CapturedRequest[],
+  replies: [] as ScriptedReply[],
+}));
+
+function fakeIncoming(
+  statusCode: number,
+  headers: Record<string, string>,
+  body: Buffer,
+): IncomingMessage {
+  const incoming = new EventEmitter() as IncomingMessage;
+  incoming.statusCode = statusCode;
+  incoming.headers = headers;
+  incoming.resume = () => incoming;
+  incoming.destroy = () => incoming;
+  queueMicrotask(() => {
+    incoming.emit('data', body);
+    incoming.emit('end');
+  });
+  return incoming;
+}
+
+function headerValue(
+  headers: RequestOptions['headers'],
+  name: string,
+): string | undefined {
+  if (!headers || Array.isArray(headers)) return undefined;
+  const value = (headers as OutgoingHttpHeaders)[name];
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return typeof first === 'string' ? first : undefined;
+  }
+  return undefined;
+}
+
+function fakeClientRequest(
+  options: RequestOptions & { readonly servername?: string },
+  callback?: (response: IncomingMessage) => void,
+) {
+  sockets.requests.push({
+    host: options.host ?? undefined,
+    family: options.family,
+    servername: options.servername,
+    headerHost: headerValue(options.headers, 'host'),
+    cookie: headerValue(options.headers, 'cookie'),
+    path: options.path ?? undefined,
+  });
+  const request = new EventEmitter() as EventEmitter & {
+    end: () => void;
+    destroy: () => void;
+  };
+  request.end = () => {
+    const reply = sockets.replies.shift() ?? {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    };
+    if (reply.hang) {
+      options.signal?.addEventListener('abort', () => {
+        request.emit(
+          'error',
+          Object.assign(new Error('aborted'), { code: 'ABORT_ERR' }),
+        );
+      });
+      return;
+    }
+    const body =
+      typeof reply.body === 'string' ? Buffer.from(reply.body) : reply.body;
+    callback?.(fakeIncoming(reply.status, reply.headers, body));
+  };
+  request.destroy = () => undefined;
+  return request;
+}
+
+vi.mock('node:dns/promises', () => ({
+  lookup: async () => {
+    const answer =
+      dns.answers[dns.calls] ?? dns.answers[dns.answers.length - 1];
+    dns.calls += 1;
+    if (!answer) {
+      throw new Error('no dns answer configured');
+    }
+    return answer;
+  },
+}));
+
+vi.mock('node:https', () => ({
+  request: (
+    options: RequestOptions,
+    callback?: (response: IncomingMessage) => void,
+  ) => fakeClientRequest(options, callback),
+}));
+
+vi.mock('node:http', () => ({
+  request: (
+    options: RequestOptions,
+    callback?: (response: IncomingMessage) => void,
+  ) => fakeClientRequest(options, callback),
+}));
+
+import { safeFetch } from '.';
+
+const JUPITER = { allowHosts: ['api.jup.ag'] } as const;
+
+describe('safeFetch', () => {
+  beforeEach(() => {
+    dns.answers = [[{ address: '1.1.1.1', family: 4 }]];
+    dns.calls = 0;
+    sockets.requests = [];
+    sockets.replies = [];
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('rejects userinfo in the URL', async () => {
+    await expect(
+      safeFetch('https://user:pass@api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('credentials are not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects a trailing-dot host', async () => {
+    await expect(
+      safeFetch('https://api.jup.ag./price/v3', JUPITER),
+    ).rejects.toThrow('host is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects port 8443', async () => {
+    await expect(
+      safeFetch('https://api.jup.ag:8443/price/v3', JUPITER),
+    ).rejects.toThrow('port is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects a private IPv4 resolution', async () => {
+    dns.answers = [[{ address: '10.1.1.1', family: 4 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects a loopback resolution', async () => {
+    dns.answers = [[{ address: '127.0.0.1', family: 4 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects an IPv4-mapped IPv6 loopback resolution', async () => {
+    dns.answers = [[{ address: '::ffff:127.0.0.1', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('times out when the upstream does not respond', async () => {
+    sockets.replies = [{ status: 200, headers: {}, body: '{}', hang: true }];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', {
+        ...JUPITER,
+        timeoutMs: 20,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('rejects a body over the size cap', async () => {
+    sockets.replies = [
+      {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+        body: 'x'.repeat(64),
+      },
+    ];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', {
+        ...JUPITER,
+        maxResponseBytes: 8,
+      }),
+    ).rejects.toThrow('Response is too large');
+  });
+
+  it('errors on a redirect instead of following it', async () => {
+    sockets.replies = [
+      {
+        status: 302,
+        headers: { location: 'https://evil.example/steal' },
+        body: '',
+      },
+    ];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('redirect');
+    expect(sockets.requests).toHaveLength(1);
+    expect(sockets.requests[0]?.host).toBe('1.1.1.1');
+    expect(sockets.requests[0]?.servername).toBe('api.jup.ag');
+  });
+
+  it('does not forward a Cookie header by default', async () => {
+    const response = await safeFetch('https://api.jup.ag/price/v3', {
+      ...JUPITER,
+      headers: { 'x-api-key': 'test-key' },
+    });
+    expect(response.status).toBe(200);
+    expect(sockets.requests).toHaveLength(1);
+    expect(sockets.requests[0]?.cookie).toBeUndefined();
+    expect(sockets.requests[0]?.headerHost).toBe('api.jup.ag');
+    expect(sockets.requests[0]?.servername).toBe('api.jup.ag');
+  });
+});

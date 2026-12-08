@@ -196,7 +196,9 @@ async function createFeePayerATA(
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   const disabled = featureDisabledAppResponse();
   if (disabled) {
     return disabled;

@@ -13,7 +13,9 @@ const BodySchema = z.object({
   region: z.string().optional().nullable(),
 });
 
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: Request,
+) {
   const sessionResult = await validateSession(await headers());
   if ('error' in sessionResult) {
     return sessionResult.error;

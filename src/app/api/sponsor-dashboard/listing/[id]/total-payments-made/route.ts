@@ -13,7 +13,7 @@ const ParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
-export async function GET(
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string }> },
 ) {

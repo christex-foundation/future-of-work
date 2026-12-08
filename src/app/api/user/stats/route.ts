@@ -7,7 +7,7 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
-export async function GET(): Promise<NextResponse> {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

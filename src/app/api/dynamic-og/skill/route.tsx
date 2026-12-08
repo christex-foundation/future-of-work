@@ -3,7 +3,15 @@ import { ImageResponse } from 'next/og';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { skillMap } from '@/constants/skillMap';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
+
+const DYNAMIC_OG_SKILL_PATH = '/api/dynamic-og/skill';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_SKILL_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_SKILL_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {

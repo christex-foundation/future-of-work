@@ -17,8 +17,8 @@ import {
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';
-import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 import { validateDraftPermissions } from '@/features/listing-builder/utils/isListingDraftable';
+import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 
 async function transformToPrismaData(
   formData: Partial<ListingFormData>,
@@ -98,7 +98,9 @@ async function saveListing(
     : await prisma.bounties.create({ data });
 }
 
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: Request,
+) {
   try {
     const sessionResult = await validateSession(await headers());
     if ('error' in sessionResult) {

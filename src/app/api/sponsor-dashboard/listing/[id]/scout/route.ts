@@ -116,7 +116,7 @@ function matchedSkillsArrayExpr(
   return sql`jsonb_build_array(${join(parts)}) AS "matchedSkillsArray"`;
 }
 
-export async function GET(
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string }> },
 ) {

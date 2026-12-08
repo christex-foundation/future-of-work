@@ -326,7 +326,9 @@ function formatListingData(listing: BountyWithStageFields): Listing {
   };
 }
 
-export async function GET(_request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  _request: NextRequest,
+) {
   const apiStartTime = performance.now();
 
   try {

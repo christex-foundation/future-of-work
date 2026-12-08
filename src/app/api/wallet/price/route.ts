@@ -1,6 +1,22 @@
-import { NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
+import { clientIp } from '@/lib/client-ip';
+import { walletPriceRateLimiter } from '@/lib/ratelimit';
+import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+import { safeFetch } from '@/lib/server/safe-fetch';
+
+const WALLET_PRICE_PATH = '/api/wallet/price';
+if (!PUBLIC_ROUTES.has(WALLET_PRICE_PATH)) {
+  throw new Error(`${WALLET_PRICE_PATH} must stay on the public-route list`);
+}
+
+const SOLANA_BASE58_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const MintQuerySchema = z.object({
+  mintAddress: z.string().regex(SOLANA_BASE58_MINT),
+});
 
 interface PriceV3Response {
   [key: string]: {
@@ -20,23 +36,39 @@ const STABLE_MINTS = new Set<string>([
   '2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH',
 ]);
 
-export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const mintAddress = searchParams.get('mintAddress');
+const getRequestIp = (request: NextRequest): string =>
+  clientIp({
+    headers: request.headers,
+    socketAddress: undefined,
+  });
 
-    if (!mintAddress) {
+export async function GET(request: NextRequest) {
+  try {
+    const rateLimitResponse = await checkAndApplyRateLimitApp({
+      limiter: walletPriceRateLimiter,
+      identifier: getRequestIp(request),
+      routeName: 'wallet_price',
+    });
+    if (rateLimitResponse) return rateLimitResponse;
+
+    const { searchParams } = new URL(request.url);
+    const parsed = MintQuerySchema.safeParse({
+      mintAddress: searchParams.get('mintAddress') ?? '',
+    });
+
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Mint address is required' },
+        { error: 'Invalid mint address' },
         { status: 400 },
       );
     }
+
+    const { mintAddress } = parsed.data;
 
     if (STABLE_MINTS.has(mintAddress)) {
       return NextResponse.json({ price: 1 });
     }
 
-    const baseUrl = 'https://api.jup.ag/price/v3';
     const apiKey = process.env.JUPITER_API_KEY;
 
     if (!apiKey) {
@@ -46,16 +78,19 @@ export async function GET(request: Request) {
       );
     }
 
-    const response = await fetch(`${baseUrl}?ids=${mintAddress}`, {
-      headers: { 'x-api-key': apiKey },
-      next: { revalidate: 60 },
-    });
+    const response = await safeFetch(
+      `https://api.jup.ag/price/v3?ids=${encodeURIComponent(mintAddress)}`,
+      {
+        allowHosts: ['api.jup.ag'],
+        headers: { 'x-api-key': apiKey },
+      },
+    );
 
     if (!response.ok) {
       throw new Error(`API error: ${response.status} ${response.statusText}`);
     }
 
-    const data = (await response.json()) as PriceV3Response;
+    const data = (await response.json()) as PriceV3Response; // nosemgrep: christex.scs.rule6.raw-json-unparsed -- remote response.json, not request.json
 
     if (!data || !data[mintAddress]) {
       return NextResponse.json(

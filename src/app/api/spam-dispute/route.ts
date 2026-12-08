@@ -2,8 +2,8 @@ import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import logger from '@/lib/server/log';
 import { createReport } from '@/lib/server/data/reports';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { CreditEventType } from '@/prisma/enums';
 import { safeStringify } from '@/utils/safeStringify';
@@ -18,7 +18,9 @@ const spamDisputeSchema = z.object({
   submissionId: z.string().min(1),
 });
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

@@ -4,9 +4,9 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import logger from '@/lib/server/log';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
 import { getTokenList } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -24,7 +24,9 @@ const responseSchema = z.object({
 export type TTokenGenerateResponse = z.infer<typeof responseSchema>;
 const AI_GENERATION_TIMEOUT_MS = 15000;
 
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
+  request: Request,
+) {
   try {
     const session = await getSponsorSession(await headers());
 

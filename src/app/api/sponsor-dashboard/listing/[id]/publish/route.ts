@@ -32,7 +32,7 @@ function publishPermissionsCheck(
   return null;
 }
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {

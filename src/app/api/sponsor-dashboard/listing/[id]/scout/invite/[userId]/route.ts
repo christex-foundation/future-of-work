@@ -10,7 +10,7 @@ import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSp
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string; userId: string }> },
 ) {

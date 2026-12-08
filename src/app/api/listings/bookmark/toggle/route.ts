@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
@@ -8,18 +9,25 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
-export async function POST(request: NextRequest) {
+const BookmarkToggleSchema = z.object({
+  listingId: z.string().min(1),
+});
+
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const body = await request.json();
     logger.debug(`Request body: ${safeStringify(body)}`);
+    const parsed = BookmarkToggleSchema.safeParse(body);
 
-    const { listingId } = body ?? {};
-    if (!listingId || typeof listingId !== 'string') {
+    if (!parsed.success) {
       return NextResponse.json(
         { message: 'Invalid listingId' },
         { status: 400 },
       );
     }
+    const { listingId } = parsed.data;
 
     const headerList = await headers();
     const session = await getUserSession(headerList);

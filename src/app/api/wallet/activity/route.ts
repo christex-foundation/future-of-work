@@ -14,7 +14,7 @@ interface ErrorResponse {
   error: string;
 }
 
-export async function GET(
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
   _request: NextRequest,
 ): Promise<NextResponse<TokenActivity[] | ErrorResponse>> {
   try {

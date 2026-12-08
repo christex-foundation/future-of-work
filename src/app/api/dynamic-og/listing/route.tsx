@@ -2,10 +2,18 @@ import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getTokenIcon } from '@/server/tokenList';
 import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatNumber, formatString, loadOgFont } from '@/utils/ogHelpers';
 import { getURL } from '@/utils/validUrl';
+
+const DYNAMIC_OG_LISTING_PATH = '/api/dynamic-og/listing';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_LISTING_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_LISTING_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {

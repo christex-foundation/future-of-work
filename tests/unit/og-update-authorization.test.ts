@@ -11,12 +11,17 @@ vi.hoisted(() => {
 });
 
 const state = vi.hoisted(() => ({
+  sessionUserId: 'user-1',
   submission: {
     id: 'sub-1',
+    userId: 'user-1',
     ogImage: null as string | null,
     link: 'https://example.com/work',
   },
   updatedOgImage: undefined as string | undefined,
+  updateWhere: undefined as
+    | { readonly id: string; readonly userId: string }
+    | undefined,
   unfurlImage: 'https://cdn.example/real.png',
 }));
 
@@ -28,7 +33,7 @@ vi.mock('@/features/auth/utils/getUserSession', () => ({
   getUserSession: async () => ({
     status: 200,
     error: null,
-    data: { userId: 'user-1', privyDid: 'did:test' },
+    data: { userId: state.sessionUserId, privyDid: 'did:test' },
   }),
 }));
 
@@ -46,19 +51,40 @@ vi.mock('unfurl.js', () => ({
 vi.mock('@/prisma', () => ({
   prisma: {
     submission: {
-      findUnique: async () => state.submission,
-      update: async ({
+      findFirst: async ({
+        where,
+      }: {
+        readonly where: { readonly id: string; readonly userId: string };
+      }) => {
+        if (
+          where.id === state.submission.id &&
+          where.userId === state.submission.userId
+        ) {
+          return state.submission;
+        }
+        return null;
+      },
+      updateMany: async ({
+        where,
         data,
       }: {
+        readonly where: { readonly id: string; readonly userId: string };
         readonly data: { readonly ogImage: string };
       }) => {
+        if (
+          where.id !== state.submission.id ||
+          where.userId !== state.submission.userId
+        ) {
+          return { count: 0 };
+        }
+        state.updateWhere = where;
         state.updatedOgImage = data.ogImage;
-        return data;
+        return { count: 1 };
       },
     },
     poW: {
-      findUnique: async () => null,
-      update: async () => {
+      findFirst: async () => null,
+      updateMany: async () => {
         throw new Error('pow update should not run');
       },
     },
@@ -81,12 +107,15 @@ function updateRequest(url: string): NextRequest {
 
 describe('POST /api/og/update', () => {
   beforeEach(() => {
+    state.sessionUserId = 'user-1';
     state.submission = {
       id: 'sub-1',
+      userId: 'user-1',
       ogImage: null,
       link: 'https://example.com/work',
     };
     state.updatedOgImage = undefined;
+    state.updateWhere = undefined;
     state.unfurlImage = 'https://cdn.example/real.png';
   });
 
@@ -97,6 +126,7 @@ describe('POST /api/og/update', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ success: true });
+    expect(state.updateWhere).toEqual({ id: 'sub-1', userId: 'user-1' });
     expect(state.updatedOgImage).toBe(
       'https://res.cloudinary.com/demo/image/fetch/https%3A%2F%2Fcdn.example%2Freal.png',
     );
@@ -117,5 +147,19 @@ describe('POST /api/og/update', () => {
       error: 'Image already exists',
     });
     expect(state.updatedOgImage).toBeUndefined();
+  });
+
+  it('returns 404 and writes nothing when the caller does not own the submission', async () => {
+    state.sessionUserId = 'user-2';
+
+    const response = await POST(updateRequest('https://evil.example/pwn.png'));
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({
+      success: false,
+      error: 'Submission not found',
+    });
+    expect(state.updatedOgImage).toBeUndefined();
+    expect(state.updateWhere).toBeUndefined();
   });
 });

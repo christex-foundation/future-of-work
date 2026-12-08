@@ -79,7 +79,9 @@ function normalizeLinkedSocialInput(
   return extractSocialUsername(platform, normalizedValue) || normalizedValue;
 }
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   const sessionResponse = await getUserSession(await headers());
 
   if (sessionResponse.status !== 200 || !sessionResponse.data) {
