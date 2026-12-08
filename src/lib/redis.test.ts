@@ -12,19 +12,21 @@ const ENV_KEYS = [
   'UPSTASH_REDIS_REST_TOKEN',
 ] as const;
 
-const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
+const original: Record<string, string | undefined> = {
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+  APP_ENV: process.env.APP_ENV,
 };
 
 function clearEnv(): void {
   for (const key of ENV_KEYS) {
     delete process.env[key];
   }
+  process.env.APP_ENV = 'test';
 }
 
 function restoreEnv(): void {
-  for (const key of ENV_KEYS) {
+  for (const key of [...ENV_KEYS, 'APP_ENV'] as const) {
     const value = original[key];
     if (value === undefined) {
       delete process.env[key];
@@ -103,6 +105,32 @@ describe('redis selection', () => {
     );
   });
 
+  it('boots in memory when APP_ENV is preview and Upstash is unset', async () => {
+    process.env.APP_ENV = 'preview';
+
+    const redisModule = await loadRedis();
+
+    await expect(
+      redisModule.redis.set('lock', 'token-a', { nx: true, ex: 30 }),
+    ).resolves.toBe('OK');
+  });
+
+  it('throws at load when APP_ENV is staging and Upstash is unset', async () => {
+    process.env.APP_ENV = 'staging';
+
+    await expect(loadRedis()).rejects.toThrow(
+      /required when APP_ENV is staging/,
+    );
+  });
+
+  it('throws at load when APP_ENV is production and Upstash is unset', async () => {
+    process.env.APP_ENV = 'production';
+
+    await expect(loadRedis()).rejects.toThrow(
+      /required when APP_ENV is production/,
+    );
+  });
+
   it('throws at load when only UPSTASH_REDIS_REST_URL is set', async () => {
     process.env.UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
 
@@ -165,6 +193,7 @@ describe('redis selection', () => {
   });
 
   it('keeps a configured client on Upstash when the request fails', async () => {
+    process.env.APP_ENV = 'staging';
     process.env.UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('network down'));
