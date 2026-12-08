@@ -64,7 +64,10 @@ function headerValue(
   if (!headers || Array.isArray(headers)) return undefined;
   const value = (headers as OutgoingHttpHeaders)[name];
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value[0];
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return typeof first === 'string' ? first : undefined;
+  }
   return undefined;
 }
 
@@ -78,7 +81,7 @@ function fakeClientRequest(
     servername: options.servername,
     headerHost: headerValue(options.headers, 'host'),
     cookie: headerValue(options.headers, 'cookie'),
-    path: options.path,
+    path: options.path ?? undefined,
   });
   const request = new EventEmitter() as EventEmitter & {
     end: () => void;
