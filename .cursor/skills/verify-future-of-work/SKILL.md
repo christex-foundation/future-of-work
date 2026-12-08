@@ -8,7 +8,7 @@ description: Launch the Future of Work Next.js app and drive its web UI in a bro
 
 The primary thing a person uses is the web UI. Pages live under `src/pages` on the Pages Router. API routes live under `src/pages/api` and `src/app/api` in the same Next.js process. This skill drives the web UI with Playwright. It does not add a test endpoint or an auth bypass.
 
-Setup is not owned here. Follow the root [README](../../../README.md): install mise, use Postgres 17, put the names from `.env.example` in `.env`, then `mise run setup`. That command installs tools, applies Prisma 7 migrations on Postgres, and runs `prisma/seed.ts`. See [Load synthetic QA data](../../../docs/dev-staging-data.md) for the seed host guard. When `PRODUCTION_DATABASE_URL` is unset, set `STAGING_NEON_ENDPOINT` to the host of `DATABASE_URL` (for local Postgres, `127.0.0.1`).
+Setup is not owned here. Follow the root [README](../../../README.md): install mise, use Postgres 17, put the names from `.env.example` in `.env`, then `mise run setup`. That command installs tools, applies Prisma 7 migrations on Postgres, and runs `prisma/seed.ts`. See [Load synthetic QA data](../../../docs/dev-staging-data.md) for the seed host guard. `launch.sh` refuses to run unless the `DATABASE_URL` and `DATABASE_URL_UNPOOLED` hosts are exactly `127.0.0.1` or `localhost`. It does not copy `STAGING_NEON_ENDPOINT` from the URL. It pins that marker to the allowlisted loopback name after the host check.
 
 Read [features/README.md](features/README.md) before a drive. Use the feature file for the path you are proving.
 
@@ -22,10 +22,12 @@ bash .cursor/skills/verify-future-of-work/scripts/launch.sh
 
 What the script does, in order:
 
-1. It sources the repo `.env`. It does not write `.env`. It writes `.cursor/skills/verify-future-of-work/.run/env` for doctor and drive.
+1. It reads names from the repo `.env`. It does not write `.env`. It writes `.cursor/skills/verify-future-of-work/.run/env` for doctor and drive.
 2. It refuses a non-Postgres `DATABASE_URL`.
-3. It runs `mise run setup` unless `VERIFY_SKIP_SETUP=1`. That is migrate plus the synthetic `qa-` seed.
-4. It starts `pnpm dev -H 127.0.0.1 -p 3000` in its own process group. Override the port with `VERIFY_PORT`.
+3. It refuses unless every host on `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (authority host and `host` / `hostname` query values) is exactly `127.0.0.1` or `localhost`. It fails before `mise run setup`.
+4. It does not inherit `NEXT_PUBLIC_RPC_URL` or `NEXT_PUBLIC_RPC_WS_URL` from `.env`. Empty values become `example.invalid` and `wss://example.invalid`. The only other allowed values are `api.devnet.solana.com` and `wss://api.devnet.solana.com` from [CONTRIBUTING.md](../../../CONTRIBUTING.md). Any other RPC fails before setup.
+5. It runs `mise run setup` unless `VERIFY_SKIP_SETUP=1`. That is migrate plus the synthetic `qa-` seed.
+6. It starts `pnpm dev -H 127.0.0.1 -p 3000` in its own process group. Override the port with `VERIFY_PORT`.
 
 `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` stay unset. Cache and rate limits use the in-memory fallback. `REDIS_URL` stays unset. Mail is captured inline outside production.
 

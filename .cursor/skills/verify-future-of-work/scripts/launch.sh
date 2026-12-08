@@ -9,7 +9,6 @@ ROOT=$(cd "$SKILL_DIR/../../.." && pwd)
 RUN_DIR="$SKILL_DIR/.run"
 
 PORT="${VERIFY_PORT:-3000}"
-export HUSKY=0
 
 if [[ ! -f "$ROOT/package.json" ]]; then
   echo "Repo root was not found at $ROOT"
@@ -50,16 +49,66 @@ if [[ -z "${DATABASE_URL_UNPOOLED}" ]]; then
 fi
 export DATABASE_URL_UNPOOLED
 
-STAGING_NEON_ENDPOINT="${STAGING_NEON_ENDPOINT:-$(env_get STAGING_NEON_ENDPOINT)}"
-if [[ -z "${STAGING_NEON_ENDPOINT}" ]]; then
-  STAGING_NEON_ENDPOINT=$(mise exec -- node --env-file="$ROOT/.env" -p 'new URL(process.env.DATABASE_URL).hostname')
+postgres_hosts() {
+  U="$1" mise exec -- node --input-type=module -e '
+    const raw = process.env.U ?? "";
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      process.exit(2);
+    }
+    const hosts = [];
+    if (parsed.hostname) hosts.push(parsed.hostname);
+    for (const key of ["host", "hostname"]) {
+      for (const value of parsed.searchParams.getAll(key)) {
+        for (const part of value.split(",")) {
+          const host = part.trim();
+          if (host.length > 0) hosts.push(host);
+        }
+      }
+    }
+    process.stdout.write(hosts.join("\n"));
+  '
+}
+
+assert_loopback_postgres_url() {
+  local label="$1"
+  local url="$2"
+  local hosts
+  if ! hosts=$(postgres_hosts "$url"); then
+    echo "$label host must be 127.0.0.1 or localhost. This skill does not run mise run setup, prisma migrate, or db:seed against any other host." >&2
+    exit 1
+  fi
+  if [[ -z "$hosts" ]]; then
+    echo "$label host must be 127.0.0.1 or localhost. This skill does not run mise run setup, prisma migrate, or db:seed against any other host." >&2
+    exit 1
+  fi
+  local host
+  local marker=""
+  while IFS= read -r host; do
+    [[ -z "$host" ]] && continue
+    if [[ "$host" != "127.0.0.1" && "$host" != "localhost" ]]; then
+      echo "$label host must be 127.0.0.1 or localhost. This skill does not run mise run setup, prisma migrate, or db:seed against any other host." >&2
+      exit 1
+    fi
+    marker="$host"
+  done <<<"$hosts"
+  printf '%s\n' "$marker"
+}
+
+db_marker=$(assert_loopback_postgres_url DATABASE_URL "$DATABASE_URL")
+unpooled_marker=$(assert_loopback_postgres_url DATABASE_URL_UNPOOLED "$DATABASE_URL_UNPOOLED")
+# Pin the seed marker to the allowlisted loopback name. Do not copy
+# STAGING_NEON_ENDPOINT from .env or from the URL hostname.
+export STAGING_NEON_ENDPOINT="$db_marker"
+if [[ "$unpooled_marker" != "$db_marker" ]]; then
+  echo "DATABASE_URL and DATABASE_URL_UNPOOLED must use the same loopback host."
+  exit 1
 fi
-export STAGING_NEON_ENDPOINT
 
 APP_ENV="${APP_ENV:-$(env_get APP_ENV)}"
 NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-$(env_get NEXT_PUBLIC_SITE_URL)}"
-NEXT_PUBLIC_RPC_URL="${NEXT_PUBLIC_RPC_URL:-$(env_get NEXT_PUBLIC_RPC_URL)}"
-NEXT_PUBLIC_RPC_WS_URL="${NEXT_PUBLIC_RPC_WS_URL:-$(env_get NEXT_PUBLIC_RPC_WS_URL)}"
 IS_LOCAL="${IS_LOCAL:-$(env_get IS_LOCAL)}"
 NEXT_PUBLIC_PRIVY_APP_ID="${NEXT_PUBLIC_PRIVY_APP_ID:-$(env_get NEXT_PUBLIC_PRIVY_APP_ID)}"
 PRIVY_APP_SECRET="${PRIVY_APP_SECRET:-$(env_get PRIVY_APP_SECRET)}"
@@ -67,9 +116,30 @@ PRIVY_VERIFICATION_KEY="${PRIVY_VERIFICATION_KEY:-$(env_get PRIVY_VERIFICATION_K
 
 export APP_ENV="${APP_ENV:-development}"
 export NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-http://127.0.0.1:${PORT}}"
-export NEXT_PUBLIC_RPC_URL="${NEXT_PUBLIC_RPC_URL:-example.invalid}"
-export NEXT_PUBLIC_RPC_WS_URL="${NEXT_PUBLIC_RPC_WS_URL:-wss://example.invalid}"
 export IS_LOCAL="${IS_LOCAL:-true}"
+
+if [[ -z "${NEXT_PUBLIC_RPC_URL:-}" ]]; then
+  NEXT_PUBLIC_RPC_URL=example.invalid
+fi
+if [[ -z "${NEXT_PUBLIC_RPC_WS_URL:-}" ]]; then
+  NEXT_PUBLIC_RPC_WS_URL=wss://example.invalid
+fi
+case "$NEXT_PUBLIC_RPC_URL" in
+  example.invalid | api.devnet.solana.com) ;;
+  *)
+    echo "NEXT_PUBLIC_RPC_URL must be example.invalid or api.devnet.solana.com. This skill does not inherit any other Solana RPC from .env."
+    exit 1
+    ;;
+esac
+case "$NEXT_PUBLIC_RPC_WS_URL" in
+  wss://example.invalid | wss://api.devnet.solana.com) ;;
+  *)
+    echo "NEXT_PUBLIC_RPC_WS_URL must be wss://example.invalid or wss://api.devnet.solana.com. This skill does not inherit any other Solana RPC from .env."
+    exit 1
+    ;;
+esac
+export NEXT_PUBLIC_RPC_URL
+export NEXT_PUBLIC_RPC_WS_URL
 
 if [[ -n "${PRIVY_TEST_APP_ID:-}" && -z "${NEXT_PUBLIC_PRIVY_APP_ID:-}" ]]; then
   export NEXT_PUBLIC_PRIVY_APP_ID="$PRIVY_TEST_APP_ID"
