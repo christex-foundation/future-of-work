@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // J5 Browse, filter, search, bookmark, comment, reply and pin.
 // F-26, F-27, F-28, F-61, F-67.
+import { journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -15,10 +16,10 @@ interface Listing {
 const LIST =
   '/api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc';
 
-test.describe('J5 browse and search', () => {
-  test('the board lists the seeded open listings and not the draft @public', async ({
-    request,
-  }) => {
+test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
+  test(`${journey('I106-1', 'I236-11')} the board lists the seeded open listings and not the draft`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const listings = (await (await request.get(LIST)).json()) as Listing[];
     const titles = listings.map((item) => item.title);
     expect(titles).toContain(SEED.openBounty.title);
@@ -26,9 +27,9 @@ test.describe('J5 browse and search', () => {
     expect(titles).not.toContain(SEED.draftBounty.title);
   });
 
-  test('filtering by type shows only that type @public', async ({
-    request,
-  }) => {
+  test(`${journey('I106-1', 'I236-11')} filtering by type shows only that type`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const bounties = (await (
       await request.get(
         '/api/listings?context=all&tab=bounties&category=All&status=open&sortBy=Date&order=asc',
@@ -38,7 +39,9 @@ test.describe('J5 browse and search', () => {
     expect(bounties.every((item) => item.type === 'bounty')).toBe(true);
   });
 
-  test('search finds a seeded listing by name @public', async ({ request }) => {
+  test(`${journey('I106-1', 'I236-11')} search finds a seeded listing by name`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const response = await request.get('/api/search/QA%20open');
     expect(response.status()).toBe(200);
     expect(JSON.stringify(await response.json())).toContain(
@@ -46,9 +49,9 @@ test.describe('J5 browse and search', () => {
     );
   });
 
-  test('the board page shows a seeded listing and opens it @public', async ({
-    page,
-  }) => {
+  test(`${journey('I106-1', 'I236-11')} the board page shows a seeded listing and opens it`, {
+    tag: ['@public'],
+  }, async ({ page }) => {
     await page.goto('/earn/all');
     await page
       .getByRole('link', { name: SEED.openBounty.title })
@@ -60,7 +63,7 @@ test.describe('J5 browse and search', () => {
     ).toBeVisible();
   });
 
-  test('a talent bookmarks a listing and it shows on reload, then comments', async ({
+  test(`${journey('I106-1', 'I236-11')} a talent bookmarks a listing and it shows on reload, then comments`, async ({
     talentPage,
   }) => {
     const detail = (await (
@@ -75,7 +78,6 @@ test.describe('J5 browse and search', () => {
     expect(toggled.status()).toBe(200);
     await talentPage.goto('/earn/bookmarks');
     await expect(talentPage.getByText(SEED.openBounty.title)).toBeVisible();
-    // Leave the account as found: toggle off.
     await talentPage.request.post('/api/listings/bookmark/toggle', {
       data: { listingId: detail.id },
     });
@@ -90,7 +92,7 @@ test.describe('J5 browse and search', () => {
     expect(comment.status()).toBe(200);
   });
 
-  test('the listing contact replies to a comment and pins the reply', async ({
+  test(`${journey('I106-1', 'I236-11')} the listing contact replies to a comment and pins the reply`, async ({
     businessPage,
   }) => {
     const detail = (await (

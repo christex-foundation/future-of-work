@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Report-only. Failures do not block merge. JSON and JUnit keep full
+# `[AC:<ID>]` titles for a later staging job.
+name: Acceptance
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: acceptance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      HUSKY: 0
+      E2E_BASE_URL: https://cf-future-of-work.vercel.app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Public acceptance
+        run: pnpm exec playwright test --grep @public
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - name: Upload reporters
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: acceptance-report
+          path: |
+            test-results/report.json
+            test-results/junit.xml
+          if-no-files-found: warn

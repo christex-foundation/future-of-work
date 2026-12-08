@@ -3,40 +3,41 @@
 // J8 Token listing, wallet and payout. F-49, F-51, F-52.
 // Devnet payout and signing are not in R0: the fee-payer is post-launch
 // (Exit Bar G7). Staging carries no fee-payer key.
+import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 const NOT_IN_R0 = 'not in R0 scope: fee-payer is post-launch (Exit Bar G7)';
 
-test.describe('J8 token, wallet, payout', () => {
-  test('the token list carries the seeded token @public', async ({
-    request,
-  }) => {
+test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
+  test(`${journey()} the token list carries the seeded token`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const response = await request.get('/api/tokens');
     expect(response.status()).toBe(200);
     expect(JSON.stringify(await response.json())).toContain(SEED.tokenSymbol);
   });
 
-  test('wallet routes refuse a visitor @public', async ({ request }) => {
+  test(`${journey()} wallet routes refuse a visitor`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {
       expect((await request.get(path)).status(), path).toBe(401);
     }
   });
 
-  test('a signed-in talent reaches the wallet routes', async ({
+  test(`${journey()} a signed-in talent reaches the wallet routes`, async ({
     talentPage,
   }) => {
     for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {
       const status = (await talentPage.request.get(path)).status();
-      // The chain RPC can be slow or unset on staging. Auth and routing are
-      // what this check proves.
       expect([200, 502, 503], path).toContain(status);
     }
   });
 
-  // The post-launch switch returns 503 before FEEPAYER_PRIVATE_KEY is read.
-  // That is the checkable proof that staging has no live fee-payer.
-  test('the signing route is feature_disabled @public', async ({ request }) => {
+  test(`${ac('I241-3')} the signing route is feature_disabled`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const response = await request.post(
       '/api/wallet/create-signed-transaction',
     );

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J10 Agent claims, reads, comments and submits. F-40, F-80.
+import { journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -10,13 +11,15 @@ interface Registered {
   agentId: string;
 }
 
-test.describe('J10 agent', () => {
+test.describe('J10 agent', { tag: ['@J10'] }, () => {
   test.describe.configure({ mode: 'serial' });
 
   let agent: Registered | undefined;
   let listingId = '';
 
-  test('the agent discovery files are served @public', async ({ request }) => {
+  test(`${journey()} the agent discovery files are served`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     for (const path of [
       '/.well-known/agent.json',
       '/skill.md',
@@ -26,9 +29,9 @@ test.describe('J10 agent', () => {
     }
   });
 
-  test('an agent registers, reads listings and its own status @public', async ({
-    request,
-  }) => {
+  test(`${journey()} an agent registers, reads listings and its own status`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const name = `QA Synthetic Agent ${Date.now().toString(36)}`;
     const registered = await request.post('/api/agents', { data: { name } });
     expect(registered.status()).toBe(201);
@@ -48,9 +51,9 @@ test.describe('J10 agent', () => {
     listingId = ((await detail.json()) as { id: string }).id;
   });
 
-  test('the agent comments on a listing with its key @public', async ({
-    request,
-  }) => {
+  test(`${journey()} the agent comments on a listing with its key`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     test.skip(agent === undefined, 'registration did not run');
     const response = await request.post('/api/agents/comments/create', {
       headers: { Authorization: `Bearer ${agent?.apiKey ?? ''}` },
@@ -63,7 +66,7 @@ test.describe('J10 agent', () => {
     expect(response.status()).toBe(200);
   });
 
-  test('a talent claims the agent with its claim code', async ({
+  test(`${journey()} a talent claims the agent with its claim code`, async ({
     talentPage,
   }) => {
     test.skip(agent === undefined, 'registration did not run');
@@ -73,9 +76,9 @@ test.describe('J10 agent', () => {
     expect(response.status()).toBe(200);
   });
 
-  test('a claimed agent submits to a paid task and it is labelled as agent work', async ({
-    request,
-  }) => {
+  test(`${journey()} a claimed agent submits to a paid task and it is labelled as agent work`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     test.skip(agent === undefined, 'registration did not run');
     const response = await request.post('/api/agents/submissions/create', {
       headers: { Authorization: `Bearer ${agent?.apiKey ?? ''}` },
@@ -88,14 +91,16 @@ test.describe('J10 agent', () => {
     expect([200, 403]).toContain(response.status());
   });
 
-  test('a wrong key is refused @public', async ({ request }) => {
+  test(`${journey()} a wrong key is refused`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const response = await request.get('/api/agents/status', {
       headers: { Authorization: 'Bearer qa-not-a-real-key' },
     });
     expect([401, 403]).toContain(response.status());
   });
 
-  // The app has no route to revoke a key, so the revoked-key criterion has
-  // nothing to drive.
-  test.fixme('a revoked key is refused and the refusal is logged', async () => {});
+  test(`${journey()} a revoked key is refused and the refusal is logged`, async () => {
+    test.skip(true, 'skipped: missing key-revoke route');
+  });
 });

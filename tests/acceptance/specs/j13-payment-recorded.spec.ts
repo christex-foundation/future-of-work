@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J13 A business marks a paid-task winner paid. F-43, F-50.
+import { journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -9,8 +10,8 @@ interface Submission {
   isWinner: boolean;
 }
 
-test.describe('J13 payment recorded', () => {
-  test('the winner is marked paid and the record shows on the dashboard', async ({
+test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
+  test(`${journey('I242-4', 'I109-2')} the winner is marked paid and the record shows on the dashboard`, async ({
     businessPage,
   }) => {
     const rows = (await (
@@ -44,14 +45,17 @@ test.describe('J13 payment recorded', () => {
     ).toBeVisible();
   });
 
-  test('the recorded payment shows in the winner earnings', async ({
+  test(`${journey('I242-4', 'I109-2')} the recorded payment shows in the winner earnings`, async ({
     talentPage,
   }) => {
     const response = await talentPage.request.get('/api/user/stats');
     expect(response.status()).toBe(200);
   });
 
-  // The route imports no external sheet client. The forbidden-pattern gate
-  // in CI is the proof, so there is nothing to drive in a browser.
-  test.fixme('nothing is sent to an external sheet when a payment is recorded', async () => {});
+  test(`${journey('I242-4', 'I109-2')} nothing is sent to an external sheet when a payment is recorded`, async () => {
+    test.skip(
+      true,
+      'skipped: missing outbound-mail/sheet capture (the route imports no sheet client; CI forbidden-pattern is the repo check)',
+    );
+  });
 });

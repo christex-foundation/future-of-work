@@ -12,7 +12,13 @@ const ROLE_EMAIL_VAR: Record<Role, string> = {
   admin: 'PRIVY_TEST_ADMIN_EMAIL',
 };
 
-const OTP_VAR = 'PRIVY_TEST_OTP';
+const ROLE_OTP_VAR: Record<Role, string> = {
+  talent: 'PRIVY_TEST_TALENT_OTP',
+  business: 'PRIVY_TEST_BUSINESS_OTP',
+  admin: 'PRIVY_TEST_ADMIN_OTP',
+};
+
+const OTP_FALLBACK_VAR = 'PRIVY_TEST_OTP';
 
 // Hosts these tests may write to. Production is not on this list. A host
 // in PRODUCTION_HOST is refused even if it is listed here. Add a preview
@@ -23,11 +29,21 @@ const BUILT_IN_HOSTS = [
   '127.0.0.1',
 ];
 
+const readEnv = (name: string): string => (process.env[name] ?? '').trim();
+
 const splitHostList = (raw: string | undefined): string[] =>
   (raw ?? '')
     .split(',')
     .map((host) => host.trim().toLowerCase())
     .filter((host) => host.length > 0);
+
+function otpFor(role: Role): string {
+  const specific = readEnv(ROLE_OTP_VAR[role]);
+  if (specific.length > 0) {
+    return specific;
+  }
+  return readEnv(OTP_FALLBACK_VAR);
+}
 
 export function targetBaseUrl(): string {
   return process.env.E2E_BASE_URL?.trim() || DEFAULT_BASE_URL;
@@ -63,9 +79,14 @@ export interface Account {
 }
 
 export function missingVars(role: Role): readonly string[] {
-  return [ROLE_EMAIL_VAR[role], OTP_VAR].filter(
-    (name) => (process.env[name] ?? '').trim().length === 0,
-  );
+  const missing: string[] = [];
+  if (readEnv(ROLE_EMAIL_VAR[role]).length === 0) {
+    missing.push(ROLE_EMAIL_VAR[role]);
+  }
+  if (otpFor(role).length === 0) {
+    missing.push(`${ROLE_OTP_VAR[role]} or ${OTP_FALLBACK_VAR}`);
+  }
+  return missing;
 }
 
 /** The Privy test login for a role, or undefined when its variables are unset. */
@@ -75,8 +96,8 @@ export function accountFor(role: Role): Account | undefined {
   }
   return {
     role,
-    email: (process.env[ROLE_EMAIL_VAR[role]] ?? '').trim().toLowerCase(),
-    otp: (process.env[OTP_VAR] ?? '').trim(),
+    email: readEnv(ROLE_EMAIL_VAR[role]).toLowerCase(),
+    otp: otpFor(role),
   };
 }
 

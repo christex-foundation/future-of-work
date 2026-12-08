@@ -2,11 +2,12 @@
 // Copyright (c) 2026 Christex Foundation
 // J4 Post a paid task and a job with the AI writer and a template.
 // F-23, F-25, F-74.
+import { journey } from '../support/ac';
 import { runTag, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
-test.describe('J4 post a listing', () => {
-  test('the seeded templates are readable by a signed-in business', async ({
+test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
+  test(`${journey('I236-11')} the seeded templates are readable by a signed-in business`, async ({
     businessPage,
   }) => {
     for (const type of ['bounty', 'project']) {
@@ -17,9 +18,9 @@ test.describe('J4 post a listing', () => {
     }
   });
 
-  test('templates are not readable without a session @public', async ({
-    request,
-  }) => {
+  test(`${journey('I236-11')} templates are not readable without a session`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     const response = await request.get(
       '/api/sponsor-dashboard/templates?type=bounty',
     );
@@ -27,10 +28,9 @@ test.describe('J4 post a listing', () => {
     expect(await response.text()).not.toMatch(/prisma|invocation/i);
   });
 
-  test('the AI writer drafts a description for one prompt', async ({
+  test(`${journey('I236-11')} the AI writer drafts a description for one prompt`, async ({
     businessPage,
   }) => {
-    // One call only. The provider spend counts against the monthly cap.
     const response = await businessPage.request.post(
       '/api/sponsor-dashboard/ai-generate/description',
       {
@@ -53,7 +53,7 @@ test.describe('J4 post a listing', () => {
     expect(response.status()).toBe(200);
   });
 
-  test('a member posts a paid task from the template and it goes live', async ({
+  test(`${journey('I236-11')} a member posts a paid task from the template and it goes live`, async ({
     businessPage,
   }) => {
     const title = `${runTag()} paid task`;
@@ -79,7 +79,10 @@ test.describe('J4 post a listing', () => {
     ).toBeVisible();
   });
 
-  // The seed has only verified businesses. A pending business is needed to
-  // see publishing blocked until an admin approves it (J17).
-  test.fixme('a business that is not yet approved cannot publish', async () => {});
+  test(`${journey('I236-11')} a business that is not yet approved cannot publish`, async () => {
+    test.skip(
+      true,
+      'skipped: missing pending-business seed (every seeded business is verified)',
+    );
+  });
 });

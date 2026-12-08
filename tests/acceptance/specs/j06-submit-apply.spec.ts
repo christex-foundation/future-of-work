@@ -3,6 +3,7 @@
 // J6 Submit to a paid task (credits deducted) and apply to a job.
 // F-35, F-36, F-39.
 import type { APIRequestContext } from '@playwright/test';
+import { journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -16,8 +17,8 @@ async function listingId(
   return detail.id;
 }
 
-test.describe('J6 submit and apply', () => {
-  test('a submission to a paid task is saved and one credit is deducted', async ({
+test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
+  test(`${journey()} a submission to a paid task is saved and one credit is deducted`, async ({
     talentPage,
   }) => {
     const me = (await (await talentPage.request.get('/api/user')).json()) as {
@@ -44,15 +45,13 @@ test.describe('J6 submit and apply', () => {
         telegram: 'qa_talent_1',
       },
     });
-    // A second run by the same user is refused as a duplicate. Both outcomes
-    // are valid; only a first submission moves the balance.
     expect([200, 400, 409]).toContain(response.status());
     if (response.status() === 200) {
       expect(await balance()).toBe(before - 1);
     }
   });
 
-  test('the applicant sees the status of their submission', async ({
+  test(`${journey()} the applicant sees the status of their submission`, async ({
     talentPage,
   }) => {
     await talentPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
@@ -61,17 +60,24 @@ test.describe('J6 submit and apply', () => {
     ).toBeVisible();
   });
 
-  test('a job shows the apply control', async ({ talentPage }) => {
+  test(`${journey()} a job shows the apply control`, async ({ talentPage }) => {
     await talentPage.goto(`/earn/listing/${SEED.openProject.slug}`);
     await expect(
       talentPage.getByRole('button', { name: /apply now|edit application/i }),
     ).toBeVisible();
   });
 
-  // The seed gives every user the default allowance, so the out-of-credits
-  // path needs a user with a spent allowance.
-  test.fixme('a talent with no credits is told how to earn them and nothing is saved', async () => {});
+  test(`${journey()} a talent with no credits is told how to earn them and nothing is saved`, async () => {
+    test.skip(
+      true,
+      'skipped: missing spent-allowance talent (every seeded user has the default credit allowance)',
+    );
+  });
 
-  // The in-app spam check and its admin queue are a J18 deliverable.
-  test.fixme('a flagged submission goes to the admin spam queue', async () => {});
+  test(`${journey('J6')} a flagged submission goes to the admin spam queue`, async () => {
+    test.skip(
+      true,
+      'skipped: missing in-app spam queue (J18 / admin queues are R1)',
+    );
+  });
 });

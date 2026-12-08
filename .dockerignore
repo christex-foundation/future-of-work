@@ -15,8 +15,8 @@ dist
 .cursor
 docs
 tests
-# Root Playwright config imports tests/e2e. Next typecheck fails if the
-# config is copied without that tree.
+# Root Playwright config imports tests/acceptance. Next typecheck fails if
+# the config is copied without that tree.
 playwright.config.ts
 **/*.md
 !public/skill.md

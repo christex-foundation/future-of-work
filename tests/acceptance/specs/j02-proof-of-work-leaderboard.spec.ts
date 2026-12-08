@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J2 Proof of work, like, profile and leaderboard. F-14, F-18.
+import { journey } from '../support/ac';
 import { REMOVED_URLS, runTag } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -10,16 +11,18 @@ interface Pow {
   likeCount: number;
 }
 
-test.describe('J2 proof of work and leaderboard', () => {
-  test('the leaderboard page renders @public', async ({ page }) => {
+test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
+  test(`${journey()} the leaderboard page renders`, {
+    tag: ['@public'],
+  }, async ({ page }) => {
     const response = await page.goto('/earn/leaderboard');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(/Leaderboard/i);
   });
 
-  test('submission likes and the activity feed are gone @public', async ({
-    request,
-  }) => {
+  test(`${journey('J2')} submission likes and the activity feed are gone`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
     for (const path of ['/earn/feed', '/api/submission/like']) {
       expect(REMOVED_URLS).toContain(path);
       const response = await request.get(path, { maxRedirects: 0 });
@@ -27,7 +30,7 @@ test.describe('J2 proof of work and leaderboard', () => {
     }
   });
 
-  test('proof of work shows on the public profile, and a second like by one user counts once', async ({
+  test(`${journey()} proof of work shows on the public profile, and a second like by one user counts once`, async ({
     talentPage,
     businessPage,
   }) => {
@@ -71,11 +74,13 @@ test.describe('J2 proof of work and leaderboard', () => {
       await talentPage.request.get(`/api/pow/get?userId=${me.id}`)
     ).json()) as Pow[];
     const counted = after.find((item) => item.id === id)?.likeCount;
-    // The route toggles. Two calls by one user leave the like off or on, never two.
     expect(counted).toBeLessThanOrEqual(1);
   });
 
-  // The seed writes no TalentRankings rows and nothing in src writes them
-  // yet, so a ranked user cannot appear (F-18 ranking reshape is R1).
-  test.fixme('a rewarded user is ranked on the leaderboard by the agreed rule', async () => {});
+  test(`${journey()} a rewarded user is ranked on the leaderboard by the agreed rule`, async () => {
+    test.skip(
+      true,
+      'skipped: missing TalentRankings seed rows (F-18 ranking reshape is R1)',
+    );
+  });
 });

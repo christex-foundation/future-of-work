@@ -7,7 +7,7 @@ import { expect } from '@playwright/test';
 import type { Account, Role } from './env';
 import { accountFor, authIsRequired } from './env';
 
-const AUTH_DIR = path.join(process.cwd(), 'tests/e2e/.auth');
+const AUTH_DIR = path.join(process.cwd(), 'tests/acceptance/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
 
 interface StoredCookie {

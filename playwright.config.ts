@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { defineConfig } from '@playwright/test';
-import { assertAllowedHost, targetBaseUrl } from './tests/e2e/support/env';
+import {
+  assertAllowedHost,
+  targetBaseUrl,
+} from './tests/acceptance/support/env';
 
 const baseURL = targetBaseUrl();
 assertAllowedHost(baseURL);
@@ -10,7 +13,7 @@ assertAllowedHost(baseURL);
 // not start a server and do not touch the database. Fixtures come from the
 // synthetic seed (docs/dev-staging-data.md).
 export default defineConfig({
-  testDir: 'tests/e2e/specs',
+  testDir: 'tests/acceptance/specs',
   outputDir: 'test-results',
   timeout: 90_000,
   expect: { timeout: 15_000 },
@@ -18,7 +21,11 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   forbidOnly: !!process.env.CI,
-  reporter: [['list'], ['json', { outputFile: 'test-results/report.json' }]],
+  reporter: [
+    ['list'],
+    ['json', { outputFile: 'test-results/report.json' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+  ],
   use: {
     baseURL,
     browserName: 'chromium',

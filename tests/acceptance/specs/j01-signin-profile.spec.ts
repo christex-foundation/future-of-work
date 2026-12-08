@@ -2,14 +2,15 @@
 // Copyright (c) 2026 Christex Foundation
 // J1 Sign in by emailed code and complete the talent profile.
 // F-01, F-03, F-13.
-import { accountFor, authIsRequired } from '../support/env';
+import { journey } from '../support/ac';
+import { accountFor, authIsRequired, missingVars } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { submitWrongCode } from '../support/session';
 
-test.describe('J1 sign in and profile', () => {
-  test('the sign-in dialog offers the email-code route @public', async ({
-    page,
-  }) => {
+test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
+  test(`${journey()} the sign-in dialog offers the email-code route`, {
+    tag: ['@public'],
+  }, async ({ page }) => {
     await page.goto('/earn/all');
     await page
       .getByRole('button', { name: /sign ?up|log ?in/i })
@@ -24,22 +25,21 @@ test.describe('J1 sign in and profile', () => {
     ).toBeVisible();
   });
 
-  test('a wrong code is refused with a plain message', async ({ page }) => {
+  test(`${journey()} a wrong code is refused with a plain message`, async ({
+    page,
+  }) => {
     const account = accountFor('talent');
     if (account === undefined) {
       if (authIsRequired()) {
         throw new Error('Privy test login for talent is not configured');
       }
-      test.skip(
-        true,
-        'blocked: set PRIVY_TEST_TALENT_EMAIL and PRIVY_TEST_OTP',
-      );
+      test.skip(true, `blocked: set ${missingVars('talent').join(' and ')}`);
       return;
     }
     await submitWrongCode(page, account);
   });
 
-  test('a correct code signs the talent in and the session reads back', async ({
+  test(`${journey()} a correct code signs the talent in and the session reads back`, async ({
     talentPage,
   }) => {
     const account = accountFor('talent');
@@ -53,7 +53,7 @@ test.describe('J1 sign in and profile', () => {
     expect(body.email?.toLowerCase()).toBe(account?.email);
   });
 
-  test('the signed-in talent sees the Edit Profile control on their own page', async ({
+  test(`${journey()} the signed-in talent sees the Edit Profile control on their own page`, async ({
     talentPage,
   }) => {
     const me = (await (await talentPage.request.get('/api/user')).json()) as {
@@ -66,7 +66,10 @@ test.describe('J1 sign in and profile', () => {
     ).toBeVisible();
   });
 
-  // A new account is needed to walk the empty-profile form (J1 criterion 2),
-  // and a Privy test login stops being new after its first sign-in.
-  test.fixme('a new user completes the talent profile and sees no hub or district question', async () => {});
+  test(`${journey()} a new user completes the talent profile and sees no hub or district question`, async () => {
+    test.skip(
+      true,
+      'skipped: missing unused Privy test login (the seeded talent is not new after first sign-in)',
+    );
+  });
 });
