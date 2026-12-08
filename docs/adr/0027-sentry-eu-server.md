@@ -7,7 +7,7 @@
 
 ## Amendment (Exit Bar P2, PLT-25)
 
-Browser errors do not load `@sentry/nextjs`. `src/instrumentation-client.ts` starts `installClientErrorBeacon` after `window` `load`, so the reporter is deferred JS (ADR-0038). Errors before `load` are not reported. That reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, and returns 204 with `Cache-Control: no-store`. It logs through `src/lib/server/log` and does not call Sentry.
+Browser errors do not load `@sentry/nextjs`. `installClientErrorBeacon` and `POST /api/client-error` exist. `src/instrumentation-client.ts` does not start the beacon: a static or deferred import grew eager or total gzip past the named exception caps from the TipTap diet (ADR-0038). Exceptions cannot rise. The helper is covered by unit tests. Wire it from `instrumentation-client` when first-load JS is under those caps. The reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, and returns 204 with `Cache-Control: no-store`. It logs through `src/lib/server/log` and does not call Sentry.
 
 The handler order is: same-origin (`Origin` / `Sec-Fetch-Site`), then the IP rate limiter, then `Content-Length` (missing or over 4096 is 413), then a byte-counted stream read that cancels at 4097 bytes, then UTF-8 decode and zod. The cap is bytes, not UTF-16 length.
 
