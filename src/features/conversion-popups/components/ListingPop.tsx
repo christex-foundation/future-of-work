@@ -1,6 +1,6 @@
 import { usePrivy } from '@privy-io/react-auth';
 import { useAtom, useSetAtom } from 'jotai';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {

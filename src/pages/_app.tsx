@@ -43,44 +43,38 @@ function App({ Component, pageProps }: AppProps) {
 
     let observer: MutationObserver | null = null;
 
-    import('@/lib/gsap').then(({ gsap, ScrollTrigger }) => {
-      document.documentElement.style.backgroundColor = 'rgb(4, 5, 7)';
-      document.body.style.backgroundColor = 'rgb(4, 5, 7)';
+    document.documentElement.style.backgroundColor = 'rgb(4, 5, 7)';
+    document.body.style.backgroundColor = 'rgb(4, 5, 7)';
 
-      gsap.registerPlugin(ScrollTrigger);
+    const handleImageLoad = (img: HTMLImageElement) => {
+      if (img.complete) {
+        img.classList.add('loaded');
+      } else {
+        img.addEventListener('load', () => img.classList.add('loaded'), {
+          once: true,
+        });
+      }
+    };
 
-      const handleImageLoad = (img: HTMLImageElement) => {
-        if (img.complete) {
-          img.classList.add('loaded');
-        } else {
-          img.addEventListener('load', () => img.classList.add('loaded'), {
-            once: true,
-          });
-        }
-      };
+    document.querySelectorAll('img').forEach((img) => handleImageLoad(img));
 
-      document.querySelectorAll('img').forEach((img) => handleImageLoad(img));
-
-      observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-          mutation.addedNodes.forEach((node) => {
-            if (node instanceof HTMLImageElement) {
-              handleImageLoad(node);
-            }
-            if (node instanceof HTMLElement) {
-              node
-                .querySelectorAll('img')
-                .forEach((img) => handleImageLoad(img));
-            }
-          });
+    observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLImageElement) {
+            handleImageLoad(node);
+          }
+          if (node instanceof HTMLElement) {
+            node.querySelectorAll('img').forEach((img) => handleImageLoad(img));
+          }
         });
       });
-
-      const stContainer = document.querySelector('.st-app');
-      if (stContainer) {
-        observer.observe(stContainer, { childList: true, subtree: true });
-      }
     });
+
+    const stContainer = document.querySelector('.st-app');
+    if (stContainer) {
+      observer.observe(stContainer, { childList: true, subtree: true });
+    }
 
     return () => {
       observer?.disconnect();

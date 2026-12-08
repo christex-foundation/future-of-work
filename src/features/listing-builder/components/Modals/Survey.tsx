@@ -1,6 +1,7 @@
 import { Loader, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog, { type Survey } from 'posthog-js';
+import posthog from '@/lib/analytics';
+import type { Survey } from 'posthog-js';
 import { useEffect, useState } from 'react';
 
 import BiCheck from '@/components/icons/BiCheck';

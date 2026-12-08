@@ -1,7 +1,6 @@
 import { atom, useAtom } from 'jotai';
 import { CornerDownLeft, Search } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
 
 import { Input } from '@/components/ui/input';
 
@@ -19,7 +18,7 @@ export function SearchInput({ onSearch, isLoading, currSearch }: Props) {
 
   const hasInput = value.trim().length > 0;
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFocus(true);
     setValue(e.target.value);
   };
@@ -30,7 +29,7 @@ export function SearchInput({ onSearch, isLoading, currSearch }: Props) {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && value.trim()) {
       handleSearch();
     }
@@ -48,42 +47,20 @@ export function SearchInput({ onSearch, isLoading, currSearch }: Props) {
         className="h-8 w-full rounded-full border border-[#E6DCC9] bg-[#F2EAD9] px-3.5 py-1 pr-8 text-xs text-[#221A14] shadow-none placeholder:text-[#a99e8d] focus:border-[#C4502E] focus:bg-[#F2EAD9] focus:ring-1 focus:ring-[#C4502E]/20 focus:outline-none"
       />
       <div className="absolute right-2 flex h-5 w-5 items-center justify-center">
-        <AnimatePresence mode="wait">
-          {isLoading ? (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0.5, filter: 'blur(2px)' }}
-              animate={{ opacity: 1, filter: 'blur(0px)' }}
-              exit={{ opacity: 0.5, filter: 'blur(2px)' }}
-              transition={{ duration: 0.1 }}
-              className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"
-            />
-          ) : hasInput ? (
-            <motion.button
-              key="enter"
-              initial={{ opacity: 0.5, filter: 'blur(2px)' }}
-              animate={{ opacity: 1, filter: 'blur(0px)' }}
-              exit={{ opacity: 0.5, filter: 'blur(2px)' }}
-              transition={{ duration: 0.1 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={handleSearch}
-              className="flex h-5 w-5 items-center justify-center rounded text-slate-400 ring-0 transition-colors hover:bg-slate-100 hover:text-slate-600 focus:ring-slate-300 focus:ring-offset-1 focus:outline-none"
-              aria-label="Search"
-            >
-              <CornerDownLeft className="h-3 w-3" />
-            </motion.button>
-          ) : (
-            <motion.div
-              key="search"
-              initial={{ opacity: 0.5, filter: 'blur(2px)' }}
-              animate={{ opacity: 1, filter: 'blur(0px)' }}
-              exit={{ opacity: 0.5, filter: 'blur(2px)' }}
-              transition={{ duration: 0.1 }}
-            >
-              <Search className="h-3 w-3 text-slate-400" />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isLoading ? (
+          <div className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+        ) : hasInput ? (
+          <button
+            type="button"
+            onClick={handleSearch}
+            className="flex h-5 w-5 items-center justify-center rounded text-slate-400 ring-0 transition-colors hover:bg-slate-100 hover:text-slate-600 focus:ring-slate-300 focus:ring-offset-1 focus:outline-none"
+            aria-label="Search"
+          >
+            <CornerDownLeft className="h-3 w-3" />
+          </button>
+        ) : (
+          <Search className="h-3 w-3 text-slate-400" />
+        )}
       </div>
     </div>
   );
