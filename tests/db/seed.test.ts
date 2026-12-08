@@ -10,6 +10,7 @@ import { emailRegex } from '@/features/social/utils/regex';
 
 import {
   AUTH_SUBJECT_FIELD,
+  TALENT_REFERRAL_CODE,
   assertSeedAllowed,
   runSeed,
 } from '../../prisma/seed';
@@ -85,14 +86,15 @@ describe('synthetic QA seed', () => {
 
     const first = await runSeed(prisma);
     expect(first).toEqual({
-      users: 6,
-      sponsors: 2,
+      users: 7,
+      sponsors: 3,
       listings: 6,
       templates: 2,
       tokens: 1,
       comments: 3,
       submissions: 2,
-      memberships: 3,
+      memberships: 5,
+      credits: 3,
     });
 
     const talent = await prisma.user.findUniqueOrThrow({
@@ -137,10 +139,32 @@ describe('synthetic QA seed', () => {
       where: { email: 'qa-sponsor-alpha@example.com' },
     });
     expect(member.telegram).toBeTruthy();
+    expect(
+      await prisma.userSponsors.count({ where: { userId: member.id } }),
+    ).toBe(2);
     const sponsor = await prisma.sponsors.findUniqueOrThrow({
       where: { slug: 'qa-sponsor-alpha' },
     });
     expect(sponsor.entityName).toBeTruthy();
+    const pending = await prisma.sponsors.findUniqueOrThrow({
+      where: { slug: 'qa-sponsor-pending' },
+    });
+    expect(pending.isVerified).toBe(false);
+
+    expect(talent.referralCode).toBe(TALENT_REFERRAL_CODE);
+    const referred = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-talent-2@example.com' },
+    });
+    expect(referred.referredById).toBe(talent.id);
+    const spent = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-talent-3@example.com' },
+    });
+    const spentCredits = await prisma.creditLedger.findMany({
+      where: { userId: spent.id },
+    });
+    expect(spentCredits).toHaveLength(3);
+    expect(spentCredits.every((row) => row.change < 0)).toBe(true);
+    expect(spentCredits.reduce((sum, row) => sum + row.change, 0)).toBe(-3);
 
     const second = await runSeed(prisma);
     expect(second).toEqual(first);
@@ -152,6 +176,6 @@ describe('synthetic QA seed', () => {
       where: { email: 'qa-talent-1@example.com' },
     });
     expect(linkedTalent[AUTH_SUBJECT_FIELD]).toBe('did:qa:talent');
-    expect(await prisma.user.count()).toBe(6);
+    expect(await prisma.user.count()).toBe(7);
   });
 });
