@@ -3,7 +3,7 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ChevronLeft, Eye, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -75,7 +75,7 @@ export function Header() {
                   {isDraftSaving ? (
                     <Loader2 className="mx-auto h-4 w-4 animate-spin" />
                   ) : (
-                    <>{!hideAutoSave && !!id ? 'auto saved' : ''}</>
+                    <>{!hideAutoSave && id ? 'auto saved' : ''}</>
                   )}
                 </p>
               )}

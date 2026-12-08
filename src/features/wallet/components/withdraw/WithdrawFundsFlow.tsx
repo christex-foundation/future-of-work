@@ -13,7 +13,7 @@ import { address } from '@solana/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import bs58 from 'bs58';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';

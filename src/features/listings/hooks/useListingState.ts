@@ -1,5 +1,5 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {

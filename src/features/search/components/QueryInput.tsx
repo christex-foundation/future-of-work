@@ -1,11 +1,9 @@
 import { Loader2, Search, Undo2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/cn';
-import { easeOutQuad } from '@/utils/easings';
 
 interface SearchButtonProps {
   onClick?: () => void;
@@ -113,32 +111,14 @@ export function QueryInput({
               autoCorrect="off"
             />
             <div className="absolute top-1/2 right-1 hidden h-[calc(80%-0.125rem)] -translate-y-1/2 place-items-center md:grid">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  className="flex h-full items-center justify-end"
-                  key={
-                    resultCount && !loading && !resultsStale
-                      ? 'results-count'
-                      : loading
-                        ? 'loading'
-                        : 'search-button'
-                  }
-                  initial={{ opacity: 0, filter: 'blur(6px)' }}
-                  animate={{ opacity: 1, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, filter: 'blur(6px)' }}
-                  transition={{
-                    duration: 0.125,
-                    ease: easeOutQuad,
-                  }}
-                >
-                  <SearchButton
-                    resultCount={resultCount}
-                    loading={loading}
-                    resultsStale={resultsStale}
-                    disabled={localQuery.trim() === ''}
-                  />
-                </motion.div>
-              </AnimatePresence>
+              <div className="flex h-full items-center justify-end">
+                <SearchButton
+                  resultCount={resultCount}
+                  loading={loading}
+                  resultsStale={resultsStale}
+                  disabled={localQuery.trim() === ''}
+                />
+              </div>
             </div>
           </div>
 

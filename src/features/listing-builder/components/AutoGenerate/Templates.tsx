@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import {

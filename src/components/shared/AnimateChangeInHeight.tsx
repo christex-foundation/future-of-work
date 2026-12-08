@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import type React from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import useMeasure from 'react-use-measure';
@@ -65,23 +64,19 @@ export const AnimateChangeInHeight = ({
   }, [bounds.height, shouldAnimate, hasHadNonZeroHeight]);
 
   return (
-    <motion.div
+    <div
       className={cn(className)}
-      initial={false}
-      {...(shouldAnimateThisRender
-        ? {
-            animate: {
+      style={
+        shouldAnimateThisRender
+          ? {
               height: bounds.height,
-              transition: {
-                type: 'spring',
-                duration,
-                bounce: 0,
-              },
-            },
-          }
-        : {})}
+              overflow: 'hidden',
+              transition: `height ${duration}s ease`,
+            }
+          : undefined
+      }
     >
       <div ref={elementRef}>{children}</div>
-    </motion.div>
+    </div>
   );
 };

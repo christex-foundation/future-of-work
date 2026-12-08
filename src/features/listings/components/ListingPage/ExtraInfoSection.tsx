@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import type { ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';

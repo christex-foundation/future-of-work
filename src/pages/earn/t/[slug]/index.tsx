@@ -15,6 +15,7 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { User } from '@/interface/user';
 import { Default } from '@/layouts/Default';
+import posthog from '@/lib/analytics';
 import {
   monthlyWinningsForUser,
   submissionStatsForUsername,
@@ -334,15 +335,9 @@ function TalentProfile({
   const { user } = useUser();
 
   useEffect(() => {
-    let ignore = false;
     if (user?.id && talent?.id && user.id !== talent?.id) {
-      import('posthog-js').then(({ default: posthog }) => {
-        if (!ignore) posthog.capture('clicked profile_talent');
-      });
+      posthog.capture('clicked profile_talent');
     }
-    return () => {
-      ignore = true;
-    };
   }, [talent?.id, user?.id]);
 
   const {

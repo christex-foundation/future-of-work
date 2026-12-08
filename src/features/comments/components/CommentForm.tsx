@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
