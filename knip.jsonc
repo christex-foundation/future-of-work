@@ -9,6 +9,8 @@
     "serwist.config.mjs",
     "src/sw.ts",
     "public/register-sw.js",
+    // Skill CLI scripts launched from SKILL.md. Not imported.
+    ".cursor/skills/*/scripts/*.mjs",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
     "semgrep-rules/**/*.ts",
     // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].

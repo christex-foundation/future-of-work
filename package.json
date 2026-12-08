@@ -254,7 +254,8 @@
       "viem>ws": "8.23.0",
       "ws@8": "8.23.0",
       "@walletconnect/jsonrpc-ws-connection>ws": "7.5.14",
-      "dompurify": "3.5.1"
+      "dompurify": "3.5.1",
+      "unstorage>h3": "1.15.11"
     },
     "minimumReleaseAge": 1440,
     "onlyBuiltDependencies": [

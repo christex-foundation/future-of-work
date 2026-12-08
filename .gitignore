@@ -67,3 +67,8 @@ local
 
 # stray npm lockfile (this project uses pnpm)
 package-lock.json
+
+# verification skill local state
+.cursor/skills/verify-future-of-work/.run/
+.cursor/skills/verify-future-of-work/evidence/
+
