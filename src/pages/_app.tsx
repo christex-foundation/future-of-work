@@ -36,8 +36,6 @@ function isSTRoute(pathname: string): boolean {
 function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isST = isSTRoute(router.pathname);
-  // The homepage uses the light "Daybreak" marketing shell (its own nav +
-  // footer, warm paper background), so it opts out of the dark ST shell.
   const isDaybreak = router.pathname === '/';
 
   useEffect(() => {
