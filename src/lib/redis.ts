@@ -220,7 +220,17 @@ if (mode.kind === 'misconfigured') {
   );
 }
 
-// Redis disabled for launch; in-memory fallback. Restore Upstash after launch.
+const appEnv = process.env.APP_ENV;
+if (
+  mode.kind === 'memory' &&
+  (appEnv === 'staging' || appEnv === 'production')
+) {
+  throw new Error(
+    `Upstash Redis is required when APP_ENV is ${appEnv}. Set both ${UPSTASH_REDIS_REST_URL} and ${UPSTASH_REDIS_REST_TOKEN}.`,
+  );
+}
+
+// In-memory fallback for development, test, and preview only.
 const backend: RedisBackend =
   mode.kind === 'upstash'
     ? {

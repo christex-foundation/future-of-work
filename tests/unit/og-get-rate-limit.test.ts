@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  process.env.APP_ENV = 'test';
+  process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.VERCEL;
+});
+
+vi.mock('@/lib/server/log', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+import { GET } from '@/app/api/og/get/route';
+
+function ogRequest(headers?: HeadersInit): NextRequest {
+  return new NextRequest('http://localhost/api/og/get', { headers });
+}
+
+describe('GET /api/og/get rate limit', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00.000Z'));
+    process.env.VERCEL = '1';
+  });
+
+  afterEach(() => {
+    vi.setSystemTime(new Date('2026-06-01T00:02:00.000Z'));
+    delete process.env.VERCEL;
+    vi.useRealTimers();
+  });
+
+  it('returns 429 on the 61st request from one client in a minute', async () => {
+    const headers = { 'x-vercel-forwarded-for': '198.51.100.61' };
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 61; attempt += 1) {
+      const response = await GET(ogRequest(headers));
+      statuses.push(response.status);
+    }
+
+    expect(statuses.slice(0, 60).every((status) => status === 400)).toBe(true);
+    expect(statuses[60]).toBe(429);
+  });
+
+  it('does not change the bucket when x-real-ip is spoofed', async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 61; attempt += 1) {
+      const response = await GET(
+        ogRequest({
+          'x-vercel-forwarded-for': '198.51.100.62',
+          'x-real-ip': `203.0.113.${(attempt % 250) + 1}`,
+        }),
+      );
+      statuses.push(response.status);
+    }
+
+    expect(statuses[60]).toBe(429);
+  });
+
+  it('uses one shared bucket when only spoofed x-real-ip values are present', async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 61; attempt += 1) {
+      const response = await GET(
+        ogRequest({
+          'x-real-ip': `203.0.113.${(attempt % 250) + 1}`,
+        }),
+      );
+      statuses.push(response.status);
+    }
+
+    expect(statuses[60]).toBe(429);
+  });
+});
