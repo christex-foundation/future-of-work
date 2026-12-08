@@ -76,7 +76,7 @@ Set the input `confirm` to `seed-staging`. The job fails on any other value.
 
 The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to a value specific to staging. The full endpoint id is enough. The guard checks the URL authority host and any `host` or `hostname` query values. Each must equal that variable, or start with that variable plus a dot. The URL must have no leading or trailing space.
 
-Optional Environment `staging` secrets, names only: `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, `SEED_ADMIN_SUBJECT`. The seed steps pass them through. An empty or missing secret leaves that user unlinked. Do not put these names on the Vercel staging app. The env-matrix forbids them there.
+Optional Environment `staging` secrets, names only: `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, `SEED_ADMIN_SUBJECT`. The seed steps pass them through. An empty or missing secret leaves that user unlinked. The env-matrix marks those three names optional in staging and forbidden in development, preview, and production. Do not set any other `*_SUBJECT` name.
 
 Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secrets. The seed steps also receive `STAGING_NEON_ENDPOINT` and unset `PRODUCTION_DATABASE_URL`, so `assertSeedAllowed` uses the same staging marker as the guard script.
 

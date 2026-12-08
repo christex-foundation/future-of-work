@@ -169,13 +169,13 @@ describe('synthetic QA seed', () => {
     const second = await runSeed(prisma);
     expect(second).toEqual(first);
 
-    process.env.SEED_TALENT_SUBJECT = 'did:qa:talent';
+    process.env.SEED_TALENT_SUBJECT = 'did:privy:test-0000';
     const linked = await runSeed(prisma);
     expect(linked).toEqual(first);
     const linkedTalent = await prisma.user.findUniqueOrThrow({
       where: { email: 'qa-talent-1@example.com' },
     });
-    expect(linkedTalent[AUTH_SUBJECT_FIELD]).toBe('did:qa:talent');
+    expect(linkedTalent[AUTH_SUBJECT_FIELD]).toBe('did:privy:test-0000');
     expect(await prisma.user.count()).toBe(7);
   });
 });
