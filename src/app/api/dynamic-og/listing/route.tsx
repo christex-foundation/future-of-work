@@ -5,7 +5,12 @@ import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getTokenIcon } from '@/server/tokenList';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatNumber, formatString, loadOgFont } from '@/utils/ogHelpers';
+import {
+  formatNumber,
+  formatString,
+  loadOgFont,
+  ogFallbackImageResponse,
+} from '@/utils/ogHelpers';
 import { getURL } from '@/utils/validUrl';
 
 const DYNAMIC_OG_LISTING_PATH = '/api/dynamic-og/listing';
@@ -15,7 +20,7 @@ if (!PUBLIC_ROUTES.has(DYNAMIC_OG_LISTING_PATH)) {
   );
 }
 
-export async function GET(request: Request) {
+export async function GET(request: Request): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url);
 
@@ -26,9 +31,7 @@ export async function GET(request: Request) {
     const getParam = (name: any, processFn = (x: any) => x) =>
       searchParams.has(name) ? processFn(searchParams.get(name)) : null;
 
-    const title = getParam('title', (x) =>
-      formatString(decodeURIComponent(x), 100),
-    );
+    const title = getParam('title', (x) => formatString(x, 100));
     const type = getParam('type');
     const resolveAbsoluteUrl = (url: string | null): string | null => {
       if (!url) {
@@ -85,17 +88,6 @@ export async function GET(request: Request) {
       ? type?.charAt(0).toUpperCase() + type?.slice(1).toLowerCase()
       : null;
 
-    const listingIcon = (() => {
-      switch (type) {
-        case 'bounty':
-          return 'bounty-icon.svg';
-        case 'project':
-          return 'project-icon.svg';
-        default:
-          return 'bounty-icon.svg';
-      }
-    })();
-
     return new ImageResponse(
       <div
         style={{
@@ -148,17 +140,6 @@ export async function GET(request: Request) {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center' }}>
-              <img
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  objectFit: 'contain',
-                }}
-                alt="logo"
-                src={`${getURL()}assets/${listingIcon}`}
-                width="64px"
-                height="64px"
-              />
               {capitalizedType && (
                 <div
                   style={{
@@ -300,10 +281,9 @@ export async function GET(request: Request) {
         ],
       },
     );
-  } catch (e: any) {
-    logger.info(`${e.message}`);
-    return new Response(`Failed to generate the image`, {
-      status: 500,
-    });
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : 'unknown';
+    logger.info(`${message}`);
+    return ogFallbackImageResponse();
   }
 }
