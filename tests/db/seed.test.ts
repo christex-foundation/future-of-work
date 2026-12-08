@@ -15,7 +15,7 @@ import {
 } from '../../prisma/seed';
 
 describe('synthetic QA seed', () => {
-  it('[AC:A9] refuses to run unless SEED_ALLOW is staging', async () => {
+  it('refuses to run unless SEED_ALLOW is staging', async () => {
     const previous = process.env.SEED_ALLOW;
     delete process.env.SEED_ALLOW;
     try {
@@ -31,7 +31,7 @@ describe('synthetic QA seed', () => {
     }
   });
 
-  it('[AC:A9] refuses to run in a production environment', () => {
+  it('refuses to run in a production environment', () => {
     process.env.SEED_ALLOW = 'staging';
     const previousApp = process.env.APP_ENV;
     const previousVercel = process.env.VERCEL_ENV;

@@ -153,7 +153,7 @@ describe('R0 gate wrappers', () => {
     }
   });
 
-  it(`${ac('G1')} staging is the develop deployment on the stable host`, () => {
+  it('staging is the develop deployment on the stable host', () => {
     const vercel = JSON.parse(readRepo('vercel.json')) as {
       readonly environments?: unknown;
     };

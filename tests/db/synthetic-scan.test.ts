@@ -21,7 +21,7 @@ describe('synthetic-data scan', () => {
     delete process.env.SEED_ALLOW;
   });
 
-  it('[AC:A9][AC:G4] passes on the QA seed and fails when a non-example email is present', async () => {
+  it('passes on the QA seed and fails when a non-example email is present', async () => {
     process.env.SEED_ALLOW = 'staging';
     await runSeed(prisma);
 
