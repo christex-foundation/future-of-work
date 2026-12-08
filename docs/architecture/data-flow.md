@@ -75,6 +75,10 @@ sequenceDiagram
 
 The step-up cookie is `HttpOnly`, bound to `privyDid` and `sid`, for 8 hours, or 15 minutes for role changes and exports. Logout clears it. Hub CSV import pre-creates the Privy user by email, then the `User` row.
 
+## Offline shell (OFL-00)
+
+The production client registers `/sw.js` after load. Navigations try the network. When that fails, the worker serves the precached `/offline.html` ("You need a connection"). The worker does not cache API responses, Cache-Control private or no-store responses, or Set-Cookie. Lesson download and the `idb-keyval` outbox are later slices ([ADR-0011](../adr/0011-offline-learning-service-worker.md), [ADR-0041](../adr/0041-learning-progress-and-offline-sync.md)).
+
 ## Planned offline learning
 
 [ADR-0011](../adr/0011-offline-learning-service-worker.md). Apply, employer, hub, and admin screens stay online.

@@ -12,6 +12,9 @@ export default function Document() {
       <body>
         <Main />
         <NextScript />
+        {process.env.NODE_ENV === 'production' ? (
+          <script defer src="/register-sw.js" />
+        ) : null}
       </body>
     </Html>
   );

@@ -3,7 +3,7 @@
 
 Purpose: courses, quizzes, sync, and certificates.
 
-Public API: `index.ts` exports `LEARNING_MODULE` and `LearningModuleId`. No behaviour yet.
+Public API: `index.ts` exports `LEARNING_MODULE`, `LearningModuleId`, `cacheVerdict`, `mayCacheResponse`, `OFFLINE_PATH`, and the cache-policy types. Production pages load `/register-sw.js`, which registers `/sw.js`. The worker precaches `/offline.html`. Lesson caches and the outbox are later slices.
 
 Allowed imports: `src/lib/server/data`, `src/lib/server/log`, `@/sldtp/skills`, `@/sldtp/platform`. Not `src/pages`. Not another module's internals.
 
@@ -11,4 +11,4 @@ Spec: spec learning chapters, [ADR-0003](../../../docs/adr/0003-nextjs-fork-is-t
 
 Journeys: J14 to J16.
 
-Tests: `src/sldtp/learning/*.test.ts`. None yet.
+Tests: `src/sldtp/learning/*.test.ts`. `cache-policy.test.ts` covers what the worker may cache.

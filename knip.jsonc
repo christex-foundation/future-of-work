@@ -6,6 +6,9 @@
   "entry": [
     // Launched from GitHub Actions, package.json, or an operator. Not imported.
     "scripts/**/*.mjs",
+    "serwist.config.mjs",
+    "src/sw.ts",
+    "public/register-sw.js",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
     "semgrep-rules/**/*.ts",
     // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].
