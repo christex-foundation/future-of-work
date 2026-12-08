@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { ST_ROUTES } from '@/constants/ST_ROUTES';
+import { ogShareImageUrl } from '@/lib/media-policy';
 import { AppConfig } from '@/utils/AppConfig';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
 import { STConfig } from '@/utils/STConfig';
@@ -24,7 +25,7 @@ const Meta = (props: IMetaProps) => {
   const defaultOg = isSTRoute
     ? `${ASSET_URL}/st/og/og.png`
     : `${ASSET_URL}/og/og.png`;
-  const ogImage = props.og ?? defaultOg;
+  const ogImage = ogShareImageUrl(props.og ?? defaultOg);
   const normalizedCanonical = props.canonical
     ? normalizeCanonicalUrl(props.canonical)
     : undefined;

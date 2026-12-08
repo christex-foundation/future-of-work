@@ -40,6 +40,8 @@ Two routers means two request types. Pages routes use wrappers such as `withAuth
 
 Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter in development, test, and preview. Staging and production throw if the pair is missing. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/server/log/` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)) and the production Content Security Policy from the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
 
+`og:image` Cloudinary URLs go through `ogShareImageUrl` in `src/lib/media-policy.ts`. That inserts `f_auto`, `q_auto`, and `w_1200`. Same-origin share card URLs (`/api/dynamic-og/...`) are left unchanged.
+
 ## Planned containers
 
 [ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
