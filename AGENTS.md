@@ -22,11 +22,12 @@ mise run dev
 ```bash
 pnpm lint
 pnpm check-types
+node scripts/ci/check-ts-ratchet.mjs
 pnpm test
 pnpm test:db
 ```
 
-`pnpm lint` is `biome check`, the pages-test guard, and the `src/sldtp/*/README.md` check. Formatting is `pnpm exec biome format .` without `--write`.
+`pnpm lint` is `biome check`, the pages-test guard, and the `src/sldtp/*/README.md` check. Formatting is `pnpm exec biome format .` without `--write`. The TypeScript ratchet is [ADR-0044](docs/adr/0044-typescript-strict-ratchet.md).
 
 ## Module map
 

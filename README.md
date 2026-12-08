@@ -54,6 +54,7 @@ That command runs `pnpm dev`. `pnpm dev` starts `next dev`. Open the origin in `
 ```bash
 pnpm lint
 pnpm check-types
+node scripts/ci/check-ts-ratchet.mjs
 pnpm test
 pnpm test:db
 ```
