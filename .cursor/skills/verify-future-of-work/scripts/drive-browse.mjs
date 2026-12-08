@@ -25,11 +25,16 @@ const base = `http://127.0.0.1:${port}`;
 const title = 'QA open bounty';
 const hiddenTitle = 'QA bounty with winners announced';
 const slug = 'qa-open-bounty';
-const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+const stamp = new Date()
+  .toISOString()
+  .replace(/[-:]/g, '')
+  .replace(/\.\d+Z$/, 'Z');
 const evidenceDir = path.join(skillDir, 'evidence', 'browse-listings', stamp);
 
 if (!process.env.DATABASE_URL) {
-  console.error('DATABASE_URL is not set. Source .run/env from drive-browse.sh.');
+  console.error(
+    'DATABASE_URL is not set. Source .run/env from drive-browse.sh.',
+  );
   process.exit(1);
 }
 
@@ -52,14 +57,16 @@ try {
   await page.goto(`${base}/earn/all`, { waitUntil: 'domcontentloaded' });
   const boardHeading = page.getByRole('heading', { name: /own cover/ });
   await boardHeading.waitFor();
-  record(`action=open-board heading=${await boardHeading.innerText()}`);
+  record(`action=open-board heading=${await boardHeading.textContent()}`);
 
   const listingLink = page.locator(`a[href="/earn/listing/${slug}"]`).first();
   await listingLink.waitFor();
   const hiddenCount = await page
     .getByRole('link', { name: hiddenTitle, exact: true })
     .count();
-  record(`action=see-seeded-listing name=${title} hiddenCompleted=${hiddenCount}`);
+  record(
+    `action=see-seeded-listing name=${title} hiddenCompleted=${hiddenCount}`,
+  );
 
   await page.screenshot({ path: path.join(evidenceDir, 'board.png') });
   await writeFile(
@@ -78,7 +85,7 @@ try {
     exact: true,
   });
   await listingHeading.waitFor();
-  record(`action=open-listing heading=${await listingHeading.innerText()}`);
+  record(`action=open-listing heading=${await listingHeading.textContent()}`);
   record(`result-url=${page.url()}`);
   if (!page.url().includes(`/earn/listing/${slug}`)) {
     throw new Error(`opened ${page.url()}, expected /earn/listing/${slug}`);
@@ -100,7 +107,8 @@ await writeFile(
   path.join(evidenceDir, 'listings.json'),
   `${JSON.stringify(apiBody, null, 2)}\n`,
 );
-const apiHit = Array.isArray(apiBody) && apiBody.some((row) => row.slug === slug);
+const apiHit =
+  Array.isArray(apiBody) && apiBody.some((row) => row.slug === slug);
 record(`api=GET ${apiUrl} status=${apiResponse.status} containsSlug=${apiHit}`);
 
 const rowJson = execFileSync(
