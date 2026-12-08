@@ -131,7 +131,7 @@ describe('check-bundle-budget', () => {
     expect(enforce.stdout).toContain('\nFAIL\n');
   });
 
-  it('fails a forbidden module in public eager chunks in enforce', () => {
+  it('fails a forbidden module in public eager chunks in both modes', () => {
     const files = {
       'budgets.json': budgets({ '/': { public: true } }),
       '.next/build-manifest.json': manifest({
@@ -145,7 +145,7 @@ describe('check-bundle-budget', () => {
     const report = runCli(writeTree(files), ['--mode', 'report']);
     const enforce = runCli(writeTree(files), ['--mode', 'enforce']);
 
-    expect(report.status).toBe(0);
+    expect(report.status).toBe(1);
     expect(report.stdout).toContain('forbidden:@privy-io');
     expect(enforce.status).toBe(1);
     expect(enforce.stdout).toContain('forbidden:@privy-io');
@@ -172,5 +172,158 @@ describe('check-bundle-budget', () => {
     expect(report.stdout).toContain('missing');
     expect(enforce.status).toBe(1);
     expect(enforce.stdout).toContain('missing');
+  });
+
+  it('passes an over-budget route in enforce when under its exception cap', () => {
+    const heavy = randomBytes(220 * 1024);
+    const root = writeTree({
+      'budgets.json': budgets(
+        { '/': {} },
+        {
+          exceptions: [
+            {
+              route: '/',
+              eagerBytes: 400000,
+              totalBytes: 600000,
+              reason: 'Home still over 200 KiB eager after the diet.',
+            },
+          ],
+        },
+      ),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': heavy,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('excepted-eager');
+    expect(result.stdout).toContain('Routes still over budget:');
+    expect(result.stdout).toContain('\nOK\n');
+  });
+
+  it('fails when measured size exceeds the exception cap', () => {
+    const heavy = randomBytes(220 * 1024);
+    const root = writeTree({
+      'budgets.json': budgets(
+        { '/': {} },
+        {
+          exceptions: [
+            {
+              route: '/',
+              eagerBytes: 205000,
+              totalBytes: 512001,
+              reason: 'Cap below the gzipped page chunk.',
+            },
+          ],
+        },
+      ),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': heavy,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('over-eager-cap');
+    expect(result.stdout).toContain('\nFAIL\n');
+  });
+
+  it('fails a stale exception once the route meets the global budget', () => {
+    const root = writeTree({
+      'budgets.json': budgets(
+        { '/': {} },
+        {
+          exceptions: [
+            {
+              route: '/',
+              eagerBytes: 300000,
+              totalBytes: 600000,
+              reason: 'Stale after a later cut.',
+            },
+          ],
+        },
+      ),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('stale-exception');
+    expect(result.stdout).toContain('\nFAIL\n');
+  });
+
+  it('fails a forbidden module even when the route has a size exception', () => {
+    const heavy = randomBytes(220 * 1024);
+    const root = writeTree({
+      'budgets.json': budgets(
+        { '/': { public: true } },
+        {
+          exceptions: [
+            {
+              route: '/',
+              eagerBytes: 400000,
+              totalBytes: 600000,
+              reason: 'Size exception does not cover forbidden modules.',
+            },
+          ],
+        },
+      ),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': "import '@tiptap/react';\n",
+      '.next/static/chunks/pages/index.js': heavy,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('forbidden:@tiptap');
+  });
+
+  it('fails an exception whose route is missing from the build', () => {
+    const root = writeTree({
+      'budgets.json': budgets(
+        { '/': {}, '/earn': {} },
+        {
+          exceptions: [
+            {
+              route: '/earn',
+              eagerBytes: 300000,
+              totalBytes: 600000,
+              reason: 'Named a route the build does not emit.',
+            },
+          ],
+        },
+      ),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+    });
+    const result = runCli(root, ['--mode', 'report']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('Unused exceptions:');
+    expect(result.stdout).toContain('/earn');
   });
 });

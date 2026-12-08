@@ -36,7 +36,7 @@ import type { Listing } from '../../types';
 import { submissionSchema } from '../../utils/submissionFormSchema';
 import { SubmissionTerms } from './SubmissionTerms';
 
-interface Props {
+export interface SubmissionDrawerProps {
   id: string | undefined;
   isOpen: boolean;
   onClose: () => void;
@@ -125,7 +125,7 @@ export const SubmissionDrawer = ({
   isSubmitDisabled,
   showEasterEgg,
   onSurveyOpen,
-}: Props) => {
+}: SubmissionDrawerProps) => {
   const {
     id,
     type,

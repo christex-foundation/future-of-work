@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import type React from 'react';
@@ -18,10 +19,7 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
-import { Nudge } from '@/features/credits/components/Nudge';
-import { ReferralModal } from '@/features/credits/components/ReferralModal';
 import { CreditIcon } from '@/features/credits/icon/credit';
-import { SurveyModal } from '@/features/listings/components/Submission/Survey';
 import { ProBadge } from '@/features/pro/components/ProBadge';
 
 import { userSubmissionQuery } from '../../queries/user-submission-status';
@@ -36,8 +34,35 @@ import {
   userRegionEligibilty,
 } from '../../utils/region';
 import { getListingDraftStatus } from '../../utils/status';
-import { EasterEgg } from './EasterEgg';
-import { SubmissionDrawer } from './SubmissionDrawer';
+
+const EasterEgg = dynamic(
+  () => import('./EasterEgg').then((mod) => mod.EasterEgg),
+  { ssr: false },
+);
+
+const Nudge = dynamic(
+  () => import('@/features/credits/components/Nudge').then((mod) => mod.Nudge),
+  { ssr: false },
+);
+
+const ReferralModal = dynamic(
+  () =>
+    import('@/features/credits/components/ReferralModal').then(
+      (mod) => mod.ReferralModal,
+    ),
+  { ssr: false },
+);
+
+const SurveyModal = dynamic(
+  () => import('./Survey').then((mod) => mod.SurveyModal),
+  { ssr: false },
+);
+
+const SubmissionDrawer = dynamic(
+  () =>
+    import('./submission-drawer-lazy').then((mod) => mod.SubmissionDrawerLazy),
+  { ssr: false },
+);
 
 interface Props {
   listing: Listing;

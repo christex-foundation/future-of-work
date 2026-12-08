@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
+import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
@@ -13,8 +14,6 @@ import { normalizeCanonicalUrl } from '@/utils/canonical';
 import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
-import { RelatedListings } from '@/features/home/components/RelatedListings';
-import { Comments } from '@/features/comments/components/Comments';
 import { ListingHeader } from '@/features/listings/components/ListingPage/ListingHeader';
 import { PrizeSplit } from '@/features/listings/components/ListingPage/PrizeSplit';
 import { RightSideBar } from '@/features/listings/components/ListingPage/RightSideBar';
@@ -24,6 +23,16 @@ import type { Listing } from '@/features/listings/types';
 import { getListingTypeLabel } from '@/features/listings/utils/status';
 import { exclusiveSponsorData } from '@/constants/exclusiveSponsors';
 import { bountySnackbarAtom } from '@/features/navbar/components/BountySnackbar';
+
+const Comments = dynamic(() =>
+  import('@/features/comments/components/Comments').then((m) => m.Comments),
+);
+
+const RelatedListings = dynamic(() =>
+  import('@/features/home/components/RelatedListings').then(
+    (m) => m.RelatedListings,
+  ),
+);
 
 interface ListingPageProps {
   listing: Listing | null;
