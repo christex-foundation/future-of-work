@@ -41,6 +41,8 @@ Auth and wallet code load on intent. The signed-out tree does not mount Privy or
 
 `AuthFacadeProvider` is the owner. The first paint does not import `@privy-io/react-auth` or `@solana/kit`. Until the after-load session check, `ready` is false so a returning user does not flash as signed-out. After load with no session, the facade is signed-out (`ready: true`, `authenticated: false`). `requestAuth()` is the sign-in intent and mounts the Privy tree. A returning browser with a `privy-token` cookie, a `user-id-hint` cookie, or Privy's `privy:token` storage key mounts that tree after load, with no extra click. Server-side session checks (`getPrivyToken`, `withAuth`, `getUserSession`) are unchanged. Solana wallet adapters mount only around the payout section, not the sponsor shell. The wallet drawer is two hops from `Header`, so Privy stays out of listing-page total JS.
 
+Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Vercel Turbopack hangs at `Creating an optimized production build` and fails with `BUILD_EXCEEDED_MAXIMUM_TIME`. GitHub Actions compiles the same graph in about a minute. Keep a static `Providers` import. Privy still loads through `import('./privy-tree')` inside the facade.
+
 ### Consequences
 
 - Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI even in report mode.

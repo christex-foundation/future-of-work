@@ -7,6 +7,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 
+import Providers from '@/components/providers';
 import { ST_ROUTES } from '@/constants/ST_ROUTES';
 import { TokenListProvider } from '@/constants/tokenList';
 import { fontVariables } from '@/theme/fonts';
@@ -14,8 +15,6 @@ import { stFontVariables } from '@/theme/fonts-st';
 
 import Footer from '@/features/stfun/components/common/Footer';
 import Header from '@/features/stfun/components/common/Header';
-
-const Providers = dynamic(() => import('@/components/providers'));
 
 const Toaster = dynamic(() => import('sonner').then((mod) => mod.Toaster), {
   ssr: false,
