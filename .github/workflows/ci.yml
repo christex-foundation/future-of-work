@@ -9,6 +9,12 @@ on:
     branches:
       - main
       - develop
+      - 'release/**'
+  schedule:
+    # Weekly full-tree Semgrep (report-only). The reusable workflow cannot
+    # schedule itself; keep this cron on the caller.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -75,7 +81,7 @@ jobs:
 
   check:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -164,7 +170,7 @@ jobs:
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
   audit:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -203,7 +209,7 @@ jobs:
   # Build only. Do not push the image.
   image:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop') }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -250,7 +256,7 @@ jobs:
 
   gitleaks:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -270,7 +276,7 @@ jobs:
 
   semgrep:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -300,8 +306,13 @@ jobs:
 
   # Christex engineering-standards reusable ruleset (SCS v1.2).
   # Pin is a commit SHA, never @main. Public callee: no STANDARDS_READ_TOKEN.
+  # Semgrep: PRs stay diff-aware; pushes fail only on new findings
+  # (--baseline-commit from event.before, then merge-base). schedule and
+  # release/* are a full-tree report-only scan (exit 0, does not turn ci red).
+  # Callee checkout is fetch-depth: 0. upload-artifact uses the runner token,
+  # so this caller does not grant actions: write.
   ruleset:
-    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@400eff2211ea077a316b0556937503e48536f198
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@9bb29859a9526f8e668b8810b86b4fe60b69a438
     with:
       migrations-path: prisma/migrations
       # migrate-command omitted on purpose: the catalog job has no Node/Prisma.
@@ -315,7 +326,7 @@ jobs:
   # runs next build; keep this job until they share one build.
   csp:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -362,7 +373,7 @@ jobs:
   # Gzip JS budget after one next build. Report mode until PR 13. See ADR-0038.
   bundle:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
