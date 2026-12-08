@@ -205,7 +205,7 @@ export const isPrivateIp = (hostname: string): boolean => {
     }
 
     const ipv6 = parseIpv6(address);
-    if (ipv6 === null) return false;
+    if (ipv6 === null) return true;
 
     const ipv4 = embeddedIpv4(ipv6);
     if (ipv4 !== null && isBlockedIpv4(ipv4)) {

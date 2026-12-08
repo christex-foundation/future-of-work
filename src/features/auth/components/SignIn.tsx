@@ -58,6 +58,7 @@ export const SignIn = ({
           href={`${getURL()}earn/privacy-policy.pdf`}
           className="font-semibold text-[#C4502E] hover:text-[#A83F22] hover:underline hover:underline-offset-2"
           target="_blank"
+          rel="noopener noreferrer"
         >
           Privacy Policy
         </Link>
