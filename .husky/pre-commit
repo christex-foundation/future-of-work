@@ -1,2 +1,2 @@
-# Disable concurent to run `check-types` after ESLint in lint-staged
+# Disable concurrent so check-types runs after Biome in lint-staged
 lint-staged --concurrent false

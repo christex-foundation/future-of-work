@@ -26,7 +26,7 @@ pnpm test
 pnpm test:db
 ```
 
-`pnpm lint` is oxlint, the pages-test guard, and the `src/sldtp/*/README.md` check.
+`pnpm lint` is `biome check`, the pages-test guard, and the `src/sldtp/*/README.md` check. Formatting is `pnpm exec biome format .` without `--write`.
 
 ## Module map
 

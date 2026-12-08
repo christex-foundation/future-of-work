@@ -376,7 +376,7 @@ Updated (FND-11): `.github/workflows/ci.yml` is the only required-check workflow
 
 | Job | Trigger | Fails when | Blocks merge? |
 | --- | --- | --- | --- |
-| `lint` (oxlint), `typecheck` (`tsc --noEmit`), `build` (`next build`) | PR, push to main | Any error | **Yes** |
+| `lint` (`biome check`), `typecheck` (`tsc --noEmit`), `build` (`next build`) | PR, push to main | Any error | **Yes** |
 | `test` (unit, route, and authz matrix; Playwright smoke from week 6) | PR | Any failure | **Yes** |
 | `migrations` (`prisma migrate diff … --exit-code` on a shadow MariaDB; grep for `db push`) | PR touching `prisma/` | Schema without a migration | **Yes** |
 | `ledger` (deleted files are a subset of the ledger; ledger globs match nothing; SPDX header on new `src/sldtp/` files) | PR | Ledger out of date | **Yes** |
