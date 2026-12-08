@@ -4,10 +4,6 @@ interface JsonLdProps {
   readonly data: Record<string, any> | Record<string, any>[];
 }
 
-/**
- * Component to inject JSON-LD structured data into the page head
- * Supports single schema or array of schemas
- */
 export function JsonLd({ data }: JsonLdProps) {
   const jsonLdArray = Array.isArray(data) ? data : [data];
 

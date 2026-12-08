@@ -197,7 +197,6 @@ To verify the transaction, the wallet address must match the winner's, and the t
   },
 ] as const;
 
-// Recolor the blue inline links baked into the answer HTML to the FOW terra.
 const themeAnswer = (html: string) =>
   html.replace(/color:\s*blue/gi, 'color:#C4502E;text-decoration:underline');
 
@@ -206,7 +205,6 @@ export default function FAQ() {
     <SponsorLayout>
       <div className="px-8 pt-2 pb-14">
         <div className="mx-auto max-w-[820px]">
-          {/* header */}
           <div className="font-secondary flex items-center gap-2.5 text-[11px] font-bold tracking-[0.26em] text-[#C4502E] uppercase">
             <span className="inline-block h-0.5 w-6 bg-[#C4502E]" />
             Help Center
@@ -219,7 +217,6 @@ export default function FAQ() {
             out — answered.
           </p>
 
-          {/* sections */}
           <div className="mt-11 space-y-12">
             {faqSections.map((section, index) => (
               <section key={section.title}>
