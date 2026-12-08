@@ -26,6 +26,7 @@ import { SocialInput } from '@/features/social/components/SocialInput';
 import { sponsorVerificationSchema } from '@/features/sponsor/utils/sponsorVerificationSchema';
 
 import { useListingForm } from '../../hooks';
+import { omitUndefined } from '../../utils/omit-undefined';
 
 export const SponsorVerificationForm = () => {
   const { refetchUser } = useUser();
@@ -41,14 +42,14 @@ export const SponsorVerificationForm = () => {
 
   const form = useForm<z.infer<typeof sponsorVerificationSchema>>({
     resolver: zodResolver(sponsorVerificationSchema),
-    defaultValues: {
+    defaultValues: omitUndefined({
       superteamLead: '',
       superteamName: '',
       fundingSource: '',
       telegram: '',
       commitToDeadline: undefined,
       listingId: id || undefined,
-    },
+    }),
   });
 
   const commitToDeadline = form.watch('commitToDeadline');
