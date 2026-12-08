@@ -4,6 +4,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
+  process.env.APP_ENV = 'test';
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   Reflect.deleteProperty(globalThis, '__futureOfWorkRedisMemoryWarning');
@@ -19,6 +20,24 @@ afterEach(() => {
 });
 
 describe('ratelimit wiring', () => {
+  it('rejects the 61st og metadata request from one client in a minute', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+    const { ogMetadataRateLimiter } = await import('./ratelimit');
+    const results: Array<
+      Awaited<ReturnType<typeof ogMetadataRateLimiter.limit>>
+    > = [];
+    for (let attempt = 0; attempt < 61; attempt += 1) {
+      results.push(await ogMetadataRateLimiter.limit('203.0.113.61'));
+    }
+
+    expect(results.slice(0, 60).every((result) => result.success)).toBe(true);
+    expect(results[60]?.success).toBe(false);
+    expect(results[60]?.remaining).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('enforces the support email window in memory when Upstash is unset', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));

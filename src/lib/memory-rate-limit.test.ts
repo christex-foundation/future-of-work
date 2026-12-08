@@ -50,6 +50,63 @@ describe('in-memory fixed window', () => {
     });
   });
 
+  it('shares the count when two instances use the same store', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const windows = new Map();
+    const first = createMemoryFixedWindowLimiter(
+      {
+        limit: 2,
+        window: '1 m',
+        prefix: 'og',
+      },
+      windows,
+    );
+    const second = createMemoryFixedWindowLimiter(
+      {
+        limit: 2,
+        window: '1 m',
+        prefix: 'og',
+      },
+      windows,
+    );
+
+    await expect(first.limit('client')).resolves.toMatchObject({
+      success: true,
+      remaining: 1,
+    });
+    await expect(second.limit('client')).resolves.toMatchObject({
+      success: true,
+      remaining: 0,
+    });
+    await expect(first.limit('client')).resolves.toMatchObject({
+      success: false,
+      remaining: 0,
+    });
+  });
+
+  it('does not share the count across separate stores', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const first = createMemoryFixedWindowLimiter({
+      limit: 1,
+      window: '1 m',
+      prefix: 'og',
+    });
+    const second = createMemoryFixedWindowLimiter({
+      limit: 1,
+      window: '1 m',
+      prefix: 'og',
+    });
+
+    await expect(first.limit('client')).resolves.toMatchObject({
+      success: true,
+    });
+    await expect(second.limit('client')).resolves.toMatchObject({
+      success: true,
+    });
+  });
+
   it('counts identifiers and prefixes separately', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));

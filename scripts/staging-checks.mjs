@@ -623,14 +623,8 @@ const runRateLimit = async () => {
   if (!gated.home) return [gated.result];
   const statuses = [];
   for (let i = 0; i < BURST_COUNT; i += 1) {
-    const octet = (i % 250) + 1;
     try {
-      const sample = await get(BURST_PATH, {
-        headers: {
-          'x-forwarded-for': `203.0.113.${octet}`,
-          'x-real-ip': `203.0.113.${octet}`,
-        },
-      });
+      const sample = await get(BURST_PATH);
       statuses.push(sample.status);
     } catch {
       return [fail('rate-limit', 'fetch-failed')];

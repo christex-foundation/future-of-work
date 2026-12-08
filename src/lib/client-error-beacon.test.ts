@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CLIENT_ERROR_PATH } from './client-error-report';
 import { installClientErrorBeacon } from './client-error-beacon';
+import { installClientErrorBeaconLazy } from './client-error-beacon-lazy';
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -42,18 +43,23 @@ describe('installClientErrorBeacon', () => {
   });
 
   it('does not import a vendor SDK', () => {
-    const source = readFileSync(
-      path.join(root, 'src/lib/client-error-beacon.ts'),
-      'utf8',
-    );
-    expect(source).not.toMatch(/sentry|posthog|privy|upstash/i);
+    const files = [
+      'src/lib/client-error-beacon.ts',
+      'src/lib/client-error-beacon-send.ts',
+    ];
+    for (const file of files) {
+      const source = readFileSync(path.join(root, file), 'utf8');
+      expect(source).not.toMatch(/sentry|posthog|privy|upstash/i);
+    }
   });
 
   it('beacons an uncaught error', async () => {
     installClientErrorBeacon();
     listeners.get('error')?.({ error: new Error('boom') });
 
-    expect(sendBeacon).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(sendBeacon).toHaveBeenCalledOnce();
+    });
     const [url, blob] = sendBeacon.mock.calls[0] as [string, Blob];
     expect(url).toBe(CLIENT_ERROR_PATH);
     expect(blob.type).toBe('application/json');
@@ -65,13 +71,15 @@ describe('installClientErrorBeacon', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('falls back to fetch keepalive when sendBeacon returns false', () => {
+  it('falls back to fetch keepalive when sendBeacon returns false', async () => {
     sendBeacon.mockReturnValue(false);
     installClientErrorBeacon();
     listeners.get('unhandledrejection')?.({ reason: 'nope' });
 
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
     expect(sendBeacon).toHaveBeenCalledOnce();
-    expect(fetchMock).toHaveBeenCalledOnce();
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(init.keepalive).toBe(true);
     expect(init.method).toBe('POST');
@@ -81,5 +89,25 @@ describe('installClientErrorBeacon', () => {
     installClientErrorBeacon();
     installClientErrorBeacon();
     expect(listeners.size).toBe(2);
+  });
+
+  it('second hop installs the beacon', async () => {
+    await installClientErrorBeaconLazy();
+    expect(listeners.size).toBe(2);
+  });
+
+  it('keeps the beacon off the instrumentation-client first-load graph', () => {
+    const instrumentation = readFileSync(
+      path.join(root, 'src/instrumentation-client.ts'),
+      'utf8',
+    );
+    const lazy = readFileSync(
+      path.join(root, 'src/lib/client-error-beacon-lazy.ts'),
+      'utf8',
+    );
+    expect(instrumentation).not.toMatch(/client-error-beacon['"]/);
+    expect(instrumentation).toMatch(/client-error-beacon-lazy/);
+    expect(lazy).toMatch(/import\('\.\/client-error-beacon'\)/);
+    expect(lazy).not.toMatch(/from ['"]\.\/client-error-beacon['"]/);
   });
 });
