@@ -88,7 +88,7 @@ The mapped public drive is:
 bash .cursor/skills/verify-future-of-work/scripts/drive-browse.sh
 ```
 
-That script opens `/earn/all`, waits for the heading that contains `own cover`, waits for the link `QA open bounty`, checks that `QA bounty with winners announced` is absent, clicks the button named `Development`, opens the listing, and checks the level-1 heading `QA open bounty`. Selectors for the other features are in `features/`.
+That script opens `/earn/all`, waits for the heading that contains `own cover`, waits for `a[href="/earn/listing/qa-open-bounty"]`, checks that `QA bounty with winners announced` is absent, clicks the button named `Development`, opens the listing, and checks the level-1 heading `QA open bounty`. Do not wait on the accessible name `QA open bounty`. That name also matches `QA open bounty beta`. Selectors for the other features are in `features/`.
 
 Sign-in, when a Privy test app exists, starts at `/earn/signin`. The button is `Continue with Email`. There is no bypass. If `auth=blocked`, do not type a guessed code. Record the missing names and stop that feature.
 
