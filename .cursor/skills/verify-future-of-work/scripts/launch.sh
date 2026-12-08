@@ -44,10 +44,7 @@ case "$DATABASE_URL" in
 esac
 
 DATABASE_URL_UNPOOLED="${DATABASE_URL_UNPOOLED:-$(env_get DATABASE_URL_UNPOOLED)}"
-if [[ -z "${DATABASE_URL_UNPOOLED}" ]]; then
-  DATABASE_URL_UNPOOLED="$DATABASE_URL"
-fi
-export DATABASE_URL_UNPOOLED
+SHADOW_DATABASE_URL="${SHADOW_DATABASE_URL:-$(env_get SHADOW_DATABASE_URL)}"
 
 postgres_hosts() {
   U="$1" mise exec -- node --input-type=module -e '
@@ -98,14 +95,25 @@ assert_loopback_postgres_url() {
 }
 
 db_marker=$(assert_loopback_postgres_url DATABASE_URL "$DATABASE_URL")
-unpooled_marker=$(assert_loopback_postgres_url DATABASE_URL_UNPOOLED "$DATABASE_URL_UNPOOLED")
+if [[ -n "${DATABASE_URL_UNPOOLED}" ]]; then
+  assert_loopback_postgres_url DATABASE_URL_UNPOOLED "$DATABASE_URL_UNPOOLED" >/dev/null
+fi
+if [[ -n "${SHADOW_DATABASE_URL}" ]]; then
+  assert_loopback_postgres_url SHADOW_DATABASE_URL "$SHADOW_DATABASE_URL" >/dev/null
+fi
+# prisma.config.ts migrate uses DATABASE_URL_UNPOOLED. Pin it to the
+# checked URL. Drop SHADOW_DATABASE_URL so migrate cannot target another host.
+export DATABASE_URL_UNPOOLED="$DATABASE_URL"
+unset SHADOW_DATABASE_URL
 # Pin the seed marker to the allowlisted loopback name. Do not copy
 # STAGING_NEON_ENDPOINT from .env or from the URL hostname.
 export STAGING_NEON_ENDPOINT="$db_marker"
-if [[ "$unpooled_marker" != "$db_marker" ]]; then
-  echo "DATABASE_URL and DATABASE_URL_UNPOOLED must use the same loopback host."
-  exit 1
-fi
+
+unset UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN REDIS_URL AGENT_REDIS_URL
+export UPSTASH_REDIS_REST_URL=
+export UPSTASH_REDIS_REST_TOKEN=
+export REDIS_URL=
+export AGENT_REDIS_URL=
 
 APP_ENV="${APP_ENV:-$(env_get APP_ENV)}"
 NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-$(env_get NEXT_PUBLIC_SITE_URL)}"
@@ -179,6 +187,11 @@ umask 077
   printf 'export NEXT_PUBLIC_RPC_WS_URL=%q\n' "$NEXT_PUBLIC_RPC_WS_URL"
   printf 'export IS_LOCAL=%q\n' "$IS_LOCAL"
   printf 'export VERIFY_PRIVY_PLACEHOLDER=%q\n' "$VERIFY_PRIVY_PLACEHOLDER"
+  printf 'unset UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN REDIS_URL AGENT_REDIS_URL\n'
+  printf 'export UPSTASH_REDIS_REST_URL=\n'
+  printf 'export UPSTASH_REDIS_REST_TOKEN=\n'
+  printf 'export REDIS_URL=\n'
+  printf 'export AGENT_REDIS_URL=\n'
   if [[ -n "${STAGING_NEON_ENDPOINT:-}" ]]; then
     printf 'export STAGING_NEON_ENDPOINT=%q\n' "$STAGING_NEON_ENDPOINT"
   fi
@@ -268,7 +281,7 @@ for _ in $(seq 1 90); do
   health=$(curl -fsS --max-time 30 "$base/healthz" 2>/dev/null || true)
   page=$(curl -fsS --max-time 30 "$base/earn/all" 2>/dev/null || true)
   body=$(curl -fsS --max-time 30 "$api" 2>/dev/null || true)
-  if [[ "$health" == *'"status":"ok"'* && "$page" == *"own cover"* && "$body" == *"qa-open-bounty"* ]]; then
+  if [[ "$health" == *'"status":"ok"'* && "$page" == *"own cover"* && "$body" == *'"slug":"qa-open-bounty"'* ]]; then
     ready=1
     break
   fi

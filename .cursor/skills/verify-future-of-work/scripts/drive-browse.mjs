@@ -67,6 +67,9 @@ try {
   record(
     `action=see-seeded-listing name=${title} hiddenCompleted=${hiddenCount}`,
   );
+  if (hiddenCount !== 0) {
+    throw new Error(`hiddenCompleted=${hiddenCount}, expected 0`);
+  }
 
   await page.screenshot({ path: path.join(evidenceDir, 'board.png') });
   await writeFile(
