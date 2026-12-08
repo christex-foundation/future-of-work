@@ -8,6 +8,7 @@ import { createMemoryFixedWindowLimiter } from './memory-rate-limit';
 
 const UPSTASH_REDIS_REST_URL = 'UPSTASH_REDIS_REST_URL';
 const UPSTASH_REDIS_REST_TOKEN = 'UPSTASH_REDIS_REST_TOKEN';
+const MEMORY_APP_ENVS = new Set(['development', 'test', 'preview']);
 
 const MAX_CACHE_ENTRIES = 1_000;
 
@@ -221,16 +222,12 @@ if (mode.kind === 'misconfigured') {
 }
 
 const appEnv = process.env.APP_ENV;
-if (
-  mode.kind === 'memory' &&
-  (appEnv === 'staging' || appEnv === 'production')
-) {
+if (mode.kind === 'memory' && !MEMORY_APP_ENVS.has(appEnv ?? '')) {
   throw new Error(
-    `Upstash Redis is required when APP_ENV is ${appEnv}. Set both ${UPSTASH_REDIS_REST_URL} and ${UPSTASH_REDIS_REST_TOKEN}.`,
+    `Upstash Redis is required when APP_ENV is ${appEnv ?? 'unset'}. Set both ${UPSTASH_REDIS_REST_URL} and ${UPSTASH_REDIS_REST_TOKEN}.`,
   );
 }
 
-// In-memory fallback for development, test, and preview only.
 const backend: RedisBackend =
   mode.kind === 'upstash'
     ? {

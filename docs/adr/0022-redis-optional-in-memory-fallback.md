@@ -54,9 +54,7 @@ Amended 2026-12-01. The previous text left every off-Vercel caller on one key an
 
 Amended 2026-12-08. Staging and production require both Upstash variables at import. The in-memory fallback stays for development, test, and preview. On Vercel the key is the first `x-vercel-forwarded-for` hop only. A spoofed `x-real-ip` does not change the bucket.
 
-The choice is the comment in `src/lib/redis.ts`:
-
-`// In-memory fallback for development, test, and preview only.`
+The in-memory slots are `MEMORY_APP_ENVS` in `src/lib/redis.ts`: `development`, `test`, and `preview`.
 
 `src/instrumentation.ts` imports that module on Node server start so the Redis warning is at boot, and calls `warnIfClientIpHeadersUntrusted` so the proxy warning is at boot too. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
 

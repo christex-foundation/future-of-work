@@ -30,14 +30,6 @@ const WARNING_KEY = '__futureOfWorkClientIpProxyWarning';
 
 const UNKNOWN_CLIENT = 'unknown';
 
-/**
- * Rate-limit key for one request.
- * On Vercel the key is the first `x-vercel-forwarded-for` hop, parsed as an
- * IP. `x-real-ip` and `x-forwarded-for` are ignored. A missing or unusable
- * header uses `unknown`. Off Vercel a forwarded header is used only for a
- * peer in `TRUSTED_PROXY_IPS`, or when there is no socket and that list is
- * set.
- */
 export function clientIp(source: ClientIpSource): string {
   const mode = readClientIpMode(process.env);
   switch (mode.kind) {

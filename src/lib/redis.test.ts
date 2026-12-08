@@ -105,6 +105,16 @@ describe('redis selection', () => {
     );
   });
 
+  it('boots in memory when APP_ENV is preview and Upstash is unset', async () => {
+    process.env.APP_ENV = 'preview';
+
+    const redisModule = await loadRedis();
+
+    await expect(
+      redisModule.redis.set('lock', 'token-a', { nx: true, ex: 30 }),
+    ).resolves.toBe('OK');
+  });
+
   it('throws at load when APP_ENV is staging and Upstash is unset', async () => {
     process.env.APP_ENV = 'staging';
 
