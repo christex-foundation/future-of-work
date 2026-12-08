@@ -309,6 +309,14 @@ describe('safeFetch', () => {
     expect(sockets.requests).toHaveLength(0);
   });
 
+  it('rejects a scoped IPv6 DNS answer', async () => {
+    dns.answers = [[{ address: 'fe80::1%eth0', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
   it('does not classify a public NAT64 embedding as private', () => {
     expect(isPrivateIp('64:ff9b::808:808')).toBe(false);
     expect(isPrivateIp('[64:ff9b::808:808]')).toBe(false);
