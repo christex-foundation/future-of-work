@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -204,41 +203,6 @@ describe('check-bundle-budget', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('excepted-eager');
     expect(result.stdout).toContain('Routes still over budget:');
-    expect(result.stdout).toContain('\nOK\n');
-  });
-
-  it('treats a few bytes over the exception cap as packing noise', () => {
-    const heavy = randomBytes(220 * 1024);
-    const eager =
-      gzipSync(Buffer.from(tiny)).length +
-      gzipSync(Buffer.from(tiny)).length +
-      gzipSync(heavy).length;
-    const root = writeTree({
-      'budgets.json': budgets(
-        { '/': {} },
-        {
-          exceptions: [
-            {
-              route: '/',
-              eagerBytes: eager - 10,
-              totalBytes: eager - 10,
-              reason: 'Cap ten bytes under the gzipped page chunk.',
-            },
-          ],
-        },
-      ),
-      '.next/build-manifest.json': manifest({
-        '/_app': ['static/chunks/pages/_app.js'],
-        '/': ['static/chunks/pages/index.js'],
-      }),
-      '.next/static/chunks/runtime.js': tiny,
-      '.next/static/chunks/pages/_app.js': tiny,
-      '.next/static/chunks/pages/index.js': heavy,
-    });
-    const result = runCli(root, ['--mode', 'enforce']);
-
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('excepted-eager');
     expect(result.stdout).toContain('\nOK\n');
   });
 

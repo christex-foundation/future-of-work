@@ -9,8 +9,6 @@ import zlib from 'node:zlib';
 const SKIP = new Set(['/_app', '/_document']);
 const JS_REF =
   /(?:^|[^A-Za-z0-9_])(?:\/_next\/)?(static\/[A-Za-z0-9._/-]+\.js)/g;
-/** Next gzip can move a few dozen bytes between CI runs. Exception caps only. */
-const EXCEPTION_PACKING_BYTES = 256;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -284,13 +282,11 @@ for (const route of [...routeSet].sort()) {
     if (eagerBytes <= eagerLimit && totalBytes <= totalLimit) {
       issues.push('stale-exception');
     } else {
-      if (eagerBytes > exception.eagerBytes + EXCEPTION_PACKING_BYTES) {
-        issues.push('over-eager-cap');
-      } else if (eagerBytes > eagerLimit) issues.push('excepted-eager');
+      if (eagerBytes > exception.eagerBytes) issues.push('over-eager-cap');
+      else if (eagerBytes > eagerLimit) issues.push('excepted-eager');
       else if (eagerBytes > eagerWarn) issues.push('warn-eager');
-      if (totalBytes > exception.totalBytes + EXCEPTION_PACKING_BYTES) {
-        issues.push('over-total-cap');
-      } else if (totalBytes > totalLimit) issues.push('excepted-total');
+      if (totalBytes > exception.totalBytes) issues.push('over-total-cap');
+      else if (totalBytes > totalLimit) issues.push('excepted-total');
     }
   } else {
     if (eagerBytes > eagerLimit) issues.push('over-eager');
