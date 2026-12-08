@@ -5,7 +5,7 @@ import ProGradientIcon from '@/components/icons/ProGradientIcon';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { cn } from '@/utils/cn';
 
-import { type ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
+import type { ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
 
 import { ProUpgradeButton } from './ProUpgradeButton';
 import { RandomArrow } from './RandomArrow';

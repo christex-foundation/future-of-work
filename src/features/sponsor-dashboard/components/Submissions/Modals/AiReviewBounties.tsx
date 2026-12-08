@@ -20,14 +20,14 @@ import {
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { useUser } from '@/store/user';
 import { WandAnimated } from '@/svg/WandAnimated/WandAnimated';
 
-import {
-  type BountiesAi,
-  type BountySubmissionAi,
-  type Listing,
+import type {
+  BountiesAi,
+  BountySubmissionAi,
+  Listing,
 } from '@/features/listings/types';
 import { useCommitReviewsSubmissions } from '@/features/sponsor-dashboard/mutations/useCommitReviewsSubmissions';
 import { unreviewedSubmissionsQuery } from '@/features/sponsor-dashboard/queries/unreviewed-submissions';
@@ -121,9 +121,9 @@ export default function AiReviewBountiesSubmissionsModal({
 
   useEffect(() => {
     if (
-      !!listing &&
+      listing &&
       listing.type === 'bounty' &&
-      !!user?.currentSponsorId &&
+      user?.currentSponsorId &&
       user?.currentSponsorId === listing?.sponsorId &&
       (listing?.ai as unknown as BountiesAi)?.evaluationCompleted
     ) {

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 
 /**
  * Featured-bounty spotlight — calm editorial treatment.

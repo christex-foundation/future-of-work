@@ -1,11 +1,11 @@
 import { useAtomValue } from 'jotai';
 import { ExternalLink } from 'lucide-react';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 
 import { selectedSubmissionAtom } from '../../atoms';
 import { InfoBox } from '../InfoBox';

@@ -3,27 +3,25 @@ import 'react-image-crop/dist/ReactCrop.css';
 
 import { Slot } from '@radix-ui/react-slot';
 import { CropIcon, RotateCcwIcon } from 'lucide-react';
+import type {
+  ComponentProps,
+  CSSProperties,
+  MouseEvent,
+  ReactNode,
+  RefObject,
+  SyntheticEvent,
+} from 'react';
 import {
-  type ComponentProps,
   createContext,
-  type CSSProperties,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-  type SyntheticEvent,
   useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
 } from 'react';
-import ReactCrop, {
-  centerCrop,
-  makeAspectCrop,
-  type PercentCrop,
-  type PixelCrop,
-  type ReactCropProps,
-} from 'react-image-crop';
+import ReactCrop from 'react-image-crop';
+import type { PercentCrop, PixelCrop, ReactCropProps } from 'react-image-crop';
+import { centerCrop, makeAspectCrop } from 'react-image-crop';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/cn';

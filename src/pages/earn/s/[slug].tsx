@@ -1,5 +1,5 @@
 import { InfoIcon, Pencil } from 'lucide-react';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 
@@ -10,10 +10,11 @@ import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SponsorType } from '@/interface/sponsor';
+import type { SponsorType } from '@/interface/sponsor';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
-import { getSponsorStats, type SponsorStats } from '@/pages/api/sponsors/stats';
+import type { SponsorStats } from '@/pages/api/sponsors/stats';
+import { getSponsorStats } from '@/pages/api/sponsors/stats';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -24,11 +25,8 @@ import {
 } from '@/utils/json-ld';
 import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
-
-import {
-  type EmptySectionFilters,
-  ListingsSection,
-} from '@/features/listings/components/ListingsSection';
+import type { EmptySectionFilters } from '@/features/listings/components/ListingsSection';
+import { ListingsSection } from '@/features/listings/components/ListingsSection';
 
 interface Props {
   sponsor: SponsorType;

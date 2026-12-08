@@ -1,7 +1,7 @@
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-
-import { sendEmail, type SendEmailResult } from './resend';
+import type { SendEmailResult } from './resend';
+import { sendEmail } from './resend';
 
 export const SEND_TIMEOUT_MS = 5_000;
 

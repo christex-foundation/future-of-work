@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import debounce from 'lodash.debounce';
 import { useCallback, useEffect, useRef } from 'react';
-import { useForm, useFormContext, type UseFormReturn } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
+import { useForm, useFormContext } from 'react-hook-form';
 import { z } from 'zod';
 
 import { dayjs } from '@/utils/dayjs';
@@ -20,10 +21,10 @@ import {
   skillsKeyAtom,
   submitListingMutationAtom,
 } from '../atoms';
-import {
-  type ListingFormData,
-  type SubmitListingResponse,
-  type ValidationFields,
+import type {
+  ListingFormData,
+  SubmitListingResponse,
+  ValidationFields,
 } from '../types';
 import {
   createListingFormSchema,

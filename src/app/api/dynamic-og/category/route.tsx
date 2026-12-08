@@ -4,11 +4,8 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
-
-import {
-  type CategoryType,
-  getCategoryInfo,
-} from '@/features/listings/utils/category';
+import type { CategoryType } from '@/features/listings/utils/category';
+import { getCategoryInfo } from '@/features/listings/utils/category';
 
 const DYNAMIC_OG_CATEGORY_PATH = '/api/dynamic-og/category';
 if (!PUBLIC_ROUTES.has(DYNAMIC_OG_CATEGORY_PATH)) {

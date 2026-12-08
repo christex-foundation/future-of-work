@@ -28,7 +28,7 @@ import { X } from '@/svg/socials/x';
 import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 
 export function ShareListing({
   listing,
@@ -94,7 +94,7 @@ function MainContent({ listing }: { listing: Listing | undefined }) {
   ) => {
     let copy = '';
     if (listing?.type !== 'project') {
-      copy = `Just came across this banger${!!listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
+      copy = `Just came across this banger${listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
     } else {
       copy = `Just came across this gig by ${listing?.sponsor?.name} on Future of Work`;
     }

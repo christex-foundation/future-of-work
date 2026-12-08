@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import React, { type JSX } from 'react';
+import type React from 'react';
+import type { JSX } from 'react';
 
 import { cn } from '@/utils/cn';
 

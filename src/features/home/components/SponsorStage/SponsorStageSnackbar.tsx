@@ -29,7 +29,7 @@ export function SponsorStageSnackbar() {
   });
 
   useEffect(() => {
-    if (isHomepage && !!user?.currentSponsorId && isLg) {
+    if (isHomepage && user?.currentSponsorId && isLg) {
       refetch();
     }
   }, [isHomepage, user?.currentSponsorId, isLg, refetch]);

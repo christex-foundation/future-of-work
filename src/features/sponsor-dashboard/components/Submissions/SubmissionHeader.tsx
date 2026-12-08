@@ -31,7 +31,7 @@ import {
 import { StatusPill } from '@/components/ui/status-pill';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useDisclosure } from '@/hooks/use-disclosure';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { SubmissionLabels, SubmissionStatus } from '@/prisma/enums';
 import { useUser } from '@/store/user';
@@ -39,7 +39,7 @@ import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
 import { BoostButton } from '@/features/listing-builder/components/Form/Boost/BoostButton';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { isDeadlineOver } from '@/features/listings/utils/deadline';
 import { getColorStyles } from '@/features/listings/utils/getColorStyles';
 import { getListingIcon } from '@/features/listings/utils/getListingIcon';

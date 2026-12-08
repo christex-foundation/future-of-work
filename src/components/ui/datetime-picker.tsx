@@ -35,9 +35,10 @@ import {
   Clock,
   XCircle,
 } from 'lucide-react';
-import * as React from 'react';
+import type * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DayPicker, type Matcher, TZDate } from 'react-day-picker';
+import type { Matcher } from 'react-day-picker';
+import { DayPicker, TZDate } from 'react-day-picker';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import {

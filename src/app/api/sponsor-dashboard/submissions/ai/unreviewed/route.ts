@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
@@ -7,10 +8,10 @@ import { prisma } from '@/prisma';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
-import {
-  type BountiesAi,
-  type BountySubmissionAi,
-  type ProjectApplicationAi,
+import type {
+  BountiesAi,
+  BountySubmissionAi,
+  ProjectApplicationAi,
 } from '@/features/listings/types';
 
 export const maxDuration = 300;

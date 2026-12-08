@@ -13,7 +13,7 @@ import { timeAgoShort } from '@/utils/timeAgo';
 
 import { ProBadge } from '@/features/pro/components/ProBadge';
 
-import { type Listing } from '../types';
+import type { Listing } from '../types';
 import { getListingIcon } from '../utils/getListingIcon';
 import { CompensationAmount } from './ListingPage/CompensationAmount';
 

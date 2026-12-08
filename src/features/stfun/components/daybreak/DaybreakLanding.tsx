@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
-
-import { DaybreakBountyCard, type LiveBounty } from './DaybreakBountyCard';
+import type { LiveBounty } from './DaybreakBountyCard';
+import { DaybreakBountyCard } from './DaybreakBountyCard';
 
 export type { LiveBounty };
 

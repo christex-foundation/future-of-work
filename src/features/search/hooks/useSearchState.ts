@@ -1,12 +1,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import {
-  type SearchSkills,
-  SearchSkillsSchema,
-  type SearchStatus,
-  SearchStatusSchema,
-} from '../constants/schema';
+import type { SearchSkills, SearchStatus } from '../constants/schema';
+import { SearchSkillsSchema, SearchStatusSchema } from '../constants/schema';
 
 interface UseSearchStateProps {
   readonly defaultSearchTerm?: string;

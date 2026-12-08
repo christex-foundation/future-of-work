@@ -256,7 +256,7 @@ function Type() {
       'token',
       'maxBonusSpots',
     ]);
-    if (!!form.getValues().id) form.saveDraft();
+    if (form.getValues().id) form.saveDraft();
   };
 
   return (

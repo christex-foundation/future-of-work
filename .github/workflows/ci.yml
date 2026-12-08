@@ -118,6 +118,8 @@ jobs:
         run: pnpm exec biome format .
       - name: Typecheck
         run: pnpm check-types
+      - name: TypeScript ratchet
+        run: node scripts/ci/check-ts-ratchet.mjs
       - name: Knip
         run: pnpm knip
       - name: Forbidden patterns

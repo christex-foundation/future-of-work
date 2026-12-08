@@ -101,7 +101,12 @@
         "noDangerouslySetInnerHtml": "error"
       },
       "style": {
-        "useImportType": "off"
+        "useImportType": {
+          "level": "error",
+          "options": {
+            "style": "separatedType"
+          }
+        }
       },
       "suspicious": {
         "noArrayIndexKey": "off",

@@ -13,8 +13,13 @@ import {
   getTransferCheckedInstruction as getTransferCheckedInstruction2022,
   TOKEN_2022_PROGRAM_ADDRESS,
 } from '@solana-program/token-2022';
+import type {
+  Address,
+  Instruction,
+  KeyPairSigner,
+  TransactionSigner,
+} from '@solana/kit';
 import {
-  type Address,
   address,
   appendTransactionMessageInstructions,
   createKeyPairFromBytes,
@@ -22,18 +27,16 @@ import {
   createSignerFromKeyPair,
   createTransactionMessage,
   getBase64EncodedWireTransaction,
-  type Instruction,
-  type KeyPairSigner,
   partiallySignTransactionMessageWithSigners,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
-  type TransactionSigner,
 } from '@solana/kit';
 import bs58 from 'bs58';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import { internalErrorBody } from '@/lib/server/api-error';
@@ -44,7 +47,8 @@ import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
-import { getRpc, type SolanaRpc } from '@/features/wallet/utils/getConnection';
+import type { SolanaRpc } from '@/features/wallet/utils/getConnection';
+import { getRpc } from '@/features/wallet/utils/getConnection';
 import { withdrawFormSchema } from '@/features/wallet/utils/withdrawFormSchema';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;

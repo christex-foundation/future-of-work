@@ -6,7 +6,7 @@ import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 
 async function getAgentListingDetailsBySlug(slug: string): Promise<any> {

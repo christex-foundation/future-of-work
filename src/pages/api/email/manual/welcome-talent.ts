@@ -4,7 +4,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { WelcomeTalentTemplate } from '@/features/emails/components/welcomeTalentTemplate';

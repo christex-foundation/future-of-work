@@ -2,15 +2,16 @@ import { Provider, useAtomValue, useSetAtom } from 'jotai';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef } from 'react';
-import { type Control, useWatch } from 'react-hook-form';
+import type { Control } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { Form } from '@/components/ui/form';
 import { Meta } from '@/layouts/Meta';
-import { type BountyType } from '@/prisma/enums';
+import type { BountyType } from '@/prisma/enums';
 import { useUser } from '@/store/user';
 import { HydrateAtoms, useInitAtom } from '@/utils/atoms';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { Header } from '@/features/navbar/components/Header';
 
 import {
@@ -25,7 +26,7 @@ import {
   store,
 } from '../atoms';
 import { useListingForm } from '../hooks';
-import { type ListingFormData } from '../types';
+import type { ListingFormData } from '../types';
 import { analyzeBrief, BRIEF_SECTIONS } from '../utils/brief';
 import {
   getListingDefaults,

@@ -1,10 +1,9 @@
 import Autoplay from 'embla-carousel-autoplay';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
-
+import type { CarouselApi } from '@/components/ui/carousel';
 import {
   Carousel,
-  type CarouselApi,
   CarouselContent,
   CarouselDots,
   CarouselItem,

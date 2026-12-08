@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ import { SurveyModal } from '@/features/listings/components/Submission/Survey';
 import { ProBadge } from '@/features/pro/components/ProBadge';
 
 import { userSubmissionQuery } from '../../queries/user-submission-status';
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { isDeadlineOver } from '../../utils/deadline';
 import {
   getLocationCooldown,

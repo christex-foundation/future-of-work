@@ -24,7 +24,7 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import { getListingStatus } from '@/features/listings/utils/status';
 import { CreateListingModal } from '@/features/sponsor-dashboard/components/CreateListingModal';
 import { DaybreakStats } from '@/features/sponsor-dashboard/components/daybreak/DaybreakStats';

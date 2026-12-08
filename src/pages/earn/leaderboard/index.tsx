@@ -1,27 +1,23 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useEffect, useState, useTransition } from 'react';
 
-import { type PrismaUserWithoutKYC } from '@/interface/user';
+import type { PrismaUserWithoutKYC } from '@/interface/user';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
-import {
-  type TalentRankingSkills,
-  type TalentRankingTimeframe,
+import type {
+  TalentRankingSkills,
+  TalentRankingTimeframe,
 } from '@/prisma/enums';
-import { type TalentRankingsWhereInput } from '@/prisma/models/TalentRankings';
+import type { TalentRankingsWhereInput } from '@/prisma/models/TalentRankings';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
 import { FilterRow } from '@/features/leaderboard/components/FilterRow';
 import { Pagination } from '@/features/leaderboard/components/Pagination';
 import { RanksTable } from '@/features/leaderboard/components/RanksTable';
-import {
-  type RowType,
-  type SKILL,
-  type TIMEFRAME,
-} from '@/features/leaderboard/types';
+import type { RowType, SKILL, TIMEFRAME } from '@/features/leaderboard/types';
 import { getSubskills, skillCategories } from '@/features/leaderboard/utils';
 
 const GRAIN =

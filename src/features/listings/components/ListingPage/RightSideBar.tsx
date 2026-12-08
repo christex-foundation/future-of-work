@@ -8,7 +8,7 @@ const Countdown = dynamic(() => import('react-countdown'), { ssr: false });
 
 import { TokenIcon } from '@/components/ui/token-icon';
 import { useServerTimeSync } from '@/hooks/use-server-time';
-import { type ParentSkills } from '@/interface/skills';
+import type { ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';
 
 import type { Listing } from '../../types';

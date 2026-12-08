@@ -11,11 +11,8 @@ import {
 } from '@/components/ui/form';
 import { countries } from '@/constants/country';
 import { api } from '@/lib/api';
-
-import {
-  type NewTalentFormData,
-  newTalentSchema,
-} from '@/features/talent/schema';
+import type { NewTalentFormData } from '@/features/talent/schema';
+import { newTalentSchema } from '@/features/talent/schema';
 
 export function LocationField() {
   const form = useFormContext<NewTalentFormData>();

@@ -1,7 +1,5 @@
-import {
-  GenIcon,
-  type IconBaseProps,
-} from '@/components/icons/helpers/GenIcon';
+import type { IconBaseProps } from '@/components/icons/helpers/GenIcon';
+import { GenIcon } from '@/components/icons/helpers/GenIcon';
 
 const Sparkle = (props: IconBaseProps) => {
   return GenIcon({

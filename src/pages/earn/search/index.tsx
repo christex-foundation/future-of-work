@@ -1,4 +1,4 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import NProgress from 'nprogress';
 import { useEffect, useMemo, useState } from 'react';
 

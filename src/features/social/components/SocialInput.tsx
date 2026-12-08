@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { type Control } from 'react-hook-form';
+import type { Control } from 'react-hook-form';
 
 import { VerifiedXIcon } from '@/components/icons/VerifiedXIcon';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/cn';
-
-import { socials, type SocialType } from '../utils/constants';
+import type { SocialType } from '../utils/constants';
+import { socials } from '../utils/constants';
 import {
   extractSocialUsername,
   linkedUsernames,

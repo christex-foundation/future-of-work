@@ -1,6 +1,7 @@
 import { atom, useAtom } from 'jotai';
 import { CornerDownLeft, Search } from 'lucide-react';
-import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useState } from 'react';
 
 import { Input } from '@/components/ui/input';
 

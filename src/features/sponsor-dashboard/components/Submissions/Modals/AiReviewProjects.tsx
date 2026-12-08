@@ -21,15 +21,12 @@ import {
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { useUser } from '@/store/user';
 import { WandAnimated } from '@/svg/WandAnimated/WandAnimated';
 import { cn } from '@/utils/cn';
 
-import {
-  type Listing,
-  type ProjectApplicationAi,
-} from '@/features/listings/types';
+import type { Listing, ProjectApplicationAi } from '@/features/listings/types';
 import { useCommitReviewsSubmissions } from '@/features/sponsor-dashboard/mutations/useCommitReviewsSubmissions';
 import { unreviewedSubmissionsQuery } from '@/features/sponsor-dashboard/queries/unreviewed-submissions';
 import { colorMap } from '@/features/sponsor-dashboard/utils/statusColorMap';
@@ -118,9 +115,9 @@ export default function AiReviewProjectApplicationsModal({
 
   useEffect(() => {
     if (
-      !!listing &&
+      listing &&
       listing.type === 'project' &&
-      !!user?.currentSponsorId &&
+      user?.currentSponsorId &&
       user?.currentSponsorId === listing?.sponsorId
     ) {
       refetchUnreviewedApplications();

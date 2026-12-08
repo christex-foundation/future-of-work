@@ -4,12 +4,12 @@ import debounce from 'lodash.debounce';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { Wand } from '@/svg/wand';
 import { cn } from '@/utils/cn';
 
-import { type ProjectApplicationAi } from '@/features/listings/types';
+import type { ProjectApplicationAi } from '@/features/listings/types';
 
 import { isStateUpdatingAtom, selectedSubmissionAtom } from '../../atoms';
 import { getTextCharacterCount } from '../../utils/convertTextToNotesHTML';

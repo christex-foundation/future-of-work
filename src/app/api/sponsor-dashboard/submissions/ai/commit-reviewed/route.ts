@@ -1,21 +1,22 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type SubmissionLabels } from '@/prisma/enums';
+import type { SubmissionLabels } from '@/prisma/enums';
 import { cleanRewards } from '@/utils/rank';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
-import {
-  type BountiesAi,
-  type BountySubmissionAi,
-  type ProjectApplicationAi,
-  type Rewards,
+import type {
+  BountiesAi,
+  BountySubmissionAi,
+  ProjectApplicationAi,
+  Rewards,
 } from '@/features/listings/types';
 import { convertTextToNotesHTML } from '@/features/sponsor-dashboard/utils/convertTextToNotesHTML';
 

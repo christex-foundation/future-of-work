@@ -1,6 +1,7 @@
 import { usePrivy } from '@privy-io/react-auth';
 import dynamic from 'next/dynamic';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useUser } from '@/store/user';

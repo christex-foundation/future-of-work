@@ -1,6 +1,7 @@
 'use client';
 
-import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export interface Token {
   tokenName: string;

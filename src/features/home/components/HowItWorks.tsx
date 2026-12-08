@@ -158,12 +158,12 @@ export const HowItWorks = () => {
               <button
                 className={cn(
                   'hover:text-brand-purple text-base font-medium',
-                  !isLoading && !!user?.isTalentFilled
+                  !isLoading && user?.isTalentFilled
                     ? 'text-slate-500'
                     : 'text-brand-purple',
                 )}
                 onClick={() => {
-                  if (!isLoading && !!user?.isTalentFilled) return;
+                  if (!isLoading && user?.isTalentFilled) return;
                   if (user?.id) {
                     posthog.capture('create account_getting started');
                     router.push(`/earn/new/talent`);

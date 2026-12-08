@@ -10,12 +10,11 @@ import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
 import { useUpdateUser, useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
+import type { ScorableBounty } from '@/features/listings/utils/bountyMatch';
 import {
   goodFirstBounties,
   parseSkills,
   personalize,
-  type ScorableBounty,
 } from '@/features/listings/utils/bountyMatch';
 
 // Friendly crafts → the real parent-skill names used on bounties, so matching works.

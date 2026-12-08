@@ -2,8 +2,8 @@ import debounce from 'lodash.debounce';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CategoryPill } from '@/features/listings/components/CategoryPill';
-
-import { type SearchSkills, skillsData } from '../constants/schema';
+import type { SearchSkills } from '../constants/schema';
+import { skillsData } from '../constants/schema';
 
 interface PillsFilterProps {
   activeSkills: SearchSkills[];

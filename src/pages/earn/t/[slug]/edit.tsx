@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/form';
 import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
-import { MultiSelect, type Option } from '@/components/ui/multi-select';
+import type { Option } from '@/components/ui/multi-select';
+import { MultiSelect } from '@/components/ui/multi-select';
 import {
   Select,
   SelectContent,
@@ -60,7 +61,8 @@ import {
   workExp,
   workType,
 } from '@/features/talent/constants';
-import { type ProfileFormData, profileSchema } from '@/features/talent/schema';
+import type { ProfileFormData } from '@/features/talent/schema';
+import { profileSchema } from '@/features/talent/schema';
 import { hasDevSkills } from '@/features/talent/utils/skills';
 import { useUsernameValidation } from '@/features/talent/utils/useUsernameValidation';
 
@@ -410,7 +412,7 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
       return false;
     }
     if (isInvalid) {
-      if (!!validationErrorMessage) {
+      if (validationErrorMessage) {
         setError('username', {
           message: validationErrorMessage,
         });

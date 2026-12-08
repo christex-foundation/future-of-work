@@ -1,11 +1,11 @@
 // used for api route, dont add use client here.
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesModel } from '@/prisma/models/Bounties';
+import type { BountiesModel } from '@/prisma/models/Bounties';
 import { dayjs } from '@/utils/dayjs';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 
 interface PostSaveParams {

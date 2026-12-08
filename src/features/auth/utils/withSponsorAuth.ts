@@ -1,4 +1,4 @@
-import { type NextApiHandler, type NextApiResponse } from 'next';
+import type { NextApiHandler, NextApiResponse } from 'next';
 
 import { setPersonalCacheControl } from '@/lib/cache-control';
 import { enterRequestId } from '@/lib/request-context';
@@ -6,7 +6,7 @@ import { requestIdFromNodeHeader } from '@/lib/request-id';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithSponsor } from '../types';
+import type { NextApiRequestWithSponsor } from '../types';
 import { getPrivyToken } from './getPrivyToken';
 
 type Handler = (

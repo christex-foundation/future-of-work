@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { Resend, type CreateEmailOptions } from 'resend';
+import type { CreateEmailOptions } from 'resend';
+import { Resend } from 'resend';
 
 import logger from '@/lib/server/log';
 

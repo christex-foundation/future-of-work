@@ -1,7 +1,6 @@
+import type { MouseEvent, ReactNode } from 'react';
 import {
   createContext,
-  type MouseEvent,
-  type ReactNode,
   useCallback,
   useContext,
   useMemo,

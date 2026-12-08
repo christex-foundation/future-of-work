@@ -21,15 +21,14 @@ import {
 
 const SKELETON_COUNT = 6;
 const skeletonArray = Array.from({ length: SKELETON_COUNT }, (_, i) => i);
-
-import {
-  type ListingCategory,
-  type ListingContext,
-  type ListingSortOption,
-  type ListingStatus,
-  type ListingTab,
-  useListings,
+import type {
+  ListingCategory,
+  ListingContext,
+  ListingSortOption,
+  ListingStatus,
+  ListingTab,
 } from '../hooks/useListings';
+import { useListings } from '../hooks/useListings';
 import { useListingsFilterCount } from '../hooks/useListingsFilterCount';
 import { useListingState } from '../hooks/useListingState';
 import type { ListingTabsProps } from '../types';

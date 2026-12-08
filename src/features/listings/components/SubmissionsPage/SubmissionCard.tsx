@@ -4,13 +4,13 @@ import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import { ASSET_URL } from '@/constants/ASSET_URL';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 import { ogImageQuery } from '@/queries/og';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type Rewards } from '../../types';
+import type { Rewards } from '../../types';
 import { Badge } from './Badge';
 
 interface Props {

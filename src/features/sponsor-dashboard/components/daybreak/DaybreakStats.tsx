@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { type SponsorStats } from '../../types';
+import type { SponsorStats } from '../../types';
 import { SunGauge } from './SunGauge';
 
 export interface ListingCounts {

@@ -1,18 +1,12 @@
 import { useSetAtom } from 'jotai';
-import React, {
-  type ChangeEvent,
-  type Dispatch,
-  type SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import TextareaAutosize, {
-  type TextareaAutosizeProps,
-} from 'react-textarea-autosize';
+import type React from 'react';
+import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import TextareaAutosize from 'react-textarea-autosize';
+import type { TextareaAutosizeProps } from 'react-textarea-autosize';
 import getCaretCoordinates from 'textarea-caret';
 
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 import { cn } from '@/utils/cn';
 
 import { validUsernamesAtom } from '../atoms';

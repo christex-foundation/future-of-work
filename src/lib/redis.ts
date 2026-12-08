@@ -1,4 +1,5 @@
-import { Ratelimit, type Duration } from '@upstash/ratelimit';
+import type { Duration } from '@upstash/ratelimit';
+import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
 import logger from '@/lib/server/log';
