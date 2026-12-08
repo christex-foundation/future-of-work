@@ -80,5 +80,3 @@ package-lock.json
 .cursor/skills/verify-future-of-work/.run/
 .cursor/skills/verify-future-of-work/evidence/
 
-# ids written by scripts/seed-listings.mjs
-scripts/.seeded-listings-ids.json

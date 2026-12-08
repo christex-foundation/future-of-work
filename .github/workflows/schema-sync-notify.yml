@@ -1,17 +1,11 @@
 name: Notify Schema Sync Orchestrator
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 on:
   push:
     branches:
       - main
     paths:
       - prisma/schema.prisma
-      - '!docs/**'
-      - '!**/*.md'
 
 permissions:
   contents: read
