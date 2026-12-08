@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
@@ -8,11 +9,17 @@ import { ErrorSection } from '@/components/shared/ErrorSection';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
-
-import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { Header } from '@/features/navbar/components/Header';
 import { useAutoSwitchSponsor } from '@/features/sponsor-dashboard/hooks/use-auto-switch-sponsor';
 import { sponsorDashboardListingQuery } from '@/features/sponsor-dashboard/queries/listing';
+
+const Login = dynamic(
+  () =>
+    import('@/features/auth/components/login-lazy').then(
+      (mod) => mod.LoginLazy,
+    ),
+  { ssr: false },
+);
 
 import { AUTO_GENERATE_STORAGE_KEY } from '../constants';
 import { ListingBuilderProvider } from './ListingBuilderProvider';
