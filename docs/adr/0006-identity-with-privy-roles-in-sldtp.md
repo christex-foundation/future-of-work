@@ -61,10 +61,10 @@ Open point for the change notice: the bid promised argon2id passwords, a passwor
 - **Not out of the box.** Privy's MFA protects wallets. It can't be enforced at login or per role, and we don't use wallets.
 - **Yes, if we build a thin step-up on Privy's server-side TOTP API.** `requireRole('ADMIN' | 'HUB_MANAGER')` also requires a valid step-up cookie. If the user has no `totp` in `mfaMethods`, they are sent to enrolment (QR code from Privy's `otpauth://` URI). Otherwise they enter a 6-digit code, our API calls Privy's verify, and we set the cookie. Privy stores the TOTP secret and enforces the attempt limit, so we still write no credential code.
 - That meets the bid's **"TOTP MFA enforced for admin/hub-manager"** wording (tech.txt §2.4, §3.3) in substance: email code plus authenticator code, enforced by role on the server. It does **not** meet the password rows (argon2id, password policy, lockout), because Privy login is passwordless. Those rows stay a disclosed deviation.
-- **Week-1 spike (3 h), with a stop rule.** Privy documents this API for wallet actions and JWT-auth apps, and doesn't say whether TOTP enrolment works for a user with **no embedded wallet**. The spike enrols and verifies one admin test user through `privy.users().mfa.totp` on our plan, with embedded wallets switched off.
+- **Week-1 spike, with a stop rule.** Privy documents this API for wallet actions and JWT-auth apps, and doesn't say whether TOTP enrolment works for a user with **no embedded wallet**. The spike enrols and verifies one admin test user through `privy.users().mfa.totp` on our plan, with embedded wallets switched off.
   - **If enrolment or verification needs an embedded wallet, STOP and escalate to the CTO.** Do not work around it: no creating wallets for admins, no turning on wallet features, and no substitute second factor (passkey step-up, a second email code, or our own TOTP) without a new decision.
   - The spike result, pass or stop, is recorded in this ADR before AUT-10 starts.
-- **Estimate:** AUT-10 becomes about **20 h**: spike 3, enrolment page 5, step-up page + `/api/me/step-up` + signed cookie 6, admin reset of a lost authenticator (audited) 3, tests in the AUT-07 matrix 3. That is 14 h more than the 6 h assumed when the step-up was a token-age check.
+- AUT-10 covers the spike, the enrolment page, the step-up page plus `/api/me/step-up` plus the signed cookie, admin reset of a lost authenticator (audited), and tests in the AUT-07 matrix. That is more work than the token-age check that was assumed earlier.
 
 ### Consequences
 

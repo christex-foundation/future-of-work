@@ -38,7 +38,7 @@ Option 1.
 
 - Good: library-managed precache revisions and update flow; async storage with no 5 MB ceiling; the server contract (`/api/learn/sync`) is unchanged from the earlier proposal.
 - Bad: two build-time dependencies and a post-build step; the SW build must run in CI and in the release script. iOS may evict caches after weeks of disuse, which is documented for learners.
-- Estimate: the CTO's OFL-01 to OFL-03 hours stand (76 h). The C3 saving of 24 h is withdrawn.
+- The CTO's OFL-01 to OFL-03 plan stands. The C3 cut is withdrawn.
 
 ### Confirmation
 

@@ -26,7 +26,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [runbooks/restore-staging.md](runbooks/restore-staging.md) | Restore the staging database |
 | [runbooks/portability-staging.md](runbooks/portability-staging.md) | Dump staging and restore it onto local Postgres 17 |
 | [runbooks/rollback-staging.md](runbooks/rollback-staging.md) | Roll back a staging deployment |
-| [yagni-cuts.md](yagni-cuts.md) | Agreed hour cuts. ToR and bid requirements stay. |
+| [yagni-cuts.md](yagni-cuts.md) | Agreed YAGNI cuts. ToR and bid requirements stay. |
 | [adr/](adr/) | Architecture decision records |
 | [fork-and-upstream-sync.md](fork-and-upstream-sync.md) | Fork strategy from ADR-0002 |
 
@@ -60,7 +60,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted. Engine superseded by ADR-0031 |
 | [0025](adr/0025-postgres-tls-verify.md) | Postgres TLS is verified in the pool config | Accepted |
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
-| [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
+| [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted. Amended for the client error beacon and PLT-25 scrubber |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
 | [0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md) | Keep-list cleanup replaces the allowlist strip | Accepted |
 | [0030](adr/0030-payment-recording-in-our-database.md) | Payment recording in our own database | Accepted. A Payment table is an additive migration after this baseline |

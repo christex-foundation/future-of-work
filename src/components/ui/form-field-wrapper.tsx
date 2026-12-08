@@ -1,9 +1,9 @@
+import dynamic from 'next/dynamic';
 import React from 'react';
 import type { Control, FieldValues, Path } from 'react-hook-form';
 
 import { cn } from '@/utils/cn';
 
-import { RichEditor } from '../shared/RichEditor';
 import {
   FormControl,
   FormDescription,
@@ -13,6 +13,11 @@ import {
   FormMessage,
 } from './form';
 import { TokenInput } from './token-input';
+
+const RichEditor = dynamic(
+  () => import('../shared/rich-editor-lazy').then((mod) => mod.RichEditorLazy),
+  { ssr: false },
+);
 
 interface FormFieldWrapperProps<T extends FieldValues> {
   control: Control<T>;

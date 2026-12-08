@@ -33,7 +33,7 @@ About 85% of `src/` is Superteam product (bounties, grants, hackathons, credits,
 ## Considered options
 
 1. Feature flags (rejected: someone forgets a flag; Privy and the fee-payer code stay shipped)
-2. Ordered subsystem deletes A (money), B (product areas), C (SaaS) (plan: 120 hours for FND-06 to 08)
+2. Ordered subsystem deletes A (money), B (product areas), C (SaaS) (plan: FND-06 to 08)
 3. Allowlist: keep a short list of files, delete everything else in one PR, then build SLDTP on the clean base (chosen)
 4. Allowlist without a check (rejected: hand-maintained lists drift, which is how the `stfun` entry happened)
 
@@ -49,7 +49,7 @@ The script is committed under `docs/strip/` as docs tooling. It is not a CI job 
 
 ### Consequences
 
-- Good: one deletion PR instead of a dependency untangling exercise across 40,000 lines; no import-time SaaS side effects left; about 70 hours saved against FND-06 to FND-09 (YAGNI cut C1).
+- Good: one deletion PR instead of a dependency untangling exercise across 40,000 lines; no import-time SaaS side effects left; a large saving against FND-06 to FND-09 (YAGNI cut C1).
 - Bad: the opportunity and employer screens are rebuilt rather than adapted (ADR-0010); there is a short window when `main` has no product UI.
 
 ### Confirmation

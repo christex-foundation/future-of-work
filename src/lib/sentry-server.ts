@@ -1,5 +1,6 @@
 import {
   isEuSentryDsn,
+  scrubSentryBreadcrumb,
   scrubSentryEvent,
   SENTRY_TRACES_SAMPLE_RATE,
 } from '@/lib/sentry-scrub';
@@ -36,6 +37,9 @@ export async function initSentryServer(): Promise<void> {
     },
     beforeSend(event) {
       return scrubSentryEvent(event);
+    },
+    beforeBreadcrumb(breadcrumb) {
+      return scrubSentryBreadcrumb(breadcrumb);
     },
   });
 }

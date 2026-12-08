@@ -10,6 +10,7 @@ flowchart TB
     ui["Pages Router UI<br>src/pages, 91 files"]
     prov["Providers<br>QueryClient and auth facade"]
     apiclient["src/lib/api.ts<br>axios plus Privy bearer on mount"]
+    beacon["client error beacon<br>sendBeacon to /api/client-error"]
   end
   subgraph server ["Next.js server"]
     papi["Pages API<br>src/pages/api, 117 files"]
@@ -20,8 +21,10 @@ flowchart TB
   db[("Postgres 17<br>42 models, relationMode prisma")]
   ui --> prov
   ui --> apiclient
+  ui --> beacon
   apiclient --> papi
   apiclient --> aapi
+  beacon --> aapi
   papi --> authz
   aapi --> authz
   papi --> prisma
@@ -33,13 +36,13 @@ Counts are files on the head this section was checked against. Cleanup PR 3 remo
 
 `next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
 
-Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`. The client auth facade (`src/features/auth/auth-facade.ts`) keeps Privy and the Solana kit off the signed-out first paint. It mounts Privy on sign-in intent, or after load when a returning session cookie or Privy storage key is present. `getAccessToken` is imported only after that mount. Wallet adapters wrap the payout section only.
+Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`. The client auth facade (`src/features/auth/auth-facade.ts`) keeps Privy and the Solana kit off the signed-out first paint. It mounts Privy on sign-in intent, or after load when a returning session cookie or Privy storage key is present. `getAccessToken` is imported only after that mount. Wallet adapters wrap the payout section only. TipTap loads when the user opens an editor. The AI generate dialog is two hops from the sponsor layout. Public eager chunks must not contain those libraries ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/server/log/` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)) and the production Content Security Policy from the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
 
 ## Planned containers
 
-[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap or `motion/react` ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
+[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 ```mermaid
 flowchart LR
