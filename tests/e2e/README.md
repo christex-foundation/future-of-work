@@ -38,6 +38,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 - `specs/security-headers.spec.ts` is the single header check: security headers, CSP, CORS, cache classes, function region and staging identity on a page, an API route and a static asset.
 - `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs.
 - `test.fixme` marks a criterion that has no fixture or no route yet. The reason is in the comment above it.
+- J8 payout and signing skip with `not in R0 scope: fee-payer is post-launch (Exit Bar G7)`. They are not `fixme` and not `blocked`. The token list, visitor 401s, signed-in wallet routes, and 503 `feature_disabled` on `/api/wallet/create-signed-transaction` still run. That 503 is the checkable proof that staging has no live fee-payer.
 
 ## What the tests write
 
