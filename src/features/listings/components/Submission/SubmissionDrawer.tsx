@@ -173,11 +173,11 @@ export const SubmissionDrawer = ({
     () =>
       Boolean(
         isSubmitDisabled ||
-        isTemplate ||
-        !!query['preview'] ||
-        isLoading ||
-        form.formState.isSubmitting ||
-        (isPro && !user?.isPro),
+          isTemplate ||
+          !!query['preview'] ||
+          isLoading ||
+          form.formState.isSubmitting ||
+          (isPro && !user?.isPro),
       ),
     [
       isSubmitDisabled,

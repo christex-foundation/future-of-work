@@ -184,7 +184,8 @@ function homeStatusPill(status: string) {
 
 function homeCloses(b: ReturnType<typeof toLiveBounty>) {
   if (b.status === 'Completed') return { label: 'paid', cls: 'text-[#6F845F]' };
-  if (b.status === 'In review') return { label: 'closed', cls: 'text-[#5C5147]' };
+  if (b.status === 'In review')
+    return { label: 'closed', cls: 'text-[#5C5147]' };
   if (b.daysLeft != null)
     return {
       label: `in ${b.daysLeft}d`,
@@ -273,10 +274,7 @@ function HomeListSkeleton() {
     <section className="overflow-hidden rounded-[18px] border border-[#E6DCC9] bg-[#FFFDF8]">
       <div className="divide-y divide-[#E6DCC9]">
         {skeletonArray.map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between px-6 py-6"
-          >
+          <div key={i} className="flex items-center justify-between px-6 py-6">
             <div className="space-y-2">
               <div className="h-5 w-64 animate-pulse rounded bg-[#E9E0CD]" />
               <div className="h-3 w-40 animate-pulse rounded bg-[#E9E0CD]" />

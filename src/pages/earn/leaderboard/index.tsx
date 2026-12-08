@@ -132,42 +132,43 @@ function TalentLeaderboard({
             <div className="min-w-0 flex-1">
               {/* hero */}
               <section className="max-w-[780px] pt-12 md:pt-16">
-          <span className="flex items-center gap-2.5 text-[12px] font-semibold tracking-[0.2em] text-[#6B7A4F] uppercase before:h-[1.5px] before:w-[18px] before:bg-[#6B7A4F] before:content-['']">
-            The Leaderboard
-          </span>
-          <h1 className="mt-4 font-serif text-[clamp(36px,5vw,58px)] leading-[1.02] font-normal tracking-[-0.025em] text-[#221A14]">
-            Where you stand among{' '}
-            <em className="text-[#C4502E] italic">the top builders.</em>
-          </h1>
-          <p className="mt-3.5 max-w-[60ch] text-[18px] leading-[1.5] text-[#5C5147]">
-            A published ranking of every contributor by total earned — across
-            public bounties and projects. Refreshed weekly, paid in USDC.
-          </p>
-        </section>
+                <span className="flex items-center gap-2.5 text-[12px] font-semibold tracking-[0.2em] text-[#6B7A4F] uppercase before:h-[1.5px] before:w-[18px] before:bg-[#6B7A4F] before:content-['']">
+                  The Leaderboard
+                </span>
+                <h1 className="mt-4 font-serif text-[clamp(36px,5vw,58px)] leading-[1.02] font-normal tracking-[-0.025em] text-[#221A14]">
+                  Where you stand among{' '}
+                  <em className="text-[#C4502E] italic">the top builders.</em>
+                </h1>
+                <p className="mt-3.5 max-w-[60ch] text-[18px] leading-[1.5] text-[#5C5147]">
+                  A published ranking of every contributor by total earned —
+                  across public bounties and projects. Refreshed weekly, paid in
+                  USDC.
+                </p>
+              </section>
 
-        <div className="mt-9 flex w-full flex-col items-start gap-3">
-          <FilterRow
-            skill={skill}
-            setSkill={(value: SKILL) => setSkill(value)}
-            timeframe={timeframe}
-            setTimeframe={(value: TIMEFRAME) => setTimeframe(value)}
-            onSearch={setSearch}
-            isSearchLoading={isSearchLoading}
-            search={curSearch || ''}
-          />
-          <RanksTable
-            loading={loading}
-            userRank={userRank}
-            skill={skill}
-            rankings={results}
-            search={search}
-          />
-          <Pagination
-            count={count}
-            page={page}
-            setPage={(v: number) => setPage(v)}
-          />
-            </div>
+              <div className="mt-9 flex w-full flex-col items-start gap-3">
+                <FilterRow
+                  skill={skill}
+                  setSkill={(value: SKILL) => setSkill(value)}
+                  timeframe={timeframe}
+                  setTimeframe={(value: TIMEFRAME) => setTimeframe(value)}
+                  onSearch={setSearch}
+                  isSearchLoading={isSearchLoading}
+                  search={curSearch || ''}
+                />
+                <RanksTable
+                  loading={loading}
+                  userRank={userRank}
+                  skill={skill}
+                  rankings={results}
+                  search={search}
+                />
+                <Pagination
+                  count={count}
+                  page={page}
+                  setPage={(v: number) => setPage(v)}
+                />
+              </div>
             </div>
           </div>
         </div>

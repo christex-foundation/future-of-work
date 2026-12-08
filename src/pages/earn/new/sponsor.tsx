@@ -415,425 +415,432 @@ const CreateSponsor = () => {
               key={step}
               className="animate-in fade-in slide-in-from-bottom-3 mx-auto w-full max-w-[44rem] duration-300"
             >
-                {step === 0 && (
-                  <Screen
-                    kicker="Company setup"
-                    title={
-                      <>
-                        Let&apos;s get your company{' '}
-                        <em className="text-[#2C3A2E] italic">set up.</em>
-                      </>
-                    }
-                    help="A few quick questions — about a minute. Press Enter to move through each one."
-                  >
-                    <NavRow onNext={goNext} nextLabel="Start →" />
-                  </Screen>
-                )}
+              {step === 0 && (
+                <Screen
+                  kicker="Company setup"
+                  title={
+                    <>
+                      Let&apos;s get your company{' '}
+                      <em className="text-[#2C3A2E] italic">set up.</em>
+                    </>
+                  }
+                  help="A few quick questions — about a minute. Press Enter to move through each one."
+                >
+                  <NavRow onNext={goNext} nextLabel="Start →" />
+                </Screen>
+              )}
 
-                {current === 'name' && (
-                  <Screen
-                    kicker="About you"
-                    title={
-                      <>
-                        First, who are{' '}
-                        <em className="text-[#2C3A2E] italic">you?</em>
-                      </>
-                    }
-                    help="You're creating this company account. We'll keep these on your personal profile."
-                  >
-                    <div className="flex flex-wrap gap-5">
-                      <BigInput
-                        placeholder="First name"
-                        className="min-w-[180px] flex-1"
-                        {...form.register('user.firstName')}
-                      />
-                      <BigInput
-                        placeholder="Last name"
-                        className="min-w-[180px] flex-1"
-                        {...form.register('user.lastName')}
-                      />
-                    </div>
-                    <FieldError msg={form.formState.errors.user?.firstName?.message} />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
-
-                {current === 'username' && (
-                  <Screen
-                    kicker="About you"
-                    title={
-                      <>
-                        Pick a{' '}
-                        <em className="text-[#2C3A2E] italic">username.</em>
-                      </>
-                    }
-                    help="Your personal handle on Future of Work."
-                  >
-                    <PrefixInput
-                      prefix="@"
-                      placeholder="aminata"
-                      value={username}
-                      onChange={(e) => {
-                        const value = e.target.value
-                          .toLowerCase()
-                          .replace(/\s+/g, '-');
-                        setUsername(value);
-                        form.setValue('user.username', value);
-                      }}
-                    />
-                    <FieldError
-                      msg={
-                        isUsernameInvalid
-                          ? validationUsernameErrorMessage
-                          : undefined
-                      }
-                    />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
-
-                {current === 'photo' && (
-                  <Screen
-                    kicker="About you"
-                    title={
-                      <>
-                        Add a{' '}
-                        <em className="text-[#2C3A2E] italic">profile photo.</em>
-                      </>
-                    }
-                    help="Optional, but it helps freelancers recognise who they're working with."
-                  >
-                    <ImageUploader
-                      source="user"
-                      defaultValue={user?.photo || undefined}
-                      onChange={(result) => {
-                        setUploadedUserPhotoUrl(result.secureUrl);
-                        form.setValue('user.photo', result.secureUrl);
-                      }}
-                      onReset={() => {
-                        setUploadedUserPhotoUrl(null);
-                        form.setValue('user.photo', '');
-                      }}
-                    />
-                    <NavRow onNext={goNext} onBack={goBack} nextLabel="Skip / Next →" />
-                  </Screen>
-                )}
-
-                {current === 'company' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        What&apos;s your company{' '}
-                        <em className="text-[#2C3A2E] italic">called?</em>
-                      </>
-                    }
-                    help="The name freelancers will see on your listings."
-                  >
+              {current === 'name' && (
+                <Screen
+                  kicker="About you"
+                  title={
+                    <>
+                      First, who are{' '}
+                      <em className="text-[#2C3A2E] italic">you?</em>
+                    </>
+                  }
+                  help="You're creating this company account. We'll keep these on your personal profile."
+                >
+                  <div className="flex flex-wrap gap-5">
                     <BigInput
-                      placeholder="Salone Digital Ltd"
-                      value={sponsorName}
-                      onChange={(e) => {
-                        setSponsorName(e.target.value);
-                        form.setValue('sponsor.name', e.target.value);
-                      }}
+                      placeholder="First name"
+                      className="min-w-[180px] flex-1"
+                      {...form.register('user.firstName')}
                     />
-                    <FieldError
-                      msg={
-                        isSponsorNameInvalid
-                          ? sponsorNameValidationErrorMessage
-                          : undefined
-                      }
-                    />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
-
-                {current === 'slug' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        Claim your company{' '}
-                        <em className="text-[#2C3A2E] italic">handle.</em>
-                      </>
-                    }
-                    help="Your public company page lives here."
-                  >
-                    <PrefixInput
-                      prefix="futureofwork.sl/s/"
-                      placeholder="salone-digital"
-                      value={slug}
-                      onChange={(e) => {
-                        const value = e.target.value
-                          .toLowerCase()
-                          .replace(/\s+/g, '-');
-                        setSlug(value);
-                        form.setValue('sponsor.slug', value);
-                      }}
-                    />
-                    <FieldError
-                      msg={isSlugInvalid ? validationSlugErrorMessage : undefined}
-                    />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
-
-                {current === 'url' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        Where can people{' '}
-                        <em className="text-[#2C3A2E] italic">find you?</em>
-                      </>
-                    }
-                    help="Your company website."
-                  >
                     <BigInput
-                      placeholder="https://salonedigital.sl"
-                      {...form.register('sponsor.url')}
+                      placeholder="Last name"
+                      className="min-w-[180px] flex-1"
+                      {...form.register('user.lastName')}
                     />
-                    <FieldError msg={form.formState.errors.sponsor?.url?.message} />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
+                  </div>
+                  <FieldError
+                    msg={form.formState.errors.user?.firstName?.message}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
 
-                {current === 'socials' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        Which socials is your company{' '}
-                        <em className="text-[#2C3A2E] italic">on?</em>
-                      </>
+              {current === 'username' && (
+                <Screen
+                  kicker="About you"
+                  title={
+                    <>
+                      Pick a{' '}
+                      <em className="text-[#2C3A2E] italic">username.</em>
+                    </>
+                  }
+                  help="Your personal handle on Future of Work."
+                >
+                  <PrefixInput
+                    prefix="@"
+                    placeholder="aminata"
+                    value={username}
+                    onChange={(e) => {
+                      const value = e.target.value
+                        .toLowerCase()
+                        .replace(/\s+/g, '-');
+                      setUsername(value);
+                      form.setValue('user.username', value);
+                    }}
+                  />
+                  <FieldError
+                    msg={
+                      isUsernameInvalid
+                        ? validationUsernameErrorMessage
+                        : undefined
                     }
-                    help="Tap the ones you use, then drop your handle. All optional."
-                  >
-                    <div className="flex flex-wrap gap-2.5">
-                      {SOCIAL_PLATFORMS.map((p) => {
-                        const on = activeSocials.has(p.key);
-                        return (
-                          <button
-                            type="button"
-                            key={p.key}
-                            onClick={() => toggleSocial(p.key)}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
+
+              {current === 'photo' && (
+                <Screen
+                  kicker="About you"
+                  title={
+                    <>
+                      Add a{' '}
+                      <em className="text-[#2C3A2E] italic">profile photo.</em>
+                    </>
+                  }
+                  help="Optional, but it helps freelancers recognise who they're working with."
+                >
+                  <ImageUploader
+                    source="user"
+                    defaultValue={user?.photo || undefined}
+                    onChange={(result) => {
+                      setUploadedUserPhotoUrl(result.secureUrl);
+                      form.setValue('user.photo', result.secureUrl);
+                    }}
+                    onReset={() => {
+                      setUploadedUserPhotoUrl(null);
+                      form.setValue('user.photo', '');
+                    }}
+                  />
+                  <NavRow
+                    onNext={goNext}
+                    onBack={goBack}
+                    nextLabel="Skip / Next →"
+                  />
+                </Screen>
+              )}
+
+              {current === 'company' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      What&apos;s your company{' '}
+                      <em className="text-[#2C3A2E] italic">called?</em>
+                    </>
+                  }
+                  help="The name freelancers will see on your listings."
+                >
+                  <BigInput
+                    placeholder="Salone Digital Ltd"
+                    value={sponsorName}
+                    onChange={(e) => {
+                      setSponsorName(e.target.value);
+                      form.setValue('sponsor.name', e.target.value);
+                    }}
+                  />
+                  <FieldError
+                    msg={
+                      isSponsorNameInvalid
+                        ? sponsorNameValidationErrorMessage
+                        : undefined
+                    }
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
+
+              {current === 'slug' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      Claim your company{' '}
+                      <em className="text-[#2C3A2E] italic">handle.</em>
+                    </>
+                  }
+                  help="Your public company page lives here."
+                >
+                  <PrefixInput
+                    prefix="futureofwork.sl/s/"
+                    placeholder="salone-digital"
+                    value={slug}
+                    onChange={(e) => {
+                      const value = e.target.value
+                        .toLowerCase()
+                        .replace(/\s+/g, '-');
+                      setSlug(value);
+                      form.setValue('sponsor.slug', value);
+                    }}
+                  />
+                  <FieldError
+                    msg={isSlugInvalid ? validationSlugErrorMessage : undefined}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
+
+              {current === 'url' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      Where can people{' '}
+                      <em className="text-[#2C3A2E] italic">find you?</em>
+                    </>
+                  }
+                  help="Your company website."
+                >
+                  <BigInput
+                    placeholder="https://salonedigital.sl"
+                    {...form.register('sponsor.url')}
+                  />
+                  <FieldError
+                    msg={form.formState.errors.sponsor?.url?.message}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
+
+              {current === 'socials' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      Which socials is your company{' '}
+                      <em className="text-[#2C3A2E] italic">on?</em>
+                    </>
+                  }
+                  help="Tap the ones you use, then drop your handle. All optional."
+                >
+                  <div className="flex flex-wrap gap-2.5">
+                    {SOCIAL_PLATFORMS.map((p) => {
+                      const on = activeSocials.has(p.key);
+                      return (
+                        <button
+                          type="button"
+                          key={p.key}
+                          onClick={() => toggleSocial(p.key)}
+                          className={cn(
+                            'flex items-center gap-2 rounded-full border border-[#E6DCC9] px-3.5 py-2 text-[13px] font-medium transition-transform hover:-translate-y-0.5',
+                            on
+                              ? `${p.activeClass} text-white border-[#2C3A2E]`
+                              : 'bg-white text-[#221A14]',
+                          )}
+                        >
+                          <span
                             className={cn(
-                              'flex items-center gap-2 rounded-full border border-[#E6DCC9] px-3.5 py-2 text-[13px] font-medium transition-transform hover:-translate-y-0.5',
+                              'inline-block h-2.5 w-2.5 rounded-full border-2',
                               on
-                                ? `${p.activeClass} text-white border-[#2C3A2E]`
-                                : 'bg-white text-[#221A14]',
+                                ? 'border-white bg-[#FBF7EF]'
+                                : 'border-[#d9ccb2] bg-white',
                             )}
-                          >
-                            <span
-                              className={cn(
-                                'inline-block h-2.5 w-2.5 rounded-full border-2',
-                                on
-                                  ? 'border-white bg-[#FBF7EF]'
-                                  : 'border-[#d9ccb2] bg-white',
-                              )}
-                            />
-                            {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-5 flex flex-col gap-3">
-                      {SOCIAL_PLATFORMS.filter((p) => activeSocials.has(p.key)).map(
-                        (p) => (
-                          <div
-                            key={p.key}
-                            className="flex items-baseline gap-1.5 border-b-2 border-[#d9ccb2] focus-within:border-[#2C3A2E]"
-                          >
-                            <span className="text-xs font-medium whitespace-nowrap text-[#5C5147]">
-                              {p.prefix}
-                            </span>
-                            <input
-                              className="font-serif w-full bg-transparent py-1.5 text-lg text-[#221A14] outline-none placeholder:text-[#221A14]/25"
-                              placeholder="salonedigital"
-                              {...form.register(p.field as any)}
-                            />
-                          </div>
-                        ),
-                      )}
-                    </div>
-                    <NavRow
-                      onNext={goNext}
-                      onBack={goBack}
-                      nextLabel={activeSocials.size ? 'Next →' : 'Skip / Next →'}
-                    />
-                  </Screen>
-                )}
+                          />
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-5 flex flex-col gap-3">
+                    {SOCIAL_PLATFORMS.filter((p) =>
+                      activeSocials.has(p.key),
+                    ).map((p) => (
+                      <div
+                        key={p.key}
+                        className="flex items-baseline gap-1.5 border-b-2 border-[#d9ccb2] focus-within:border-[#2C3A2E]"
+                      >
+                        <span className="text-xs font-medium whitespace-nowrap text-[#5C5147]">
+                          {p.prefix}
+                        </span>
+                        <input
+                          className="font-serif w-full bg-transparent py-1.5 text-lg text-[#221A14] outline-none placeholder:text-[#221A14]/25"
+                          placeholder="salonedigital"
+                          {...form.register(p.field as any)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <NavRow
+                    onNext={goNext}
+                    onBack={goBack}
+                    nextLabel={activeSocials.size ? 'Next →' : 'Skip / Next →'}
+                  />
+                </Screen>
+              )}
 
-                {current === 'industry' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        What{' '}
-                        <em className="text-[#2C3A2E] italic">industry</em> are
-                        you in?
-                      </>
-                    }
-                    help="Pick all that apply."
-                  >
-                    <div className="flex flex-wrap gap-2.5">
-                      {SLIndustryList.map((name) => {
-                        const on = industries.includes(name);
-                        return (
-                          <button
-                            type="button"
-                            key={name}
-                            onClick={() => toggleIndustry(name)}
-                            className={cn(
-                              'rounded-full border border-[#E6DCC9] px-3.5 py-2 text-[13px] font-medium transition-transform hover:-translate-y-0.5',
-                              on
-                                ? 'bg-[#2C3A2E] text-white border-[#2C3A2E]'
-                                : 'bg-white text-[#221A14]',
-                            )}
-                          >
-                            {name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
+              {current === 'industry' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      What <em className="text-[#2C3A2E] italic">industry</em>{' '}
+                      are you in?
+                    </>
+                  }
+                  help="Pick all that apply."
+                >
+                  <div className="flex flex-wrap gap-2.5">
+                    {SLIndustryList.map((name) => {
+                      const on = industries.includes(name);
+                      return (
+                        <button
+                          type="button"
+                          key={name}
+                          onClick={() => toggleIndustry(name)}
+                          className={cn(
+                            'rounded-full border border-[#E6DCC9] px-3.5 py-2 text-[13px] font-medium transition-transform hover:-translate-y-0.5',
+                            on
+                              ? 'bg-[#2C3A2E] text-white border-[#2C3A2E]'
+                              : 'bg-white text-[#221A14]',
+                          )}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
 
-                {current === 'logo' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        Upload your company{' '}
-                        <em className="text-[#2C3A2E] italic">logo.</em>
-                      </>
-                    }
-                    help="A square logo looks best on listings."
-                  >
-                    <ImageUploader
-                      source="sponsor"
-                      crop="square"
-                      onChange={(result) => {
-                        setUploadedLogoUrl(result.secureUrl);
-                        form.setValue('sponsor.logo', result.secureUrl);
-                      }}
-                      onReset={() => {
-                        setUploadedLogoUrl(null);
-                        form.setValue('sponsor.logo', '');
-                      }}
-                    />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
+              {current === 'logo' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      Upload your company{' '}
+                      <em className="text-[#2C3A2E] italic">logo.</em>
+                    </>
+                  }
+                  help="A square logo looks best on listings."
+                >
+                  <ImageUploader
+                    source="sponsor"
+                    crop="square"
+                    onChange={(result) => {
+                      setUploadedLogoUrl(result.secureUrl);
+                      form.setValue('sponsor.logo', result.secureUrl);
+                    }}
+                    onReset={() => {
+                      setUploadedLogoUrl(null);
+                      form.setValue('sponsor.logo', '');
+                    }}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
 
-                {current === 'bio' && (
-                  <Screen
-                    kicker="Your company"
-                    title={
-                      <>
-                        Describe your company in{' '}
-                        <em className="text-[#2C3A2E] italic">one line.</em>
-                      </>
-                    }
-                    help="What do you do? Max 180 characters."
-                  >
-                    <BigInput
-                      maxLength={180}
-                      placeholder="We build mobile money tools for small traders."
-                      {...form.register('sponsor.bio')}
-                    />
-                    <p className="mt-2 text-xs font-semibold text-[#5C5147]">
-                      {180 - (form.watch('sponsor.bio')?.length || 0)} characters
-                      left
+              {current === 'bio' && (
+                <Screen
+                  kicker="Your company"
+                  title={
+                    <>
+                      Describe your company in{' '}
+                      <em className="text-[#2C3A2E] italic">one line.</em>
+                    </>
+                  }
+                  help="What do you do? Max 180 characters."
+                >
+                  <BigInput
+                    maxLength={180}
+                    placeholder="We build mobile money tools for small traders."
+                    {...form.register('sponsor.bio')}
+                  />
+                  <p className="mt-2 text-xs font-semibold text-[#5C5147]">
+                    {180 - (form.watch('sponsor.bio')?.length || 0)} characters
+                    left
+                  </p>
+                  <FieldError
+                    msg={form.formState.errors.sponsor?.bio?.message}
+                  />
+                  <NavRow onNext={goNext} onBack={goBack} />
+                </Screen>
+              )}
+
+              {current === 'review' && (
+                <Screen kicker="Almost done" title={<>Look good?</>}>
+                  <div className="rounded-[14px] border border-[#E6DCC9] bg-white overflow-hidden">
+                    <ReviewRow label="Your name">
+                      {`${form.watch('user.firstName') || ''} ${form.watch('user.lastName') || ''}`.trim() ||
+                        '—'}
+                    </ReviewRow>
+                    <ReviewRow label="Company">{sponsorName || '—'}</ReviewRow>
+                    <ReviewRow label="Handle">
+                      {slug ? `futureofwork.sl/s/${slug}` : '—'}
+                    </ReviewRow>
+                    <ReviewRow label="Website">
+                      {form.watch('sponsor.url') || '—'}
+                    </ReviewRow>
+                    <ReviewRow label="Socials">
+                      {[...activeSocials]
+                        .map(
+                          (k) =>
+                            SOCIAL_PLATFORMS.find((p) => p.key === k)?.label,
+                        )
+                        .join(', ') || '—'}
+                    </ReviewRow>
+                    <ReviewRow label="Industry">
+                      {industries.join(', ') || '—'}
+                    </ReviewRow>
+                    <ReviewRow label="Bio" last>
+                      {form.watch('sponsor.bio') || '—'}
+                    </ReviewRow>
+                  </div>
+
+                  {isError && (
+                    <p className="mt-3 text-center text-sm text-[#2C3A2E]">
+                      {errorMessage ||
+                        'Something went wrong. Please try again.'}
                     </p>
-                    <FieldError msg={form.formState.errors.sponsor?.bio?.message} />
-                    <NavRow onNext={goNext} onBack={goBack} />
-                  </Screen>
-                )}
+                  )}
 
-                {current === 'review' && (
-                  <Screen kicker="Almost done" title={<>Look good?</>}>
-                    <div className="rounded-[14px] border border-[#E6DCC9] bg-white overflow-hidden">
-                      <ReviewRow label="Your name">
-                        {`${form.watch('user.firstName') || ''} ${form.watch('user.lastName') || ''}`.trim() ||
-                          '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Company">
-                        {sponsorName || '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Handle">
-                        {slug ? `futureofwork.sl/s/${slug}` : '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Website">
-                        {form.watch('sponsor.url') || '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Socials">
-                        {[...activeSocials]
-                          .map(
-                            (k) =>
-                              SOCIAL_PLATFORMS.find((p) => p.key === k)?.label,
-                          )
-                          .join(', ') || '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Industry">
-                        {industries.join(', ') || '—'}
-                      </ReviewRow>
-                      <ReviewRow label="Bio" last>
-                        {form.watch('sponsor.bio') || '—'}
-                      </ReviewRow>
-                    </div>
+                  <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-[#5C5147]">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-[#2C3A2E]"
+                      checked={acknowledgementAccepted}
+                      onChange={(e) =>
+                        setAcknowledgementAccepted(e.target.checked)
+                      }
+                    />
+                    <span>
+                      I confirm I&apos;m authorised to create this company
+                      account on Future of Work, and that the details above are
+                      accurate.
+                    </span>
+                  </label>
 
-                    {isError && (
-                      <p className="mt-3 text-center text-sm text-[#2C3A2E]">
-                        {errorMessage ||
-                          'Something went wrong. Please try again.'}
-                      </p>
-                    )}
-
-                    <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-[#5C5147]">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 h-4 w-4 accent-[#2C3A2E]"
-                        checked={acknowledgementAccepted}
-                        onChange={(e) =>
-                          setAcknowledgementAccepted(e.target.checked)
-                        }
-                      />
-                      <span>
-                        I confirm I&apos;m authorised to create this company
-                        account on Future of Work, and that the details above are
-                        accurate.
-                      </span>
-                    </label>
-
-                    <div className="mt-6 flex items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={submit}
-                        disabled={isPending}
-                        className="flex items-center gap-2 rounded-full bg-[#2C3A2E] px-6 py-3 text-[14.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-[#3C4D3D] hover:shadow-[0_12px_34px_-22px_rgba(54,38,22,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {isPending ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Creating...
-                          </>
-                        ) : (
-                          'Create company →'
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={goBack}
-                        className="text-[13px] font-medium text-[#5C5147] hover:text-[#2C3A2E]"
-                      >
-                        ← Back
-                      </button>
-                    </div>
-                  </Screen>
-                )}
+                  <div className="mt-6 flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={submit}
+                      disabled={isPending}
+                      className="flex items-center gap-2 rounded-full bg-[#2C3A2E] px-6 py-3 text-[14.5px] font-semibold text-white transition-all duration-200 hover:-translate-y-px hover:bg-[#3C4D3D] hover:shadow-[0_12px_34px_-22px_rgba(54,38,22,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        'Create company →'
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goBack}
+                      className="text-[13px] font-medium text-[#5C5147] hover:text-[#2C3A2E]"
+                    >
+                      ← Back
+                    </button>
+                  </div>
+                </Screen>
+              )}
             </div>
           </div>
         </div>

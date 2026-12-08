@@ -26,9 +26,7 @@ const result = spawnSync(command[0], command.slice(1), {
   env: process.env,
 });
 const elapsed = (Date.now() - start) / 1000;
-process.stderr.write(
-  `wall-clock ${elapsed.toFixed(1)}s budget ${seconds}s\n`,
-);
+process.stderr.write(`wall-clock ${elapsed.toFixed(1)}s budget ${seconds}s\n`);
 const status = result.status ?? 1;
 if (status !== 0) process.exit(status);
 if (elapsed > seconds) {

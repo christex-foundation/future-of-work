@@ -198,9 +198,9 @@ export function PrePublish() {
                   <span className="font-semibold text-[#3A322A]">
                     {briefWarning.map((s) => s.label).join(' and ')}
                   </span>
-                  . Listings that clearly explain the task, requirements, and how
-                  entries are judged get better submissions. You can still publish
-                  as-is.
+                  . Listings that clearly explain the task, requirements, and
+                  how entries are judged get better submissions. You can still
+                  publish as-is.
                 </>
               )}
             </AlertDialogDescription>
@@ -223,30 +223,31 @@ export function PrePublish() {
       </AlertDialog>
       <Tooltip
         content={
-        status === 'verification failed' || status === 'blocked' ? (
-          <p>Editing this listing is blocked</p>
-        ) : (
-          <p>
-            Creating a new listing has been temporarily locked for you since you
-            have 5 listings which are &quot;In Review&quot;. Please announce the
-            winners for such listings to create new listings.
-          </p>
-        )
-      }
-      disabled={!isDisabledHard}
-    >
-      <Button
-        className="ph-no-capture bg-[#2C3A2E] px-6 text-white hover:bg-[#3C4D3D]"
-        disabled={isDisabledSoftForButtons}
-        onClick={handlePublishClick}
+          status === 'verification failed' || status === 'blocked' ? (
+            <p>Editing this listing is blocked</p>
+          ) : (
+            <p>
+              Creating a new listing has been temporarily locked for you since
+              you have 5 listings which are &quot;In Review&quot;. Please
+              announce the winners for such listings to create new listings.
+            </p>
+          )
+        }
+        disabled={!isDisabledHard}
       >
-        {submitListingMutation.isPending || submitListingMutation.isSuccess ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : isUpdate ? (
-          <span>Update</span>
-        ) : (
-          <span>Publish</span>
-        )}
+        <Button
+          className="ph-no-capture bg-[#2C3A2E] px-6 text-white hover:bg-[#3C4D3D]"
+          disabled={isDisabledSoftForButtons}
+          onClick={handlePublishClick}
+        >
+          {submitListingMutation.isPending ||
+          submitListingMutation.isSuccess ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : isUpdate ? (
+            <span>Update</span>
+          ) : (
+            <span>Publish</span>
+          )}
         </Button>
       </Tooltip>
     </>

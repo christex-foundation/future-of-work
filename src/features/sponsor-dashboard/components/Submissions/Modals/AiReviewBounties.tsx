@@ -232,7 +232,8 @@ export default function AiReviewBountiesSubmissionsModal({
             content="Save hours by reviewing with AI"
             contentProps={{
               sideOffset: -4,
-              className: 'bg-[#1d1815] text-[#f4eee3] border-none rounded-[0.5rem]',
+              className:
+                'bg-[#1d1815] text-[#f4eee3] border-none rounded-[0.5rem]',
             }}
             arrowProps={{
               className: 'fill-[#1d1815] stroke-[#1d1815]',
@@ -509,7 +510,9 @@ export default function AiReviewBountiesSubmissionsModal({
                     </div>
 
                     <div className="space-y-2">
-                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">Review Failed</h2>
+                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">
+                        Review Failed
+                      </h2>
                       <p className="mx-auto w-4/5 text-sm text-[#6b5e50]">
                         Something went wrong while reviewing the submissions.
                         Please try again.

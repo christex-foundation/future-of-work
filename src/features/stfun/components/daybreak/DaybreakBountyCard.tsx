@@ -47,7 +47,9 @@ function SponsorMark({ bounty: b }: { bounty: LiveBounty }) {
       </span>
     );
   }
-  return <span className="bc-logo bc-logo-initial">{initialOf(b.sponsor)}</span>;
+  return (
+    <span className="bc-logo bc-logo-initial">{initialOf(b.sponsor)}</span>
+  );
 }
 
 export function DaybreakBountyCard({

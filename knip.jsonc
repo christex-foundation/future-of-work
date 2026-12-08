@@ -9,7 +9,7 @@
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
     "semgrep-rules/**/*.ts",
     // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].
-    "src/shims/walletconnect-logger.ts",
+    "src/shims/walletconnect-logger.ts"
   ],
   "ignore": [
     // Target March schema and its helper. Not the live prisma/schema.prisma.
@@ -39,7 +39,7 @@
     "src/features/sponsor-dashboard/components/daybreak/ListingBoardCard.tsx",
     "src/features/talent/components/onboarding-form/**",
     "src/features/talent/components/TalentProfileBackground.tsx",
-    "src/svg/google.tsx",
+    "src/svg/google.tsx"
   ],
   "ignoreDependencies": [
     // Runtime client is imported as @/prisma (generated). This package still
@@ -52,6 +52,6 @@
     // Next.js runtime. App code does not import this name.
     "styled-jsx",
     // Unused leftover. Follow-up: drop the direct dependency.
-    "@floating-ui/dom",
-  ],
+    "@floating-ui/dom"
+  ]
 }

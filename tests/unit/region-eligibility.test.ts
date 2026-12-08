@@ -70,12 +70,7 @@ describe('static region eligibility', () => {
   it('filters a multi-country page to the region, its countries, and Global', () => {
     const regions = getRegionsForListingFilter('european-union');
     expect(regions).toEqual(
-      expect.arrayContaining([
-        'European Union',
-        'Germany',
-        'France',
-        'Global',
-      ]),
+      expect.arrayContaining(['European Union', 'Germany', 'France', 'Global']),
     );
     expect(regions).not.toContain('United States');
   });

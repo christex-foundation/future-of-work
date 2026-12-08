@@ -180,7 +180,9 @@ export const getServerSideProps: GetServerSideProps<HomePageProps> = async ({
       .slice(0, 3);
     const reward = b.rewardAmount ?? b.usdValue ?? null;
     const ms = b.deadline ? b.deadline.getTime() - now.getTime() : 0;
-    const daysLeft = b.deadline ? Math.max(1, Math.ceil(ms / 86_400_000)) : null;
+    const daysLeft = b.deadline
+      ? Math.max(1, Math.ceil(ms / 86_400_000))
+      : null;
     let dueShort = 'closing';
     if (b.deadline && ms > 0) {
       const d = Math.floor(ms / 86_400_000);

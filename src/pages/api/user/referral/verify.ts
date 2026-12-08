@@ -9,7 +9,9 @@ export default async function handler(
   res: NextApiResponse,
 ) {
   try {
-    const code = lower((req.query.code || req.body?.code || '').toString().trim());
+    const code = lower(
+      (req.query.code || req.body?.code || '').toString().trim(),
+    );
     if (!code) {
       return res.status(400).json({ valid: false, reason: 'MISSING_CODE' });
     }

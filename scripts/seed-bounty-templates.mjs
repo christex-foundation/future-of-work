@@ -31,7 +31,12 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
 const li = (items) => items.map((t) => `<li>${t}</li>`).join('');
 
-const buildDescription = ({ overview, requirementsLead, requirements, judging }) =>
+const buildDescription = ({
+  overview,
+  requirementsLead,
+  requirements,
+  judging,
+}) =>
   `<h2>Overview</h2>${overview.map((p) => `<p>${p}</p>`).join('')}` +
   `<h2>Requirements</h2><p>${requirementsLead}</p><ul>${li(requirements)}</ul>` +
   `<h2>Judging Criteria</h2><p>Entries are scored on:</p><ul>${li(judging)}</ul>`;
@@ -43,7 +48,10 @@ const TEMPLATES = [
     emoji: '🎬',
     color: '#F2D9C4',
     skills: [
-      { skills: 'Content', subskills: ['Video', 'Video Editing', 'Social Media'] },
+      {
+        skills: 'Content',
+        subskills: ['Video', 'Video Editing', 'Social Media'],
+      },
       { skills: 'Design', subskills: ['Graphic Design'] },
     ],
     rewards: { 1: 500, 2: 300, 3: 200 },
@@ -77,7 +85,9 @@ const TEMPLATES = [
     slug: 'template-brand-logo-design',
     emoji: '🎨',
     color: '#E7DFC9',
-    skills: [{ skills: 'Design', subskills: ['Graphic Design', 'Illustration'] }],
+    skills: [
+      { skills: 'Design', subskills: ['Graphic Design', 'Illustration'] },
+    ],
     rewards: { 1: 500, 2: 200, 3: 100 },
     rewardAmount: 800,
     description: buildDescription({
@@ -182,7 +192,9 @@ const owner = await resolveSeedOwner(prisma);
 const sponsorId = owner.sponsorId;
 const pocId = owner.pocId;
 if (!sponsorId) {
-  console.error('No sponsor found. Create a sponsor first, or set SEED_SPONSOR_ID.');
+  console.error(
+    'No sponsor found. Create a sponsor first, or set SEED_SPONSOR_ID.',
+  );
   await prisma.$disconnect();
   process.exit(1);
 }
@@ -216,7 +228,9 @@ for (const t of TEMPLATES) {
 
   if (DRY_RUN) {
     inserted += 1;
-    console.log(`  + ${t.slug} (would insert "${t.title}", ${t.rewardAmount} USDC)`);
+    console.log(
+      `  + ${t.slug} (would insert "${t.title}", ${t.rewardAmount} USDC)`,
+    );
     continue;
   }
 

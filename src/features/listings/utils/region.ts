@@ -62,7 +62,9 @@ function matchesCountry(country: CountryRecord, normalized: string): boolean {
 function findCountryEntry(value: string): CountryRecord | undefined {
   const normalized = normalizeRegionValue(value);
   if (!normalized) return undefined;
-  return countryRecords().find((country) => matchesCountry(country, normalized));
+  return countryRecords().find((country) =>
+    matchesCountry(country, normalized),
+  );
 }
 
 function toRegionMatch(entry: CountryRecord): RegionMatch {
@@ -82,9 +84,7 @@ function toRegionMatch(entry: CountryRecord): RegionMatch {
  * Resolves a listing region, country name, display value, code, or slug
  * against the static country list.
  */
-export const getCombinedRegion = (
-  region: string,
-): RegionMatch | undefined => {
+export const getCombinedRegion = (region: string): RegionMatch | undefined => {
   const entry = findCountryEntry(region);
   if (!entry) return undefined;
   return toRegionMatch(entry);
@@ -102,9 +102,7 @@ export const getParentRegions = (
     .filter(
       (entry) =>
         entry.region === true &&
-        entry.regions?.some(
-          (member) => normalizeRegionValue(member) === name,
-        ),
+        entry.regions?.some((member) => normalizeRegionValue(member) === name),
     )
     .map((entry) => entry.name);
 };
@@ -222,8 +220,7 @@ export function getAllRegionSlugs(): readonly string[] {
 export function getRegionsForListingFilter(regionInput: string): string[] {
   const entry = findCountryEntry(regionInput);
   if (!entry) {
-    const titled =
-      regionInput.charAt(0).toUpperCase() + regionInput.slice(1);
+    const titled = regionInput.charAt(0).toUpperCase() + regionInput.slice(1);
     return Array.from(new Set([titled, 'Global']));
   }
 

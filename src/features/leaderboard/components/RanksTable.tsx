@@ -318,10 +318,7 @@ export function RanksTable({
                 </TableCell>
 
                 <TableCell
-                  className={cn(
-                    'sticky bottom-0 border-b-0',
-                    skillColCls,
-                  )}
+                  className={cn('sticky bottom-0 border-b-0', skillColCls)}
                 >
                   <SkillChips skills={userSkills} />
                 </TableCell>

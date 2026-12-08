@@ -16,8 +16,9 @@ describe('next request store', () => {
 
   it('reads x-request-id from the app router request store', async () => {
     await bindNextRequestIdReader(installNextRequestIdReader);
-    const { workUnitAsyncStorage } =
-      await import('next/dist/server/app-render/work-unit-async-storage.external');
+    const { workUnitAsyncStorage } = await import(
+      'next/dist/server/app-render/work-unit-async-storage.external'
+    );
     const lines: string[] = [];
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
       lines.push(String(chunk));

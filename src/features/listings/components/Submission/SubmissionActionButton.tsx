@@ -293,20 +293,20 @@ export const SubmissionActionButton = ({
         }
         isBtnDisabled = Boolean(
           pastDeadline ||
-          (user?.id && user?.isTalentFilled && !isUserEligibleByRegion) ||
-          (isAuthenticated &&
-            user?.id &&
-            user?.isTalentFilled &&
-            creditBalance === 0 &&
-            (isProject || isBounty) &&
-            !isPro) ||
-          (isNotPublished && !isListingSponsor),
+            (user?.id && user?.isTalentFilled && !isUserEligibleByRegion) ||
+            (isAuthenticated &&
+              user?.id &&
+              user?.isTalentFilled &&
+              creditBalance === 0 &&
+              (isProject || isBounty) &&
+              !isPro) ||
+            (isNotPublished && !isListingSponsor),
         );
         isSubmitDisabled = Boolean(
           pastDeadline ||
-          (user?.id &&
-            user?.isTalentFilled &&
-            (isNotPublished || !isUserEligibleByRegion)),
+            (user?.id &&
+              user?.isTalentFilled &&
+              (isNotPublished || !isUserEligibleByRegion)),
         );
         btnLoadingText = 'Checking Submission..';
       }
@@ -330,11 +330,7 @@ export const SubmissionActionButton = ({
   ) {
     buttonText = 'Submissions in Review';
     buttonBG = 'bg-gray-500';
-  } else if (
-    !isNotEligible &&
-    isWinnersAnnounced &&
-    buttonState !== 'paid'
-  ) {
+  } else if (!isNotEligible && isWinnersAnnounced && buttonState !== 'paid') {
     buttonText = 'Winners Announced';
     buttonBG = 'bg-gray-500';
   }

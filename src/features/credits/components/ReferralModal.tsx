@@ -114,7 +114,9 @@ export function ReferralModal({ isOpen, onClose }: ReferralModalProps) {
               </div>
 
               <div className="relative mt-3 flex items-center justify-between  border border-[#E6DCC9] bg-[#F2EAD9] px-4 py-3">
-                <p className="font-primary text-sm text-[#221A14]">{shareUrl}</p>
+                <p className="font-primary text-sm text-[#221A14]">
+                  {shareUrl}
+                </p>
                 <CopyButton
                   text={shareUrl}
                   onCopy={() => posthog.capture('copy_referral link')}

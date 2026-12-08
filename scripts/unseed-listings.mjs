@@ -15,7 +15,10 @@ const prisma = createPrisma();
 let saved;
 try {
   saved = JSON.parse(
-    readFileSync(new URL('./.seeded-listings-ids.json', import.meta.url), 'utf8'),
+    readFileSync(
+      new URL('./.seeded-listings-ids.json', import.meta.url),
+      'utf8',
+    ),
   );
 } catch {
   console.error(

@@ -42,9 +42,7 @@ export default async function listings(
       return res.status(403).json({ error: 'User is blocked' });
     }
 
-    userRegion = user?.location
-      ? getCombinedRegion(user.location)
-      : undefined;
+    userRegion = user?.location ? getCombinedRegion(user.location) : undefined;
     userLocation = user?.location;
   }
 
@@ -66,8 +64,8 @@ export default async function listings(
           ? [
               'Global',
               userRegion.name,
-              ...(filterRegionCountry(userRegion, userLocation || '')?.country ||
-                []),
+              ...(filterRegionCountry(userRegion, userLocation || '')
+                ?.country || []),
               ...(getParentRegions(userRegion) || []),
             ]
           : ['Global'],

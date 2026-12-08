@@ -134,10 +134,7 @@ export const MobileDrawer = ({
               >
                 Login
               </div>
-              <Separator
-                orientation="vertical"
-                className="h-5 bg-[#E6DCC9]"
-              />
+              <Separator orientation="vertical" className="h-5 bg-[#E6DCC9]" />
               <div
                 className="text-semibold cursor-pointer text-[#C4502E] hover:text-[#A83F22]"
                 onClick={() => {

@@ -4,9 +4,7 @@ import {
   getParentRegions,
 } from '@/features/listings/utils/region';
 
-export function getUserRegion(
-  userLocation?: string | null,
-): string[] | null {
+export function getUserRegion(userLocation?: string | null): string[] | null {
   if (!userLocation) return null;
 
   const matchedRegion = getCombinedRegion(userLocation);

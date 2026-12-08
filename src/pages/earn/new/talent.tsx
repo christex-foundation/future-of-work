@@ -121,7 +121,8 @@ export default function Talent() {
         newTalentSchema.shape.location.safeParse(user.location).data || '',
       discord: user.discord || undefined,
       github: extractSocialUsername('github', user.github || '') || undefined,
-      twitter: extractSocialUsername('twitter', user.twitter || '') || undefined,
+      twitter:
+        extractSocialUsername('twitter', user.twitter || '') || undefined,
       linkedin:
         extractSocialUsername('linkedin', user.linkedin || '') || undefined,
       telegram:
@@ -207,7 +208,9 @@ export default function Talent() {
   useEffect(() => {
     if (authenticated && user?.isTalentFilled) {
       const originUrl = params?.get('originUrl');
-      router.push(originUrl && typeof originUrl === 'string' ? originUrl : '/earn');
+      router.push(
+        originUrl && typeof originUrl === 'string' ? originUrl : '/earn',
+      );
     }
   }, [user, authenticated]);
 
@@ -260,9 +263,14 @@ export default function Talent() {
       if (field === 'location') return 'location';
       if (field === 'skills') return 'skills';
       if (
-        ['twitter', 'github', 'discord', 'linkedin', 'telegram', 'website'].includes(
-          field || '',
-        )
+        [
+          'twitter',
+          'github',
+          'discord',
+          'linkedin',
+          'telegram',
+          'website',
+        ].includes(field || '')
       )
         return 'socials';
       return 'review';
@@ -292,8 +300,7 @@ export default function Talent() {
       { id: 'welcome' },
       {
         id: 'name',
-        guard: async () =>
-          form.trigger(['firstName', 'lastName'] as any),
+        guard: async () => form.trigger(['firstName', 'lastName'] as any),
       },
       {
         id: 'username',
@@ -321,7 +328,14 @@ export default function Talent() {
       },
       { id: 'review' },
     ],
-    [form, isUsernameInvalid, username, requiredSocial, referralCode, isReferralValid],
+    [
+      form,
+      isUsernameInvalid,
+      username,
+      requiredSocial,
+      referralCode,
+      isReferralValid,
+    ],
   );
 
   const totalSteps = steps.length - 2;
