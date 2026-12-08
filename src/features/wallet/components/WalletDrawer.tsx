@@ -123,7 +123,6 @@ export function WalletDrawer({
       <SideDrawerContent className="w-screen overflow-hidden border-l border-[#E6DCC9] bg-[#FBF7EF] sm:w-120">
         <ScrollArea className="h-full overflow-y-auto">
           <div className="flex h-full flex-col">
-            {/* header */}
             <div
               className={cn(
                 'flex items-start justify-between gap-3 pt-6 pb-3',
@@ -155,7 +154,6 @@ export function WalletDrawer({
               </button>
             </div>
 
-            {/* balance card */}
             <div className={cn('pb-1', padding)}>
               <div
                 className="relative overflow-hidden rounded-[18px] p-6 text-[#FBF7EF]"
@@ -281,6 +279,7 @@ export function WalletDrawer({
                   href="mailto:eng@christex.foundation"
                   className="text-[#C4502E] underline hover:text-[#C4502E]/80"
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   eng@christex.foundation
                 </a>

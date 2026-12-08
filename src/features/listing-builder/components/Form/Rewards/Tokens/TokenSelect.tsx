@@ -102,6 +102,7 @@ function ReachOutMessage({ jupiterUrl }: { jupiterUrl?: string }) {
         {jupiterUrl ? (
           <a
             target="_blank"
+            rel="noopener noreferrer"
             href={jupiterUrl}
             className="text-[#1C4CE7] hover:underline"
           >

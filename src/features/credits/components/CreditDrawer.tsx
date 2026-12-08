@@ -277,6 +277,7 @@ export function CreditDrawer({
                 <a
                   href="https://superteamdao.notion.site/submission-credits"
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   Click here
                 </a>
