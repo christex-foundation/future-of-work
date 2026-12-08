@@ -19,6 +19,7 @@ export const R0_JOURNEYS = [
   'I145-2',
   'I111-5',
   'I145-12',
+  'G5',
 ] as const;
 
 export function journey(...extra: readonly string[]): string {

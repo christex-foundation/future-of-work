@@ -110,7 +110,7 @@ Copy doctor stdout to `doctor.txt` in the same directory when you want the healt
 
 For a path that writes, save the screen after the action and a second read of the row that changed. `prisma/seed.ts` inserts an `Approved` winner on `qa-winners-bounty`. It does not insert a `Pending` submission or a `CreditLedger` row. Do not change a journey so a missing credit is no longer required.
 
-Mock only at a boundary the app already has. Privy, ZeroBounce, Resend, Cloudinary, and Solana RPC are external. This skill does not stub them inside the app.
+Mock only at a boundary the app already has. Privy, Resend, Cloudinary, and Solana RPC are external. This skill does not stub them inside the app.
 
 ## Cleanup
 

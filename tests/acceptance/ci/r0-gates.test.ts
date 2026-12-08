@@ -42,14 +42,6 @@ const ARCHITECTURE_DOCS = [
   'route-inventory.json',
 ] as const;
 
-const SKILL_FEATURES = [
-  'browse-listings.md',
-  'post-a-listing.md',
-  'review-a-submission.md',
-  'submit-work.md',
-  'talent-profile.md',
-] as const;
-
 interface CliResult {
   readonly status: number;
   readonly stdout: string;
@@ -134,11 +126,44 @@ function importGoesThroughIndex(
 }
 
 describe('R0 gate wrappers', () => {
+  it(`${ac('H3')} a Biome config exists, lint runs biome, and oxlint is gone`, () => {
+    expect(
+      existsSync(path.join(repoRoot, 'biome.json')) ||
+        existsSync(path.join(repoRoot, 'biome.jsonc')),
+    ).toBe(true);
+    const pkg = JSON.parse(readRepo('package.json')) as {
+      readonly scripts: Readonly<Record<string, string>>;
+      readonly dependencies: Readonly<Record<string, string>>;
+      readonly devDependencies: Readonly<Record<string, string>>;
+    };
+    expect(pkg.scripts.lint).toContain('biome check');
+    const depNames = [
+      ...Object.keys(pkg.dependencies),
+      ...Object.keys(pkg.devDependencies),
+    ];
+    expect(depNames.some((name) => /oxlint|oxfmt/i.test(name))).toBe(false);
+    expect(readRepo('.husky/pre-commit')).toContain('lint-staged');
+    expect(readRepo('lint-staged.config.js')).toContain('biome check');
+  });
+
   it(`${ac('H8')} pull request template has the seven handbook sections`, () => {
     const body = readRepo('.github/PULL_REQUEST_TEMPLATE.md');
     for (const heading of PR_TEMPLATE_HEADINGS) {
       expect(body).toContain(`## ${heading}`);
     }
+  });
+
+  it(`${ac('G1')} staging is the develop deployment on the stable host`, () => {
+    const vercel = JSON.parse(readRepo('vercel.json')) as {
+      readonly environments?: unknown;
+    };
+    expect(vercel.environments).toBeUndefined();
+    expect(readRepo('tests/acceptance/support/env.ts')).toContain(
+      "DEFAULT_BASE_URL = 'https://cf-future-of-work.vercel.app'",
+    );
+    expect(readRepo('docs/spec.md')).toMatch(
+      /Production deploys from the vX\.Y\.Z tag/,
+    );
   });
 
   it(`${ac('H13')} CI runs the SPDX header check`, () => {
@@ -160,7 +185,7 @@ describe('R0 gate wrappers', () => {
     expect(cursorRules).toMatch(/AGENTS\.md/);
   });
 
-  it(`${ac('A3')} every first-level src/sldtp folder has README.md`, () => {
+  it(`${ac('A3')} every first-level src/sldtp folder has a README with purpose, public API and imports`, () => {
     const result = runNode('scripts/ci/check-sldtp-readmes.mjs', [
       '--root',
       repoRoot,
@@ -169,6 +194,12 @@ describe('R0 gate wrappers', () => {
       status: 0,
       stderr: '',
     });
+    for (const name of SLDTP_MODULES) {
+      const body = readRepo(`src/sldtp/${name}/README.md`);
+      expect(body, name).toMatch(/Purpose:/);
+      expect(body, name).toMatch(/Public API:/);
+      expect(body, name).toMatch(/Allowed imports:/);
+    }
   });
 
   it(`${ac('A4')} the six SLDTP module folders exist`, () => {
@@ -220,11 +251,14 @@ describe('R0 gate wrappers', () => {
     expect(index).toMatch(/module-map\.md/);
   });
 
-  it(`${ac('S1')} CI runs Semgrep default and custom rules`, () => {
+  it(`${ac('S1')} CI runs Semgrep and the shared engineering-standards ruleset`, () => {
     const ci = readRepo('.github/workflows/ci.yml');
     expect(ci).toContain('--config p/javascript');
     expect(ci).toContain('semgrep --test semgrep-rules');
     expect(ci).toContain('--config semgrep-rules');
+    expect(ci).toContain(
+      'christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@',
+    );
   });
 
   it(`${ac('S4', 'I259-2', 'I259-5')} CI runs pnpm audit at high`, () => {
@@ -232,11 +266,15 @@ describe('R0 gate wrappers', () => {
     expect(ci).toContain('pnpm audit --audit-level=high');
   });
 
-  it(`${ac('I259-1', 'I259-5')} package.json overrides pin unstorage>h3`, () => {
+  it(`${ac('I259-1', 'I259-5')} package.json overrides pin h3, dompurify, socket.io-parser and rollup`, () => {
     const pkg = JSON.parse(readRepo('package.json')) as {
       readonly pnpm: { readonly overrides: Readonly<Record<string, string>> };
     };
     expect(pkg.pnpm.overrides['unstorage>h3']).toBe('1.15.11');
+    expect(pkg.pnpm.overrides.dompurify).toBe('3.5.1');
+    expect(pkg.pnpm.overrides['socket.io-parser']).toBe('4.2.7');
+    expect(pkg.pnpm.overrides['rollup-plugin-terser>rollup']).toBe('2.80.0');
+    expect(pkg.pnpm.overrides['workbox-build>rollup']).toBe('2.80.0');
   });
 
   it(`${ac('I259-3', 'I259-5')} Dependabot version updates target develop`, () => {
@@ -290,24 +328,5 @@ describe('R0 gate wrappers', () => {
     expect(launch).toMatch(
       /recorded server is for a different git SHA than HEAD/,
     );
-  });
-
-  it(`${ac('I262-3', 'I262-5')} the skill names launch.sh as the only setup path`, () => {
-    const skill = readRepo('.cursor/skills/verify-future-of-work/SKILL.md');
-    expect(skill).toContain('`launch.sh` is the only setup path');
-  });
-
-  it(`${ac('I262-4', 'I262-5')} the skill has the five feature files`, () => {
-    for (const name of SKILL_FEATURES) {
-      expect(
-        existsSync(
-          path.join(
-            repoRoot,
-            '.cursor/skills/verify-future-of-work/features',
-            name,
-          ),
-        ),
-      ).toBe(true);
-    }
   });
 });

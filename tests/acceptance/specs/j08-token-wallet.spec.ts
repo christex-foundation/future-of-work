@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J8 Token listing, wallet and payout. F-49, F-51, F-52.
-// Devnet payout and signing are not in R0: the fee-payer is post-launch
-// (Exit Bar G7). Staging carries no fee-payer key.
+// Devnet payout is not in R0. Staging carries no fee-payer (I241-3 / G7).
 import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
-const NOT_IN_R0 = 'not in R0 scope: fee-payer is post-launch (Exit Bar G7)';
+const NOT_IN_R0 = 'not in R0 scope: fee-payer payout is post-launch';
 
 test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
   test(`${journey()} the token list carries the seeded token`, {
@@ -35,7 +34,7 @@ test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
     }
   });
 
-  test(`${ac('I241-3')} the signing route is feature_disabled`, {
+  test(`${ac('I241-3', 'G7')} the signing route is feature_disabled`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.post(

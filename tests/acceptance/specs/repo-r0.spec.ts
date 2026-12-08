@@ -30,12 +30,21 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     );
   });
 
-  test(`${ac('H3')} biome.json is committed and pnpm lint runs biome`, () => {
-    expect(exists('biome.json')).toBe(true);
+  test(`${ac('H3')} a Biome config is committed, pnpm lint runs biome, and oxlint is gone`, () => {
+    expect(exists('biome.json') || exists('biome.jsonc')).toBe(true);
     const pkg = JSON.parse(read('package.json')) as {
       scripts?: Record<string, string>;
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
     };
     expect(pkg.scripts?.lint ?? '').toContain('biome check');
+    const depNames = [
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.devDependencies ?? {}),
+    ];
+    expect(depNames.some((name) => /oxlint|oxfmt/i.test(name))).toBe(false);
+    expect(read('.husky/pre-commit')).toContain('lint-staged');
+    expect(read('lint-staged.config.js')).toContain('biome check');
   });
 
   test(`${ac('H4')} ci.yml has one aggregate job named ci`, () => {

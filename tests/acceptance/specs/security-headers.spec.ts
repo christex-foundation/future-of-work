@@ -131,7 +131,10 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
     expect(fields, 'function region').toContain('fra1');
   });
 
-  test('the develop host is not indexable', async ({ request, baseURL }) => {
+  test(`${ac('G7')} the develop host is not indexable`, async ({
+    request,
+    baseURL,
+  }) => {
     const { page } = await fetchSurface(request);
     if (baseURL === undefined) {
       return;

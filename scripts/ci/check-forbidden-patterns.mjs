@@ -16,9 +16,12 @@ const root = path.resolve(arg('--root', '.'));
 
 const DEAD = [
   'sumsub',
+  'earncognito',
   'airtable',
+  'zerobounce',
   'next-auth',
   'next-axiom',
+  'third-parties',
   'mysql',
   'mariadb',
   'planetscale',
