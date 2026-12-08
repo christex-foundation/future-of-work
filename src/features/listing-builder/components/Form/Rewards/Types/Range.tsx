@@ -24,6 +24,7 @@ export function Range() {
             <FormControl>
               <TokenNumberInput
                 {...field}
+                value={field.value ?? null}
                 max={MAX_REWARD}
                 maxDecimals={4}
                 placeholder="5,000"
@@ -47,6 +48,7 @@ export function Range() {
             <FormControl>
               <TokenNumberInput
                 {...field}
+                value={field.value ?? null}
                 placeholder="10,000"
                 className="relative rounded-l-none pr-6 focus-within:z-10"
                 max={MAX_REWARD}
