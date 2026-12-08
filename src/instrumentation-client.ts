@@ -3,3 +3,6 @@
 import { startAnalytics } from '@/lib/analytics';
 
 startAnalytics();
+void import('@/lib/client-error-beacon-lazy').then((mod) => {
+  void mod.installClientErrorBeaconLazy();
+});

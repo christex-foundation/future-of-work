@@ -102,13 +102,10 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_SITE_URL: buildSiteUrl,
-    // 12 chars identify the commit on GitHub and keep gzip stable
-    // across SHAs (ADR-0038 exception caps are whole KiB).
-    GIT_SHA: (
+    GIT_SHA:
       process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
       process.env.GIT_SHA?.trim() ||
-      ''
-    ).slice(0, 12),
+      '',
   },
   turbopack: {
     resolveAlias: {
