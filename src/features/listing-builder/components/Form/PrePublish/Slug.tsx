@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { useDebounce } from '@/components/ui/multi-select';
 
 import { slugCheckQuery } from '@/features/listing-builder/queries/slug-check';
+import { omitUndefined } from '@/features/listing-builder/utils/omit-undefined';
 
 import { isEditingAtom } from '../../../atoms';
 import { useListingForm } from '../../../hooks';
@@ -52,7 +53,9 @@ export function Slug() {
   );
 
   const slugCheckQueryResult = useMemo(() => {
-    return slugCheckQuery({ slug: debouncedSlug, check: true, id: listingId });
+    return slugCheckQuery(
+      omitUndefined({ slug: debouncedSlug, check: true, id: listingId }),
+    );
   }, [debouncedSlug, listingId]);
   const { isError: isSlugCheckError, isFetching: slugCheckFetching } = useQuery(
     {
