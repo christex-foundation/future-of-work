@@ -7,9 +7,11 @@
 
 ## Amendment (Exit Bar P2, PLT-25)
 
-Browser errors do not load `@sentry/nextjs`. `src/instrumentation-client.ts` installs `installClientErrorBeacon`. That reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, size-capped, rate-limited, and returns 204 with `Cache-Control: no-store`. It logs through `src/lib/server/log` and does not call Sentry.
+Browser errors do not load `@sentry/nextjs`. `src/instrumentation-client.ts` installs `installClientErrorBeacon`. That reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, and returns 204 with `Cache-Control: no-store`. It logs through `src/lib/server/log` and does not call Sentry.
 
-`beforeSend` still runs `scrubSentryEvent`. `beforeBreadcrumb` runs `scrubSentryBreadcrumb`. Both drop cookies and auth headers, clear `user.email` and `user.ip_address`, mask emails, tokens, and `0x` wallet addresses with `maskLogString`, and strip query strings from URLs. `request.query_string` is dropped.
+The handler order is: same-origin (`Origin` / `Sec-Fetch-Site`), then the IP rate limiter, then `Content-Length` (missing or over 4096 is 413), then a byte-counted stream read that cancels at 4097 bytes, then UTF-8 decode and zod. The cap is bytes, not UTF-16 length.
+
+`beforeSend` still runs `scrubSentryEvent`. `beforeBreadcrumb` runs `scrubSentryBreadcrumb`. The event scrubber rebuilds from an allowlist of fields. It does not spread the original event. `request.env`, cookies, and `query_string` are dropped. `user` keeps only `id`. `contexts`, `tags`, and `extra` run through `scrubValue`. Cookies and auth headers are removed. Emails, tokens, `0x` and Solana wallets, and seed phrases are masked with `maskLogString`. Query strings are stripped from URLs.
 
 ## Context and problem statement
 
@@ -34,7 +36,7 @@ Option 2.
 
 `src/lib/sentry-server.ts` calls `Sentry.init` only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. `@sentry/nextjs` 11 has no `sendDefaultPii` option. The same switch is `dataCollection`, and this init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is non-empty. `tracesSampleRate` is `0.01`.
 
-`beforeSend` runs `scrubSentryEvent`. `beforeBreadcrumb` runs `scrubSentryBreadcrumb`. Those functions delete cookies, `Authorization`, `Cookie`, `Proxy-Authorization`, `Set-Cookie`, `X-Api-Key`, `X-Forwarded-For`, `X-Real-Ip`, and `X-Vercel-Forwarded-For`. They clear `user.email` and `user.ip_address`, drop `request.query_string`, and strip query strings from URLs. Messages and other string fields go through `maskLogString` and `maskLogValue` in `src/lib/server/log/log-mask.ts`, the same mask the logger uses.
+`beforeSend` runs `scrubSentryEvent`. `beforeBreadcrumb` runs `scrubSentryBreadcrumb`. `scrubSentryEvent` copies allowlisted fields only. It does not spread `event`, `request`, or `user`. `request.env`, cookies, and `query_string` are omitted. `user` is `{ id }` or omitted. `contexts`, `tags`, and `extra` go through `scrubValue`. Dropped headers are `Authorization`, `Cookie`, `Proxy-Authorization`, `Set-Cookie`, `X-Api-Key`, `X-Forwarded-For`, `X-Real-Ip`, and `X-Vercel-Forwarded-For`. Messages and other string fields go through `maskLogString` and `maskLogValue` in `src/lib/server/log/log-mask.ts`, the same mask the logger uses.
 
 `src/instrumentation.ts` calls this from `register` on the Node.js runtime. The Edge runtime returns before that import. `onRequestError` returns without loading `@sentry/nextjs` when the DSN is missing or not an EU host.
 
@@ -49,4 +51,4 @@ The browser bundle does not import Sentry. `src/lib/security-headers.ts` does no
 
 ### Confirmation
 
-Unit tests check the EU host gate, the scrubber (emails, tokens, cookies, auth headers, wallets, query strings), the sample rate, and that `initSentryServer` does not call `fetch` when the DSN is unset or is not an EU host. Beacon and `POST /api/client-error` tests cover sendBeacon, the fetch fallback, 204 no-store, the size cap, and the rate limit.
+Unit tests check the EU host gate, the scrubber (emails, tokens, cookies, auth headers, wallets, query strings, `request.env`, `contexts`, `tags`, `user.username`), the sample rate, and that `initSentryServer` does not call `fetch` when the DSN is unset or is not an EU host. Beacon and `POST /api/client-error` tests cover sendBeacon, the fetch fallback, 204 no-store, the byte cap (including a missing `Content-Length` and a stream past 4096 bytes), and the rate limit before the body is read.

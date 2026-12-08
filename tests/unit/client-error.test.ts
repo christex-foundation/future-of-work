@@ -47,15 +47,57 @@ const validBody = {
   message: 'boom',
 };
 
-function post(body: unknown, headers?: HeadersInit): NextRequest {
-  const headerBag = new Headers(headers);
+function postRequest(init: {
+  readonly body: BodyInit;
+  readonly headers?: HeadersInit;
+  readonly duplex?: boolean;
+}): NextRequest {
+  const headerBag = new Headers(init.headers);
   if (!headerBag.has('content-type')) {
     headerBag.set('content-type', 'application/json');
   }
-  return new NextRequest(`http://localhost${CLIENT_ERROR_PATH}`, {
+  const url = `http://localhost${CLIENT_ERROR_PATH}`;
+  if (init.duplex === true) {
+    return new NextRequest(url, {
+      method: 'POST',
+      headers: headerBag,
+      body: init.body,
+      duplex: 'half',
+    } as never);
+  }
+  return new NextRequest(url, {
     method: 'POST',
     headers: headerBag,
-    body: typeof body === 'string' ? body : JSON.stringify(body),
+    body: init.body,
+  });
+}
+
+function post(body: unknown, headers?: HeadersInit): NextRequest {
+  const payload = typeof body === 'string' ? body : JSON.stringify(body);
+  const headerBag = new Headers(headers);
+  if (!headerBag.has('content-length')) {
+    headerBag.set(
+      'content-length',
+      String(new TextEncoder().encode(payload).byteLength),
+    );
+  }
+  return postRequest({ body: payload, headers: headerBag });
+}
+
+function bytesStream(
+  chunks: readonly Uint8Array[],
+): ReadableStream<Uint8Array> {
+  let index = 0;
+  return new ReadableStream({
+    pull(controller) {
+      const chunk = chunks[index];
+      if (chunk === undefined) {
+        controller.close();
+        return;
+      }
+      index += 1;
+      controller.enqueue(chunk);
+    },
   });
 }
 
@@ -118,6 +160,59 @@ describe('POST /api/client-error', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it('rejects a missing Content-Length', async () => {
+    const encoder = new TextEncoder();
+    const response = await POST(
+      postRequest({
+        body: bytesStream([encoder.encode(JSON.stringify(validBody))]),
+        duplex: true,
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('rejects Content-Length 5000 before reading', async () => {
+    const request = post(validBody, { 'content-length': '5000' });
+    const bodyAccess = vi.fn();
+    const originalBody = request.body;
+    Object.defineProperty(request, 'body', {
+      configurable: true,
+      get: () => {
+        bodyAccess();
+        return originalBody;
+      },
+    });
+    const textSpy = vi.spyOn(request, 'text');
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    expect(bodyAccess).not.toHaveBeenCalled();
+    expect(textSpy).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('cuts a stream longer than its declared length at 4097 bytes', async () => {
+    const encoder = new TextEncoder();
+    const response = await POST(
+      postRequest({
+        body: bytesStream([encoder.encode('x'.repeat(5000))]),
+        headers: { 'content-length': '100' },
+        duplex: true,
+      }),
+    );
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Payload too large',
+    });
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("rejects 4096 'é' characters as 8192 bytes", async () => {
+    const response = await POST(post('é'.repeat(CLIENT_ERROR_MAX_BYTES)));
+    expect(response.status).toBe(413);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid JSON with 400 and no echo', async () => {
     const response = await POST(post('{not-json'));
     expect(response.status).toBe(400);
@@ -134,7 +229,7 @@ describe('POST /api/client-error', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
-  it('rate-limits by client IP before parsing', async () => {
+  it('rate-limits by client IP before reading the body', async () => {
     const identifiers: string[] = [];
     vi.spyOn(clientErrorRateLimiter, 'limit').mockImplementation(
       async (identifier: string) => {
@@ -149,13 +244,26 @@ describe('POST /api/client-error', () => {
     );
 
     process.env.VERCEL = '1';
-    const response = await POST(
-      post(validBody, { 'x-vercel-forwarded-for': '203.0.113.50' }),
-    );
+    const request = post(validBody, {
+      'x-vercel-forwarded-for': '203.0.113.50',
+    });
+    const bodyAccess = vi.fn();
+    const originalBody = request.body;
+    Object.defineProperty(request, 'body', {
+      configurable: true,
+      get: () => {
+        bodyAccess();
+        return originalBody;
+      },
+    });
+    const textSpy = vi.spyOn(request, 'text');
+    const response = await POST(request);
 
     expect(response.status).toBe(429);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(identifiers).toEqual(['ip:203.0.113.50']);
+    expect(bodyAccess).not.toHaveBeenCalled();
+    expect(textSpy).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
   });
 

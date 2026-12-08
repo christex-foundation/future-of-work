@@ -79,7 +79,77 @@ function isCrossSiteRequest(request: NextRequest): boolean {
   }
 }
 
+function declaredContentLength(request: NextRequest): number | undefined {
+  const raw = request.headers.get('content-length');
+  if (raw === null) {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (!/^[0-9]+$/.test(trimmed)) {
+    return undefined;
+  }
+  return Number(trimmed);
+}
+
+function concatBytes(chunks: readonly Uint8Array[], total: number): Uint8Array {
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+type CappedBody =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false };
+
+async function readCappedBody(request: NextRequest): Promise<CappedBody> {
+  const declared = declaredContentLength(request);
+  if (declared === undefined || declared > CLIENT_ERROR_MAX_BYTES) {
+    return { ok: false };
+  }
+
+  const source = request.body;
+  if (source === null) {
+    return declared === 0
+      ? { ok: true, bytes: new Uint8Array(0) }
+      : { ok: false };
+  }
+
+  const reader = source.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (value === undefined) {
+        continue;
+      }
+      if (received + value.byteLength > CLIENT_ERROR_MAX_BYTES) {
+        await reader.cancel();
+        return { ok: false };
+      }
+      received += value.byteLength;
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    throw new Error('Invalid request');
+  }
+
+  return { ok: true, bytes: concatBytes(chunks, received) };
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  if (isCrossSiteRequest(request)) {
+    return jsonError(403, 'Forbidden');
+  }
+
   const ipLimit = await checkAndApplyRateLimitApp({
     limiter: clientErrorRateLimiter,
     identifier: `ip:${requestIp(request)}`,
@@ -94,19 +164,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return jsonError(415, 'Unsupported Media Type');
   }
 
-  if (isCrossSiteRequest(request)) {
-    return jsonError(403, 'Forbidden');
-  }
-
-  let raw: string;
+  let bytes: Uint8Array;
   try {
-    raw = await request.text();
+    const capped = await readCappedBody(request);
+    if (!capped.ok) {
+      return jsonError(413, 'Payload too large');
+    }
+    bytes = capped.bytes;
   } catch {
     return jsonError(400, 'Invalid request');
   }
 
-  if (raw.length > CLIENT_ERROR_MAX_BYTES) {
-    return jsonError(413, 'Payload too large');
+  let raw: string;
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return jsonError(400, 'Invalid request');
   }
 
   let body: unknown;

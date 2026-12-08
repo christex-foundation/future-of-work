@@ -15,6 +15,25 @@ const EU_HOST = 'ingest.de.sentry.io';
 
 const EMBEDDED_URL_QUERY = /(https?:\/\/[^\s?#]+)(\?[^#\s]*)/gi;
 
+const EVENT_ALLOWLIST = [
+  'culprit',
+  'dist',
+  'environment',
+  'event_id',
+  'fingerprint',
+  'level',
+  'logger',
+  'logentry',
+  'platform',
+  'release',
+  'sdk',
+  'server_name',
+  'start_timestamp',
+  'timestamp',
+  'transaction',
+  'type',
+] as const;
+
 export const SENTRY_TRACES_SAMPLE_RATE = 0.01;
 
 export type SentryHeaderMap = Record<string, string | undefined>;
@@ -25,25 +44,38 @@ export type SentryScrubBreadcrumb = {
   readonly category?: string;
 };
 
+export type SentryScrubRequest = {
+  readonly cookies?: unknown;
+  readonly data?: unknown;
+  readonly env?: unknown;
+  readonly headers?: SentryHeaderMap;
+  readonly method?: string;
+  readonly query_string?: unknown;
+  readonly url?: string;
+};
+
+export type SentryScrubUser = {
+  readonly email?: unknown;
+  readonly id?: string | number;
+  readonly ip_address?: unknown;
+  readonly name?: unknown;
+  readonly username?: unknown;
+};
+
 export type SentryScrubEvent = {
-  readonly message?: string;
-  readonly extra?: unknown;
   readonly breadcrumbs?: readonly SentryScrubBreadcrumb[];
-  readonly request?: {
-    readonly cookies?: unknown;
-    readonly data?: unknown;
-    readonly headers?: SentryHeaderMap;
-    readonly query_string?: unknown;
-    readonly url?: string;
-  };
-  readonly user?: {
-    readonly email?: unknown;
-    readonly id?: string | number;
-    readonly ip_address?: unknown;
-  };
+  readonly contexts?: unknown;
   readonly exception?: {
-    readonly values?: readonly { readonly value?: string }[];
+    readonly values?: readonly {
+      readonly type?: string;
+      readonly value?: string;
+    }[];
   };
+  readonly extra?: unknown;
+  readonly message?: string;
+  readonly request?: SentryScrubRequest;
+  readonly tags?: unknown;
+  readonly user?: SentryScrubUser;
 };
 
 export function isEuSentryDsn(dsn: string | undefined): boolean {
@@ -115,6 +147,32 @@ function scrubHeaders(
   return kept;
 }
 
+function scrubRequest(request: SentryScrubRequest): Record<string, unknown> {
+  const next: Record<string, unknown> = {};
+  if (request.method !== undefined) {
+    next.method = request.method;
+  }
+  if (request.url !== undefined) {
+    next.url = stripUrlQuery(request.url);
+  }
+  if (request.headers !== undefined) {
+    next.headers = scrubHeaders(request.headers);
+  }
+  if (request.data !== undefined) {
+    next.data = scrubValue(request.data);
+  }
+  return next;
+}
+
+function scrubUser(
+  user: SentryScrubUser | undefined,
+): { readonly id: string | number } | undefined {
+  if (user === undefined || user.id === undefined) {
+    return undefined;
+  }
+  return { id: user.id };
+}
+
 export function scrubSentryBreadcrumb<TCrumb extends SentryScrubBreadcrumb>(
   breadcrumb: TCrumb,
 ): TCrumb {
@@ -132,53 +190,51 @@ export function scrubSentryBreadcrumb<TCrumb extends SentryScrubBreadcrumb>(
 export function scrubSentryEvent<TEvent extends SentryScrubEvent>(
   event: TEvent,
 ): TEvent {
-  const request =
-    event.request === undefined
-      ? undefined
-      : {
-          ...event.request,
-          cookies: undefined,
-          query_string: undefined,
-          url:
-            event.request.url === undefined
-              ? undefined
-              : stripUrlQuery(event.request.url),
-          data:
-            event.request.data === undefined
-              ? undefined
-              : scrubValue(event.request.data),
-          headers: scrubHeaders(event.request.headers),
-        };
-  const user =
-    event.user === undefined
-      ? undefined
-      : {
-          ...event.user,
-          email: undefined,
-          ip_address: undefined,
-        };
-  const breadcrumbs = event.breadcrumbs?.map((crumb) =>
-    scrubSentryBreadcrumb(crumb),
-  );
-  const exception =
-    event.exception === undefined
-      ? undefined
-      : {
-          ...event.exception,
-          values: event.exception.values?.map((item) => ({
-            ...item,
-            value:
-              item.value === undefined ? undefined : stripUrlQuery(item.value),
-          })),
-        };
-  return {
-    ...event,
-    message:
-      event.message === undefined ? undefined : stripUrlQuery(event.message),
-    extra: event.extra === undefined ? undefined : scrubValue(event.extra),
-    breadcrumbs,
-    request,
-    user,
-    exception,
-  };
+  const source = event as Record<string, unknown>;
+  const next: Record<string, unknown> = {};
+  for (const key of EVENT_ALLOWLIST) {
+    const value = source[key];
+    if (value !== undefined) {
+      next[key] = scrubValue(value);
+    }
+  }
+  if (event.message !== undefined) {
+    next.message = stripUrlQuery(event.message);
+  }
+  if (event.extra !== undefined) {
+    next.extra = scrubValue(event.extra);
+  }
+  if (event.contexts !== undefined) {
+    next.contexts = scrubValue(event.contexts);
+  }
+  if (event.tags !== undefined) {
+    next.tags = scrubValue(event.tags);
+  }
+  if (event.breadcrumbs !== undefined) {
+    next.breadcrumbs = event.breadcrumbs.map((crumb) =>
+      scrubSentryBreadcrumb(crumb),
+    );
+  }
+  if (event.request !== undefined) {
+    next.request = scrubRequest(event.request);
+  }
+  const user = scrubUser(event.user);
+  if (user !== undefined) {
+    next.user = user;
+  }
+  if (event.exception !== undefined) {
+    next.exception = {
+      values: event.exception.values?.map((item) => {
+        const value: { type?: string; value?: string } = {};
+        if (item.type !== undefined) {
+          value.type = item.type;
+        }
+        if (item.value !== undefined) {
+          value.value = stripUrlQuery(item.value);
+        }
+        return value;
+      }),
+    };
+  }
+  return next as TEvent;
 }

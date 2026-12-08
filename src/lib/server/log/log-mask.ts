@@ -42,6 +42,14 @@ const STRING_PATTERNS: readonly {
     replacement: '[wallet]',
   },
   {
+    pattern: /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g,
+    replacement: '[wallet]',
+  },
+  {
+    pattern: /\b(?:[a-z]{3,8} ){11}(?:(?:[a-z]{3,8} ){12})?[a-z]{3,8}\b/g,
+    replacement: '[seed]',
+  },
+  {
     pattern: /(?<!\w)\+\d{8,15}\b/g,
     replacement: '[phone]',
   },

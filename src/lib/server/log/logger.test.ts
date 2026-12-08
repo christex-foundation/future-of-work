@@ -123,6 +123,25 @@ describe('logger', () => {
     expect(line.data).toEqual({ email: '[redacted]', note: '[ip]' });
   });
 
+  it('masks Solana base58 addresses', () => {
+    expect(maskLogString('payout 11111111111111111111111111111111 done')).toBe(
+      'payout [wallet] done',
+    );
+  });
+
+  it('masks 12-word and 24-word seed phrases', () => {
+    const twelve =
+      'able acid also army auto axis baby ball band bank barn bash';
+    const twentyFour = `${twelve} bath bean belt best bike blue boat bomb born both bowl brim`;
+    expect(maskLogString(`backup: ${twelve}`)).toBe('backup: [seed]');
+    expect(maskLogString(`backup: ${twentyFour}`)).toBe('backup: [seed]');
+  });
+
+  it('does not over-mask ordinary prose', () => {
+    const prose = 'Please refresh the listing page after you save the draft.';
+    expect(maskLogString(prose)).toBe(prose);
+  });
+
   it('redacts api key query parameters', () => {
     expect(
       maskLogString(

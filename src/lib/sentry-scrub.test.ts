@@ -112,6 +112,54 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.user?.ip_address).toBeUndefined();
     expect(scrubbed.user?.id).toBe('user-1');
   });
+
+  it('drops request.env cookies and authorization', () => {
+    const scrubbed = scrubSentryEvent({
+      request: {
+        env: {
+          COOKIE: 'session=secret-session',
+          HTTP_AUTHORIZATION: 'Bearer secret-token-value',
+        },
+      },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain('secret-session');
+    expect(raw).not.toContain('secret-token-value');
+    expect(raw).not.toContain('COOKIE');
+    expect(raw).not.toContain('HTTP_AUTHORIZATION');
+    expect(scrubbed.request?.env).toBeUndefined();
+  });
+
+  it('masks an email in contexts.trace.data.url', () => {
+    const scrubbed = scrubSentryEvent({
+      contexts: {
+        trace: { data: { url: `https://app.example/listing?email=${EMAIL}` } },
+      },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(EMAIL);
+    expect(raw).not.toContain('?');
+  });
+
+  it('masks an email in tags.email', () => {
+    const scrubbed = scrubSentryEvent({
+      tags: { email: EMAIL, release: '1' },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(EMAIL);
+    expect(scrubbed.tags).toEqual({ email: '[redacted]', release: '1' });
+  });
+
+  it('drops user.username', () => {
+    const scrubbed = scrubSentryEvent({
+      user: { id: 'user-1', username: EMAIL, name: EMAIL },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(EMAIL);
+    expect(scrubbed.user).toEqual({ id: 'user-1' });
+    expect(scrubbed.user).not.toHaveProperty('username');
+    expect(scrubbed.user).not.toHaveProperty('name');
+  });
 });
 
 describe('scrubSentryBreadcrumb', () => {
