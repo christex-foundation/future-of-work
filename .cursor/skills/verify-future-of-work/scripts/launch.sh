@@ -105,6 +105,7 @@ fi
 # checked URL. Drop SHADOW_DATABASE_URL so migrate cannot target another host.
 export DATABASE_URL_UNPOOLED="$DATABASE_URL"
 unset SHADOW_DATABASE_URL
+export SHADOW_DATABASE_URL=
 # Pin the seed marker to the allowlisted loopback name. Do not copy
 # STAGING_NEON_ENDPOINT from .env or from the URL hostname.
 export STAGING_NEON_ENDPOINT="$db_marker"
@@ -114,6 +115,11 @@ export UPSTASH_REDIS_REST_URL=
 export UPSTASH_REDIS_REST_TOKEN=
 export REDIS_URL=
 export AGENT_REDIS_URL=
+unset CLOUDINARY_API_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_SECRET FEEPAYER_PRIVATE_KEY
+export CLOUDINARY_API_KEY=
+export CLOUDINARY_CLOUD_NAME=
+export CLOUDINARY_API_SECRET=
+export FEEPAYER_PRIVATE_KEY=
 
 APP_ENV="${APP_ENV:-$(env_get APP_ENV)}"
 NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-$(env_get NEXT_PUBLIC_SITE_URL)}"
@@ -192,6 +198,12 @@ umask 077
   printf 'export UPSTASH_REDIS_REST_TOKEN=\n'
   printf 'export REDIS_URL=\n'
   printf 'export AGENT_REDIS_URL=\n'
+  printf 'export SHADOW_DATABASE_URL=\n'
+  printf 'unset CLOUDINARY_API_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_SECRET FEEPAYER_PRIVATE_KEY\n'
+  printf 'export CLOUDINARY_API_KEY=\n'
+  printf 'export CLOUDINARY_CLOUD_NAME=\n'
+  printf 'export CLOUDINARY_API_SECRET=\n'
+  printf 'export FEEPAYER_PRIVATE_KEY=\n'
   if [[ -n "${STAGING_NEON_ENDPOINT:-}" ]]; then
     printf 'export STAGING_NEON_ENDPOINT=%q\n' "$STAGING_NEON_ENDPOINT"
   fi
@@ -227,6 +239,15 @@ fi
 if [[ -f "$RUN_DIR/pid" ]]; then
   old_pid=$(<"$RUN_DIR/pid")
   if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
+    recorded_sha=""
+    if [[ -f "$RUN_DIR/sha" ]]; then
+      recorded_sha=$(<"$RUN_DIR/sha")
+    fi
+    head_sha=$(git -C "$ROOT" rev-parse HEAD)
+    if [[ "$recorded_sha" != "$head_sha" ]]; then
+      echo "The recorded server is for a different git SHA than HEAD. Run cleanup.sh and launch again."
+      exit 1
+    fi
     echo "Reusing the server started as pid $old_pid"
   else
     rm -f "$RUN_DIR/pid"

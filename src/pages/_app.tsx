@@ -13,8 +13,12 @@ import { TokenListProvider } from '@/constants/tokenList';
 import { fontVariables } from '@/theme/fonts';
 import { stFontVariables } from '@/theme/fonts-st';
 
-import Footer from '@/features/stfun/components/common/Footer';
-import Header from '@/features/stfun/components/common/Header';
+const Header = dynamic(
+  () => import('@/features/stfun/components/common/Header'),
+);
+const Footer = dynamic(
+  () => import('@/features/stfun/components/common/Footer'),
+);
 
 const Toaster = dynamic(() => import('sonner').then((mod) => mod.Toaster), {
   ssr: false,
@@ -32,8 +36,6 @@ function isSTRoute(pathname: string): boolean {
 function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isST = isSTRoute(router.pathname);
-  // The homepage uses the light "Daybreak" marketing shell (its own nav +
-  // footer, warm paper background), so it opts out of the dark ST shell.
   const isDaybreak = router.pathname === '/';
 
   useEffect(() => {

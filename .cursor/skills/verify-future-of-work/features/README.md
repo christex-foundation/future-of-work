@@ -5,9 +5,9 @@ This directory is the maintained source for user-facing checks. Read this index,
 
 ## Baseline preconditions
 
-- Follow the root README, then launch with `bash .cursor/skills/verify-future-of-work/scripts/launch.sh`.
+- Follow the root README only to install mise and Postgres, then launch with `bash .cursor/skills/verify-future-of-work/scripts/launch.sh`. Do not run `mise run setup` yourself.
 - The app is usable at `http://127.0.0.1:3000` unless `VERIFY_PORT` says otherwise.
-- The database is the one in `.run/env`. Setup is Postgres 17 via `mise run setup`.
+- The database is the one in `.run/env`. Setup is Postgres 17 through `launch.sh`.
 - The seed is `prisma/seed.ts`: sponsor `qa-sponsor-alpha`, talent `qa-talent-1`, open slug `qa-open-bounty`, winners slug `qa-winners-bounty` with an `Approved` submission, draft slug `qa-draft-bounty`.
 - `bash .cursor/skills/verify-future-of-work/scripts/doctor.sh` shows `process=up`, `healthz=ok`, and `database=up`.
 - Drive only the server whose pid is in `.run/pid`.

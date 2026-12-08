@@ -464,12 +464,12 @@ describe('evaluateNoindexGate', () => {
 });
 
 describe('evaluateBurst', () => {
-  it('passes when unique forged addresses still share a 429', () => {
+  it('passes when the 61st status is 429', () => {
     const statuses = Array.from({ length: 61 }, (_, i) => (i < 60 ? 400 : 429));
     expect(evaluateBurst(statuses).status).toBe('pass');
   });
 
-  it('fails when forged addresses mint extra buckets', () => {
+  it('fails when none of the 61 statuses is 429', () => {
     expect(evaluateBurst(Array(61).fill(400)).status).toBe('fail');
     expect(evaluateBurst(Array(61).fill(400)).detail).toBe('no-429');
   });
@@ -778,17 +778,19 @@ describe('staging-checks cli', () => {
     }
   });
 
-  it('keeps rate-limit forged addresses when the bypass secret is set', async () => {
+  it('models one client on the rate-limit burst and still sends the bypass', async () => {
     const token = 'unit-test-bypass-token';
     const og: Array<{
       readonly bypass: string | undefined;
       readonly forwarded: string | undefined;
+      readonly realIp: string | undefined;
     }> = [];
     const server = createServer((req, res) => {
       if (req.url === '/api/og/get') {
         og.push({
           bypass: requestHeader(req.headers['x-vercel-protection-bypass']),
           forwarded: requestHeader(req.headers['x-forwarded-for']),
+          realIp: requestHeader(req.headers['x-real-ip']),
         });
         res.statusCode = 429;
         res.end('limited');
@@ -810,7 +812,8 @@ describe('staging-checks cli', () => {
       expect(result.status).toBe(0);
       expect(og).toHaveLength(61);
       expect(og.every((row) => row.bypass === token)).toBe(true);
-      expect(new Set(og.map((row) => row.forwarded)).size).toBe(61);
+      expect(og.every((row) => row.forwarded === undefined)).toBe(true);
+      expect(og.every((row) => row.realIp === undefined)).toBe(true);
       expect(`${result.stdout}${result.stderr}`).not.toContain(token);
     } finally {
       await new Promise<void>((resolve, reject) => {
