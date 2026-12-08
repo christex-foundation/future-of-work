@@ -8,13 +8,15 @@ description: Launch the Future of Work Next.js app and drive its web UI in a bro
 
 The primary thing a person uses is the web UI. Pages live under `src/pages` on the Pages Router. API routes live under `src/pages/api` and `src/app/api` in the same Next.js process. This skill drives the web UI with Playwright. It does not add a test endpoint or an auth bypass.
 
-Setup is not owned here. Follow the root [README](../../../README.md): install mise, use Postgres 17, put the names from `.env.example` in `.env`, then `mise run setup`. That command installs tools, applies Prisma 7 migrations on Postgres, and runs `prisma/seed.ts`. See [Load synthetic QA data](../../../docs/dev-staging-data.md) for the seed host guard. `launch.sh` refuses to run unless the `DATABASE_URL` and `DATABASE_URL_UNPOOLED` hosts are exactly `127.0.0.1` or `localhost`. It does not copy `STAGING_NEON_ENDPOINT` from the URL. It pins that marker to the allowlisted loopback name after the host check.
+`launch.sh` is the only setup path. Do not run `mise run setup` from the README for this skill. Stop if the database host is not `127.0.0.1` or `localhost`.
+
+Create `.env` from `.env.example` with Postgres 17 on loopback. Use the root [README](../../../README.md) only to install mise and Postgres. `launch.sh` then applies Prisma 7 migrations and `prisma/seed.ts`. See [Load synthetic QA data](../../../docs/dev-staging-data.md) for the seed host guard. `launch.sh` does not copy `STAGING_NEON_ENDPOINT` from the URL. It pins that marker to the allowlisted loopback name after the host check.
 
 Read [features/README.md](features/README.md) before a drive. Use the feature file for the path you are proving.
 
 ## Launch
 
-From the repo root, after `.env` exists and names a Postgres 17 database:
+From the repo root, after `.env` exists and names a Postgres 17 database on `127.0.0.1` or `localhost`. Stop if the host is anything else.
 
 ```bash
 bash .cursor/skills/verify-future-of-work/scripts/launch.sh
@@ -24,12 +26,13 @@ What the script does, in order:
 
 1. It reads names from the repo `.env`. It does not write `.env`. It writes `.cursor/skills/verify-future-of-work/.run/env` for doctor and drive.
 2. It refuses a non-Postgres `DATABASE_URL`.
-3. It refuses unless every host on `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (authority host and `host` / `hostname` query values) is exactly `127.0.0.1` or `localhost`. It fails before `mise run setup`.
-4. It does not inherit `NEXT_PUBLIC_RPC_URL` or `NEXT_PUBLIC_RPC_WS_URL` from `.env`. Empty values become `example.invalid` and `wss://example.invalid`. The only other allowed values are `api.devnet.solana.com` and `wss://api.devnet.solana.com` from [CONTRIBUTING.md](../../../CONTRIBUTING.md). Any other RPC fails before setup.
-5. It runs `mise run setup` unless `VERIFY_SKIP_SETUP=1`. That is migrate plus the synthetic `qa-` seed.
-6. It starts `pnpm dev -H 127.0.0.1 -p 3000` in its own process group. Override the port with `VERIFY_PORT`.
+3. It refuses unless every host on `DATABASE_URL` is exactly `127.0.0.1` or `localhost`. If `DATABASE_URL_UNPOOLED` or `SHADOW_DATABASE_URL` is set, it applies the same check. It fails before `mise run setup`. It then sets `DATABASE_URL_UNPOOLED` to the checked `DATABASE_URL` and unsets `SHADOW_DATABASE_URL`.
+4. After the host check it unsets `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `REDIS_URL`, and `AGENT_REDIS_URL`.
+5. It does not inherit `NEXT_PUBLIC_RPC_URL` or `NEXT_PUBLIC_RPC_WS_URL` from `.env`. Empty values become `example.invalid` and `wss://example.invalid`. The only other allowed values are `api.devnet.solana.com` and `wss://api.devnet.solana.com` from [CONTRIBUTING.md](../../../CONTRIBUTING.md). Any other RPC fails before setup.
+6. It runs `mise run setup` unless `VERIFY_SKIP_SETUP=1`. That is migrate plus the synthetic `qa-` seed.
+7. It starts `pnpm dev -H 127.0.0.1 -p 3000` in its own process group. Override the port with `VERIFY_PORT`.
 
-`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` stay unset. Cache and rate limits use the in-memory fallback. `REDIS_URL` stays unset. Mail is captured inline outside production.
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` stay unset. Cache and rate limits use the in-memory fallback. `REDIS_URL` and `AGENT_REDIS_URL` stay unset. Mail is captured inline outside production.
 
 If `PRIVY_TEST_APP_ID`, `PRIVY_TEST_APP_SECRET`, and `PRIVY_TEST_VERIFICATION_KEY` are already in the environment, launch copies them onto `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, and `PRIVY_VERIFICATION_KEY`. When those are empty, launch sets verification placeholders so `PrivyProvider` can render public pages. Those values are not a Privy application. `.run/env` sets `VERIFY_PRIVY_PLACEHOLDER=1`. Restart the dev server after you replace them. `NEXT_PUBLIC_*` values are read when `pnpm dev` starts.
 
@@ -37,7 +40,7 @@ Ready means all of these are true:
 
 - `GET /healthz` returns 200.
 - `GET /earn/all` returns a body that contains `own cover`.
-- `GET /api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc` returns JSON that contains `qa-open-bounty`.
+- `GET /api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc` returns JSON that contains the exact slug `"qa-open-bounty"`. A body that only contains `qa-open-bounty-beta` is not ready.
 
 A port that accepts TCP is not ready. The script prints `ready http://127.0.0.1:3000/earn/all` only after those checks pass. If they do not pass, it prints the server log, runs cleanup, and exits non-zero.
 
@@ -115,7 +118,7 @@ Mock only at a boundary the app already has. Privy, ZeroBounce, Resend, Cloudina
 bash .cursor/skills/verify-future-of-work/scripts/cleanup.sh
 ```
 
-The script reads `.run/pid` and signals that process group. It does not use `killall` or `pkill`. It does not stop Postgres. It does not drop the database. It does not delete `evidence/`. It removes the pid file.
+The script reads `.run/pid` and signals that process group. It does not use `killall` or `pkill`. It does not stop Postgres. It does not drop the database. It does not delete `evidence/`. It removes the pid file and `.run/env`.
 
 Run cleanup after a failed launch too, so a half-started server does not keep the port. Launch already does that when the ready check fails.
 
