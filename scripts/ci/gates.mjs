@@ -69,17 +69,25 @@ const parseJsonFile = (filePath) => {
 };
 
 const requiredWhen = {
-  check: ({ docsOnly: onlyDocs }) => !onlyDocs,
-  audit: ({ docsOnly: onlyDocs }) => !onlyDocs,
+  check: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
+  audit: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
   image: ({ docsOnly: onlyDocs, eventName, ref }) =>
-    !onlyDocs && (eventName === 'pull_request' || ref === 'refs/heads/develop'),
-  gitleaks: ({ docsOnly: onlyDocs }) => !onlyDocs,
-  semgrep: ({ docsOnly: onlyDocs }) => !onlyDocs,
+    eventName !== 'schedule' &&
+    !onlyDocs &&
+    (eventName === 'pull_request' || ref === 'refs/heads/develop'),
+  gitleaks: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
+  semgrep: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
   ruleset: () => true,
   hygiene: ({ eventName }) => eventName === 'pull_request',
   policy: () => true,
-  csp: ({ docsOnly: onlyDocs }) => !onlyDocs,
-  bundle: ({ docsOnly: onlyDocs }) => !onlyDocs,
+  csp: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
+  bundle: ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
 };
 
 const aggregate = (input) => {

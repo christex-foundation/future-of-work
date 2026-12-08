@@ -338,6 +338,45 @@ describe('aggregate', () => {
     expect(result.stderr).toBe('ruleset is skipped, required success\n');
   });
 
+  it('passes a weekly schedule that skipped FoW jobs and kept the ruleset green', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      EVENT_NAME: 'schedule',
+      REF: 'refs/heads/develop',
+      CHECK_RESULT: 'skipped',
+      AUDIT_RESULT: 'skipped',
+      IMAGE_RESULT: 'skipped',
+      GITLEAKS_RESULT: 'skipped',
+      SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
+      HYGIENE_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('ok\n');
+  });
+
+  it('still requires the shared ruleset on a weekly schedule', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      EVENT_NAME: 'schedule',
+      REF: 'refs/heads/develop',
+      CHECK_RESULT: 'skipped',
+      AUDIT_RESULT: 'skipped',
+      IMAGE_RESULT: 'skipped',
+      GITLEAKS_RESULT: 'skipped',
+      SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
+      HYGIENE_RESULT: 'skipped',
+      RULESET_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('ruleset is skipped, required success\n');
+  });
+
   it('fails when policy is skipped', () => {
     const result = runCli(['aggregate'], {
       ...greenPr(),
