@@ -4,10 +4,8 @@ import { countries } from '@/constants/country';
 import { getSiteUrl, isProduction } from '@/lib/env';
 import { prisma } from '@/prisma';
 import { getAllCategorySlugs } from '@/features/listings/utils/category';
-import {
-  generateCanonicalSlug,
-  type ParsedOpportunityTags,
-} from '@/features/listings/utils/parse-opportunity-tags';
+import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
+import { generateCanonicalSlug } from '@/features/listings/utils/parse-opportunity-tags';
 import { getAllRegionSlugs } from '@/features/listings/utils/region';
 import {
   getAllSkillSlugs,

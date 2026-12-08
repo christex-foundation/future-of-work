@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
@@ -21,7 +21,7 @@ import { EarnSidebar } from '@/features/home/components/EarnSidebar';
 import { EarnSpotlight } from '@/features/home/components/EarnSpotlight';
 import { StartHereRail } from '@/features/home/components/StartHereRail';
 import { userCountQuery } from '@/features/home/queries/user-count';
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 
 const WelcomeModal = dynamic(

@@ -1,9 +1,9 @@
 // used for api route, dont add use client here.
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type UserModel } from '@/prisma/models/User';
+import type { UserModel } from '@/prisma/models/User';
 
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 
 const fetchUser = async (userId: string): Promise<UserModel> => {
   const user = await prisma.user.findUnique({

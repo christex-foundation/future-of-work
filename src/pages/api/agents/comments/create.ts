@@ -7,7 +7,7 @@ import logger from '@/lib/server/log';
 import { createComment } from '@/pages/api/comment/create';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 
 async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {

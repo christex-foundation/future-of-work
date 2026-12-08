@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import IsoDomPurify, { type Config } from 'isomorphic-dompurify';
+import IsoDomPurify from 'isomorphic-dompurify';
+import type { Config } from 'isomorphic-dompurify';
 import posthog from '@/lib/analytics';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';

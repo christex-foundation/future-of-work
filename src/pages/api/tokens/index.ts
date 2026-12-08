@@ -2,11 +2,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { safeFetch } from '@/lib/server/safe-fetch';
+import type { JupiterToken } from '@/server/tokenList';
 import {
   addVerifiedJupiterToken,
   getTokenList,
   normalizeTokenIcon,
-  type JupiterToken,
   searchTokenList,
 } from '@/server/tokenList';
 import { setCacheHeaders } from '@/utils/cacheControl';

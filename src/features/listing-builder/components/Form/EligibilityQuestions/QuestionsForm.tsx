@@ -1,7 +1,7 @@
+import type { DragEndEvent } from '@dnd-kit/core';
 import {
   closestCenter,
   DndContext,
-  type DragEndEvent,
   PointerSensor,
   useSensor,
   useSensors,
@@ -18,11 +18,8 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Baseline, GripHorizontal, Link2, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
-import {
-  type FieldArrayWithId,
-  useFieldArray,
-  useWatch,
-} from 'react-hook-form';
+import type { FieldArrayWithId } from 'react-hook-form';
+import { useFieldArray, useWatch } from 'react-hook-form';
 import TextareaAutosize from 'react-textarea-autosize';
 
 import { Button } from '@/components/ui/button';
@@ -44,9 +41,9 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/utils/cn';
-
-import { useListingForm, type UseListingFormReturn } from '../../../hooks';
-import { type ListingFormData } from '../../../types';
+import type { UseListingFormReturn } from '../../../hooks';
+import { useListingForm } from '../../../hooks';
+import type { ListingFormData } from '../../../types';
 
 const questionTypes = [
   { value: 'text', label: 'Text', icon: Baseline },

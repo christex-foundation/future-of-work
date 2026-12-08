@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 
 import ProIcon from '@/components/icons/ProIcon';
 import { ASSET_URL } from '@/constants/ASSET_URL';

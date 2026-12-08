@@ -1,12 +1,13 @@
 import { address } from '@solana/kit';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { type TokenActivity } from '@/features/wallet/types/TokenActivity';
+import type { TokenActivity } from '@/features/wallet/types/TokenActivity';
 import { fetchWalletActivity } from '@/features/wallet/utils/fetchWalletActivity';
 import { getRpc } from '@/features/wallet/utils/getConnection';
 

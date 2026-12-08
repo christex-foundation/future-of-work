@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';

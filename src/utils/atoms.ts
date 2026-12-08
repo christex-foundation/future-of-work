@@ -1,6 +1,8 @@
-import { type PrimitiveAtom, useAtom } from 'jotai';
+import type { PrimitiveAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { useHydrateAtoms } from 'jotai/utils';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
 
 // useful for provider (component locked atoms)
 interface HydrateAtomsProps {

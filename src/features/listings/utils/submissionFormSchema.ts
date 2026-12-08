@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 import { URL_REGEX } from '@/constants/URL_REGEX';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { tweetLinkRegex } from '@/features/social/utils/regex';
 import { telegramUsernameSchema } from '@/features/social/utils/schema';
 
-import { type Listing } from '../types';
+import type { Listing } from '../types';
 
 const projectTelegramSchema = z.preprocess((value) => {
   if (typeof value !== 'string') return value;

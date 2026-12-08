@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip } from '@/components/ui/tooltip';
 
-import { type SKILL, type TIMEFRAME } from '../types';
+import type { SKILL, TIMEFRAME } from '../types';
 import { SearchInput } from './SearchInput';
 
 const triggerCls =

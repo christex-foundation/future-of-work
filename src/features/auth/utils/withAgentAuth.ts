@@ -1,11 +1,11 @@
-import { type NextApiHandler, type NextApiResponse } from 'next';
+import type { NextApiHandler, NextApiResponse } from 'next';
 
 import { setPersonalCacheControl } from '@/lib/cache-control';
 import { enterRequestId } from '@/lib/request-context';
 import { requestIdFromNodeHeader } from '@/lib/request-id';
 import logger from '@/lib/server/log';
 
-import { type NextApiRequestWithAgent } from '../types';
+import type { NextApiRequestWithAgent } from '../types';
 import { getAgentSession } from './getAgentSession';
 
 type Handler = (

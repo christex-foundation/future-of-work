@@ -7,16 +7,13 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
+import type { ScorableBounty } from '@/features/listings/utils/bountyMatch';
 import {
   goodFirstBounties,
   parseSkills,
-  type ScorableBounty,
 } from '@/features/listings/utils/bountyMatch';
-import {
-  DaybreakBountyCard,
-  type LiveBounty,
-} from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 
 type Listing = {
   title: string;

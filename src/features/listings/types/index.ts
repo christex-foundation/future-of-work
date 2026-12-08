@@ -1,13 +1,9 @@
 import type { Skills } from '@/interface/skills';
 import type { SponsorType } from '@/interface/sponsor';
-import { type User } from '@/interface/user';
-import {
-  type BountyType,
-  type status,
-  type SubmissionLabels,
-} from '@/prisma/enums';
+import type { User } from '@/interface/user';
+import type { BountyType, status, SubmissionLabels } from '@/prisma/enums';
 
-import { type ListingContext } from '../hooks/useListings';
+import type { ListingContext } from '../hooks/useListings';
 
 export interface Listing {
   id?: string;

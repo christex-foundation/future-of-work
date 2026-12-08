@@ -2,7 +2,7 @@ import type { NextApiResponse } from 'next';
 
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 
 async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {

@@ -2,13 +2,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
+import type { SecurityHeader } from '@/lib/security-headers';
 import {
   baselineSecurityHeaders,
   contentSecurityPolicy,
   CSP_DEAD_HOSTS,
   parseCspManifest,
-  type SecurityHeader,
 } from '@/lib/security-headers';
 
 const root = path.resolve(

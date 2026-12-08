@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import React, { type ReactNode } from 'react';
+import type React from 'react';
+import type { ReactNode } from 'react';
 
 import { SortableTH } from '@/components/shared/sortable-th';
 import {
@@ -23,7 +24,7 @@ import {
 } from '@/features/social/components/SocialIcons';
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type LocalProfile } from '../../queries/local-profiles';
+import type { LocalProfile } from '../../queries/local-profiles';
 import { UserDrawer } from './UserDrawer';
 
 interface SortState {

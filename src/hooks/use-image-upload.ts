@@ -3,18 +3,20 @@
 import { useCallback, useState } from 'react';
 
 import { api } from '@/lib/api';
+import type {
+  ImageSource,
+  SignedUploadParams,
+  UploadProgress,
+  UploadResult,
+} from '@/lib/image-upload/client';
 import {
   compressImage,
   detectFormat,
   extractPublicIdFromUrl,
-  type ImageSource,
   ImageUploadError,
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_LARGE,
-  type SignedUploadParams,
   UPLOAD_CONFIGS,
-  type UploadProgress,
-  type UploadResult,
   validateImageBuffer,
 } from '@/lib/image-upload/client';
 

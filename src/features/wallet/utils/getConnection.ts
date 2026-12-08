@@ -1,4 +1,5 @@
-import { createSolanaRpc, type Rpc, type SolanaRpcApi } from '@solana/kit';
+import type { Rpc, SolanaRpcApi } from '@solana/kit';
+import { createSolanaRpc } from '@solana/kit';
 
 export type SolanaRpc = Rpc<SolanaRpcApi>;
 

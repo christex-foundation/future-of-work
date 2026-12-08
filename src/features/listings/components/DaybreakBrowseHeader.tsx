@@ -1,10 +1,10 @@
 import { cn } from '@/utils/cn';
 
-import {
-  type ListingCategory,
-  type ListingSortOption,
-  type ListingTab,
-  type OrderDirection,
+import type {
+  ListingCategory,
+  ListingSortOption,
+  ListingTab,
+  OrderDirection,
 } from '../hooks/useListings';
 
 const TABS: ReadonlyArray<{ label: string; value: ListingTab; event: string }> =

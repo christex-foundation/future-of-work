@@ -3,11 +3,11 @@ import { z } from 'zod';
 import type { BountyType, CompensationType } from '@/prisma/enums';
 import { dayjs } from '@/utils/dayjs';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 
-import { type GeneratedListingData } from '../atoms';
+import type { GeneratedListingData } from '../atoms';
 import { DEADLINE_FORMAT } from '../constants';
-import { type ListingFormData } from '../types';
+import type { ListingFormData } from '../types';
 import { createListingFormSchema } from '../types/schema';
 import { BRIEF_SCAFFOLD_HTML } from './brief';
 import { calculateTotalRewardsForPodium } from './rewards';

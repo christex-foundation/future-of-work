@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import React from 'react';
+import type React from 'react';
 
 import { cn } from '@/utils/cn';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';

@@ -2,12 +2,10 @@
 // Copyright (c) 2026 Christex Foundation
 
 import { lookup } from 'node:dns/promises';
-import {
-  request as httpRequest,
-  type IncomingMessage,
-  type OutgoingHttpHeaders,
-} from 'node:http';
-import { request as httpsRequest, type RequestOptions } from 'node:https';
+import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
+import { request as httpRequest } from 'node:http';
+import type { RequestOptions } from 'node:https';
+import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 
 const DEFAULT_MAX_REDIRECTS = 3;

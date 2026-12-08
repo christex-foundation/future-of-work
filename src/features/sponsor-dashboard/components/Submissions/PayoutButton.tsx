@@ -13,20 +13,18 @@ import {
   getTransferCheckedInstruction as getTransferCheckedInstruction2022,
   TOKEN_2022_PROGRAM_ADDRESS,
 } from '@solana-program/token-2022';
+import type { Address, Instruction, TransactionSigner } from '@solana/kit';
 import {
-  type Address,
   address,
   appendTransactionMessageInstructions,
   compileTransaction,
   createNoopSigner,
   createTransactionMessage,
   getTransactionEncoder,
-  type Instruction,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signature as toSignature,
-  type TransactionSigner,
 } from '@solana/kit';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { SolanaSignAndSendTransactionFeature } from '@solana/wallet-standard-features';
@@ -48,7 +46,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { getTokenBySymbol } from '@/constants/tokenList';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import {
@@ -58,7 +56,7 @@ import {
 import { toBaseUnits } from '@/utils/to-base-units';
 import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
-import { type Listing, type Rewards } from '@/features/listings/types';
+import type { Listing, Rewards } from '@/features/listings/types';
 import { getRpc } from '@/features/wallet/utils/getConnection';
 
 const payoutsInFlight = new Set<string>();

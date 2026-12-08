@@ -8,7 +8,7 @@ import { convertToJpegUrl } from '@/utils/cloudinary';
 import { formatString, loadOgFont } from '@/utils/ogHelpers';
 import { nthLabelGenerator } from '@/utils/rank';
 
-import { type Rewards } from '@/features/listings/types';
+import type { Rewards } from '@/features/listings/types';
 
 const DYNAMIC_OG_WINNERS_PATH = '/api/dynamic-og/winners';
 if (!PUBLIC_ROUTES.has(DYNAMIC_OG_WINNERS_PATH)) {

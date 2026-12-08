@@ -24,11 +24,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-  addTokenToList,
-  type Token,
-  useTokenList,
-} from '@/constants/tokenList';
+import type { Token } from '@/constants/tokenList';
+import { addTokenToList, useTokenList } from '@/constants/tokenList';
 import { cn } from '@/utils/cn';
 import {
   getTokenSearchRank,

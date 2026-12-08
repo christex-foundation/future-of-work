@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 import { recentEarnersQuery } from '@/features/listings/queries/recent-earners';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 

@@ -1,4 +1,4 @@
-import { type NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 
 import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
@@ -6,23 +6,21 @@ import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
-import {
-  type ValidatePaymentResult,
-  type VerifyPaymentsFormData,
+import type {
+  ValidatePaymentResult,
+  VerifyPaymentsFormData,
 } from '@/features/sponsor-dashboard/types';
+import type { PaymentDetailEntry } from '@/features/sponsor-dashboard/utils/paymentRecord';
 import {
   appendPaymentDetail,
   maxPaymentTranche,
   totalLatestPaymentAmount,
-  type PaymentDetailEntry,
 } from '@/features/sponsor-dashboard/utils/paymentRecord';
-import {
-  validatePayment,
-  type ValidationResult,
-} from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
+import type { ValidationResult } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
+import { validatePayment } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
 
 async function wait(ms: number) {

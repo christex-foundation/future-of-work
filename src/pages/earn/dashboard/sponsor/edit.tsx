@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { Info, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -31,10 +32,8 @@ import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { sponsorQuery } from '@/features/sponsor-dashboard/queries/sponsor';
 import { useSlugValidation } from '@/features/sponsor/hooks/useSlugValidation';
 import { useSponsorNameValidation } from '@/features/sponsor/hooks/useSponsorNameValidation';
-import {
-  type SponsorBase,
-  sponsorBaseSchema,
-} from '@/features/sponsor/utils/sponsorFormSchema';
+import type { SponsorBase } from '@/features/sponsor/utils/sponsorFormSchema';
+import { sponsorBaseSchema } from '@/features/sponsor/utils/sponsorFormSchema';
 import { IndustryList } from '@/features/talent/constants';
 
 const fieldCls =

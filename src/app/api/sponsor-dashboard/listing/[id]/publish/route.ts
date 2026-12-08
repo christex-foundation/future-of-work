@@ -5,11 +5,8 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
-
-import {
-  type ListingWithSponsor,
-  validateListingSponsorAuth,
-} from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import { buildListingContext } from '@/features/listing-builder/utils/contextBuilder';
 import { transformToPrismaData } from '@/features/listing-builder/utils/listingTransformationPipe';

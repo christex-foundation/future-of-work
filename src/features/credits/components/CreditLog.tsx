@@ -3,7 +3,8 @@ import { Check, Minus, Plus, Undo } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import BsThreeDotsVertical from '@/components/icons/BsThreeDotsVertical';
 import {

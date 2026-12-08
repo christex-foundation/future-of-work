@@ -5,9 +5,8 @@ import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
-import DaybreakLanding, {
-  type LiveBounty,
-} from '@/features/stfun/components/daybreak/DaybreakLanding';
+import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
+import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
 
 interface HomeProps {
   bounties: LiveBounty[];

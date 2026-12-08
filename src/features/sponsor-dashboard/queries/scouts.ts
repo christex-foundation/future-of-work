@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { type Scouts } from '@/interface/scouts';
+import type { Scouts } from '@/interface/scouts';
 import { api } from '@/lib/api';
 
 const fetchScouts = async (bountyId: string) => {

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
 import { SupportFormDialog } from '@/components/shared/SupportFormDialog';

@@ -1,4 +1,5 @@
-import parse, { type HTMLReactParserOptions } from 'html-react-parser';
+import parse from 'html-react-parser';
+import type { HTMLReactParserOptions } from 'html-react-parser';
 
 import { LinkTextParser } from '@/components/shared/LinkTextParser';
 

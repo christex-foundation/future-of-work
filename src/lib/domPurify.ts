@@ -1,4 +1,5 @@
-import IsoDomPurify, { type Config } from 'isomorphic-dompurify';
+import IsoDomPurify from 'isomorphic-dompurify';
+import type { Config } from 'isomorphic-dompurify';
 
 /**
  * Sanitizes HTML and always returns a string.

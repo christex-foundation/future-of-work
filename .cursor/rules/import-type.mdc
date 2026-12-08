@@ -9,4 +9,4 @@ Use type-only imports. Prefer top-level `import type` over inline `import { type
 import type { User } from "./user";
 ```
 
-Inline `import { type User }` is also type-only. Biome does not rewrite either form.
+Biome `useImportType` (`separatedType`) rewrites type-only value imports to this form. `verbatimModuleSyntax` is on. Inline `import { type User }` is still type-only for `tsc`, but Vitest keeps it at runtime.

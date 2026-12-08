@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { type BountyType } from '@/generated/prisma/enums';
+import type { BountyType } from '@/generated/prisma/enums';
 import Sparkle from '@/svg/sparkle';
 
 import { getListingIcon } from '@/features/listings/utils/getListingIcon';

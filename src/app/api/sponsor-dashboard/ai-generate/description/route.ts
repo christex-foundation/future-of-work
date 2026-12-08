@@ -1,7 +1,8 @@
 import { openrouter } from '@openrouter/ai-sdk-provider';
 import { convertToModelMessages, streamText } from 'ai';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
