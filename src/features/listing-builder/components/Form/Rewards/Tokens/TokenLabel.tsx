@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn';
 import { useListingForm } from '../../../../hooks';
 
 interface Props {
-  symbol?: string;
+  symbol?: string | undefined;
   className?: ClassValue;
   showIcon?: boolean;
   showSymbol?: boolean;
