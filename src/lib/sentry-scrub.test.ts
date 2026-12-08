@@ -160,6 +160,39 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.user).not.toHaveProperty('username');
     expect(scrubbed.user).not.toHaveProperty('name');
   });
+
+  it('redacts unknown extra string values', () => {
+    const scrubbed = scrubSentryEvent({
+      extra: { session: 'abc' },
+    });
+    expect(scrubbed.extra).toEqual({ session: '[redacted]' });
+    expect(JSON.stringify(scrubbed)).not.toContain('abc');
+  });
+
+  it('drops request.data', () => {
+    const scrubbed = scrubSentryEvent({
+      request: {
+        method: 'POST',
+        data: { session: 'abc', body: 'secret-body' },
+      },
+    });
+    expect(scrubbed.request).not.toHaveProperty('data');
+    expect(scrubbed.request?.method).toBe('POST');
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain('abc');
+    expect(raw).not.toContain('secret-body');
+  });
+
+  it('keeps extra numbers and booleans', () => {
+    const scrubbed = scrubSentryEvent({
+      extra: { count: 3, ok: false, session: 'abc' },
+    });
+    expect(scrubbed.extra).toEqual({
+      count: 3,
+      ok: false,
+      session: '[redacted]',
+    });
+  });
 });
 
 describe('scrubSentryBreadcrumb', () => {
