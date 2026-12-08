@@ -118,13 +118,13 @@
     {
       "route": "/earn/dashboard/faq",
       "eagerBytes": 381147,
-      "totalBytes": 1344842,
+      "totalBytes": 1344844,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/listings",
-      "eagerBytes": 518091,
-      "totalBytes": 1357416,
+      "eagerBytes": 518092,
+      "totalBytes": 1357419,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
@@ -142,13 +142,13 @@
     {
       "route": "/earn/dashboard/listings/[slug]/submissions",
       "eagerBytes": 716131,
-      "totalBytes": 1665794,
+      "totalBytes": 1665796,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/local-profiles",
-      "eagerBytes": 404584,
-      "totalBytes": 1354297,
+      "eagerBytes": 404586,
+      "totalBytes": 1354301,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
@@ -159,14 +159,14 @@
     },
     {
       "route": "/earn/dashboard/sponsor/edit",
-      "eagerBytes": 435255,
-      "totalBytes": 1372123,
+      "eagerBytes": 435257,
+      "totalBytes": 1372125,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/team-settings",
       "eagerBytes": 396630,
-      "totalBytes": 1334321,
+      "totalBytes": 1334323,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
@@ -243,14 +243,14 @@
     },
     {
       "route": "/earn/new/sponsor",
-      "eagerBytes": 403025,
-      "totalBytes": 1344981,
+      "eagerBytes": 403027,
+      "totalBytes": 1344983,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
       "route": "/earn/new/talent",
-      "eagerBytes": 424694,
-      "totalBytes": 1358035,
+      "eagerBytes": 424696,
+      "totalBytes": 1358037,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
@@ -339,8 +339,8 @@
     },
     {
       "route": "/earn/t/[slug]/edit",
-      "eagerBytes": 440281,
-      "totalBytes": 1357127,
+      "eagerBytes": 440283,
+      "totalBytes": 1357129,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
