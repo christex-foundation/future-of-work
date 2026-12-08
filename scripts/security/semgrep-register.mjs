@@ -28,7 +28,7 @@ const PACKS = [
   'p/nodejs',
   'p/secrets',
 ];
-const PIN = '400eff2211ea077a316b0556937503e48536f198';
+const PIN = '9bb29859a9526f8e668b8810b86b4fe60b69a438';
 const LOW_JSON_PATHS = new Set([
   'src/app/api/sponsor-dashboard/listing/[id]/publish/route.ts',
   'src/app/api/sponsor-dashboard/listing/[id]/update/route.ts',

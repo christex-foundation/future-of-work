@@ -300,8 +300,11 @@ jobs:
 
   # Christex engineering-standards reusable ruleset (SCS v1.2).
   # Pin is a commit SHA, never @main. Public callee: no STANDARDS_READ_TOKEN.
+  # Push scans baseline new findings against event.before (engineering-standards#3).
   ruleset:
-    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@400eff2211ea077a316b0556937503e48536f198
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@9bb29859a9526f8e668b8810b86b4fe60b69a438
+    permissions:
+      contents: read
     with:
       migrations-path: prisma/migrations
       # migrate-command omitted on purpose: the catalog job has no Node/Prisma.
