@@ -136,8 +136,6 @@ const nextConfig: NextConfig = {
   experimental: {
     // turbopackFileSystemCacheForDev: true,
     optimizePackageImports: [
-      '@privy-io/react-auth',
-      '@privy-io/node',
       '@radix-ui/react-*',
       '@solana/*',
       '@tanstack/react-query',
