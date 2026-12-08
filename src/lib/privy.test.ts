@@ -80,4 +80,16 @@ describe('getPrivy', () => {
     expect(getPrivy().users()).toBe('users');
     expect(PrivyClient).toHaveBeenCalledTimes(1);
   });
+
+  it('omits jwtVerificationKey when the env is unset', async () => {
+    process.env.NEXT_PUBLIC_PRIVY_APP_ID = 'app';
+    process.env.PRIVY_APP_SECRET = 'secret';
+    const { PrivyClient } = await import('@privy-io/node');
+    const { getPrivy } = await import('./privy');
+    getPrivy();
+    expect(vi.mocked(PrivyClient).mock.calls[0]?.[0]).toEqual({
+      appId: 'app',
+      appSecret: 'secret',
+    });
+  });
 });
