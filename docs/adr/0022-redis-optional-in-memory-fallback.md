@@ -34,14 +34,15 @@ Option 2 does not boot without Redis. `ephemeralCache` records identifiers that 
 Option 3. `resolveRedisMode` reads the two variables. An empty string is unset.
 
 - Both set. The process constructs `@upstash/redis` and keeps `@upstash/ratelimit` with `analytics: true`. The limiter's existing 5 second timeout is unchanged.
-- Neither set. The process logs one warning and uses an in-memory TTL map for `get`, `set` with `nx` and `ex`, and `del`. Rate limits use a clock-aligned fixed window with the same `limit`, `remaining`, `reset`, and `success` fields. The map holds at most 1,000 cache entries and 1,000 limiter windows. A full map drops the window that resets soonest. The CTO accepted that risk for launch. A caller who floods the map with new identifiers can evict a live counter on that instance, and the next request for the evicted identifier starts a new window.
+- Neither set, and `APP_ENV` is `development`, `test`, or `preview`. The process logs one warning and uses an in-memory TTL map for `get`, `set` with `nx` and `ex`, and `del`. Rate limits use a clock-aligned fixed window with the same `limit`, `remaining`, `reset`, and `success` fields. The map holds at most 1,000 cache entries and 1,000 limiter windows. A full map drops the window that resets soonest. The CTO accepted that risk for launch on those slots. A caller who floods the map with new identifiers can evict a live counter on that instance, and the next request for the evicted identifier starts a new window. Counters are per process. They do not span serverless instances.
+- Neither set, and `APP_ENV` is `staging` or `production`. Import throws. The message names both variables. Staging and production must use the shared Upstash store so a 60-per-minute limit holds across instances.
 - One set. Import throws. The message names the missing variable.
 
 When Upstash is configured and the REST call throws, the request does not fall back to memory.
 
 Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
 
-The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the rightmost hop of `x-vercel-forwarded-for`, then `x-real-ip`. It does not read `x-forwarded-for`, and `TRUSTED_PROXY_IPS` is ignored.
+The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the first hop of `x-vercel-forwarded-for`, parsed as an IP. Vercel overwrites that header with the client address. The function does not read `x-real-ip` or `x-forwarded-for`. A missing or unusable header uses the single key `unknown`, so a client cannot mint a bucket per request. `TRUSTED_PROXY_IPS` is ignored.
 
 Off Vercel, a forwarded header is trusted only when `TRUSTED_PROXY_IPS` lists one or more proxy addresses, separated by commas. `TRUSTED_PROXY_HEADER` chooses the header. Unset means `x-real-ip`. The other allowed value is `x-forwarded-for`. The value must be one address. A comma-separated list is ignored, so the client cannot pick a hop. The proxy replaces that header with the client address and does not append the inbound value. An IPv4-mapped socket such as `::ffff:127.0.0.1` matches the listed `127.0.0.1`.
 
@@ -51,9 +52,9 @@ Unset, empty, or unusable `TRUSTED_PROXY_IPS`, and any other `TRUSTED_PROXY_HEAD
 
 Amended 2026-12-01. The previous text left every off-Vercel caller on one key and said trusted-proxy configuration had to come first. This is that configuration.
 
-The choice is the comment in `src/lib/redis.ts`:
+Amended 2026-12-08. Staging and production require both Upstash variables at import. The in-memory fallback stays for development, test, and preview. On Vercel the key is the first `x-vercel-forwarded-for` hop only. A spoofed `x-real-ip` does not change the bucket.
 
-`// Redis disabled for launch; in-memory fallback. Restore Upstash after launch.`
+The in-memory slots are `MEMORY_APP_ENVS` in `src/lib/redis.ts`: `development`, `test`, and `preview`.
 
 `src/instrumentation.ts` imports that module on Node server start so the Redis warning is at boot, and calls `warnIfClientIpHeadersUntrusted` so the proxy warning is at boot too. Locks in `src/lib/with-redis-lock.ts` and the limiters in `src/lib/ratelimit.ts` keep their call sites.
 
@@ -63,9 +64,7 @@ Mail goes through `sendEmail` in `src/features/emails/utils/resend.ts`. Live sen
 
 ### Revisit when Redis is restored
 
-Set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then redeploy. Existing locks and limiters use Upstash again. No caller change. A process that still has neither variable stays on the in-memory path.
-
-Removing the fallback, so a missing pair throws again, is a later edit to `src/lib/redis.ts` after launch. The AUT-10 limiter exception is revisited on this same trigger.
+Set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then redeploy. Existing locks and limiters use Upstash again. No caller change. A development, test, or preview process that still has neither variable stays on the in-memory path. Staging and production throw instead.
 
 ## AUT-10 limiter exception
 
@@ -97,9 +96,9 @@ The Redis lock stays on the live routes. It cuts duplicate work on one instance.
 
 ### Consequences
 
-- Good: launch boots without Upstash. The Upstash path is still in the process.
-- Bad: in-memory limits and caches are per serverless instance. Rate limits are weaker, and a lock on one instance does not block another. A restarted instance starts from an empty map.
+- Good: development, test, and preview still boot without Upstash. Staging and production share limiter counts across instances.
+- Bad: in-memory limits and caches on development, test, and preview are per process. A lock on one instance does not block another. A restarted instance starts from an empty map.
 
 ### Confirmation
 
-`src/lib/redis.test.ts` covers both variables set, neither set, and only one set. `src/lib/memory-rate-limit.test.ts` covers the fixed window. `next build` and `next start` with the Upstash variables unset reach a listening server and print the in-memory warning.
+`src/lib/redis.test.ts` covers both variables set, neither set, only one set, and a throw when `APP_ENV` is staging or production with neither set. `src/lib/memory-rate-limit.test.ts` covers the fixed window and a shared store. `src/lib/client-ip.test.ts` covers the first hop and a spoofed `x-real-ip`. `tests/unit/og-get-rate-limit.test.ts` covers the 61st request.

@@ -6,6 +6,8 @@
   "entry": [
     // Launched from GitHub Actions, package.json, or an operator. Not imported.
     "scripts/**/*.mjs",
+    // Skill CLI scripts launched from SKILL.md. Not imported.
+    ".cursor/skills/*/scripts/*.mjs",
     // Playwright journeys against a deployed develop. Run with `pnpm e2e`.
     "playwright.config.ts",
     "tests/e2e/specs/**/*.spec.ts",
