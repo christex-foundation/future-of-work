@@ -19,7 +19,10 @@ describe('home share image public id', () => {
   });
 
   it('[AC:G9] the home page uses DEFAULT_OG_IMAGE, not a missing st/og public id', () => {
-    const src = readFileSync(path.join(repoRoot, 'src/pages/index.tsx'), 'utf8');
+    const src = readFileSync(
+      path.join(repoRoot, 'src/pages/index.tsx'),
+      'utf8',
+    );
     expect(src.includes('DEFAULT_OG_IMAGE')).toBe(true);
     expect(src.includes('og-home.png')).toBe(false);
     expect(src.includes('/st/og/')).toBe(false);
