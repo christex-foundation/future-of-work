@@ -1,7 +1,6 @@
 import '../styles/globals.css';
 import '../styles/st-globals.css';
 
-import { GoogleAnalytics } from '@next/third-parties/google';
 import type { AppProps } from 'next/app';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
@@ -44,44 +43,38 @@ function App({ Component, pageProps }: AppProps) {
 
     let observer: MutationObserver | null = null;
 
-    import('@/lib/gsap').then(({ gsap, ScrollTrigger }) => {
-      document.documentElement.style.backgroundColor = 'rgb(4, 5, 7)';
-      document.body.style.backgroundColor = 'rgb(4, 5, 7)';
+    document.documentElement.style.backgroundColor = 'rgb(4, 5, 7)';
+    document.body.style.backgroundColor = 'rgb(4, 5, 7)';
 
-      gsap.registerPlugin(ScrollTrigger);
+    const handleImageLoad = (img: HTMLImageElement) => {
+      if (img.complete) {
+        img.classList.add('loaded');
+      } else {
+        img.addEventListener('load', () => img.classList.add('loaded'), {
+          once: true,
+        });
+      }
+    };
 
-      const handleImageLoad = (img: HTMLImageElement) => {
-        if (img.complete) {
-          img.classList.add('loaded');
-        } else {
-          img.addEventListener('load', () => img.classList.add('loaded'), {
-            once: true,
-          });
-        }
-      };
+    document.querySelectorAll('img').forEach((img) => handleImageLoad(img));
 
-      document.querySelectorAll('img').forEach((img) => handleImageLoad(img));
-
-      observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-          mutation.addedNodes.forEach((node) => {
-            if (node instanceof HTMLImageElement) {
-              handleImageLoad(node);
-            }
-            if (node instanceof HTMLElement) {
-              node
-                .querySelectorAll('img')
-                .forEach((img) => handleImageLoad(img));
-            }
-          });
+    observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof HTMLImageElement) {
+            handleImageLoad(node);
+          }
+          if (node instanceof HTMLElement) {
+            node.querySelectorAll('img').forEach((img) => handleImageLoad(img));
+          }
         });
       });
-
-      const stContainer = document.querySelector('.st-app');
-      if (stContainer) {
-        observer.observe(stContainer, { childList: true, subtree: true });
-      }
     });
+
+    const stContainer = document.querySelector('.st-app');
+    if (stContainer) {
+      observer.observe(stContainer, { childList: true, subtree: true });
+    }
 
     return () => {
       observer?.disconnect();
@@ -111,7 +104,6 @@ function App({ Component, pageProps }: AppProps) {
             />
           </Head>
           <Component {...pageProps} key={router.asPath} />
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </div>
       </TokenListProvider>
     );
@@ -156,7 +148,6 @@ function App({ Component, pageProps }: AppProps) {
             <Component {...pageProps} key={router.asPath} />
             <Footer />
           </div>
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </div>
       </TokenListProvider>
     );
@@ -169,7 +160,6 @@ function App({ Component, pageProps }: AppProps) {
           <TopLoader />
           <Component {...pageProps} key={router.asPath} />
           <Toaster position="bottom-right" gap={10} offset={20} />
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TRACKING_ID!} />
         </Providers>
       </div>
     </TokenListProvider>

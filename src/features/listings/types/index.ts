@@ -1,13 +1,9 @@
 import type { Skills } from '@/interface/skills';
 import type { SponsorType } from '@/interface/sponsor';
-import { type User } from '@/interface/user';
-import {
-  type BountyType,
-  type status,
-  type SubmissionLabels,
-} from '@/prisma/enums';
+import type { User } from '@/interface/user';
+import type { BountyType, status, SubmissionLabels } from '@/prisma/enums';
 
-import { type ListingContext } from '../hooks/useListings';
+import type { ListingContext } from '../hooks/useListings';
 
 export interface Listing {
   id?: string;
@@ -35,24 +31,21 @@ export interface Listing {
   pocId?: string;
   poc?: User;
   source?: string;
-  type?: BountyType | 'grant';
+  type?: BountyType;
   applicationType?: 'fixed';
   totalWinnersSelected?: number;
   region?: string;
   totalPaymentsMade?: number;
   isWinnersAnnounced?: boolean;
   templateId?: string;
-  hackathonprize?: boolean;
   publishedAt?: string;
   isPrivate?: boolean;
   isPro?: boolean;
   agentAccess?: 'HUMAN_ONLY' | 'AGENT_ALLOWED' | 'AGENT_ONLY';
-  Hackathon?: ListingHackathon;
   compensationType?: 'fixed' | 'range' | 'variable';
   minRewardAsk?: number;
   maxRewardAsk?: number;
   winnersAnnouncedAt?: string;
-  hackathonId?: string;
   _count?: {
     Comments?: number;
     Submission?: number;
@@ -61,18 +54,6 @@ export interface Listing {
   usdValue?: number;
   referredBy?: string;
   ai?: ProjectAi | BountiesAi;
-}
-
-export interface ListingHackathon {
-  name: string;
-  logo: string;
-  description: string;
-  deadline: string;
-  startDate: string;
-  altLogo: string;
-  slug: string;
-  announceDate: string;
-  Sponsor: SponsorType;
 }
 
 export interface ListingWithSubmissions extends Listing {

@@ -1,28 +1,23 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useEffect, useState, useTransition } from 'react';
 
-import { type PrismaUserWithoutKYC } from '@/interface/user';
+import type { PrismaUserWithoutKYC } from '@/interface/user';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
-import {
-  type TalentRankingSkills,
-  type TalentRankingTimeframe,
+import type {
+  TalentRankingSkills,
+  TalentRankingTimeframe,
 } from '@/prisma/enums';
-import { type TalentRankingsWhereInput } from '@/prisma/models/TalentRankings';
+import type { TalentRankingsWhereInput } from '@/prisma/models/TalentRankings';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
-import { FeedNav } from '@/features/feed/components/FeedNav';
 import { FilterRow } from '@/features/leaderboard/components/FilterRow';
 import { Pagination } from '@/features/leaderboard/components/Pagination';
 import { RanksTable } from '@/features/leaderboard/components/RanksTable';
-import {
-  type RowType,
-  type SKILL,
-  type TIMEFRAME,
-} from '@/features/leaderboard/types';
+import type { RowType, SKILL, TIMEFRAME } from '@/features/leaderboard/types';
 import { getSubskills, skillCategories } from '@/features/leaderboard/utils';
 
 const GRAIN =
@@ -130,47 +125,46 @@ function TalentLeaderboard({
       <div className="relative z-[1] w-full px-2 pb-24 lg:px-6">
         <div className="mx-auto w-full max-w-7xl">
           <div className="flex">
-            <FeedNav />
-            <div className="min-w-0 flex-1 lg:pl-8">
+            <div className="min-w-0 flex-1">
               {/* hero */}
               <section className="max-w-[780px] pt-12 md:pt-16">
-          <span className="flex items-center gap-2.5 text-[12px] font-semibold tracking-[0.2em] text-[#6B7A4F] uppercase before:h-[1.5px] before:w-[18px] before:bg-[#6B7A4F] before:content-['']">
-            The Leaderboard
-          </span>
-          <h1 className="mt-4 font-serif text-[clamp(36px,5vw,58px)] leading-[1.02] font-normal tracking-[-0.025em] text-[#221A14]">
-            Where you stand among{' '}
-            <em className="text-[#C4502E] italic">the top builders.</em>
-          </h1>
-          <p className="mt-3.5 max-w-[60ch] text-[18px] leading-[1.5] text-[#5C5147]">
-            A published ranking of every contributor by total earned — across
-            public bounties, projects and hackathon tracks. Refreshed weekly,
-            paid in USDC.
-          </p>
-        </section>
+                <span className="flex items-center gap-2.5 text-[12px] font-semibold tracking-[0.2em] text-[#6B7A4F] uppercase before:h-[1.5px] before:w-[18px] before:bg-[#6B7A4F] before:content-['']">
+                  The Leaderboard
+                </span>
+                <h1 className="mt-4 font-serif text-[clamp(36px,5vw,58px)] leading-[1.02] font-normal tracking-[-0.025em] text-[#221A14]">
+                  Where you stand among{' '}
+                  <em className="text-[#C4502E] italic">the top builders.</em>
+                </h1>
+                <p className="mt-3.5 max-w-[60ch] text-[18px] leading-[1.5] text-[#5C5147]">
+                  A published ranking of every contributor by total earned —
+                  across public bounties and projects. Refreshed weekly, paid in
+                  USDC.
+                </p>
+              </section>
 
-        <div className="mt-9 flex w-full flex-col items-start gap-3">
-          <FilterRow
-            skill={skill}
-            setSkill={(value: SKILL) => setSkill(value)}
-            timeframe={timeframe}
-            setTimeframe={(value: TIMEFRAME) => setTimeframe(value)}
-            onSearch={setSearch}
-            isSearchLoading={isSearchLoading}
-            search={curSearch || ''}
-          />
-          <RanksTable
-            loading={loading}
-            userRank={userRank}
-            skill={skill}
-            rankings={results}
-            search={search}
-          />
-          <Pagination
-            count={count}
-            page={page}
-            setPage={(v: number) => setPage(v)}
-          />
-            </div>
+              <div className="mt-9 flex w-full flex-col items-start gap-3">
+                <FilterRow
+                  skill={skill}
+                  setSkill={(value: SKILL) => setSkill(value)}
+                  timeframe={timeframe}
+                  setTimeframe={(value: TIMEFRAME) => setTimeframe(value)}
+                  onSearch={setSearch}
+                  isSearchLoading={isSearchLoading}
+                  search={curSearch || ''}
+                />
+                <RanksTable
+                  loading={loading}
+                  userRank={userRank}
+                  skill={skill}
+                  rankings={results}
+                  search={search}
+                />
+                <Pagination
+                  count={count}
+                  page={page}
+                  setPage={(v: number) => setPage(v)}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -208,9 +202,9 @@ export const getServerSideProps: GetServerSideProps = async ({
     ...(search
       ? {
           OR: [
-            { user: { username: { contains: search } } },
-            { user: { firstName: { contains: search } } },
-            { user: { lastName: { contains: search } } },
+            { user: { username: { contains: search, mode: 'insensitive' } } },
+            { user: { firstName: { contains: search, mode: 'insensitive' } } },
+            { user: { lastName: { contains: search, mode: 'insensitive' } } },
           ],
         }
       : {}),

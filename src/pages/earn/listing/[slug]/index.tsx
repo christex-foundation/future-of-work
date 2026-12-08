@@ -1,6 +1,6 @@
+import type { DehydratedState } from '@tanstack/react-query';
 import {
   dehydrate,
-  type DehydratedState,
   HydrationBoundary,
   QueryClient,
 } from '@tanstack/react-query';
@@ -9,7 +9,6 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 
 import { JsonLd } from '@/components/shared/JsonLd';
-import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { ListingPageLayout } from '@/layouts/Listing';
 import { getSubmissionCount } from '@/pages/api/listings/[listingId]/submission-count';
 import { getWinningSubmissionsByListingId } from '@/pages/api/listings/[listingId]/winners';
@@ -23,7 +22,7 @@ import { ListingPop } from '@/features/conversion-popups/components/ListingPop';
 import { DescriptionUI } from '@/features/listings/components/ListingPage/DescriptionUI';
 import { listingWinnersQuery } from '@/features/listings/queries/listing-winners';
 import { submissionCountQuery } from '@/features/listings/queries/submission-count';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 
 const ListingWinners = dynamic(
   () =>
@@ -76,13 +75,6 @@ function ListingDetails({
               <ListingWinners bounty={initialListing} />
             </div>
           )}
-          {initialListing?.Hackathon?.slug === 'redacted' && (
-            <ExternalImage
-              src="/hackathon/redacted/redacted-listing-banner"
-              alt="Redacted Listing Banner"
-              className="mt-4"
-            />
-          )}
           <DescriptionUI
             description={initialListing?.description}
             isPro={
@@ -106,6 +98,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   } catch (e) {
     console.error(e);
     listingData = null;
+  }
+  if (!listingData) {
+    return { notFound: true };
   }
   const queryClient = new QueryClient();
   if (listingData?.id) {

@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
@@ -24,7 +24,7 @@ import { cn } from '@/utils/cn';
 
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type ScoutRowType } from '../../types';
+import type { ScoutRowType } from '../../types';
 import { InviteButton } from './InviteButton';
 
 const formatter = new Intl.NumberFormat('en-US', {

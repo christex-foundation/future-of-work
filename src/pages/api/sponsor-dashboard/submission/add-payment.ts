@@ -1,14 +1,20 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
+import {
+  appendPaymentDetail,
+  maxPaymentTranche,
+  totalLatestPaymentAmount,
+} from '@/features/sponsor-dashboard/utils/paymentRecord';
 import { validatePayment } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
 
@@ -67,7 +73,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       currentSubmission.listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const { listing, user, winnerPosition } = currentSubmission;
@@ -82,13 +89,19 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         });
       }
     } else {
-      const existingPayments =
-        (currentSubmission.paymentDetails as any[]) || [];
-      const existingTranches = existingPayments.map((p) => p.tranche);
+      const existingPayments = currentSubmission.paymentDetails;
       const newTranche = paymentDetail.tranche;
-      const expectedNextTranche = existingTranches.length + 1;
+      const expectedNextTranche = maxPaymentTranche(existingPayments) + 1;
+      const trancheAlreadyRecorded =
+        Array.isArray(existingPayments) &&
+        existingPayments.some(
+          (payment) =>
+            payment &&
+            typeof payment === 'object' &&
+            (payment as { tranche?: number }).tranche === newTranche,
+        );
 
-      if (newTranche !== expectedNextTranche) {
+      if (!trancheAlreadyRecorded && newTranche !== expectedNextTranche) {
         logger.warn(
           `Project tranche ${newTranche} is not the expected next tranche ${expectedNextTranche}`,
         );
@@ -152,17 +165,36 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       });
     }
 
-    const finalPaymentDetails = isProject
-      ? [
-          ...((currentSubmission.paymentDetails as any[]) || []),
-          ...paymentDetails,
-        ]
-      : paymentDetails;
-
-    const totalAllPayments = finalPaymentDetails.reduce(
-      (sum, payment) => sum + payment.amount,
-      0,
+    const recordedBy = userId ?? '';
+    let finalPaymentDetails = appendPaymentDetail(
+      currentSubmission.paymentDetails,
+      {
+        txId: paymentDetail.txId,
+        amount: paymentDetail.amount,
+        tranche: paymentDetail.tranche,
+      },
+      recordedBy,
     );
+    for (const extra of paymentDetails.slice(1)) {
+      if (
+        !extra?.txId ||
+        typeof extra.amount !== 'number' ||
+        typeof extra.tranche !== 'number'
+      ) {
+        continue;
+      }
+      finalPaymentDetails = appendPaymentDetail(
+        finalPaymentDetails,
+        {
+          txId: extra.txId,
+          amount: extra.amount,
+          tranche: extra.tranche,
+        },
+        recordedBy,
+      );
+    }
+
+    const totalAllPayments = totalLatestPaymentAmount(finalPaymentDetails);
     const isFullyPaid = totalAllPayments >= winnerReward;
 
     logger.debug(`Updating submission with ID: ${id}`);
@@ -204,10 +236,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         error,
       )}`,
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while updating payment of a submission ${id}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

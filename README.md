@@ -1,268 +1,69 @@
-<div align="center">
+# Future of Work
 
-![Superteam Earn Icon](/public/assets/square-logo-color.svg)
+This repository is a public fork of [SuperteamDAO/earn](https://github.com/SuperteamDAO/earn). Christex Foundation maintains it as the SLDTP platform. The licence is GNU AGPL version 3. The terms are the verbatim [`LICENSE`](LICENSE) file. Fork notes live in [fork and upstream sync](docs/fork-and-upstream-sync.md).
 
-  <h2>Superteam Earn</h2>
-  <p>
-    <strong>An open source platform connecting crypto founders with elite talent to create bounties, and accelerate project completion</strong>
-  </p>
-  
-  ![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)
-  ![GitHub issues](https://img.shields.io/github/issues-raw/SuperteamDAO/earn)
-  ![GitHub pull requests](https://img.shields.io/github/issues-pr/SuperteamDAO/earn)
-  [![Follow](https://img.shields.io/twitter/follow/superteamearn.svg?style=social)](https://twitter.com/superteamearn)
-</div>
+## What the project is
 
-## Fork and upstream sync
+Future of Work is the Sierra Leone Digital Talent Platform (SLDTP). It is a learning, jobs, and reporting product on this Earn fork. New product code lives in `src/sldtp/`. The Earn job board stays in `src/features`. Project docs start at [docs/README.md](docs/README.md).
 
-This repository is a public fork of [SuperteamDAO/earn](https://github.com/SuperteamDAO/earn). It is licensed under the GNU AGPL version 3. The terms are the verbatim [`LICENSE`](LICENSE) file. Christex Foundation maintains the fork as the SLDTP platform. The integration line is `main`: the Daybreak work, formerly the `redesign` branch.
+## Prerequisites
 
-- [Fork and upstream-sync strategy](docs/fork-and-upstream-sync.md)
-- [Upstream leverage review](docs/upstream-leverage-review.md)
-- [ADR 0002: Fork code rules](docs/adr/0002-fork-code-rules.md)
+Install [mise](https://mise.jdx.dev/). `mise.toml` pins Node 24 and pnpm 10.34.9. You also need Postgres 17. A Neon branch is the default. Local Postgres 17 is fine.
 
-The setup notes below are the upstream Earn instructions and still describe this tree.
+## Setup
 
-## 🔗Official Links
+Put `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `.env`. Use the names in [`.env.example`](.env.example). `mise run setup` copies `.env.example` to `.env` only when `.env` is missing. It does not overwrite an existing `.env`.
 
-- <img src="https://earn.superteam.fun/favicon.ico" title="Superteam Earn Icon" alt="superteam-earn-icon" width="24" height="24" /> Superteam Earn website - [https://earn.superteam.fun](https://earn.superteam.fun)
-- <img src="https://superteam.fun/favicon.png" title="Superteam Icon" alt="superteam-icon" width="24" height="24" /> Superteam website - [https://superteam.fun](https://superteam.fun)
-- <img src="https://x.com/favicon.ico" title="Superteam Earn X Icon" alt="superteam-earn-x-icon" width="24" height="24" /> Superteam Earn X/Twitter - [https://x.com/superteamearn](https://x.com/superteamearn)
+The seed needs the host guard in [Load synthetic QA data](docs/dev-staging-data.md). When `PRODUCTION_DATABASE_URL` is unset, set `STAGING_NEON_ENDPOINT` to the host of `DATABASE_URL`.
 
-## 🛠️Development Setup
+```bash
+mise run setup
+```
 
-### Prerequisites
+That command installs the tools in `mise.toml` and runs `pnpm install --frozen-lockfile`. It applies Prisma migrations to your Postgres 17 database. It then runs `prisma/seed.ts` with `SEED_ALLOW=staging`. The seed is synthetic and idempotent. It refuses to run when `APP_ENV`, `NODE_ENV`, or `VERCEL_ENV` is production.
 
-- <img src="https://avatars.githubusercontent.com/u/9950313" title="NodeJS" alt="nodejs" width="28" height="28" /> [NodeJS](https://nodejs.org/en)
-- <img src="https://avatars.githubusercontent.com/u/2452804" title="MySQL" alt="mysql" width="28" height="28" /> [MySQL](https://www.mysql.com)
-- <img src="https://avatars.githubusercontent.com/u/21320719" title="pnpm" alt="pnpm" width="28" height="28" /> [pnpm](https://pnpm.io)
-- <img src="https://avatars.githubusercontent.com/u/81824329" title="Privy" alt="privy" width="28" height="28" /> [Privy](https://www.privy.io)
-- <img src="https://avatars.githubusercontent.com/u/1460763" title="Cloudinary" alt="cloudinary" width="28" height="28" /> [Cloudinary](https://cloudinary.com)
-- <img src="https://avatars.githubusercontent.com/u/109384852" title="Resend" alt="resend" width="28" height="28" /> [Resend](https://resend.com)
+## Environment variables needed
 
-### Getting Started
+Names only. Values stay in your `.env`. The full list of names is [`.env.example`](.env.example).
 
-1. Clone the repository into a public Github repository (or fork it):
+Needed to migrate, seed, and run:
 
-   ```bash
-   git clone https://github.com/SuperteamDAO/earn.git
-   ```
+- `DATABASE_URL`
+- `DATABASE_URL_UNPOOLED`
+- `APP_ENV`
+- `NEXT_PUBLIC_SITE_URL`
 
-2. Navigate to the project directory:
+Needed for the seed host guard when `PRODUCTION_DATABASE_URL` is unset:
 
-   ```bash
-   cd earn
-   ```
+- `STAGING_NEON_ENDPOINT`
 
-3. Install the dependencies:
+`mise run setup` sets `SEED_ALLOW=staging` for the seed step. Do not set `SEED_ALLOW` in a production environment.
 
-   ```bash
-   pnpm i
-   ```
+Sign-in, media, and wallet features need the Privy, Cloudinary, and RPC names in `.env.example`. Do not set `RESEND_API_KEY` outside production. Outside production the app logs the template name and does not send.
 
-4. Install the MariaDB adapter (required for local MySQL development):
+## How to run
 
-   ```bash
-   pnpm add @prisma/adapter-mariadb
-   ```
+```bash
+mise run dev
+```
 
-   Then, uncomment the MariaDB adapter code in `src/prisma.ts`:
-   - Line 1: Uncomment the `PrismaMariaDb` import
-   - Lines 35-44: Uncomment the URL parsing and adapter creation code
-   - Line 47: Uncomment the `adapter` parameter in `PrismaClient`
+That command runs `pnpm dev`. `pnpm dev` starts `next dev`. Open the origin in `NEXT_PUBLIC_SITE_URL`. `GET /healthz` returns 200 when the database answers.
 
-5. Set up your `.env` file.
+## How to test
 
-- Start by copying the `.env.example` file to a new file named `.env`. This file will store your local environment settings.
-- Database setup:
+```bash
+pnpm lint
+pnpm check-types
+node scripts/ci/check-ts-ratchet.mjs
+pnpm test
+pnpm test:db
+```
 
-  **Option 1: Local MySQL (Recommended for Development)**
+`pnpm test:db` needs Postgres 17. After seed, scan with `node scripts/staging-checks.mjs scan`. You should see `pass synthetic-scan`. See [Load synthetic QA data](docs/dev-staging-data.md).
 
-  The app automatically detects your database type based on `DATABASE_URL`. Choose your platform:
+## How to deploy
 
-  <details>
-  <summary><b>🍎 macOS</b></summary>
-  1. Install MySQL using Homebrew:
+The app deploys on Vercel. The database is Postgres 17. See [Deployment](docs/architecture/deployment.md).
 
-  ```bash
-  brew install mysql
-  ```
+`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, and `bundle`.
 
-  2. Start MySQL service:
-
-     ```bash
-     brew services start mysql
-     ```
-
-  3. Create database:
-
-     ```bash
-     mysql -u root -e "CREATE DATABASE earn_db"
-     ```
-
-  4. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root@localhost:3306/earn_db'
-     ```
-     </details>
-
-  <details>
-  <summary><b>🪟 Windows</b></summary>
-  1. **Option A: Using MySQL Installer (Recommended for beginners)**
-     - Download [MySQL Community Server Installer](https://dev.mysql.com/downloads/installer/)
-     - Run the installer and choose "Developer Default"
-     - Set root password when prompted (remember this!)
-     - Complete installation
-  2. **Option B: Using Package Manager**
-
-  ```powershell
-  # Using Chocolatey
-  choco install mysql
-
-  # OR using winget
-  winget install Oracle.MySQL
-  ```
-
-  3. Start MySQL (if not already running):
-     - Open "Services" app (Win + R, type `services.msc`)
-     - Find "MySQL" service and start it
-
-     OR via command line:
-
-     ```powershell
-     net start MySQL
-     ```
-
-  4. Create database:
-
-     ```powershell
-     mysql -u root -p -e "CREATE DATABASE earn_db"
-     ```
-
-     Enter your root password when prompted.
-
-  5. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root:YOUR_PASSWORD@localhost:3306/earn_db'
-     ```
-     Replace `YOUR_PASSWORD` with your MySQL root password.
-     </details>
-
-  <details>
-  <summary><b>🐧 Linux</b></summary>
-
-  **Ubuntu/Debian:**
-
-  ```bash
-  # Install MySQL
-  sudo apt update
-  sudo apt install mysql-server
-
-  # Start MySQL service
-  sudo systemctl start mysql
-  sudo systemctl enable mysql
-
-  # Secure installation (optional but recommended)
-  sudo mysql_secure_installation
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
-
-  # Create user (optional, for better security)
-  sudo mysql -e "CREATE USER 'earnuser'@'localhost' IDENTIFIED BY 'your_password';"
-  sudo mysql -e "GRANT ALL PRIVILEGES ON earn_db.* TO 'earnuser'@'localhost';"
-  sudo mysql -e "FLUSH PRIVILEGES;"
-  ```
-
-  **Fedora/RHEL/CentOS:**
-
-  ```bash
-  # Install MySQL
-  sudo dnf install mysql-server  # or 'yum' for older versions
-
-  # Start MySQL service
-  sudo systemctl start mysqld
-  sudo systemctl enable mysqld
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
-  ```
-
-  **Set `DATABASE_URL` in `.env`:**
-
-  ```
-  # If using root:
-  DATABASE_URL='mysql://root@localhost:3306/earn_db'
-
-  # If you created a user:
-  DATABASE_URL='mysql://earnuser:your_password@localhost:3306/earn_db'
-  ```
-
-  </details>
-
-  **After setting up MySQL, generate Prisma client:**
-
-  ```bash
-  npx prisma generate && npx prisma db push
-  ```
-
-  **Option 2: Cloud MySQL Database**
-
-  If you prefer not to run MySQL locally, you can use cloud services (all have free tiers):
-  - <img src="https://avatars.githubusercontent.com/u/66716858" title="Railway" alt="railway" width="28" height="28" /> [Setup MySQL with Railway](https://docs.railway.app/guides/mysql)
-  - <img src="https://avatars.githubusercontent.com/u/36424661" title="Render" alt="render" width="28" height="28" /> [Setup MySQL with Render](https://docs.render.com/deploy-mysql)
-  - [Setup MySQL with PlanetScale](https://planetscale.com/)
-
-  Then set `DATABASE_URL` in `.env` with the connection string from your cloud provider.
-
-- <img src="https://avatars.githubusercontent.com/u/81824329" title="Privy" alt="privy" width="28" height="28" /> [Privy](https://www.privy.io/) setup:
-  - Create a new privy app, Client Side Web App
-  - Add env variables `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET`
-  - Update the setting to include server side environment
-  - Add env variable `PRIVY_VERIFICATION_KEY` (hidden under 'Verify with key instead' in Privy App settings)
-  - Enable Solana External Wallets and Google social sign in
-  -
-- <img src="https://avatars.githubusercontent.com/u/109384852" title="Resend" alt="resend" width="28" height="28" /> [Resend](https://resend.com) setup:
-  - To obtain your `RESEND_API_KEY`, visit the Resend dashboard.
-- <img src="https://avatars.githubusercontent.com/u/1460763" title="Cloudinary" alt="cloudinary" width="28" height="28" /> [Cloudinary](https://cloudinary.com/) setup:
-  - To obtain your `CLOUDINARY_*` API keys, visit the Cloudinary dashboard.
-- <img src="https://avatars.githubusercontent.com/u/109384852" title="Jupiter" alt="jupiter" width="28" height="28" /> [Jupiter](https://jup.ag/) API setup:
-  - Visit [portal.jup.ag](https://portal.jup.ag) to generate a free API key
-  - Add `JUPITER_API_KEY` to your `.env` file
-  - Required for token price fetching functionality
-- Set up Solana RPC WebSocket URL:
-  - Set `NEXT_PUBLIC_RPC_WS_URL` in your `.env` file. This is required for wallet-related features.
-  - You can use a public RPC endpoint or get one from providers like [Helius](https://helius.dev/), [Triton.one](https://triton.one/).
-    ```
-    NEXT_PUBLIC_RPC_WS_URL='wss://api.mainnet-beta.solana.com?api-key=abc-xyz'
-    ```
-    > **Note:** Public endpoints have rate limits. For development, consider using devnet: `wss://api.devnet.solana.com`
-
-❗NOTE: If you are facing any issues with setup, feel free to contact [Abhishek](https://twitter.com/abhwshek) or [Jayesh](https://twitter.com/jayeshvp24)
-
-6. Run the development server
-   ```bash
-   pnpm dev
-   ```
-
-## ⭐Contributing
-
-We welcome contributions from everyone! Whether it's submitting an issue, a pull request, or suggesting new ideas, your input is highly valued. Check out our [contributing guide](CONTRIBUTING.md) for guidelines on how to proceed.
-
-Facing an issue? Please feel free to reach out to [Abhishek](https://twitter.com/abhwshek), [Jayesh](https://twitter.com/jayeshvp24) or [Pratik](https://twitter.com/jayeshvp24)
-
-### Why should you contribute to Earn?
-
-- Consistent, good-quality contributions will earn you [contributor](https://docs.superteam.fun/the-superteam-handbook/getting-started/community-structure) status in the Superteam of your preference! Contributors get special access to channels on Discord, preferential entry to events, and is a great stepping stone to becoming a Superteam member.
-- Get [XP](https://docs.superteam.fun/the-superteam-handbook/community/the-reputation-system) if you're already a Superteam Member or Contributor
-- Unwavering love and support from the Superteam Earn team!
-
-### Contributors
-
-<a href="https://github.com/SuperteamDAO/earn/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=SuperteamDAO/earn" />
-</a>
-
-## 📊Repo Activity
-
-<img width="100%" src="https://repobeats.axiom.co/api/embed/a82375612cac34000c44afc158c634bc0802a712.svg" />

@@ -10,7 +10,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -29,9 +29,10 @@ import {
 import { Tooltip } from '@/components/ui/tooltip';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import type { UserSponsor } from '@/interface/userSponsor';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 import { api } from '@/lib/api';
-import { type Role } from '@/prisma/enums';
+import type { Role } from '@/prisma/enums';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -535,5 +536,7 @@ const MemberActionsMenu = ({
     </div>
   );
 };
+
+export const getServerSideProps = withSponsorGssp();
 
 export default Index;

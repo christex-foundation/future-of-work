@@ -1,11 +1,11 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ChevronLeft, Eye, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useWatch } from 'react-hook-form';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -24,7 +24,7 @@ import { PrePublish } from '../Form/PrePublish/Modal';
 import { StatusBadge } from './StatusBadge';
 
 export function Header() {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
 
   const isDraftSaving = useAtomValue(isDraftSavingAtom);
@@ -75,7 +75,7 @@ export function Header() {
                   {isDraftSaving ? (
                     <Loader2 className="mx-auto h-4 w-4 animate-spin" />
                   ) : (
-                    <>{!hideAutoSave && !!id ? 'auto saved' : ''}</>
+                    <>{!hideAutoSave && id ? 'auto saved' : ''}</>
                   )}
                 </p>
               )}

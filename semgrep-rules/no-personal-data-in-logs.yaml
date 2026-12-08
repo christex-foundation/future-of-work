@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Pair this file with no-personal-data-in-logs.ts. CI runs `semgrep --test semgrep-rules`.
+rules:
+  - id: no-personal-data-in-logs
+    message: >-
+      Do not pass personal-data fields to logger. Banned keys include email,
+      phone, nin, gender, disability, date of birth, and address.
+    severity: ERROR
+    languages:
+      - typescript
+      - javascript
+    metadata:
+      cwe: "CWE-532"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              logger.$METHOD(..., { ..., $KEY: $VAL, ... }, ...)
+          - pattern: |
+              logger.$METHOD(..., { ..., $KEY, ... }, ...)
+          - pattern: |
+              logger.$METHOD(..., { ..., $NEST: { ..., $KEY: $VAL, ... } }, ...)
+          - pattern: |
+              logger.$METHOD(..., { ..., $NEST: { ..., $KEY, ... } }, ...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(debug|info|warn|error)$
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)^(email|phone|telephone|mobile|nin|nationalid|national_id|nationalidhmac|nationalidlast4|national_id_hmac|national_id_last4|gender|disability|disabilitywgss|disability_wgss|dateofbirth|date_of_birth|dob|birthdate|birth_date|address|homeaddress|streetaddress|residentialaddress)$

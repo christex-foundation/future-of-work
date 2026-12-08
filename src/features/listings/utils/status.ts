@@ -1,6 +1,6 @@
 import { calculateTotalPrizes } from '@/features/listing-builder/utils/rewards';
 
-import { type Listing, type ListingWithSubmissions } from '../types';
+import type { Listing, ListingWithSubmissions } from '../types';
 import { isDeadlineOver } from './deadline';
 
 export const getListingDraftStatus = (
@@ -17,15 +17,12 @@ export const getListingDraftStatus = (
 
 export const getListingTypeLabel = (type: string) => {
   if (type === 'project') return 'Project';
-  if (type === 'hackathon') return 'Hackathon';
   if (type === 'bounty') return 'Bounty';
-  if (type === 'grant') return 'Grant';
   return;
 };
 
 export const getListingStatus = (
   listing: Listing | ListingWithSubmissions | any,
-  isGrant?: boolean,
 ) => {
   if (!listing) return 'Draft';
 
@@ -45,8 +42,6 @@ export const getListingStatus = (
     if (!listing?.publishedAt) return 'Draft';
     else return 'Unpublished';
   }
-  if (listing?.type === 'grant' || isGrant) return 'In Progress';
-
   switch (listingStatus) {
     case 'CLOSED':
       return 'Closed';

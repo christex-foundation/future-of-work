@@ -6,8 +6,6 @@ import { Separator } from '@/components/ui/separator';
 import { useUser } from '@/store/user';
 
 import { userStatsQuery } from '@/features/home/queries/user-stats';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
-
 import { ProIntro } from './ProIntro';
 import { ProPerksCards } from './ProPerksCard';
 
@@ -64,19 +62,6 @@ const ProEligibility = ({ totalWinnings }: { totalWinnings: number }) => {
           )}
         </div>
       </div>
-      <div className="mt-4 flex items-center gap-4">
-        <CircularProgress
-          className="size-6 shrink-0"
-          value={0}
-          color="#6366f1"
-          thickness={2}
-        />
-        <div className="flex flex-col">
-          <p className="text-sm text-slate-500">
-            Become a Superteam member of your region
-          </p>
-        </div>
-      </div>
     </>
   );
 };
@@ -85,13 +70,11 @@ export const ProSidebar = () => {
   const { data: stats, isLoading: isStatsLoading } = useQuery(userStatsQuery);
   const { user, isLoading: isUserLoading } = useUser();
   const isPro = user?.isPro;
-  const hasEligibleMembership = isEligiblePeopleType(user?.people?.type);
 
   const isProEligibilityLoading = isUserLoading || isStatsLoading;
 
   const isUserEligibleForPro =
-    !isPro &&
-    ((stats && (stats.totalWinnings ?? 0) >= 1000) || hasEligibleMembership);
+    !isPro && stats && (stats.totalWinnings ?? 0) >= 1000;
   const sidebarClassName =
     'flex w-full flex-col py-3 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:min-h-0 lg:w-130 lg:border-l lg:border-slate-100 lg:pl-5';
 

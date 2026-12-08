@@ -1,13 +1,12 @@
 // used for api route, dont add use client here.
-import logger from '@/lib/logger';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
-import { type SponsorsModel } from '@/prisma/models/Sponsors';
-import { type UserModel } from '@/prisma/models/User';
+import logger from '@/lib/server/log';
+import type { SponsorsModel } from '@/prisma/models/Sponsors';
+import type { UserModel } from '@/prisma/models/User';
 import { getTokenBySymbol } from '@/server/tokenList';
 
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 
-import { type ListingFormData } from '../types';
+import type { ListingFormData } from '../types';
 import {
   backendListingRefinements,
   createListingFormSchema,
@@ -17,13 +16,8 @@ import { checkSlug } from './getValidSlug';
 
 interface ListingValidatorParams {
   listing: ListingWithSponsor;
-  sponsor: SponsorsModel & {
-    chapter?: {
-      id: string;
-    } | null;
-  };
+  sponsor: SponsorsModel;
   user: UserModel;
-  hackathon: HackathonModel | undefined;
   isEditing: boolean;
   formData: any;
 }
@@ -31,25 +25,23 @@ export const validateListing = async ({
   listing,
   sponsor,
   user,
-  hackathon,
   isEditing,
   formData,
 }: ListingValidatorParams): Promise<ListingFormData> => {
   try {
-    const isST = !!sponsor?.chapter;
+    const isST = false;
     logger.info('Processing Listings ZOD Validation ', {
       id: listing.id,
+      sponsorSlug: sponsor.slug,
       isGod: user?.role === 'GOD',
       isEditing,
       isST,
-      hackathonId: hackathon?.id,
       pastListing: listing,
     });
     const listingSchema = createListingFormSchema({
       isGod: user?.role === 'GOD',
       isEditing,
       isST,
-      hackathons: hackathon ? [hackathon] : [],
       pastListing: isEditing ? (listing as any) : undefined,
     });
     const innerSchema = listingSchema._def.schema.omit({
@@ -62,7 +54,7 @@ export const validateListing = async ({
       sponsorId: true,
     });
     const superValidator = innerSchema.superRefine(async (data, ctx) => {
-      await createListingRefinements(data, ctx, hackathon ? [hackathon] : []);
+      await createListingRefinements(data, ctx);
       await backendListingRefinements(data, ctx, checkSlug, async (token) =>
         Boolean(await getTokenBySymbol(token)),
       );

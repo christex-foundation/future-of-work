@@ -1,10 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/server/log';
+import { safeFetch } from '@/lib/server/safe-fetch';
+import type { JupiterToken } from '@/server/tokenList';
 import {
   addVerifiedJupiterToken,
   getTokenList,
   normalizeTokenIcon,
-  type JupiterToken,
   searchTokenList,
 } from '@/server/tokenList';
 import { setCacheHeaders } from '@/utils/cacheControl';
@@ -12,21 +14,20 @@ import { sortJupiterTokenSearchResults } from '@/utils/tokenSearch';
 
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
-const JUPITER_TOKEN_SEARCH_URL = 'https://api.jup.ag/tokens/v2/search';
-
 async function searchJupiterTokens(
   query: string,
   options?: { normalizeIcons?: boolean },
 ): Promise<JupiterToken[]> {
-  const response = await fetch(
-    `${JUPITER_TOKEN_SEARCH_URL}?query=${encodeURIComponent(query)}`,
+  const response = await safeFetch(
+    `https://api.jup.ag/tokens/v2/search?query=${encodeURIComponent(query)}`,
+    { allowHosts: ['api.jup.ag'] },
   );
 
   if (!response.ok) {
     throw new Error('Failed to search Jupiter tokens');
   }
 
-  const tokens = (await response.json()) as JupiterToken[];
+  const tokens = (await response.json()) as JupiterToken[]; // nosemgrep: christex.scs.rule6.raw-json-unparsed -- remote response.json, not request.json
   if (!Array.isArray(tokens)) return [];
 
   const normalizedTokens =
@@ -41,7 +42,7 @@ async function searchJupiterTokens(
 }
 
 const handleError = (error: unknown, res: NextApiResponse) => {
-  console.error('Failed to load token metadata', error);
+  logger.error('Failed to load token metadata', error);
   return res.status(500).json({ error: 'Failed to load token metadata' });
 };
 

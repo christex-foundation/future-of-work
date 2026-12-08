@@ -1,8 +1,9 @@
 import { useLoginWithEmail } from '@privy-io/react-auth';
 import { useSetAtom } from 'jotai';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import React, { useState } from 'react';
+import posthog from '@/lib/analytics';
+import type React from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import {
 import { cn } from '@/utils/cn';
 
 import { loginEventAtom } from '../atoms';
+import { useAuth } from '../use-auth';
 import { checkEmailValidity, validateEmailRegex } from '../utils/email';
 import { handleUserCreation } from '../utils/handleUserCreation';
 
@@ -22,7 +24,22 @@ interface LoginProps {
   onSuccess?: () => void;
 }
 
-export const EmailSignIn = ({ redirectTo, onSuccess }: LoginProps) => {
+export const EmailSignIn = (props: LoginProps) => {
+  const { mounted } = useAuth();
+  if (!mounted) {
+    return (
+      <Button
+        className="ph-no-capture mt-3 h-12 w-full rounded-[13px] bg-[#2C3A2E] text-[15px] font-semibold text-[#FBF7EF] shadow-none"
+        disabled
+      >
+        <span>Loading&hellip;</span>
+      </Button>
+    );
+  }
+  return <EmailSignInForm {...props} />;
+};
+
+const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
   const [email, setEmail] = useState('');
   const [isEmailValid, setIsEmailValid] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -162,7 +179,11 @@ export const EmailSignIn = ({ redirectTo, onSuccess }: LoginProps) => {
         disabled={isLoading}
         onClick={handleEmailSignIn}
       >
-        {isLoading ? <span>Loading&hellip;</span> : <span>Continue &rarr;</span>}
+        {isLoading ? (
+          <span>Loading&hellip;</span>
+        ) : (
+          <span>Continue &rarr;</span>
+        )}
       </Button>
       {emailError && (
         <p className="mt-2 text-center text-xs leading-[0.9rem] text-[#C4502E]">

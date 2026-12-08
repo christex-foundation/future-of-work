@@ -13,7 +13,7 @@ import {
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
 
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { ReportListing } from './ReportListing';
 import { ShareListing } from './ShareListing';
 
@@ -51,7 +51,6 @@ export function SecondaryOptions({
         </DropdownMenuContent>
       </DropdownMenu>
       <ShareListing
-        source="listing"
         listing={listing}
         open={shareOpen}
         onOpenChange={setShareOpen}

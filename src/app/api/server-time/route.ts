@@ -1,6 +1,14 @@
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export const runtime = 'edge';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+
+export const runtime = 'nodejs';
+
+const SERVER_TIME_PATH = '/api/server-time';
+if (!PUBLIC_ROUTES.has(SERVER_TIME_PATH)) {
+  throw new Error(`${SERVER_TIME_PATH} must stay on the public-route list`);
+}
 
 export async function GET(_request: NextRequest) {
   if (process.env.IS_LOCAL === 'true') {
@@ -29,7 +37,7 @@ export async function GET(_request: NextRequest) {
         timezone: 'UTC',
       });
     } catch (error) {
-      console.error(
+      logger.error(
         'External time service failed, falling back to system time:',
         error,
       );

@@ -1,5 +1,5 @@
 import { InfoIcon, Pencil } from 'lucide-react';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 
@@ -10,10 +10,11 @@ import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SponsorType } from '@/interface/sponsor';
+import type { SponsorType } from '@/interface/sponsor';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
-import { getSponsorStats, type SponsorStats } from '@/pages/api/sponsors/stats';
+import type { SponsorStats } from '@/pages/api/sponsors/stats';
+import { getSponsorStats } from '@/pages/api/sponsors/stats';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -22,13 +23,10 @@ import {
   generateBreadcrumbListSchema,
   generateSponsorOrganizationSchema,
 } from '@/utils/json-ld';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
-
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
-import {
-  type EmptySectionFilters,
-  ListingsSection,
-} from '@/features/listings/components/ListingsSection';
+import type { EmptySectionFilters } from '@/features/listings/components/ListingsSection';
+import { ListingsSection } from '@/features/listings/components/ListingsSection';
 
 interface Props {
   sponsor: SponsorType;
@@ -68,7 +66,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
   const getTwitterIntentUrl = () => {
     const twitterHandle = twitter ? twitter.split('/').pop() : name;
     const sponsorHandle = `@${twitterHandle}`;
-    const message = `Would love to contribute to ${sponsorHandle}\nHow about you add a listing on @SuperteamEarn!`;
+    const message = `Would love to contribute to ${sponsorHandle}\nHow about you add a listing on Future of Work!`;
     return `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}`;
   };
 
@@ -144,8 +142,8 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
       lead: true,
     },
     { k: 'Completion rate', v: completionStr },
-    stats?.totalListingsAndGrants != null
-      ? { k: 'Listings posted', v: fmtNum(stats.totalListingsAndGrants) }
+    stats?.totalListings != null
+      ? { k: 'Listings posted', v: fmtNum(stats.totalListings) }
       : null,
     stats?.totalSubmissionsAndApplications != null
       ? { k: 'Submissions', v: fmtNum(stats.totalSubmissionsAndApplications) }
@@ -161,7 +159,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
           <Meta
             title={`${name} Opportunities | Future of Work`}
             description={`Check out all of ${name}'s latest earning opportunities on a single page.`}
-            canonical={`https://superteam.fun/earn/s/${sSlug}/`}
+            canonical={`${getURL()}earn/s/${sSlug}/`}
             og={ogImage.toString()}
           />
           <Head>
@@ -280,7 +278,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
         {bio && (
           <LinkTextParser
             text={bio}
-            className="mt-9 max-w-[58ch] font-serif text-[clamp(20px,2.4vw,27px)] leading-[1.4] font-normal break-normal tracking-[-0.01em] text-[#332b23]"
+            className="mt-9 max-w-[58ch] font-serif text-[clamp(20px,2.4vw,27px)] leading-[1.4] font-normal tracking-[-0.01em] break-normal text-[#332b23]"
           />
         )}
 
@@ -319,7 +317,6 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
             sponsorIndex
             customEmptySection={customEmptySection}
           />
-          <GrantsSection hideWhenEmpty type="sponsor" sponsor={sSlug} />
         </div>
 
         {/* CTA BAND */}
@@ -376,7 +373,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   }
 
   const sponsor = await prisma.sponsors.findUnique({
-    where: { slug },
+    where: { slug: lower(slug) },
     select: {
       id: true,
       name: true,

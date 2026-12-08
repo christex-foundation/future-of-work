@@ -1,12 +1,19 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { withPersonalCache } from '@/lib/cache-control';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
-export async function GET() {
+const PRO_PERKS_PATH = '/api/pro/perks';
+if (!PUBLIC_ROUTES.has(PRO_PERKS_PATH)) {
+  throw new Error(`${PRO_PERKS_PATH} must stay on the public-route list`);
+}
+
+async function getProPerks(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -41,4 +48,8 @@ export async function GET() {
       { status: 500 },
     );
   }
+}
+
+export async function GET(): Promise<Response> {
+  return withPersonalCache(getProPerks)();
 }

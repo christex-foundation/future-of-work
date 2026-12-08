@@ -1,6 +1,6 @@
 # Data flow
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections describe the beta. The field list is [data-model-final.md](../data-model-final.md).
+Checked against `develop` at `b6c208cf6`. **Planned** sections describe the beta. The field list is [data-model-final.md](../data-model-final.md).
 
 ## Current login
 
@@ -11,7 +11,7 @@ sequenceDiagram
   participant API as API route
   participant Token as getPrivyToken
   participant DB as Database
-  Browser->>Privy: Email code or Google
+  Browser->>Privy: Email code
   Privy-->>Browser: Access token and privy-token cookie
   Browser->>API: Bearer token via src/lib/api.ts
   API->>Token: withAuth or getUserSession
@@ -23,13 +23,17 @@ sequenceDiagram
 
 `getPrivyToken` reads `Authorization` first and the `privy-token` cookie second, then calls `privy.utils().auth().verifyAuthToken`. The client is the module-level `PrivyClient` in `src/lib/privy.ts`. First login today is `POST /api/user/create`, which creates the `User` row from `privyDid`.
 
-`User.role` is a free string. The super-admin check is `role === 'GOD'`. Employer membership is `UserSponsors` plus `User.currentSponsorId`. The next-auth `Account` and `Session` models hang off `People`, not `User`.
+`User.role` is a free string. The super-admin check is `role === 'GOD'`. Employer membership is `UserSponsors` plus `User.currentSponsorId`. The inherited `Account`, `Session` and `People` models are gone from this baseline.
 
 ## Current data
 
-`prisma/schema.prisma` has 42 models. `relationMode = "prisma"`, so MariaDB does not enforce foreign keys. There is no migrations directory. The root README still documents `prisma db push` for this inherited schema. [ADR-0005](../adr/0005-mariadb-prisma-migrations-only.md) replaces that with a fresh baseline and migrations only.
+`prisma/schema.prisma` is the kept-Earn Postgres baseline ([ADR-0032](../adr/0032-baseline-schema-rules.md)). `relationMode = "foreignKeys"`. The migration is `0000_baseline`. Payment and learning tables arrive as additive migrations after this PR. Staging and previews are reset to `0000_baseline` after the FND-09 PRs merge; production starts empty.
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
+
+## Planned reads and writes
+
+[ADR-0028](../adr/0028-data-access-layer.md) inserts `src/lib/server/data/` between the handler and the client. The handler builds an auth context from the Privy token, or it is on the public route list. The data function applies the owner or sponsor predicate and returns `null` when the row is missing or not owned. The handler maps `null` to 404. The login diagram above stays as it is until the wrappers stop querying `User` themselves.
 
 ## Planned login
 
@@ -41,7 +45,7 @@ sequenceDiagram
   participant Privy
   participant API as API route
   participant Session as getSessionUser
-  participant DB as MariaDB
+  participant DB as MySQL
   Browser->>Privy: Email address
   Privy-->>Browser: 6-digit code
   Browser->>Privy: Code

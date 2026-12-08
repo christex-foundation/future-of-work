@@ -2,7 +2,8 @@ import type { ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapte
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getPrivyToken } from './getPrivyToken';
@@ -14,7 +15,6 @@ type SessionResponse = {
     userId: string;
     userSponsorId: string;
     role: string;
-    hackathonId?: string;
   } | null;
 };
 
@@ -52,7 +52,6 @@ export async function getSponsorSession(
       select: {
         currentSponsorId: true,
         role: true,
-        hackathonId: true,
         id: true,
         isBlocked: true,
       },
@@ -87,7 +86,6 @@ export async function getSponsorSession(
         userId: user.id,
         userSponsorId: user.currentSponsorId,
         role: user.role,
-        hackathonId: user.hackathonId || undefined,
       },
     };
   } catch (error) {
@@ -112,7 +110,10 @@ export async function validateSession(
     return {
       error: NextResponse.json(
         { error: session.error },
-        { status: session.status },
+        {
+          status: session.status,
+          headers: { 'Cache-Control': PERSONAL_CACHE_CONTROL },
+        },
       ),
     };
   }

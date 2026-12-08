@@ -1,11 +1,12 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { submissionSchema } from '@/features/listings/utils/submissionFormSchema';
 import { validateSubmissionRequest } from '@/features/listings/utils/validateSubmissionRequest';
@@ -131,27 +132,14 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       logger.error(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
-      console.log(
+      logger.info(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
     }
 
     return res.status(200).json(result);
-  } catch (error: any) {
-    logger.error(
-      `User ${userId} unable to update submission: ${safeStringify(error)}`,
-    );
-
-    let statusCode = 403;
-    try {
-      JSON.parse(error.message);
-      statusCode = 400;
-    } catch {}
-
-    return res.status(statusCode).json({
-      error: error.message,
-      message: `Unable to update submission: ${error.message}`,
-    });
+  } catch (error: unknown) {
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

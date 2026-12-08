@@ -1,16 +1,9 @@
 import { z } from 'zod';
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-export const MAX_FILE_SIZE_LARGE = 15 * 1024 * 1024; // 15MB for event pictures
+export const MAX_FILE_SIZE_LARGE = 15 * 1024 * 1024;
 
-const imageSourceSchema = z.enum([
-  'user',
-  'sponsor',
-  'description',
-  'grant-event-pictures',
-  'grant-event-receipts',
-  'grant-agentic-receipts',
-]);
+const imageSourceSchema = z.enum(['user', 'sponsor', 'description']);
 
 const contentTypeSchema = z.enum([
   'image/jpeg',
@@ -25,12 +18,6 @@ const publicIdSchema = z
   .max(500, 'Public ID too long')
   .regex(/^[a-zA-Z0-9_\-/]+$/, 'Public ID contains invalid characters');
 
-const LARGE_FILE_SOURCES: string[] = [
-  'grant-event-pictures',
-  'grant-event-receipts',
-  'grant-agentic-receipts',
-];
-
 export const signRequestSchema = z
   .object({
     source: imageSourceSchema,
@@ -42,10 +29,7 @@ export const signRequestSchema = z
   .refine(
     (data) => {
       if (data.contentLength === undefined) return true;
-      const maxSize = LARGE_FILE_SOURCES.includes(data.source)
-        ? MAX_FILE_SIZE_LARGE
-        : MAX_FILE_SIZE;
-      return data.contentLength <= maxSize;
+      return data.contentLength <= MAX_FILE_SIZE;
     },
     {
       message: 'File size exceeds maximum allowed',

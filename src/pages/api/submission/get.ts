@@ -1,9 +1,10 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -26,7 +27,6 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
         ai: true,
         label: true,
         notes: true,
-        paymentDetails: true,
       },
     });
 
@@ -41,10 +41,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error fetching submission for user=${userId} and listingId=${id}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while getting the submission.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

@@ -1,7 +1,7 @@
 import { useMfaEnrollment, usePrivy } from '@privy-io/react-auth';
 import { ArrowLeft, ArrowUpRight, CopyIcon, X } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -15,9 +15,9 @@ import { cn } from '@/utils/cn';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
-import { type TokenAsset } from '../types/TokenAsset';
-import { type TxData } from '../types/TxData';
-import { type DrawerView } from '../types/WalletTypes';
+import type { TokenAsset } from '../types/TokenAsset';
+import type { TxData } from '../types/TxData';
+import type { DrawerView } from '../types/WalletTypes';
 import { WalletActivity } from './activity/WalletActivity';
 import { TokenList } from './tokens/TokenList';
 import { WithdrawFundsFlow } from './withdraw/WithdrawFundsFlow';
@@ -123,7 +123,6 @@ export function WalletDrawer({
       <SideDrawerContent className="w-screen overflow-hidden border-l border-[#E6DCC9] bg-[#FBF7EF] sm:w-120">
         <ScrollArea className="h-full overflow-y-auto">
           <div className="flex h-full flex-col">
-            {/* header */}
             <div
               className={cn(
                 'flex items-start justify-between gap-3 pt-6 pb-3',
@@ -155,11 +154,12 @@ export function WalletDrawer({
               </button>
             </div>
 
-            {/* balance card */}
             <div className={cn('pb-1', padding)}>
               <div
                 className="relative overflow-hidden rounded-[18px] p-6 text-[#FBF7EF]"
-                style={{ background: 'linear-gradient(160deg, #34433a, #2C3A2E)' }}
+                style={{
+                  background: 'linear-gradient(160deg, #34433a, #2C3A2E)',
+                }}
               >
                 <div
                   className="pointer-events-none absolute inset-0 opacity-[0.16]"
@@ -279,6 +279,7 @@ export function WalletDrawer({
                   href="mailto:eng@christex.foundation"
                   className="text-[#C4502E] underline hover:text-[#C4502E]/80"
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   eng@christex.foundation
                 </a>

@@ -1,10 +1,15 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { internalErrorBody } from '@/lib/server/api-error';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { creditAggregate } from '@/features/credits/utils/creditAggregate';
 
-export async function GET(_request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  _request: NextRequest,
+) {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -26,9 +31,6 @@ export async function GET(_request: NextRequest) {
 
     return NextResponse.json({ balance });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || 'Internal Server Error' },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

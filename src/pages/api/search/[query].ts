@@ -1,9 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import { anyParentSkillExists } from '@/lib/server/data/json-filters';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { status as Status } from '@/prisma/enums';
-import { getChapterRegions } from '@/utils/chapterRegion';
+import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import {
@@ -11,15 +13,11 @@ import {
   getCombinedRegion,
   getParentRegions,
 } from '@/features/listings/utils/region';
-import { type GrantsSearch, type ListingSearch } from '@/features/search/types';
+import type { ListingSearch } from '@/features/search/types';
 
 // GOTTA SAVE FROM SQL INJECTION
 function checkInvalidItems(obj: object, arr: string[]): boolean {
   return arr.some((s) => !(s in obj));
-}
-
-function duplicateElements(array: string[], count: number) {
-  return array.flatMap((item) => Array(count).fill(item));
 }
 
 const Skills = {
@@ -37,9 +35,7 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
   );
 
   const bountiesLimit = (req.query.bountiesLimit as string) || 5;
-  const grantsLimit = (req.query.grantsLimit as string) || 2;
   const bountiesOffset = (req.query.bountiesOffset as string) || null;
-  const grantsOffset = (req.query.grantsOffset as string) || null;
 
   let userRegion = req.query.userRegion
     ? (req.query.userRegion as string).split(',')
@@ -53,15 +49,15 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
 
   const statusQuery = [];
   if (statusList.includes(Status.OPEN)) {
-    statusQuery.push('b.deadline > CURRENT_TIMESTAMP');
+    statusQuery.push(sql`b."deadline" > CURRENT_TIMESTAMP`);
   }
   if (statusList.includes(Status.REVIEW)) {
     statusQuery.push(
-      'b.deadline <= CURRENT_TIMESTAMP AND b.isWinnersAnnounced = 0',
+      sql`b."deadline" <= CURRENT_TIMESTAMP AND b."is_winners_announced" = false`,
     );
   }
   if (statusList.includes(Status.CLOSED)) {
-    statusQuery.push('b.isWinnersAnnounced = 1');
+    statusQuery.push(sql`b."is_winners_announced" = true`);
   }
 
   const privyDid = await getPrivyToken(req);
@@ -77,23 +73,19 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     });
 
     if (user?.isBlocked) {
-      logger.warn('Blocked user attempted listing/grant search');
+      logger.warn('Blocked user attempted listing search');
       return res.status(403).json({ error: 'User is blocked' });
     }
   }
 
   if (privyDid && !userRegion) {
-    const chapterRegions = await getChapterRegions();
     if (user?.location) {
-      const matchedRegion = user.location
-        ? getCombinedRegion(user.location, true, chapterRegions)
-        : undefined;
+      const matchedRegion = getCombinedRegion(user.location);
       if (matchedRegion?.name) {
         userRegion = [
           matchedRegion.name,
           'Global',
-          ...(filterRegionCountry(matchedRegion, user.location || '').country ||
-            []),
+          ...(filterRegionCountry(matchedRegion, user.location)?.country || []),
           ...(getParentRegions(matchedRegion) || []),
         ];
       } else {
@@ -120,277 +112,123 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     return acc.concat(categorySkills);
   }, []);
 
-  const skillsQuery = skillsFlattened
-    .map(
-      () =>
-        `JSON_CONTAINS(JSON_EXTRACT(b.skills, '$[*].skills'), JSON_QUOTE(?))`,
-    )
-    .join(' OR ');
+  const skillsFilter = skillsFlattened.length
+    ? sql`AND ${anyParentSkillExists(raw('b."skills"'), skillsFlattened)}`
+    : empty;
 
-  let regionFilter = '';
-  if (userRegion?.length) {
-    const placeholders = userRegion.map(() => '?').join(',');
-    regionFilter = `AND (b.region IN (${placeholders}) OR b.region = 'Global')`;
-  }
+  const regionFilter = userRegion?.length
+    ? sql`AND (b."region" IN (${join(userRegion.map((region) => sql`${region}::text`))}) OR b."region" = 'Global')`
+    : empty;
 
   const words = query
     .split(/\s+/)
     .map((c) => c.trim())
     .filter((c) => c !== '');
-  const wordClauses: string[] = [];
-
-  words.forEach(() => {
-    const multiWordCondition = `(
-b.title LIKE CONCAT('%', ?, '%') OR 
-s.name LIKE CONCAT('%', ?, '%')
-)`;
-    wordClauses.push(multiWordCondition);
-  });
-
-  const hackathonQuery = `
-  SELECT id
-  FROM Hackathon
-  WHERE name LIKE CONCAT('%', ?, '%')
-  LIMIT 1
-`;
-
-  let hackathonId: string | null = null;
-  const [hackathonResult] = await prisma.$queryRawUnsafe<
-    [{ id: string } | undefined]
-  >(hackathonQuery, query);
-
-  if (hackathonResult) {
-    hackathonId = hackathonResult.id;
-  }
 
   const combinedWordClause =
-    wordClauses.length > 0 ? wordClauses.join(' AND ') : '1=1';
+    words.length > 0
+      ? join(
+          words.map(
+            (word) =>
+              sql`(b."title" ILIKE '%' || ${word}::text || '%' OR s."name" ILIKE '%' || ${word}::text || '%')`,
+          ),
+          ' AND ',
+        )
+      : sql`TRUE`;
 
-  const hackathonIdQuery = 'b.hackathonId = ?';
-
-  const bountiesCountQuery = `
-    SELECT COUNT(*) as totalCount
-    FROM (
-    SELECT DISTINCT b.id
-    FROM Bounties b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE (1=1) AND (
-    b.isPublished = 1 AND
-    b.isPrivate = 0 AND
-    (
-      ${combinedWordClause} 
-      ${hackathonId ? `OR ${hackathonIdQuery}` : ''}
-    )
-      ${statusQuery.length > 0 ? ` AND ( ${statusQuery.join(' OR ')} )` : ''} 
-    ) ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ) as subquery;
-    `;
-
-  const grantsCountQuery = `
-    SELECT COUNT(*) as totalCount
-    FROM (
-    SELECT DISTINCT b.id
-    FROM Grants b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE (1=1) AND (
-    b.isPublished = 1 AND
-    b.isActive = 1 AND
-    b.isArchived = 0 AND
-    b.isPrivate = 0 AND
-    ${combinedWordClause}
-    ) ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ) as subquery;
-  `;
-
-  const bountiesQuery = `
-    SELECT DISTINCT b.id, 
-    b.status,
-    b.rewardAmount, 
-    b.deadline, 
-    b.type, 
-    JSON_OBJECT('name', s.name, 'logo', s.logo, 'isVerified', s.isVerified, 'slug', s.slug) as sponsor,
-    b.title, 
-    b.token, 
-    b.slug, 
-    b.isWinnersAnnounced, 
-    b.description, 
-    b.compensationType, 
-    b.minRewardAsk, 
-    b.maxRewardAsk,
-    b.updatedAt,
-    b.winnersAnnouncedAt,
-    b.isFeatured,
-            JSON_OBJECT(
-                'Comments', 
-                (
-                    SELECT COUNT(*)
-                    FROM Comment c
-                    WHERE c.refId = b.id
-                      AND c.isActive = TRUE
-                      AND c.isArchived = FALSE
-                      AND c.replyToId IS NULL
-                      AND c.type != 'SUBMISSION'
-                )
-            ) AS _count
-    FROM Bounties b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE (1=1) AND (
-    b.isPublished = 1 AND
-    b.isPrivate = 0 AND
-    (
-      ${combinedWordClause}
-      ${hackathonId ? `OR ${hackathonIdQuery}` : ''}
-    )
-      ${statusQuery.length > 0 ? ` AND ( ${statusQuery.join(' OR ')} )` : ''} 
-    ) ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ORDER BY 
-      CASE 
-        WHEN b.isFeatured = 1 AND b.deadline >= CURRENT_TIMESTAMP THEN 1
-        ELSE 2
-      END,
-      CASE 
-        WHEN b.deadline >= CURRENT_TIMESTAMP THEN 1
-        ELSE 2
-      END,
-      CASE 
-        WHEN b.deadline >= CURRENT_TIMESTAMP THEN b.deadline
-        ELSE NULL
-      END ASC,
-      CASE 
-        WHEN b.deadline < CURRENT_TIMESTAMP THEN b.deadline
-        ELSE NULL
-      END DESC,
-      b.updatedAt DESC, b.id
-    LIMIT ? ${bountiesOffset ? `OFFSET ?` : ''}
-    `;
-
-  const grantsQuery = `
-    SELECT DISTINCT b.id, 
-    b.title, 
-    b.slug, 
-    b.description,
-    b.minReward,
-    b.maxReward,
-    b.token,
-    b.link,
-    b.region,
-    b.createdAt,
-    b.updatedAt,
-    b.historicalApplications,
-    JSON_OBJECT('name', s.name, 'logo', s.logo, 'isVerified', s.isVerified, 'slug', s.slug) as sponsor,
-    (
-      SELECT COALESCE(SUM(ga.approvedAmountInUSD), 0)
-      FROM GrantApplication ga
-      WHERE ga.grantId = b.id AND (ga.applicationStatus = 'Approved' OR ga.applicationStatus = 'Completed')
-    ) as approvedAmountTotal,
-    (
-      SELECT COUNT(*)
-      FROM GrantApplication ga
-      WHERE ga.grantId = b.id AND (ga.applicationStatus = 'Approved' OR ga.applicationStatus = 'Completed')
-    ) as approvedApplications
-    FROM Grants b
-    JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE b.isPublished = 1 AND b.isActive = 1 AND b.isArchived = 0 AND b.isPrivate = 0
-    AND (${combinedWordClause})
-    ${skills ? ` AND (${skillsQuery})` : ''}
-    ${regionFilter}
-    ORDER BY b.createdAt DESC
-    LIMIT ? ${grantsOffset ? `OFFSET ?` : ''}
-  `;
-
-  let bountiesValues: (string | number)[] = duplicateElements(words, 2);
-  if (hackathonId) bountiesValues.push(hackathonId);
-  if (skills) bountiesValues = bountiesValues.concat(skillsFlattened);
-  if (userRegion?.length) {
-    bountiesValues = bountiesValues.concat(userRegion);
-  }
-
-  let grantsValues: (string | number)[] = duplicateElements(words, 2);
-  if (skills) grantsValues = grantsValues.concat(skillsFlattened);
-  if (userRegion?.length) {
-    grantsValues = grantsValues.concat(userRegion);
-  }
+  const statusFilter =
+    statusQuery.length > 0 ? sql`AND (${join(statusQuery, ' OR ')})` : empty;
 
   try {
-    let grantsCount: [{ totalCount: bigint }] = [{ totalCount: BigInt(0) }];
-    let grants: GrantsSearch[] = [];
-    if (statusList.length === 0 || statusList.includes(Status.OPEN)) {
-      logger.debug(
-        `Executing grants table countQuery with values: ${grantsValues}`,
-      );
-      grantsCount = await prisma.$queryRawUnsafe<[{ totalCount: bigint }]>(
-        grantsCountQuery,
-        ...grantsValues,
-      );
+    logger.debug(`Executing bounties table countQuery`);
+    const bountiesCount = await prisma.$queryRaw<[{ totalCount: bigint }]>`
+      SELECT COUNT(*)::int as "totalCount"
+      FROM (
+        SELECT DISTINCT b."id"
+        FROM "bounties" b
+        JOIN "sponsors" s ON b."sponsor_id" = s."id"
+        WHERE b."is_published" = true
+          AND b."is_private" = false
+          AND (${combinedWordClause})
+          ${statusFilter}
+          ${skillsFilter}
+          ${regionFilter}
+      ) as subquery
+    `;
 
-      grantsValues.push(Number(grantsLimit));
-      if (grantsOffset) grantsValues.push(Number(grantsOffset));
+    logger.debug(`Executing bounties table sqlQuery`);
+    let bounties = await prisma.$queryRaw<ListingSearch[]>`
+      SELECT b."id",
+        b."status",
+        b."reward_amount" as "rewardAmount",
+        b."deadline",
+        b."type",
+        jsonb_build_object('name', s."name", 'logo', s."logo", 'isVerified', s."is_verified", 'slug', s."slug") as sponsor,
+        b."title",
+        b."token",
+        b."slug",
+        b."is_winners_announced" as "isWinnersAnnounced",
+        b."description",
+        b."compensation_type" as "compensationType",
+        b."min_reward_ask" as "minRewardAsk",
+        b."max_reward_ask" as "maxRewardAsk",
+        b."updated_at" as "updatedAt",
+        b."winners_announced_at" as "winnersAnnouncedAt",
+        b."is_featured" as "isFeatured",
+        jsonb_build_object(
+          'Comments',
+          (
+            SELECT COUNT(*)::int
+            FROM "comment" c
+            WHERE c."ref_id" = b."id"
+              AND c."is_active" = true
+              AND c."is_archived" = false
+              AND c."reply_to_id" IS NULL
+              AND c."type" != 'SUBMISSION'
+          )
+        ) AS "_count"
+      FROM "bounties" b
+      JOIN "sponsors" s ON b."sponsor_id" = s."id"
+      WHERE b."is_published" = true
+        AND b."is_private" = false
+        AND (${combinedWordClause})
+        ${statusFilter}
+        ${skillsFilter}
+        ${regionFilter}
+      ORDER BY
+        CASE
+          WHEN b."is_featured" = true AND b."deadline" >= CURRENT_TIMESTAMP THEN 1
+          ELSE 2
+        END,
+        CASE
+          WHEN b."deadline" >= CURRENT_TIMESTAMP THEN 1
+          ELSE 2
+        END,
+        CASE
+          WHEN b."deadline" >= CURRENT_TIMESTAMP THEN b."deadline"
+          ELSE NULL
+        END ASC,
+        CASE
+          WHEN b."deadline" < CURRENT_TIMESTAMP THEN b."deadline"
+          ELSE NULL
+        END DESC,
+        b."updated_at" DESC, b."id"
+      LIMIT ${Number(bountiesLimit)}::int
+      OFFSET ${bountiesOffset ? Number(bountiesOffset) : 0}::int
+    `;
 
-      logger.debug(
-        `Executing grants table sqlQuery with values: ${grantsValues}`,
-      );
-      grants = await prisma.$queryRawUnsafe<GrantsSearch[]>(
-        grantsQuery,
-        ...grantsValues,
-      );
-
-      grants = grants.map((g) => ({
-        ...g,
-        approvedAmountTotal: Number(g.approvedAmountTotal),
-        approvedApplications: Number(g.approvedApplications),
-        _count: {
-          GrantApplication: Number(g.approvedApplications),
-        },
-        searchType: 'grants',
-      }));
-    }
-
-    logger.debug(
-      `Executing bounties table countQuery with values: ${bountiesValues}`,
-    );
-    const bountiesCount = await prisma.$queryRawUnsafe<
-      [{ totalCount: bigint }]
-    >(bountiesCountQuery, ...bountiesValues);
-
-    bountiesValues.push(Number(bountiesLimit) - grants.length);
-    if (bountiesOffset) bountiesValues.push(Number(bountiesOffset));
-
-    logger.debug(
-      `Executing bounties table sqlQuery with values: ${bountiesValues}`,
-    );
-    let bounties = await prisma.$queryRawUnsafe<ListingSearch[]>(
-      bountiesQuery,
-      ...bountiesValues,
-    );
-
-    bounties = bounties.map((b) => ({
-      ...b,
-      searchType: 'listing',
+    bounties = bounties.map((bounty) => ({
+      ...bounty,
+      searchType: 'listing' as const,
     }));
-
-    const grantsWithTotalApplications = grants.map((grant) => ({
-      ...grant,
-      totalApplications:
-        grant.approvedApplications + grant.historicalApplications,
-    }));
-
-    const results = [...bounties, ...grantsWithTotalApplications];
 
     res.status(200).json({
-      results,
-      count: (
-        bountiesCount[0].totalCount + grantsCount[0].totalCount
-      ).toString(),
+      results: bounties,
+      count: bountiesCount[0].totalCount.toString(),
       bountiesCount: bounties.length,
-      grantsCount: grantsWithTotalApplications.length,
     });
   } catch (err: any) {
-    logger.error('Error fetching bounties or grants:', err);
-    res
-      .status(500)
-      .json({ error: 'Internal server error', details: err.message });
+    logger.error('Error fetching bounties:', err);
+    res.status(500).json(internalErrorBody(err));
   }
 }

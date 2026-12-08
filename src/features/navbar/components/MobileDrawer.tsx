@@ -1,10 +1,11 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import React, { useState } from 'react';
+import posthog from '@/lib/analytics';
+import type React from 'react';
+import { useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { SupportFormDialog } from '@/components/shared/SupportFormDialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,13 +15,11 @@ import {
 } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
-import { generateTelegramBotUrl } from '@/constants/Telegram';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useLogout, useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { userStatsQuery } from '@/features/home/queries/user-stats';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 import { ProIntro } from '@/features/pro/components/ProIntro';
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 import { EmailSettingsModal } from '@/features/talent/components/EmailSettingsModal';
@@ -63,7 +62,7 @@ export const MobileDrawer = ({
   onLoginOpen,
 }: MobileDrawerProps) => {
   const router = useRouter();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const logout = useLogout();
@@ -72,7 +71,6 @@ export const MobileDrawer = ({
   const { isOpen, onClose, onOpen } = useDisclosure();
 
   const { user } = useUser();
-  const hasEligibleMembership = isEligiblePeopleType(user?.people?.type);
 
   const isLoggedIn = !!user && authenticated && ready;
 
@@ -80,8 +78,8 @@ export const MobileDrawer = ({
     !user?.isPro &&
     user?.isTalentFilled &&
     !isStatsLoading &&
-    ((stats?.totalWinnings && stats.totalWinnings >= 1000) ||
-      hasEligibleMembership)
+    stats?.totalWinnings &&
+    stats.totalWinnings >= 1000
   );
 
   return (
@@ -137,10 +135,7 @@ export const MobileDrawer = ({
               >
                 Login
               </div>
-              <Separator
-                orientation="vertical"
-                className="h-5 bg-[#E6DCC9]"
-              />
+              <Separator orientation="vertical" className="h-5 bg-[#E6DCC9]" />
               <div
                 className="text-semibold cursor-pointer text-[#C4502E] hover:text-[#A83F22]"
                 onClick={() => {
@@ -265,10 +260,6 @@ export const MobileDrawer = ({
             </Collapsible>
 
             <NavItem
-              label="Activity Feed"
-              onClick={() => router.push(`/earn/feed`)}
-            />
-            <NavItem
               label="Leaderboard"
               onClick={() => router.push(`/earn/leaderboard`)}
             />
@@ -280,15 +271,6 @@ export const MobileDrawer = ({
                 }}
               />
             </SupportFormDialog>
-            {isLoggedIn && (
-              <NavItem
-                onClick={() => {
-                  posthog.capture('telegram notifications_user menu');
-                  window.open(generateTelegramBotUrl(user?.email), '_blank');
-                }}
-                label="Telegram Notifications"
-              />
-            )}
             {isLoggedIn && (
               <NavItem
                 label="Logout"

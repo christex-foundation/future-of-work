@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useMemo } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { cn } from '@/utils/cn';
 import { nthLabelGenerator } from '@/utils/rank';
 import { tweetEmbedLink } from '@/utils/socialEmbeds';
@@ -18,6 +18,7 @@ import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 import { listingWinnersQuery } from '../../queries/listing-winners';
 import type { Listing, Rewards } from '../../types';
 import { tweetTemplate } from '../../utils/tweetTemplate';
+import { getURL } from '@/utils/validUrl';
 
 interface Props {
   bounty: Listing;
@@ -51,9 +52,7 @@ export function ListingWinners({ bounty }: Props) {
 
   const openWinnerLink = () => {
     return tweetEmbedLink(
-      tweetTemplate(
-        'https://superteam.fun/earn/listing/' + bounty?.slug + '/winner',
-      ),
+      tweetTemplate(`${getURL()}earn/listing/` + bounty?.slug + '/winner'),
     );
   };
 
@@ -125,11 +124,7 @@ export function ListingWinners({ bounty }: Props) {
               .map((submission) => (
                 <Link
                   key={submission.id}
-                  href={
-                    !isProject
-                      ? `/earn/feed/submission/${submission?.id}`
-                      : `/earn/t/${submission?.user?.username}`
-                  }
+                  href={`/earn/t/${submission?.user?.username}`}
                   passHref
                   className="flex cursor-pointer flex-col items-center justify-center"
                 >
@@ -183,11 +178,7 @@ export function ListingWinners({ bounty }: Props) {
               <Tooltip content={<p>{submission?.user?.firstName}</p>}>
                 <Link
                   key={submission.id}
-                  href={
-                    !isProject
-                      ? `/earn/feed/submission/${submission?.id}`
-                      : `/earn/t/${submission?.user?.username}`
-                  }
+                  href={`/earn/t/${submission?.user?.username}`}
                   className="inline-block"
                 >
                   <EarnAvatar

@@ -11,6 +11,7 @@
     "strictNullChecks": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitAny": true,
+    "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noImplicitThis": true,
     "noUnusedLocals": true,
@@ -30,6 +31,7 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "isolatedModules": true,
+    "verbatimModuleSyntax": true,
     "incremental": true,
     "paths": {
       "@/*": ["./src/*"],
@@ -47,11 +49,13 @@
     "./node_modules/**/*",
     "./utils/functions.ts",
     "./src/generated/**/*",
+    "./semgrep-rules/**/*",
     ".next/types/validator.ts"
   ],
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "**/*.mts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ]

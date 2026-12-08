@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { updateLike } from '@/services/likeService';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function poWLike(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -32,10 +33,7 @@ async function poWLike(req: NextApiRequestWithUser, res: NextApiResponse) {
       `Error updating PoW like for id ${req.body?.id}:`,
       safeStringify(error),
     );
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while updating PoW like',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

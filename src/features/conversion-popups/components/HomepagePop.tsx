@@ -1,8 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { DialogTitle } from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { useAtom, useSetAtom } from 'jotai';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -27,6 +26,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useAuth } from '@/features/auth/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -68,7 +68,7 @@ export const HomepagePop = () => {
 
   const [variant, setVariant] = useState<number>(1);
   const [open, setOpen] = useAtom(popupOpenAtom);
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   const timeoutHandle = useTimeout(() => {
     const variant =
@@ -106,8 +106,7 @@ export const HomepagePop = () => {
       !authenticated &&
       popupsShowed < 1 &&
       !open &&
-      CONVERSION_POPUPS_ENABLED &&
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
+      CONVERSION_POPUPS_ENABLED
     ) {
       initated.current = true;
       setTimeout(() => {

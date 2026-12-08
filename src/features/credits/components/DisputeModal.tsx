@@ -62,11 +62,7 @@ export function DisputeModal({ isOpen, onClose, entry }: DisputeModalProps) {
   const queryClient = useQueryClient();
 
   const listingType =
-    entry?.type === 'SPAM_PENALTY'
-      ? entry.submission.listing.type === 'project'
-        ? 'PROJECT'
-        : 'BOUNTY'
-      : 'GRANT';
+    entry?.submission.listing.type === 'project' ? 'PROJECT' : 'BOUNTY';
 
   const form = useForm<DisputeFormData>({
     resolver: zodResolver(disputeFormSchema),
@@ -159,11 +155,9 @@ export function DisputeModal({ isOpen, onClose, entry }: DisputeModalProps) {
   };
 
   const headerText =
-    entry?.type === 'SPAM_PENALTY'
-      ? entry.submission.listing.type === 'project'
-        ? 'Project Application'
-        : 'Bounty Submission'
-      : 'Grant Application';
+    entry?.submission.listing.type === 'project'
+      ? 'Project Application'
+      : 'Bounty Submission';
 
   if (!entry) return null;
 

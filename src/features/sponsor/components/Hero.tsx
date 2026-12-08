@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/store/user';
@@ -10,7 +10,7 @@ import { GridBg } from '../icons/GridBg';
 import { ShaderGradient } from '../icons/ShaderGradient';
 
 export function Hero() {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
 
   const { user } = useUser();
 
@@ -50,7 +50,7 @@ export function Hero() {
         </div>
 
         <h1 className="max-w-[40rem] text-[2.8rem] leading-[1.1] font-semibold text-slate-800 md:text-[4rem]">
-          Ship Faster With 150K Solana Freelancers
+          Find talent for paid work on Future of Work
         </h1>
 
         <div className="flex w-full flex-col justify-center gap-8 pt-10 pb-8">

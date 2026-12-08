@@ -1,18 +1,19 @@
-import { type NextApiRequest, type NextApiResponse } from 'next';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
-import {
-  type ParentSkills,
-  type Skills,
-  type SubSkillsType,
-} from '@/interface/skills';
-import logger from '@/lib/logger';
+import type { ParentSkills, Skills, SubSkillsType } from '@/interface/skills';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountyType } from '@/prisma/enums';
+import type { BountyType } from '@/prisma/enums';
+import {
+  anyParentSkillExists,
+  anySubskillExists,
+  skillsColumn,
+} from '@/lib/server/data/json-filters';
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
-import { getRegionNameForLocation } from '@/utils/chapterRegion';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
+import { getUserRegion } from '@/features/search/utils/userRegionSearch';
 
 export default async function relatedListings(
   req: NextApiRequest,
@@ -40,7 +41,7 @@ export default async function relatedListings(
         return res.status(403).json({ error: 'User is blocked' });
       }
 
-      userRegion = await getRegionNameForLocation(user?.location);
+      userRegion = getUserRegion(user?.location) ?? undefined;
     }
 
     const listing = await prisma.bounties.findUnique({
@@ -107,79 +108,72 @@ async function findRelatedListings(
   take: number,
   isDevListing: boolean,
   type: BountyType,
-  userRegion?: string,
+  userRegion?: readonly string[],
 ) {
-  const skillField = isDevListing ? 'subskills' : 'skills';
   const matchingField = isDevListing ? 'matchingSubskills' : 'matchingSkills';
 
-  let skillQuery;
-  if (skills.length > 0) {
-    skillQuery = sql`(${join(
-      skills.map(
-        (skill) =>
-          sql`JSON_CONTAINS(JSON_EXTRACT(skills, '$[*].${raw(skillField)}'), JSON_QUOTE(${skill}))`,
-      ),
-      ' OR ',
-    )})`;
-  } else {
-    skillQuery = sql`TRUE`;
-  }
+  const skillQuery =
+    skills.length > 0
+      ? isDevListing
+        ? anySubskillExists(skillsColumn, skills)
+        : anyParentSkillExists(skillsColumn, skills)
+      : sql`TRUE`;
 
-  const regionFilter = userRegion
-    ? sql`AND (region = ${userRegion} OR region = 'Global')`
+  const regionFilter = userRegion?.length
+    ? sql`AND b."region" IN (${join(userRegion.map((region) => sql`${region}::text`))})`
     : empty;
 
   return await prisma.$queryRaw`
-    SELECT 
-      b.id,
-      b.rewardAmount,
-      b.deadline,
-      b.type,
-      b.title,
-      b.token,
-      b.winnersAnnouncedAt,
-      b.slug,
-      b.isWinnersAnnounced,
-      b.isFeatured,
-      b.compensationType,
-      b.minRewardAsk,
-      b.maxRewardAsk,
-      b.status,
+    SELECT
+      b."id",
+      b."reward_amount" as "rewardAmount",
+      b."deadline",
+      b."type",
+      b."title",
+      b."token",
+      b."winners_announced_at" as "winnersAnnouncedAt",
+      b."slug",
+      b."is_winners_announced" as "isWinnersAnnounced",
+      b."is_featured" as "isFeatured",
+      b."compensation_type" as "compensationType",
+      b."min_reward_ask" as "minRewardAsk",
+      b."max_reward_ask" as "maxRewardAsk",
+      b."status",
       (
-        SELECT COUNT(*)
-        FROM Comment c
-        WHERE c.refId = b.id 
-          AND c.isActive = true 
-          AND c.isArchived = false
-          AND c.replyToId IS NULL
-          AND c.type != 'SUBMISSION'
-      ) as _count_Comments,
-      JSON_OBJECT(
-        'name', s.name,
-        'slug', s.slug,
-        'logo', s.logo,
-        'isVerified', s.isVerified
+        SELECT COUNT(*)::int
+        FROM "comment" c
+        WHERE c."ref_id" = b."id"
+          AND c."is_active" = true
+          AND c."is_archived" = false
+          AND c."reply_to_id" IS NULL
+          AND c."type" != 'SUBMISSION'
+      ) as "_count_Comments",
+      jsonb_build_object(
+        'name', s."name",
+        'slug', s."slug",
+        'logo', s."logo",
+        'isVerified', s."is_verified"
       ) as sponsor,
       SUM(
         CASE
           WHEN ${skillQuery} THEN 1
           ELSE 0
         END
-      ) as ${raw(matchingField)}
-    FROM Bounties b
-    LEFT JOIN Sponsors s ON b.sponsorId = s.id
-    WHERE b.id != ${listingId}
-      AND b.isPrivate = false
-      AND b.isPublished = true
-      AND b.isActive = true
-      AND b.status = 'OPEN'
-      AND b.isWinnersAnnounced = false
-      AND b.deadline > NOW()
-      AND b.type = ${type}
+      )::int as ${raw(`"${matchingField}"`)}
+    FROM "bounties" b
+    LEFT JOIN "sponsors" s ON b."sponsor_id" = s."id"
+    WHERE b."id" != ${listingId}::text
+      AND b."is_private" = false
+      AND b."is_published" = true
+      AND b."is_active" = true
+      AND b."status" = 'OPEN'
+      AND b."is_winners_announced" = false
+      AND b."deadline" > NOW()
+      AND b."type" = ${type}::"BountyType"
       ${regionFilter}
       AND ${skillQuery}
-    GROUP BY b.id
-    ORDER BY b.deadline ASC, ${raw(matchingField)} DESC
-    LIMIT ${take}
+    GROUP BY b."id", s."name", s."slug", s."logo", s."is_verified"
+    ORDER BY b."deadline" ASC, ${raw(`"${matchingField}"`)} DESC
+    LIMIT ${take}::int
   `;
 }

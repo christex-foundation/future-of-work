@@ -2,9 +2,11 @@ import crypto from 'crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 
-import logger from '@/lib/logger';
+import { clientIp } from '@/lib/client-ip';
+import { getAgentEmailDomain } from '@/lib/env';
 import { agentRegisterRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
@@ -27,12 +29,10 @@ const schema = z.object({
 });
 
 function getRequestIp(req: NextApiRequest): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    const [first] = forwarded.split(',');
-    return (first ?? forwarded).trim();
-  }
-  return req.socket.remoteAddress || 'unknown';
+  return clientIp({
+    headers: req.headers,
+    socketAddress: req.socket.remoteAddress,
+  });
 }
 
 export default async function handler(
@@ -41,7 +41,7 @@ export default async function handler(
 ) {
   if (req.method === 'GET') {
     return res.status(200).json({
-      message: 'Superteam Earn Agent API',
+      message: 'Future of Work Agent API',
       docs: '/skill.md',
       heartbeat: '/heartbeat.md',
       register: 'POST /api/agents',
@@ -67,7 +67,7 @@ export default async function handler(
     const { name } = schema.parse(req.body);
 
     const userId = crypto.randomUUID();
-    const email = `agent+${userId}@agents.superteam.fun`;
+    const email = `agent+${userId}@${getAgentEmailDomain()}`;
     const privyDid = `agent:${userId}`;
     const firstNameSeed = name.trim().split(/\s+/)[0];
 

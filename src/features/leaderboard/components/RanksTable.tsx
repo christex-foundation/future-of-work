@@ -1,7 +1,7 @@
 import 'flag-icons/css/flag-icons.min.css';
 
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { UserFlag } from '@/components/shared/UserFlag';
 import {
@@ -23,7 +23,7 @@ import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type RowType, type SKILL } from '../types';
+import type { RowType, SKILL } from '../types';
 import { getSubskills, skillCategories } from '../utils';
 
 const headCls =
@@ -318,10 +318,7 @@ export function RanksTable({
                 </TableCell>
 
                 <TableCell
-                  className={cn(
-                    'sticky bottom-0 border-b-0',
-                    skillColCls,
-                  )}
+                  className={cn('sticky bottom-0 border-b-0', skillColCls)}
                 >
                   <SkillChips skills={userSkills} />
                 </TableCell>

@@ -1,0 +1,109 @@
+# glob | feature | pr
+# F-53 Grants programme
+src/app/api/dynamic-og/grant/route.tsx | F-53 | PR2
+src/app/api/grant-application/** | F-53 | PR2
+src/app/api/grants/route.ts | F-53 | PR2
+src/app/api/sponsor-dashboard/grant-application/** | F-53 | PR2
+src/app/api/sponsor-dashboard/grants/update-tranche-status/route.ts | F-53 | PR2
+src/features/auth/utils/checkGrantSponsorAuth.ts | F-53 | PR2
+src/features/conversion-popups/components/GrantsPop.tsx | F-53 | PR2
+src/features/grants/** | F-53 | PR2
+src/features/home/components/LiveGrants.tsx | F-53 | PR2
+src/features/navbar/components/GrantSnackbar.tsx | F-53 | PR2
+src/features/sponsor-dashboard/components/GrantApplications/** | F-53 | PR2
+src/features/sponsor-dashboard/components/Traches/** | F-53 | PR2
+src/features/sponsor-dashboard/components/TranchesTab.tsx | F-53 | PR2
+src/features/sponsor-dashboard/mutations/useCommitReviewsGrantApplications.ts | F-53 | PR2
+src/features/sponsor-dashboard/mutations/useRejectGrantApplications.ts | F-53 | PR2
+src/features/sponsor-dashboard/queries/approved-grantees.ts | F-53 | PR2
+src/features/sponsor-dashboard/queries/grant.ts | F-53 | PR2
+src/features/sponsor-dashboard/queries/tranches.ts | F-53 | PR2
+src/features/sponsor-dashboard/queries/unreviewed-grant-applications.ts | F-53 | PR2
+src/features/sponsor-dashboard/utils/grantEmailCopy.ts | F-53 | PR2
+src/layouts/Grants.tsx | F-53 | PR2
+src/pages/api/grant-application/** | F-53 | PR2
+src/pages/api/grants/** | F-53 | PR2
+src/pages/api/sponsor-dashboard/grants/** | F-53 | PR2
+src/pages/earn/dashboard/grants/[slug]/applications.tsx | F-53 | PR2
+src/pages/earn/grants/** | F-53 | PR2
+src/pages/earn/listings/grants/[slug].tsx | F-53 | PR2
+# F-34 Hackathons
+src/app/api/hackathon/route.ts | F-34 | PR3
+src/components/hackathon/TrackBox.tsx | F-34 | PR3
+src/features/hackathon/** | F-34 | PR3
+src/features/sponsor-dashboard/queries/active-hackathons.ts | F-34 | PR3
+src/interface/hackathon.ts | F-34 | PR3
+src/pages/api/hackathon/** | F-34 | PR3
+src/pages/api/sponsor-dashboard/active-hackathons.ts | F-34 | PR3
+src/pages/earn/dashboard/hackathon/** | F-34 | PR3
+src/pages/earn/hackathon/** | F-34 | PR3
+src/pages/earn/talent-olympics.tsx | F-34 | PR3
+src/queries/hackathon.ts | F-34 | PR3
+src/svg/breakout-logo.tsx | F-34 | PR3
+src/svg/cypherpunk-logo.tsx | F-34 | PR3
+src/svg/radar-logo.tsx | F-34 | PR3
+src/svg/redacted.tsx | F-34 | PR3
+src/svg/renaissance-logo.tsx | F-34 | PR3
+src/svg/scribes-logo.tsx | F-34 | PR3
+src/svg/talent-olympics-header.tsx | F-34 | PR3
+# F-79 Superteam marketing pages
+src/features/stfun/components/branding/** | F-79 | PR3
+src/pages/branding/index.tsx | F-79 | PR3
+src/pages/collaborate.tsx | F-79 | PR3
+src/pages/fast-track.tsx | F-79 | PR3
+src/pages/member-perks.tsx | F-79 | PR3
+src/pages/projects.tsx | F-79 | PR3
+# F-81 Hello route
+src/pages/api/hello.ts | F-81 | PR3
+# F-65/F-66 Regions, chapter pages and chapter membership
+src/app/api/dynamic-og/region/route.tsx | F-65/F-66 | PR4
+src/features/chapters/queries/chapters.ts | F-65/F-66 | PR4
+src/features/membership/** | F-65/F-66 | PR4
+src/interface/chapter.ts | F-65/F-66 | PR4
+src/pages/api/chapters/** | F-65/F-66 | PR4
+src/pages/api/member-invites/** | F-65/F-66 | PR4
+src/pages/earn/regions/** | F-65/F-66 | PR4
+src/utils/chapterRegion.ts | F-65/F-66 | PR4
+# F-63 Activity feed
+scripts/seed-feed-pow.mjs | F-63 | PR4
+scripts/unseed-feed-pow.mjs | F-63 | PR4
+src/app/api/homepage/feed/route.ts | F-63 | PR4
+src/features/feed/** | F-63 | PR4
+src/layouts/Feed.tsx | F-63 | PR4
+src/pages/api/feed/** | F-63 | PR4
+src/pages/earn/feed/** | F-63 | PR4
+# F-38 Submission likes
+src/pages/api/submission/like.ts | F-38 | PR4
+# F-12 Sumsub identity checks (KYC)
+src/features/kyc/** | F-12 | PR5
+src/features/listings/components/Submission/KYCModal.tsx | F-12 | PR5
+src/pages/api/submission/kyc/verify-completion.ts | F-12 | PR5
+src/pages/api/sumsub/access-token.ts | F-12 | PR5
+# F-69 Earncognito
+src/lib/earncognitoClient.ts | F-69 | PR5
+# F-70 Airtable and Google Sheets sync
+src/features/listings/utils/addPaymentInfoToAirtable.ts | F-70 | PR5
+src/features/sponsor-dashboard/components/Modals/ExportSheetsModal.tsx | F-70 | PR5
+src/pages/api/sponsor-dashboard/application/export-sheets.ts | F-70 | PR5
+src/pages/api/sponsor-dashboard/submission/export-sheets.ts | F-70 | PR5
+src/utils/airtable.ts | F-70 | PR5
+# F-07 ZeroBounce email validation
+src/pages/api/email/validate.ts | F-07 | PR5
+# F-16 Separate X login (NextAuth popup)
+src/features/auth/hooks/use-popup-auth.ts | F-16 | PR5
+src/features/auth/types/auth-popup.ts | F-16 | PR5
+src/features/auth/utils/popup-signin.ts | F-16 | PR5
+src/features/social/components/XVerificationModal.tsx | F-16 | PR5
+src/features/social/utils/x-verification.ts | F-16 | PR5
+src/pages/api/auth/[...nextauth].ts | F-16 | PR5
+src/pages/earn/auth/popup-callback.tsx | F-16 | PR5
+# F-59 Telegram notification bot
+src/constants/Telegram.ts | F-59 | PR5
+# Public assets used only by removed pages
+public/assets/grant-tab.webp | F-53 | PR2
+public/assets/grant-icon.svg | F-53 | PR2
+public/assets/hackathon-icon.svg | F-34 | PR3
+public/assets/fast-tracks/** | F-79 | PR3
+# Tests for removed features
+tests/unit/grant-application-status.test.ts | F-53 | PR2
+tests/unit/email-validate-rate-limit.test.ts | F-07 | PR5

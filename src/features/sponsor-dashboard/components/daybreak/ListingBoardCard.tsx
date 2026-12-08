@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -28,9 +28,8 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
-import { grantAmount } from '@/features/grants/utils/grantAmount';
 import { isListingEditable } from '@/features/listing-builder/utils/isListingEditable';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import { formatDeadline } from '@/features/listings/utils/deadline';
 import {
   getListingStatus,
@@ -42,20 +41,16 @@ import { UnpublishModal } from '../Modals/UnpublishModal';
 import { VerifyPaymentModal } from '../Modals/VerifyPayment';
 import { SponsorPrize } from '../SponsorPrize';
 
-type ListingType = 'bounty' | 'project' | 'grant' | 'hackathon';
+type ListingType = 'bounty' | 'project';
 
 const TYPE_LABEL: Record<ListingType, string> = {
   bounty: 'Bounty',
   project: 'Project',
-  grant: 'Quest',
-  hackathon: 'Hackathon',
 };
 
 const POOL_LABEL: Record<ListingType, string> = {
   bounty: 'Prize Pool',
   project: 'Budget',
-  grant: 'Pool',
-  hackathon: 'Prize Pool',
 };
 
 export function fowStatus(status: string): {
@@ -65,7 +60,11 @@ export function fowStatus(status: string): {
 } {
   switch (status) {
     case 'In Progress':
-      return { label: 'Live', badge: 'bg-[#2C3A2E] text-[#FBF7EF]', dot: '#8FA37E' };
+      return {
+        label: 'Live',
+        badge: 'bg-[#2C3A2E] text-[#FBF7EF]',
+        dot: '#8FA37E',
+      };
     case 'In Review':
       return {
         label: 'In review',
@@ -133,27 +132,20 @@ export function ListingBoardCard({
     return () => window.clearTimeout(id);
   }, [index]);
 
-  const type = (listing.type ?? 'bounty') as ListingType;
+  const type: ListingType = listing.type === 'project' ? 'project' : 'bounty';
   const status = getListingStatus(listing);
   const st = fowStatus(status);
-  const deadline = formatDeadline(listing.deadline, listing.type);
+  const deadline = formatDeadline(listing.deadline);
 
-  const submissionLink =
-    listing.type === 'grant'
-      ? `/earn/dashboard/grants/${listing.slug}/applications/`
-      : `/earn/dashboard/listings/${listing.slug}/submissions/`;
+  const submissionLink = `/earn/dashboard/listings/${listing.slug}/submissions/`;
   const editLink = `/earn/dashboard/listings/${listing.slug}/edit`;
 
-  const isClickable = listing.isPublished || isListingEditable({ listing, user });
+  const isClickable =
+    listing.isPublished || isListingEditable({ listing, user });
   const href = listing.isPublished ? submissionLink : editLink;
   const actionLabel = listing.isPublished ? 'Manage' : 'Edit';
 
-  const subLabel =
-    listing.type === 'project'
-      ? 'applications'
-      : listing.type === 'grant'
-        ? 'applicants'
-        : 'submissions';
+  const subLabel = listing.type === 'project' ? 'applications' : 'submissions';
 
   const sponsorName = user?.currentSponsor?.name ?? '';
   const sponsorLogo = user?.currentSponsor?.logo
@@ -194,10 +186,7 @@ export function ListingBoardCard({
   } = useDisclosure();
 
   const isPublished = !!listing.isPublished;
-  const publicLink =
-    listing.type === 'grant'
-      ? `${getURL()}earn/grants/${listing.slug}`
-      : `${getURL()}earn/listing/${listing.slug}`;
+  const publicLink = `${getURL()}earn/listing/${listing.slug}`;
   const duplicateLink = `${router.basePath}/earn/dashboard/listings/${listing.slug}/duplicate`;
   const listingLabel = status === 'Draft' ? 'Draft' : getListingTypeLabel(type);
 
@@ -210,9 +199,8 @@ export function ListingBoardCard({
 
   const canEdit = isListingEditable({ listing, user });
   const canDuplicate = type === 'bounty' || type === 'project';
-  const canDeleteDraft = status === 'Draft' && listing.type !== 'grant';
-  const canUpdatePayment =
-    status === 'Payment Pending' && listing.type !== 'grant';
+  const canDeleteDraft = status === 'Draft';
+  const canUpdatePayment = status === 'Payment Pending';
   const canUnpublish =
     listing.status === 'OPEN' && isPublished && !listing.isWinnersAnnounced;
   const hasActions =
@@ -274,7 +262,7 @@ export function ListingBoardCard({
       </div>
 
       {/* title */}
-      <h3 className="font-serif line-clamp-2 min-h-[52px] text-[20px] leading-[1.15] font-semibold md:text-[22px]">
+      <h3 className="line-clamp-2 min-h-[52px] font-serif text-[20px] leading-[1.15] font-semibold md:text-[22px]">
         {listing.title}
       </h3>
 
@@ -320,22 +308,13 @@ export function ListingBoardCard({
               alt={listing.token || 'token'}
               symbol={listing.token}
             />
-            {listing.type === 'grant' ? (
-              <span>
-                {grantAmount({
-                  maxReward: listing?.maxRewardAsk!,
-                  minReward: listing?.minRewardAsk!,
-                })}
-              </span>
-            ) : (
-              <SponsorPrize
-                compensationType={listing?.compensationType}
-                maxRewardAsk={listing?.maxRewardAsk}
-                minRewardAsk={listing?.minRewardAsk}
-                rewardAmount={listing?.rewardAmount}
-                className="font-secondary text-[18px] font-extrabold text-[#2C3A2E]"
-              />
-            )}
+            <SponsorPrize
+              compensationType={listing?.compensationType}
+              maxRewardAsk={listing?.maxRewardAsk}
+              minRewardAsk={listing?.minRewardAsk}
+              rewardAmount={listing?.rewardAmount}
+              className="font-secondary text-[18px] font-extrabold text-[#2C3A2E]"
+            />
             <span className="text-[12px] font-bold text-[#5C5147]">
               {listing.token}
             </span>
@@ -465,7 +444,6 @@ export function ListingBoardCard({
           deleteDraftIsOpen={deleteDraftIsOpen}
           deleteDraftOnClose={deleteDraftOnClose}
           listingId={listing.id}
-          listingType={listing.type}
         />
       )}
       {unpublishIsOpen && (

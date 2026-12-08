@@ -1,0 +1,19 @@
+[tools]
+node = "24"
+pnpm = "10.34.9"
+
+[tasks.setup]
+description = "Install tools and dependencies, copy .env if missing, migrate, and seed"
+env = { SEED_ALLOW = "staging" }
+run = [
+  "mise install",
+  "test -f .env || cp .env.example .env",
+  "pnpm install --frozen-lockfile",
+  "pnpm exec prisma generate",
+  "pnpm exec prisma migrate deploy",
+  "pnpm db:seed",
+]
+
+[tasks.dev]
+description = "Start the Next.js dev server"
+run = "pnpm dev"

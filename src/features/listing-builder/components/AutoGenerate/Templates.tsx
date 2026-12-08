@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type BountyType } from '@/generated/prisma/enums';
+import type { BountyType } from '@/generated/prisma/enums';
 
 import { BountyTemplates, ProjectTemplates } from './template-prompts';
 

@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
 
-import { GrantsCard } from '@/features/grants/components/GrantsCard';
 import { ListingCard } from '@/features/listings/components/ListingCard';
 
 import type { SearchResult } from '../types';
@@ -35,8 +34,7 @@ function SearchIcon() {
 function ResultItem({ result }: { result: SearchResult }) {
   return (
     <div className="flex w-full justify-between" key={result.id}>
-      {result.searchType === 'listing' && <ListingCard bounty={result} />}
-      {result.searchType === 'grants' && <GrantsCard grant={result} />}
+      <ListingCard bounty={result} />
     </div>
   );
 }

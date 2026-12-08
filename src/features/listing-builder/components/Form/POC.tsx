@@ -46,7 +46,7 @@ export function POC() {
             </FormLabel>
             <FormControl>
               <Input
-                placeholder="yb@superteamearn.com"
+                placeholder="ada@example.com"
                 {...field}
                 className="border-[#E6DCC9] bg-[#FBF7EF] text-[#221A14] placeholder:text-[#8B8173] focus-visible:ring-[#2C3A2E]"
                 onChange={(e) => {

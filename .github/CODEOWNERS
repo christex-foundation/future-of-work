@@ -1,0 +1,9 @@
+# A11. Sensitive paths. Owners must have write access.
+.github/ @davxdo
+prisma/ @davxdo
+.sldtp/ @davxdo
+src/sldtp/auth/ @davxdo
+next.config.ts @davxdo
+package.json @davxdo
+pnpm-lock.yaml @davxdo
+mise.toml @davxdo

@@ -8,7 +8,7 @@ const Countdown = dynamic(() => import('react-countdown'), { ssr: false });
 
 import { TokenIcon } from '@/components/ui/token-icon';
 import { useServerTimeSync } from '@/hooks/use-server-time';
-import { type ParentSkills } from '@/interface/skills';
+import type { ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';
 
 import type { Listing } from '../../types';
@@ -119,16 +119,11 @@ export function RightSideBar({
     compensationType,
     maxRewardAsk,
     minRewardAsk,
-    Hackathon,
     isWinnersAnnounced,
   } = listing;
 
   const { serverTime, isSync } = useServerTimeSync();
   const router = useRouter();
-
-  const hasHackathonStarted = Hackathon?.startDate
-    ? dayjs().isAfter(Hackathon.startDate)
-    : true;
 
   const submissionRange = useMemo(() => {
     if (submissionNumber === undefined) return '';
@@ -144,11 +139,6 @@ export function RightSideBar({
   const isProject = type === 'project';
   const inReview =
     isDeadlineOver(deadline, serverTime()) && !isWinnersAnnounced;
-
-  const countdownDate = hasHackathonStarted ? deadline : Hackathon?.startDate;
-  const countdownLabel = hasHackathonStarted
-    ? 'Time remaining'
-    : 'Until submissions open';
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -185,11 +175,11 @@ export function RightSideBar({
 
         <div className="mt-6">
           <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
-            {countdownLabel}
+            Time remaining
           </p>
-          {isSync && countdownDate ? (
+          {isSync && deadline ? (
             <Countdown
-              date={countdownDate}
+              date={deadline}
               now={serverTime}
               renderer={CountdownCells}
               zeroPadDays={2}
@@ -207,8 +197,7 @@ export function RightSideBar({
 
         {inReview && listing.commitmentDate && (
           <p className="mt-3 hidden text-center text-[13px] text-[#5C5147] lg:block">
-            Winner announcement by{' '}
-            {(() => {
+            Winner announcement by {(() => {
               const d = dayjs(listing.commitmentDate);
               const day = d.date();
               return (
@@ -226,7 +215,9 @@ export function RightSideBar({
 
         {listing.isWinnersAnnounced &&
           listing.isFndnPaying &&
-          dayjs(listing.winnersAnnouncedAt).isAfter(dayjs.utc('2025-08-06')) && (
+          dayjs(listing.winnersAnnouncedAt).isAfter(
+            dayjs.utc('2025-08-06'),
+          ) && (
             <div className="mt-4 w-full">
               <ApprovalStages listing={listing} />
             </div>
@@ -292,7 +283,6 @@ export function RightSideBar({
         region={listing.region}
         pocSocials={listing.pocSocials}
         commitmentDate={listing.commitmentDate}
-        Hackathon={listing.Hackathon}
         hideWinnerAnnouncement={inReview}
       />
     </div>

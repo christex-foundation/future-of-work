@@ -1,7 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 const sortSubmissions = (
@@ -31,7 +33,7 @@ export async function getSubmissionsData(
 ) {
   const bounty = await prisma.bounties.findFirst({
     where: {
-      slug,
+      slug: lower(slug),
       isActive: true,
     },
     include: {
@@ -47,11 +49,6 @@ export async function getSubmissionsData(
           id: true,
           firstName: true,
           lastName: true,
-        },
-      },
-      Hackathon: {
-        select: {
-          altLogo: true,
         },
       },
     },
@@ -75,8 +72,6 @@ export async function getSubmissionsData(
       link: true,
       isWinner: true,
       winnerPosition: true,
-      like: true,
-      likeCount: true,
       rewardInUSD: true,
       createdAt: true,
       user: {
@@ -125,9 +120,6 @@ export default async function user(req: NextApiRequest, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching bounty with slug=${slug}: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while fetching bounty with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }

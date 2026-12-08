@@ -1,18 +1,18 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { type Prisma } from '@/generated/prisma/client';
-import { type Skills, skillsArraySchema } from '@/interface/skills';
-import logger from '@/lib/logger';
+import type { Prisma } from '@/generated/prisma/client';
+import type { Skills } from '@/interface/skills';
+import { skillsArraySchema } from '@/interface/skills';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import {
-  SponsorStage,
-  type SponsorStageResponse,
-} from '@/features/home/types/sponsor-stage';
+import type { SponsorStageResponse } from '@/features/home/types/sponsor-stage';
+import { SponsorStage } from '@/features/home/types/sponsor-stage';
 import {
   BOOST_STEP_TO_AMOUNT_USD,
   BOOST_STEPS,
@@ -26,11 +26,11 @@ import {
   amountToStep,
   getTotalImpressionsForValue,
 } from '@/features/listing-builder/components/Form/Boost/utils';
-import {
-  type BountiesAi,
-  type Listing,
-  type ProjectApplicationAi,
-  type Rewards,
+import type {
+  BountiesAi,
+  Listing,
+  ProjectApplicationAi,
+  Rewards,
 } from '@/features/listings/types';
 
 const PAYMENT_REMINDER_MAX_DAYS = 7;
@@ -326,7 +326,9 @@ function formatListingData(listing: BountyWithStageFields): Listing {
   };
 }
 
-export async function GET(_request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  _request: NextRequest,
+) {
   const apiStartTime = performance.now();
 
   try {

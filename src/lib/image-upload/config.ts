@@ -1,7 +1,9 @@
+import { isProduction } from '@/lib/env';
+
 import type { ImageSource, UploadConfig } from './types';
 
-const isDev = process.env.VERCEL_ENV !== 'production';
-const devSuffix = isDev ? '-dev' : '';
+// The browser bundle does not receive APP_ENV, and signed uploads use the server value.
+const devSuffix = typeof window === 'undefined' && isProduction() ? '' : '-dev';
 
 export const UPLOAD_CONFIGS: Record<ImageSource, UploadConfig> = {
   user: {
@@ -20,27 +22,6 @@ export const UPLOAD_CONFIGS: Record<ImageSource, UploadConfig> = {
   },
   description: {
     folder: `listing-description${devSuffix}`,
-    maxWidth: 1920,
-    maxHeight: 1080,
-    quality: 85,
-    eager: 'c_limit,w_1200,q_auto,f_webp',
-  },
-  'grant-event-pictures': {
-    folder: `grant-event-pictures${devSuffix}`,
-    maxWidth: 1920,
-    maxHeight: 1080,
-    quality: 85,
-    eager: 'c_limit,w_1200,q_auto,f_webp',
-  },
-  'grant-event-receipts': {
-    folder: `grant-event-receipts${devSuffix}`,
-    maxWidth: 1920,
-    maxHeight: 1080,
-    quality: 85,
-    eager: 'c_limit,w_1200,q_auto,f_webp',
-  },
-  'grant-agentic-receipts': {
-    folder: `grant-agentic-receipts${devSuffix}`,
     maxWidth: 1920,
     maxHeight: 1080,
     quality: 85,

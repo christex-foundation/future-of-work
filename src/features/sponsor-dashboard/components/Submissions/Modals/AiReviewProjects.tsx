@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, InfoIcon, Wand2, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -21,15 +21,12 @@ import {
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { useUser } from '@/store/user';
 import { WandAnimated } from '@/svg/WandAnimated/WandAnimated';
 import { cn } from '@/utils/cn';
 
-import {
-  type Listing,
-  type ProjectApplicationAi,
-} from '@/features/listings/types';
+import type { Listing, ProjectApplicationAi } from '@/features/listings/types';
 import { useCommitReviewsSubmissions } from '@/features/sponsor-dashboard/mutations/useCommitReviewsSubmissions';
 import { unreviewedSubmissionsQuery } from '@/features/sponsor-dashboard/queries/unreviewed-submissions';
 import { colorMap } from '@/features/sponsor-dashboard/utils/statusColorMap';
@@ -118,9 +115,9 @@ export default function AiReviewProjectApplicationsModal({
 
   useEffect(() => {
     if (
-      !!listing &&
+      listing &&
       listing.type === 'project' &&
-      !!user?.currentSponsorId &&
+      user?.currentSponsorId &&
       user?.currentSponsorId === listing?.sponsorId
     ) {
       refetchUnreviewedApplications();
@@ -466,7 +463,9 @@ export default function AiReviewProjectApplicationsModal({
                     </div>
 
                     <div className="space-y-2">
-                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">Review Failed</h2>
+                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">
+                        Review Failed
+                      </h2>
                       <p className="mx-auto w-4/5 text-sm text-[#6b5e50]">
                         Something went wrong while reviewing the applications.
                         Please try again.

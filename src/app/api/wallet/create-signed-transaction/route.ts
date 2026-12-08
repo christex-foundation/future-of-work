@@ -13,8 +13,13 @@ import {
   getTransferCheckedInstruction as getTransferCheckedInstruction2022,
   TOKEN_2022_PROGRAM_ADDRESS,
 } from '@solana-program/token-2022';
+import type {
+  Address,
+  Instruction,
+  KeyPairSigner,
+  TransactionSigner,
+} from '@solana/kit';
 import {
-  type Address,
   address,
   appendTransactionMessageInstructions,
   createKeyPairFromBytes,
@@ -22,27 +27,28 @@ import {
   createSignerFromKeyPair,
   createTransactionMessage,
   getBase64EncodedWireTransaction,
-  type Instruction,
-  type KeyPairSigner,
   partiallySignTransactionMessageWithSigners,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
-  type TransactionSigner,
 } from '@solana/kit';
 import bs58 from 'bs58';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenByMintAddress } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
-import { getRpc, type SolanaRpc } from '@/features/wallet/utils/getConnection';
+import type { SolanaRpc } from '@/features/wallet/utils/getConnection';
+import { getRpc } from '@/features/wallet/utils/getConnection';
 import { withdrawFormSchema } from '@/features/wallet/utils/withdrawFormSchema';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
@@ -194,7 +200,14 @@ async function createFeePayerATA(
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
+  const disabled = featureDisabledAppResponse();
+  if (disabled) {
+    return disabled;
+  }
+
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -444,6 +457,6 @@ export async function POST(request: NextRequest) {
     logger.error(
       `Failed to create transfer transaction: ${safeStringify(error)}`,
     );
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

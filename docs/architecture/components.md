@@ -1,6 +1,6 @@
 # Components
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections are the beta. The delete list and the allowlist are in [strip-map.md](../strip-map.md).
+Checked against `develop` at `b6c208cf6`. **Planned** sections are the beta. The delete list and the allowlist are in [strip-map.md](../strip-map.md).
 
 ## Current
 
@@ -8,16 +8,16 @@ Checked against `integration` at `b6c208cf6`. **Planned** sections are the beta.
 flowchart TB
   subgraph browser ["Browser"]
     ui["Pages Router UI<br>src/pages, 91 files"]
-    prov["Providers<br>SessionProvider and PrivyProvider"]
-    apiclient["src/lib/api.ts<br>axios plus Privy bearer"]
+    prov["Providers<br>QueryClient and auth facade"]
+    apiclient["src/lib/api.ts<br>axios plus Privy bearer on mount"]
   end
   subgraph server ["Next.js server"]
     papi["Pages API<br>src/pages/api, 117 files"]
     aapi["App Router handlers<br>src/app/api, 70 files"]
     authz["getPrivyToken<br>then the auth wrappers"]
-    prisma["src/prisma.ts<br>MariaDB or PlanetScale adapter"]
+    prisma["src/prisma.ts<br>@prisma/adapter-pg"]
   end
-  db[("MySQL or MariaDB<br>42 models, no foreign keys")]
+  db[("Postgres 17<br>42 models, relationMode prisma")]
   ui --> prov
   ui --> apiclient
   apiclient --> papi
@@ -29,20 +29,22 @@ flowchart TB
   prisma --> db
 ```
 
-Counts are files on this head. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, and `sitemap.ts`. None of those are pages.
+Counts are files on the head this section was checked against. Cleanup PR 3 removes the hackathon pages, the Superteam marketing pages (`/branding`, `/collaborate`, `/fast-track`, `/member-perks`, `/projects`), and `/api/hello`. `/earn/projects` stays. Cleanup PR 4 removes chapter and region pages, the activity feed, and submission likes. `/earn/regions/:slug` redirects to `/earn/opportunities/:slug`. The feed URLs 404. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, `sitemap.ts`, and `healthz/route.ts`. None of those are pages.
 
 `next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
 
-Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`.
+Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`. The client auth facade (`src/features/auth/auth-facade.ts`) keeps Privy and the Solana kit off the signed-out first paint. It mounts Privy on sign-in intent, or after load when a returning session cookie or Privy storage key is present. `getAccessToken` is imported only after that mount. Wallet adapters wrap the payout section only.
+
+Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/server/log/` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)) and the production Content Security Policy from the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
 
 ## Planned containers
 
-[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)).
+[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap or `motion/react` ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 ```mermaid
 flowchart LR
   subgraph device ["Learner device"]
-    br["Browser<br>Pages Router, React Query, Privy"]
+    br["Browser<br>Pages Router, React Query, signed-out default"]
     sw["Serwist service worker<br>precache and lesson cache"]
     ob[("Outbox<br>idb-keyval")]
     br <--> sw
@@ -50,7 +52,7 @@ flowchart LR
   end
   proxy["Reverse proxy<br>TLS and limit_req"]
   app["Next.js<br>pages and pages/api"]
-  db[("MariaDB 10.11<br>foreign keys on")]
+  db[("Postgres 17<br>foreign keys on in PR 7")]
   files[("Private files")]
   media[("CDN, public media")]
   privy[["Privy"]]
@@ -62,13 +64,15 @@ flowchart LR
   app --> files
   app --> smtp
   app -.-> privy
-  br --> privy
+  br -.-> privy
   sw --> media
 ```
 
 ## Planned modules
 
-Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. `platform/env.ts` reads env once. The Privy client is created lazily, so `next build` does not need secrets.
+Everything we build lives in `src/sldtp/` ([ADR-0009](../adr/0009-src-sldtp-module-boundary.md)). Pages and API routes stay thin. Modules call each other through `index.ts`. `platform` imports no domain module. Env reading still lives in `src/lib/env.ts` until `platform` grows that behaviour ([ADR-0021](../adr/0021-app-env-helper.md)). The Privy client is created lazily, so `next build` does not need secrets.
+
+The accepted module list and import rules are the [module map](module-map.md). `jobs` is not a module. The Earn job board stays in `src/features`. Reporting is `admin/reporting`. Notifications are `platform/notifications`.
 
 ```mermaid
 flowchart TB
@@ -76,7 +80,6 @@ flowchart TB
   subgraph sldtp ["src/sldtp"]
     auth["auth"]
     learn["learning"]
-    jobs["jobs"]
     hubs["hubs"]
     skills["skills"]
     admin["admin"]
@@ -85,22 +88,35 @@ flowchart TB
   ui["src/components/ui"]
   pages --> auth
   pages --> learn
-  pages --> jobs
   pages --> hubs
   pages --> admin
   pages --> ui
   learn --> skills
-  jobs --> skills
   hubs --> learn
   hubs --> auth
   admin --> learn
-  admin --> jobs
   auth --> platform
   learn --> platform
-  jobs --> platform
   hubs --> platform
   admin --> platform
   skills --> platform
 ```
 
-`auth` maps a Privy token to `User` and a role. `learning` owns courses, quizzes, sync, and certificates. `jobs` owns employers, opportunities, applications, and matching. `hubs` owns the roster, CSV import, and attendance. `platform` owns the database client, env, mail, audit, i18n, and media URLs.
+`auth` maps a Privy token to `User` and a role. `learning` owns courses, quizzes, sync, and certificates. `hubs` owns the roster, CSV import, and attendance. `platform` owns env, mail, audit, i18n, media URLs, and notifications. `admin` owns admin UI and reporting.
+
+## Planned data access
+
+[ADR-0028](../adr/0028-data-access-layer.md) puts every read and write behind `src/lib/server/data/`. Route handlers, pages, jobs, and scripts stop importing `src/prisma.ts`. `src/sldtp/platform` is a skeleton, so those functions stay in `src/lib/server/` until that module grows them. The current diagram above stays true until those pull requests merge.
+
+```mermaid
+flowchart LR
+  pages["Pages and App Router handlers"]
+  jobs["BullMQ producers and scripts"]
+  data["src/lib/server/data"]
+  client["src/prisma.ts"]
+  db[("Database")]
+  pages --> data
+  jobs --> data
+  data --> client
+  client --> db
+```

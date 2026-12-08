@@ -1,19 +1,19 @@
 import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { LocalImage } from '@/components/ui/local-image';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { useServerTimeSync } from '@/hooks/use-server-time';
-import { type SponsorType } from '@/interface/sponsor';
+import type { SponsorType } from '@/interface/sponsor';
 import { useUser } from '@/store/user';
 import { timeAgoShort } from '@/utils/timeAgo';
 
 import { BoostButton } from '@/features/listing-builder/components/Form/Boost/BoostButton';
 
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { BookmarkListing } from './BookmarkListing';
 import { ListingTabLink } from './ListingTabLink';
 import { SecondaryOptions } from './SecondaryOptions';
@@ -61,7 +61,8 @@ export function ListingHeader({
   const isProject = type === 'project';
   const isSubmissionPage = router.pathname.endsWith('/submission');
 
-  const regionLabel = !region || region === 'Global' ? 'Global, remote' : region;
+  const regionLabel =
+    !region || region === 'Global' ? 'Global, remote' : region;
   const postedAgo = publishedAt
     ? timeAgoShort(publishedAt, serverTime())
     : undefined;

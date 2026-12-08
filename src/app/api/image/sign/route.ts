@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import {
   generateSignedUploadParams,
@@ -8,7 +9,8 @@ import {
   signRequestSchema,
 } from '@/lib/image-upload';
 import { checkRateLimit } from '@/lib/image-upload/security/rate-limiter';
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -17,7 +19,9 @@ import { getUserSession } from '@/features/auth/utils/getUserSession';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const session = await getUserSession(await headers());
 
@@ -120,17 +124,10 @@ export async function POST(request: NextRequest) {
     logger.error(`Failed to generate image signature: ${safeStringify(error)}`);
 
     if (error instanceof ImageUploadError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: 400 },
-      );
+      const { message, code } = error;
+      return NextResponse.json({ error: message, code }, { status: 400 });
     }
 
-    const errorMessage =
-      error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: `Failed to generate signature: ${errorMessage}` },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

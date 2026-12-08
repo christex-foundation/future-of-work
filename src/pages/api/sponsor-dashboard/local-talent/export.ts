@@ -1,66 +1,22 @@
 import type { NextApiResponse } from 'next';
 import Papa from 'papaparse';
 
-import { type Prisma } from '@/generated/prisma/client';
-import { type Skills } from '@/interface/skills';
-import logger from '@/lib/logger';
+import type { Prisma } from '@/generated/prisma/client';
+import type { Skills } from '@/interface/skills';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userId = req.userId;
 
   try {
-    const requestingUser = await prisma.user.findUnique({
-      where: { id: userId as string },
-      select: {
-        role: true,
-        people: {
-          select: {
-            chapterId: true,
-            type: true,
-          },
-        },
-        currentSponsor: {
-          select: {
-            chapter: {
-              select: {
-                id: true,
-                region: true,
-                countries: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    const sponsorChapter = requestingUser?.currentSponsor?.chapter;
-    if (!sponsorChapter) {
-      return res.status(400).json({ error: 'Sponsor chapter not configured' });
-    }
-
-    const isCoreMember = requestingUser?.people?.type?.toUpperCase() === 'CORE';
-    const isAuthorizedCoreForChapter =
-      isCoreMember && requestingUser?.people?.chapterId === sponsorChapter.id;
-    if (requestingUser?.role !== 'GOD' && !isAuthorizedCoreForChapter) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-
-    const countriesFromChapter = Array.isArray(sponsorChapter.countries)
-      ? sponsorChapter.countries.filter(
-          (country): country is string => typeof country === 'string',
-        )
-      : [];
-    const superteamCountries = countriesFromChapter.length
-      ? countriesFromChapter
-      : [sponsorChapter.region];
-    const superteamRegion = sponsorChapter.region;
-
     logger.debug('Fetching user details with optimized query');
 
     const localTalentSelect = {
@@ -90,12 +46,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           },
         },
       },
-      GrantApplication: {
-        select: {
-          approvedAmountInUSD: true,
-          applicationStatus: true,
-        },
-      },
     } satisfies Prisma.UserSelect;
 
     const BATCH_SIZE = 10000;
@@ -108,7 +58,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       const batch: Prisma.UserGetPayload<{
         select: typeof localTalentSelect;
       }>[] = await prisma.user.findMany({
-        where: { location: { in: superteamCountries } },
+        where: { isTalentFilled: true, isBlocked: false },
         select: localTalentSelect,
         take: BATCH_SIZE,
         ...(cursor && { skip: 1, cursor: { id: cursor } }),
@@ -130,18 +80,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         (s) => s.isWinner && s.listing.isWinnersAnnounced,
       ).length;
 
-      const listingWinnings = talent.Submission.filter(
+      const totalEarnings = talent.Submission.filter(
         (s) => s.isWinner && s.listing.isWinnersAnnounced,
       ).reduce((sum, submission) => sum + (submission.rewardInUSD || 0), 0);
-
-      const grantWinnings = talent.GrantApplication.filter(
-        (g) => g.applicationStatus === 'Approved',
-      ).reduce(
-        (sum, application) => sum + (application.approvedAmountInUSD || 0),
-        0,
-      );
-
-      const totalEarnings = listingWinnings + grantWinnings;
 
       return { ...talent, totalSubmissions, wins, totalEarnings };
     });
@@ -168,7 +109,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         Rank: user.rank,
         Name: `${user.firstName} ${user.lastName}`,
         'Email ID': user.email,
-        'Profile Link': `https://superteam.fun/earn/t/${user.username}`,
+        'Profile Link': `${getURL()}earn/t/${user.username}`,
         Wins: user.wins,
         Submissions: user.totalSubmissions,
         'Total Earnings': `$${user.totalEarnings.toLocaleString('en-us', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`,
@@ -182,13 +123,13 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     logger.debug('Converting JSON to CSV');
     const csv = Papa.unparse(finalJson);
-    const fileName = `${superteamRegion}-local-profiles-${Date.now()}`;
+    const fileName = `local-profiles-${Date.now()}`;
     const file = str2ab(csv, fileName);
 
     logger.debug('Uploading CSV to Cloudinary');
-    const cloudinaryDetails = await csvUpload(file, fileName, superteamRegion);
+    const cloudinaryDetails = await csvUpload(file, fileName, 'local-profiles');
 
-    logger.info(`CSV export successful for region: ${superteamRegion}`);
+    logger.info('CSV export successful for local profiles');
     return res.status(200).json({
       url: cloudinaryDetails?.secure_url || cloudinaryDetails?.url,
     });
@@ -196,10 +137,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `User ${userId} unable to download CSV: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: error.message || error.toString(),
-      message: `Error occurred while exporting users of local region.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

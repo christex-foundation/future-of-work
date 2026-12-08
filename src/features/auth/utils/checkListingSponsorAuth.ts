@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesGetPayload } from '@/prisma/models/Bounties';
+import type { BountiesGetPayload } from '@/prisma/models/Bounties';
 
 export type ListingWithSponsor = BountiesGetPayload<{
-  include: { sponsor: { include: { chapter: true } } };
+  include: { sponsor: true };
 }>;
 
 export const checkListingSponsorAuth = async (
@@ -28,11 +28,7 @@ export const checkListingSponsorAuth = async (
   const listing = await prisma.bounties.findUnique({
     where: { id: listingId },
     include: {
-      sponsor: {
-        include: {
-          chapter: true,
-        },
-      },
+      sponsor: true,
     },
   });
 

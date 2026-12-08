@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { type BountiesSelect } from '@/prisma/models/Bounties';
+import type { BountiesSelect } from '@/prisma/models/Bounties';
 
 export const ListingTabSchema = z
   .union([z.enum(['all', 'bounties', 'projects']), z.string().min(1)])
@@ -66,16 +66,6 @@ export const listingSelect = {
   isPro: true,
   _count: {
     select: {
-      Comments: {
-        where: {
-          isActive: true,
-          isArchived: false,
-          replyToId: null,
-          type: {
-            not: 'SUBMISSION',
-          },
-        },
-      },
       Submission: true,
     },
   },
@@ -85,11 +75,6 @@ export const listingSelect = {
       slug: true,
       logo: true,
       isVerified: true,
-      chapter: {
-        select: {
-          id: true,
-        },
-      },
     },
   },
 } satisfies BountiesSelect;

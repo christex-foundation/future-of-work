@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
 import * as React from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 
@@ -143,7 +142,13 @@ export function ReportListing({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user?.email || !listing.title || !listing.slug || !selectedReason)
+    if (
+      !user?.email ||
+      !listing.id ||
+      !listing.title ||
+      !listing.slug ||
+      !selectedReason
+    )
       return;
     let reasonTitle = '';
     let reasonSubtext = '';
@@ -157,6 +162,7 @@ export function ReportListing({
       reasonTitle = selectedOption?.label || '';
     }
     mutation.mutate({
+      listingId: listing.id,
       listingTitle: listing.title,
       listingUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/earn/listing/${listing.slug}/`,
       reasonTitle,
@@ -218,142 +224,127 @@ function MainContent({
 }: MainContentProps) {
   return (
     <AnimateChangeInHeight>
-      <AnimatePresence mode="popLayout">
-        {submitted ? (
-          <motion.div
-            key="thankyou"
-            initial={{ opacity: 0, y: -20, filter: 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
-            transition={{ duration: 0.3 }}
-            className="my-auto"
-          >
-            <div className="my-auto flex flex-col items-center justify-center gap-6 py-6">
-              <div className="flex items-center justify-center rounded-full bg-[#C4502E]/10 p-1">
-                <BiCheck className="size-18 text-[#C4502E]" />
+      {submitted ? (
+        <div key="thankyou" className="my-auto">
+          <div className="my-auto flex flex-col items-center justify-center gap-6 py-6">
+            <div className="flex items-center justify-center rounded-full bg-[#C4502E]/10 p-1">
+              <BiCheck className="size-18 text-[#C4502E]" />
+            </div>
+            <div className="flex flex-col items-center gap-2 px-6">
+              <div className="text-center text-base font-medium text-[#221A14]">
+                Thank you for reporting this listing!
               </div>
-              <div className="flex flex-col items-center gap-2 px-6">
-                <div className="text-center text-base font-medium text-[#221A14]">
-                  Thank you for reporting this listing!
-                </div>
-                <div className="text-center text-sm font-medium text-[#5C5147]">
-                  We&apos;ll take a look at this report. <br />
-                  Thanks for flagging — we appreciate it!
-                </div>
-              </div>
-              <div className="h-px w-full bg-[#E6DCC9]" />
-              <div className="flex w-full items-center justify-center gap-2 px-6">
-                <div className="text-center text-sm font-medium text-[#5C5147]">
-                  Want to take this further?
-                </div>
-                <Button
-                  type="button"
-                  asChild
-                  variant="link"
-                  className="h-fit p-0 text-[#5C5147] underline underline-offset-3"
-                >
-                  <a
-                    href="mailto:support@superteam.fun"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Contact us
-                  </a>
-                </Button>
+              <div className="text-center text-sm font-medium text-[#5C5147]">
+                We&apos;ll take a look at this report. <br />
+                Thanks for flagging — we appreciate it!
               </div>
             </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="form"
-            initial={{ opacity: 0, y: -20, filter: 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="space-y-6 p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <RiFlagFill />
-                <span className="text-base font-medium md:text-lg">
-                  Report this listing
-                </span>
+            <div className="h-px w-full bg-[#E6DCC9]" />
+            <div className="flex w-full items-center justify-center gap-2 px-6">
+              <div className="text-center text-sm font-medium text-[#5C5147]">
+                Want to take this further?
               </div>
-              <form className="space-y-4" onSubmit={onSubmit}>
-                <AnimateChangeInHeight>
-                  <RadioGroup
-                    value={selectedReason || ''}
-                    onValueChange={setSelectedReason}
-                    className="space-y-3"
-                  >
-                    {radioOptions.map(
-                      (option: {
-                        value: string;
-                        label: string;
-                        description: string;
-                      }) => (
-                        <AnimateChangeInHeight key={option.value}>
-                          <RadioOptionRow
-                            value={option.value}
-                            ariaLabel={option.label}
-                            label={option.label}
-                            description={
-                              option.value === 'other'
-                                ? selectedReason === 'other'
-                                  ? ''
-                                  : "Describe what's wrong with this listing..."
-                                : option.description
-                            }
-                          />
-                        </AnimateChangeInHeight>
-                      ),
-                    )}
-                    {selectedReason === 'other' && (
-                      <div className="">
-                        <TextareaAutosize
-                          className={cn(
-                            'mt-0 mb-1 w-full resize-none rounded-none border-b-2 p-2 text-sm',
-                            'focus:border-[#C4502E] focus:ring-0 focus:outline-hidden',
-                            'max-h-32 min-h-8 placeholder:text-[#5C5147]',
-                          )}
-                          rows={3}
-                          maxLength={500}
-                          placeholder="Describe what's wrong with this listing..."
-                          value={customReason}
-                          onChange={(e) => {
-                            if (e.target.value.length <= 500) {
-                              setCustomReason(e.target.value);
-                            } else {
-                              setCustomReason(e.target.value.slice(0, 500));
-                            }
-                          }}
+              <Button
+                type="button"
+                asChild
+                variant="link"
+                className="h-fit p-0 text-[#5C5147] underline underline-offset-3"
+              >
+                <a
+                  href="mailto:eng@christex.foundation"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Contact us
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div key="form">
+          <div className="space-y-6 p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <RiFlagFill />
+              <span className="text-base font-medium md:text-lg">
+                Report this listing
+              </span>
+            </div>
+            <form className="space-y-4" onSubmit={onSubmit}>
+              <AnimateChangeInHeight>
+                <RadioGroup
+                  value={selectedReason || ''}
+                  onValueChange={setSelectedReason}
+                  className="space-y-3"
+                >
+                  {radioOptions.map(
+                    (option: {
+                      value: string;
+                      label: string;
+                      description: string;
+                    }) => (
+                      <AnimateChangeInHeight key={option.value}>
+                        <RadioOptionRow
+                          value={option.value}
+                          ariaLabel={option.label}
+                          label={option.label}
+                          description={
+                            option.value === 'other'
+                              ? selectedReason === 'other'
+                                ? ''
+                                : "Describe what's wrong with this listing..."
+                              : option.description
+                          }
                         />
+                      </AnimateChangeInHeight>
+                    ),
+                  )}
+                  {selectedReason === 'other' && (
+                    <div className="">
+                      <TextareaAutosize
+                        className={cn(
+                          'mt-0 mb-1 w-full resize-none rounded-none border-b-2 p-2 text-sm',
+                          'focus:border-[#C4502E] focus:ring-0 focus:outline-hidden',
+                          'max-h-32 min-h-8 placeholder:text-[#5C5147]',
+                        )}
+                        rows={3}
+                        maxLength={500}
+                        placeholder="Describe what's wrong with this listing..."
+                        value={customReason}
+                        onChange={(e) => {
+                          if (e.target.value.length <= 500) {
+                            setCustomReason(e.target.value);
+                          } else {
+                            setCustomReason(e.target.value.slice(0, 500));
+                          }
+                        }}
+                      />
 
-                        <div
-                          className="ml-auto w-fit text-xs text-[#5C5147] select-none"
-                          style={{ pointerEvents: 'none' }}
-                        >
-                          {500 - customReason.length} characters left
-                        </div>
+                      <div
+                        className="ml-auto w-fit text-xs text-[#5C5147] select-none"
+                        style={{ pointerEvents: 'none' }}
+                      >
+                        {500 - customReason.length} characters left
                       </div>
-                    )}
-                  </RadioGroup>
-                </AnimateChangeInHeight>
+                    </div>
+                  )}
+                </RadioGroup>
+              </AnimateChangeInHeight>
 
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={
-                    !selectedReason ||
-                    (selectedReason === 'other' && !customReason.trim())
-                  }
-                >
-                  Send Report
-                </Button>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={
+                  !selectedReason ||
+                  (selectedReason === 'other' && !customReason.trim())
+                }
+              >
+                Send Report
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
     </AnimateChangeInHeight>
   );
 }

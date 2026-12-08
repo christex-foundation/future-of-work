@@ -1,16 +1,16 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { status } from '@/prisma/enums';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 export type SponsorStats = {
   yearOnPlatform: number;
   totalRewardAmount: number;
-  totalListingsAndGrants: number;
+  totalListings: number;
   totalSubmissionsAndApplications: number;
   completionRate: number;
 };
@@ -31,10 +31,7 @@ export async function getSponsorStats(
 
   const [
     totalListingRewards,
-    totalGrantRewards,
     totalListings,
-    totalGrants,
-    totalApplications,
     totalSubmissions,
     eligibleBounties,
   ] = await Promise.all([
@@ -47,47 +44,12 @@ export async function getSponsorStats(
         sponsorId,
       },
     }),
-    prisma.grantApplication.aggregate({
-      _sum: { approvedAmountInUSD: true },
-      where: {
-        grant: { sponsorId },
-        OR: [
-          {
-            applicationStatus: 'Approved',
-          },
-          {
-            applicationStatus: 'Completed',
-          },
-        ],
-      },
-    }),
     prisma.bounties.count({
       where: {
         sponsorId,
         isActive: true,
         isArchived: false,
         status: status.OPEN,
-      },
-    }),
-    prisma.grants.count({
-      where: {
-        sponsorId,
-        isActive: true,
-        isArchived: false,
-        status: status.OPEN,
-      },
-    }),
-    prisma.grantApplication.count({
-      where: {
-        grant: { sponsorId },
-        OR: [
-          {
-            applicationStatus: 'Approved',
-          },
-          {
-            applicationStatus: 'Completed',
-          },
-        ],
       },
     }),
     prisma.submission.count({
@@ -105,9 +67,7 @@ export async function getSponsorStats(
         sponsorId,
         isPublished: true,
         isPrivate: false,
-        type: {
-          in: ['bounty', 'hackathon'],
-        },
+        type: 'bounty',
         deadline: {
           lt: new Date(),
         },
@@ -132,11 +92,8 @@ export async function getSponsorStats(
     (b) => b.isWinnersAnnounced,
   ).length;
 
-  const totalRewardAmount =
-    (totalListingRewards._sum.usdValue || 0) +
-    (totalGrantRewards._sum.approvedAmountInUSD || 0);
-  const totalListingsAndGrants = totalListings + totalGrants;
-  const totalSubmissionsAndApplications = totalSubmissions + totalApplications;
+  const totalRewardAmount = totalListingRewards._sum.usdValue || 0;
+  const totalSubmissionsAndApplications = totalSubmissions;
 
   const completionRate =
     eligibleBountiesWithMinSubmissions.length > 0
@@ -146,7 +103,7 @@ export async function getSponsorStats(
   return {
     yearOnPlatform,
     totalRewardAmount,
-    totalListingsAndGrants,
+    totalListings,
     totalSubmissionsAndApplications,
     completionRate,
   };

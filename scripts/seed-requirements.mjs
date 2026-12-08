@@ -1,8 +1,11 @@
-import mysql from 'mysql2/promise';
+import { createPrisma, describeTarget, getDatabaseUrl } from './prisma.mjs';
 
 // Seeds the `requirements` field for the FOW test bounties, keyed by slug.
 // This populates the "What we expect" section on the listing detail page
 // (it renders one card per non-empty line, splitting on newlines).
+//
+// Usage:
+//   node --env-file=.env scripts/seed-requirements.mjs
 const REQUIREMENTS = {
   'fow-test-5-translate-the-app-into-krio': `Native or fluent Krio — translations must read naturally, not word-for-word.
 Keep button and label text short so it fits the existing UI.
@@ -55,26 +58,20 @@ Capture quotes and, where allowed, photos or screen recordings.
 Submit a ranked report plus your raw interview notes.`,
 };
 
-const url = new URL(process.env.DATABASE_URL);
-const target = `${url.hostname}:${url.port || 3306}`;
-const conn = await mysql.createConnection({
-  host: url.hostname,
-  port: parseInt(url.port) || 3306,
-  user: url.username || 'root',
-  password: url.password ? decodeURIComponent(url.password) : undefined,
-  database: url.pathname.slice(1),
-});
+const databaseUrl = getDatabaseUrl();
+const prisma = createPrisma();
+const target = describeTarget(databaseUrl);
 
 console.log(`Connected to ${target}`);
 let updated = 0;
 let missing = 0;
 for (const [slug, text] of Object.entries(REQUIREMENTS)) {
   const requirements = text.trim();
-  const [res] = await conn.execute(
-    'UPDATE Bounties SET requirements = ? WHERE slug = ?',
-    [requirements, slug],
-  );
-  if (res.affectedRows > 0) {
+  const result = await prisma.bounties.updateMany({
+    where: { slug },
+    data: { requirements },
+  });
+  if (result.count > 0) {
     updated += 1;
     console.log(`  ✓ ${slug}`);
   } else {
@@ -83,4 +80,4 @@ for (const [slug, text] of Object.entries(REQUIREMENTS)) {
   }
 }
 console.log(`\nDone on ${target}: ${updated} updated, ${missing} not found.`);
-await conn.end();
+await prisma.$disconnect();

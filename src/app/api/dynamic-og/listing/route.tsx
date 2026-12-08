@@ -1,10 +1,19 @@
 import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getTokenIcon } from '@/server/tokenList';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatNumber, formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import { formatNumber, formatString, loadOgFont } from '@/utils/ogHelpers';
 import { getURL } from '@/utils/validUrl';
+
+const DYNAMIC_OG_LISTING_PATH = '/api/dynamic-og/listing';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_LISTING_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_LISTING_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {
@@ -52,9 +61,9 @@ export async function GET(request: Request) {
     const allText = `${title || ''}${type || ''}${sponsor || ''}${token || ''}${reward || ''}${minRewardAsk || ''}${maxRewardAsk || ''}`;
 
     const [interMedium, interSemiBold, interBold] = await Promise.all([
-      loadGoogleFont('Inter:wght@500', allText),
-      loadGoogleFont('Inter:wght@600', allText),
-      loadGoogleFont('Inter:wght@700', allText),
+      loadOgFont('Inter:wght@500', allText),
+      loadOgFont('Inter:wght@600', allText),
+      loadOgFont('Inter:wght@700', allText),
     ]);
 
     let displayReward;
@@ -82,10 +91,6 @@ export async function GET(request: Request) {
           return 'bounty-icon.svg';
         case 'project':
           return 'project-icon.svg';
-        case 'hackathon':
-          return 'hackathon-icon.svg';
-        case 'grant':
-          return 'grant-icon.svg';
         default:
           return 'bounty-icon.svg';
       }
@@ -150,7 +155,7 @@ export async function GET(request: Request) {
                   objectFit: 'contain',
                 }}
                 alt="logo"
-                src={`https://superteam.fun/assets/${listingIcon}`}
+                src={`${getURL()}assets/${listingIcon}`}
                 width="64px"
                 height="64px"
               />
@@ -296,7 +301,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (e: any) {
-    console.log(`${e.message}`);
+    logger.info(`${e.message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });

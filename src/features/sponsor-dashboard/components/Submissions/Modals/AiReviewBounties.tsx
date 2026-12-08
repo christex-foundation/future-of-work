@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, InfoIcon, ScanText, Wand2, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
@@ -20,14 +20,14 @@ import {
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip } from '@/components/ui/tooltip';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { useUser } from '@/store/user';
 import { WandAnimated } from '@/svg/WandAnimated/WandAnimated';
 
-import {
-  type BountiesAi,
-  type BountySubmissionAi,
-  type Listing,
+import type {
+  BountiesAi,
+  BountySubmissionAi,
+  Listing,
 } from '@/features/listings/types';
 import { useCommitReviewsSubmissions } from '@/features/sponsor-dashboard/mutations/useCommitReviewsSubmissions';
 import { unreviewedSubmissionsQuery } from '@/features/sponsor-dashboard/queries/unreviewed-submissions';
@@ -121,9 +121,9 @@ export default function AiReviewBountiesSubmissionsModal({
 
   useEffect(() => {
     if (
-      !!listing &&
+      listing &&
       listing.type === 'bounty' &&
-      !!user?.currentSponsorId &&
+      user?.currentSponsorId &&
       user?.currentSponsorId === listing?.sponsorId &&
       (listing?.ai as unknown as BountiesAi)?.evaluationCompleted
     ) {
@@ -232,7 +232,8 @@ export default function AiReviewBountiesSubmissionsModal({
             content="Save hours by reviewing with AI"
             contentProps={{
               sideOffset: -4,
-              className: 'bg-[#1d1815] text-[#f4eee3] border-none rounded-[0.5rem]',
+              className:
+                'bg-[#1d1815] text-[#f4eee3] border-none rounded-[0.5rem]',
             }}
             arrowProps={{
               className: 'fill-[#1d1815] stroke-[#1d1815]',
@@ -509,7 +510,9 @@ export default function AiReviewBountiesSubmissionsModal({
                     </div>
 
                     <div className="space-y-2">
-                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">Review Failed</h2>
+                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">
+                        Review Failed
+                      </h2>
                       <p className="mx-auto w-4/5 text-sm text-[#6b5e50]">
                         Something went wrong while reviewing the submissions.
                         Please try again.

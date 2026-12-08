@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ErrorSection } from '@/components/shared/ErrorSection';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 import { Default } from '@/layouts/Default';
 import { useUser } from '@/store/user';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
@@ -20,7 +20,7 @@ import { PrizeSplit } from '@/features/listings/components/ListingPage/PrizeSpli
 import { RightSideBar } from '@/features/listings/components/ListingPage/RightSideBar';
 import { SubmissionActionButton } from '@/features/listings/components/Submission/SubmissionActionButton';
 import { submissionCountQuery } from '@/features/listings/queries/submission-count';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { getListingTypeLabel } from '@/features/listings/utils/status';
 import { exclusiveSponsorData } from '@/constants/exclusiveSponsors';
 import { bountySnackbarAtom } from '@/features/navbar/components/BountySnackbar';
@@ -143,8 +143,7 @@ export function ListingPageLayout({
 
   const isProject = initialListing?.type === 'project';
   const hasRewards =
-    !!initialListing?.rewards &&
-    Object.keys(initialListing.rewards).length > 0;
+    !!initialListing?.rewards && Object.keys(initialListing.rewards).length > 0;
   const showPrizeSplit =
     !isSubmissionPage &&
     !isProject &&
@@ -296,21 +295,21 @@ export function ListingPageLayout({
             {!isSubmissionPage && initialListing.id && (
               <section className="border-t border-[#E6DCC9] py-16">
                 <RelatedListings
-                  isHackathon={!!initialListing.hackathonId}
                   listingId={initialListing.id}
-                  excludeIds={initialListing.id ? [initialListing.id] : undefined}
+                  excludeIds={
+                    initialListing.id ? [initialListing.id] : undefined
+                  }
                   exclusiveSponsorId={
                     Object.values(exclusiveSponsorData).some(
-                      (sponsor) => sponsor.title === initialListing?.sponsor?.name,
+                      (sponsor) =>
+                        sponsor.title === initialListing?.sponsor?.name,
                     )
                       ? initialListing?.sponsorId
                       : undefined
                   }
                 >
                   <h3 className="font-serif mb-[26px] text-[32px] leading-[1.1] font-normal tracking-[-0.01em]">
-                    {initialListing.Hackathon
-                      ? 'Related tracks open now'
-                      : 'Similar bounties open now'}
+                    Similar bounties open now
                   </h3>
                 </RelatedListings>
               </section>

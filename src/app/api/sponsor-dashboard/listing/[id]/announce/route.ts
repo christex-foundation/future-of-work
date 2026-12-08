@@ -1,9 +1,14 @@
 import { waitUntil } from '@vercel/functions';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import {
+  RATE_LIMIT_UNAVAILABLE,
+  RedisUnavailableError,
+} from '@/lib/rate-limit-unavailable';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { LockNotAcquiredError, withRedisLock } from '@/lib/with-redis-lock';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
@@ -19,12 +24,11 @@ import {
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
 import { calculateTotalPrizes } from '@/features/listing-builder/utils/rewards';
-import { type Rewards } from '@/features/listings/types';
-import { createPayment } from '@/features/listings/utils/createPayment';
+import type { Rewards } from '@/features/listings/types';
 
 export const maxDuration = 300;
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
   _request: NextRequest,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -93,9 +97,6 @@ export async function POST(
                 select: {
                   id: true,
                   username: true,
-                  isKYCVerified: true,
-                  kycVerifiedAt: true,
-                  kycCountry: true,
                 },
               },
             },
@@ -106,7 +107,7 @@ export async function POST(
             listing.maxBonusSpots,
           );
 
-          if (!!totalRewards && winners.length !== totalRewards) {
+          if (totalRewards && winners.length !== totalRewards) {
             const remainingSubmissions = await prisma.submission.count({
               where: {
                 listingId: id,
@@ -332,14 +333,6 @@ export async function POST(
           waitUntil(
             (async () => {
               try {
-                await earncognitoClient.post(`/discord/winners-announced`, {
-                  listingId: updatedListing.id,
-                });
-              } catch (err) {
-                logger.error('Discord Listing Update Message Error', err);
-              }
-
-              try {
                 logger.info(
                   `Fetched ${winners.length} winners for bounty ID: ${id}`,
                 );
@@ -422,17 +415,6 @@ export async function POST(
               });
 
               if (listing.type !== 'project' && listing.isFndnPaying) {
-                for (const winner of winners) {
-                  const user = winner.user;
-
-                  if (user.isKYCVerified && user.kycVerifiedAt) {
-                    await createPayment({ userId: winner.userId });
-                  } else {
-                    logger.warn(
-                      `Skipping payment info addition for winner ${winner.user.username} because they are not KYC verified`,
-                    );
-                  }
-                }
                 await queueEmail({
                   type: 'STWinners',
                   id,
@@ -446,17 +428,6 @@ export async function POST(
                 });
               }
 
-              try {
-                await earncognitoClient.post(
-                  `/airtable/sync-announced-listings`,
-                  {
-                    listingId: updatedListing.id,
-                  },
-                );
-              } catch (err) {
-                logger.error('Airatable Listing Sync Message Error', err);
-              }
-
               logger.info(`ALl Non Blocking Tasks Triggered`);
             })(),
           );
@@ -467,6 +438,9 @@ export async function POST(
         { ttlSeconds: 300 },
       );
     } catch (lockError) {
+      if (lockError instanceof RedisUnavailableError) {
+        return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
+      }
       if (lockError instanceof LockNotAcquiredError) {
         logger.warn(
           `Winner announcement already in progress for bounty ID: ${id}`,
@@ -481,18 +455,12 @@ export async function POST(
       throw lockError;
     }
   } catch (error: any) {
-    console.log(
+    logger.info(
       `Error announcing winners for bounty ID: ${params.id}: ${safeStringify(error)}`,
     );
     logger.error(
       `Error announcing winners for bounty ID: ${params.id}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while announcing bounty with id=${params.id}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

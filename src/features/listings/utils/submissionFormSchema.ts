@@ -1,20 +1,13 @@
 import { z } from 'zod';
 
 import { URL_REGEX } from '@/constants/URL_REGEX';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { tweetLinkRegex } from '@/features/social/utils/regex';
 import { telegramUsernameSchema } from '@/features/social/utils/schema';
-import {
-  extractXHandle,
-  INVALID_X_STATUS_LINK_MESSAGE,
-  isHandleVerified,
-  isXInternalStatusUrl,
-  isXUrl,
-} from '@/features/social/utils/x-verification';
 
-import { type Listing } from '../types';
+import type { Listing } from '../types';
 
 const projectTelegramSchema = z.preprocess((value) => {
   if (typeof value !== 'string') return value;
@@ -25,8 +18,8 @@ const submissionSchema = (
   listing: Listing,
   minRewardAsk: number,
   maxRewardAsk: number,
-  user: User | null,
-  options?: { isAgent?: boolean },
+  _user: User | null,
+  _options?: { isAgent?: boolean },
 ) =>
   z
     .object({
@@ -36,13 +29,7 @@ const submissionSchema = (
       tweet: z
         .union([
           z.literal(''),
-          z
-            .string()
-            .refine(
-              (value) =>
-                tweetLinkRegex.test(value) || isXInternalStatusUrl(value),
-              'Invalid tweet link',
-            ),
+          z.string().regex(tweetLinkRegex, 'Invalid tweet link'),
         ])
         .optional(),
       otherInfo: z.string().optional(),
@@ -76,72 +63,12 @@ const submissionSchema = (
           : z.string().nullable().optional(),
     })
     .superRefine((data, ctx) => {
-      const isAgent = options?.isAgent === true;
-
       if (listing.type !== 'project' && !data.link) {
         ctx.addIssue({
           code: 'custom',
           path: ['link'],
           message: 'Add a valid link to continue',
         });
-      }
-
-      if (listing.type === 'bounty' && data.tweet) {
-        if (isXInternalStatusUrl(data.tweet)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['tweet'],
-            message: INVALID_X_STATUS_LINK_MESSAGE,
-          });
-        }
-      }
-
-      if (listing.type === 'bounty' && data.link) {
-        if (isXInternalStatusUrl(data.link)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['link'],
-            message: INVALID_X_STATUS_LINK_MESSAGE,
-          });
-        }
-      }
-
-      if (
-        !isAgent &&
-        data.tweet &&
-        isXUrl(data.tweet) &&
-        !isXInternalStatusUrl(data.tweet)
-      ) {
-        const handle = extractXHandle(data.tweet);
-        if (handle) {
-          const verifiedHandles = user?.linkedTwitter || [];
-          if (!isHandleVerified(handle, verifiedHandles)) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['tweet'],
-              message: 'We need to verify that you own this X account.',
-            });
-          }
-        }
-      }
-
-      if (
-        !isAgent &&
-        data.link &&
-        isXUrl(data.link) &&
-        !isXInternalStatusUrl(data.link)
-      ) {
-        const handle = extractXHandle(data.link);
-        if (handle) {
-          const verifiedHandles = user?.linkedTwitter || [];
-          if (!isHandleVerified(handle, verifiedHandles)) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['link'],
-              message: 'We need to verify that you own this X account.',
-            });
-          }
-        }
       }
 
       if (listing.type === 'project' && listing.compensationType !== 'fixed') {

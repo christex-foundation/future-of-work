@@ -1,10 +1,10 @@
 import { cn } from '@/utils/cn';
 
-import {
-  type ListingCategory,
-  type ListingSortOption,
-  type ListingTab,
-  type OrderDirection,
+import type {
+  ListingCategory,
+  ListingSortOption,
+  ListingTab,
+  OrderDirection,
 } from '../hooks/useListings';
 
 const TABS: ReadonlyArray<{ label: string; value: ListingTab; event: string }> =
@@ -135,7 +135,10 @@ export const DaybreakBrowseHeader = ({
             <button
               key={cat.value}
               onClick={() =>
-                onCategoryChange(cat.value, `${cat.label.toLowerCase()}_navpill`)
+                onCategoryChange(
+                  cat.value,
+                  `${cat.label.toLowerCase()}_navpill`,
+                )
               }
               className={cn(
                 'rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors',

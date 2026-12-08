@@ -1,9 +1,11 @@
 # ADR-0009: All product code in `src/sldtp/`, split by domain module
 
-- Status: Accepted (the rule). Proposed: the module list and dependency rules.
+- Status: Accepted
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
-- Supersedes / relates to: engineering-plan ADR-005 (namespace part); CTO fork-sync-strategy §7.1
+- Supersedes / relates to: engineering-plan ADR-005 (namespace part); CTO fork-sync-strategy §7.1; [ADR-0028](0028-data-access-layer.md); [module map](../architecture/module-map.md)
+
+Amended 7 Dec 2026 (FND-18): the module list is accepted. `jobs` is dropped. The Earn job board stays in `src/features`. Reporting lives in `admin/reporting`. Notifications live in `platform/notifications`.
 
 ## Context and problem statement
 
@@ -23,13 +25,15 @@ The CTO's rule puts new code in `src/sldtp/` to avoid upstream conflicts. After 
 
 ## Decision outcome
 
-Option 2. Modules: `auth`, `learning`, `jobs`, `skills`, `hubs`, `admin`, `platform` (db, env, mail, audit, i18n, media paths). Each module holds its own Prisma queries, zod schemas, React components and tests. Pages (`src/pages/**`) and API routes (`src/pages/api/**`) are thin and call module functions. `platform` imports no other module; other modules import each other only through `index.ts`. No repository/service/controller layers: a module function that calls Prisma is the abstraction.
+Option 2. Modules: `auth`, `learning`, `skills`, `hubs`, `admin`, `platform`. There is no `src/sldtp/jobs`. The Earn job board stays in `src/features` (`listings`, `listing-builder`, `sponsor-dashboard`). Reporting is `src/sldtp/admin/reporting`. Notifications are `src/sldtp/platform/notifications`.
+
+Each module holds its own queries (through `src/lib/server/data/`), zod schemas, React components and tests. Pages (`src/pages/**`) and API routes are thin and call module functions. `platform` imports no domain module. Other modules import each other only through `index.ts`. Nothing under `src/sldtp` imports from `src/pages`. No repository/service/controller layers.
 
 ### Consequences
 
-- Good: one obvious place for code; simple dependency rule an oxlint import rule or a 20-line CI script can check.
+- Good: one obvious place for code; Semgrep rules in `semgrep-rules/` check the import rules.
 - Bad: `src/pages` still has to exist (the router requires it), so each feature touches two folders.
 
 ### Confirmation
 
-A CI script fails on imports into another module's internals or from `platform` to a domain module.
+`semgrep --test semgrep-rules` and `semgrep scan --config semgrep-rules` fail a fixture that imports another module's internals, `src/pages` from `src/sldtp`, or `@/prisma` from `src/sldtp`. CI fails if a first-level `src/sldtp/*` folder lacks `README.md`.

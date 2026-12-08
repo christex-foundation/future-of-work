@@ -1,24 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { Loader2, Lock, X } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import posthog from '@/lib/analytics';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { type z } from 'zod';
+import type { z } from 'zod';
 
-import { VerifiedXIcon } from '@/components/icons/VerifiedXIcon';
 import { RichEditor } from '@/components/shared/RichEditor';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Form,
@@ -29,29 +22,17 @@ import {
 } from '@/components/ui/form';
 import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
-import { useDisclosure } from '@/hooks/use-disclosure';
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
-import { usePopupAuth } from '@/features/auth/hooks/use-popup-auth';
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { CreditIcon } from '@/features/credits/icon/credit';
 import { SocialInput } from '@/features/social/components/SocialInput';
-import { XVerificationModal } from '@/features/social/components/XVerificationModal';
-import {
-  extractXHandle,
-  INVALID_X_STATUS_LINK_MESSAGE,
-  isHandleVerified,
-  isXInternalStatusUrl,
-  isXUrl,
-} from '@/features/social/utils/x-verification';
 
 import { submissionCountQuery } from '../../queries/submission-count';
 import { userSubmissionQuery } from '../../queries/user-submission-status';
-import { type Listing } from '../../types';
-import { getCombinedRegion } from '../../utils/region';
+import type { Listing } from '../../types';
 import { submissionSchema } from '../../utils/submissionFormSchema';
 import { SubmissionTerms } from './SubmissionTerms';
 
@@ -153,31 +134,13 @@ export const SubmissionDrawer = ({
     token,
     minRewardAsk,
     maxRewardAsk,
-    isFndnPaying,
-    region,
     isPro,
   } = listing;
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-
   const queryClient = useQueryClient();
   const isProject = type === 'project';
   const isBounty = type === 'bounty';
-  const isHackathon = type === 'hackathon';
   const [isLoading, setIsLoading] = useState(false);
   const [isTOSModalOpen, setIsTOSModalOpen] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [kycAcknowledged, setKycAcknowledged] = useState(false);
-  const {
-    isOpen: isVerificationModalOpen,
-    onOpen: onVerificationModalOpen,
-    onClose: onVerificationModalClose,
-  } = useDisclosure();
-  const [verificationStatus, setVerificationStatus] = useState<
-    'loading' | 'error'
-  >('loading');
-  const [verificationHandle, setVerificationHandle] = useState<string | null>(
-    null,
-  );
 
   const { user, refetchUser } = useUser();
   const isNotEligibleForPro = isPro && !user?.isPro;
@@ -201,133 +164,28 @@ export const SubmissionDrawer = ({
   const router = useRouter();
   const { query } = router;
 
-  const tweetValue = form.watch('tweet');
-  const linkValue = form.watch('link');
-  const hasInvalidTweetStatusFormat =
-    isBounty && !!tweetValue && isXInternalStatusUrl(tweetValue);
-  const hasInvalidLinkStatusFormat =
-    isBounty && !!linkValue && isXInternalStatusUrl(linkValue);
+  const isDisabled = useMemo(
+    () =>
+      Boolean(
+        isSubmitDisabled ||
+          isTemplate ||
+          !!query['preview'] ||
+          isLoading ||
+          form.formState.isSubmitting ||
+          (isPro && !user?.isPro),
+      ),
+    [
+      isSubmitDisabled,
+      isTemplate,
+      query,
+      isLoading,
+      form.formState.isSubmitting,
+      isPro,
+      user?.isPro,
+    ],
+  );
 
-  const needsXVerification = useMemo(() => {
-    if (hasInvalidTweetStatusFormat) {
-      return false;
-    }
-
-    if (!tweetValue || !isXUrl(tweetValue)) {
-      return false;
-    }
-
-    const handle = extractXHandle(tweetValue);
-    if (!handle) {
-      return false;
-    }
-
-    const verifiedHandles = user?.linkedTwitter || [];
-    return !isHandleVerified(handle, verifiedHandles);
-  }, [hasInvalidTweetStatusFormat, tweetValue, user?.linkedTwitter]);
-
-  const needsLinkVerification = useMemo(() => {
-    if (hasInvalidLinkStatusFormat) {
-      return false;
-    }
-
-    if (!linkValue || !isXUrl(linkValue)) {
-      return false;
-    }
-
-    const handle = extractXHandle(linkValue);
-    if (!handle) {
-      return false;
-    }
-
-    const verifiedHandles = user?.linkedTwitter || [];
-    return !isHandleVerified(handle, verifiedHandles);
-  }, [hasInvalidLinkStatusFormat, linkValue, user?.linkedTwitter]);
-
-  const isTweetVerified = useMemo(() => {
-    if (!tweetValue || !isXUrl(tweetValue)) {
-      return false;
-    }
-
-    const handle = extractXHandle(tweetValue);
-    if (!handle) {
-      return false;
-    }
-
-    const verifiedHandles = user?.linkedTwitter || [];
-    return isHandleVerified(handle, verifiedHandles);
-  }, [tweetValue, user?.linkedTwitter]);
-
-  const isLinkVerified = useMemo(() => {
-    if (!linkValue || !isXUrl(linkValue)) {
-      return false;
-    }
-
-    const handle = extractXHandle(linkValue);
-    if (!handle) {
-      return false;
-    }
-
-    const verifiedHandles = user?.linkedTwitter || [];
-    return isHandleVerified(handle, verifiedHandles);
-  }, [linkValue, user?.linkedTwitter]);
-
-  const regionAckCopy = useMemo(() => {
-    if (!region || region === 'Global') {
-      return `I acknowledge that if I win, I will have to complete KYC verification to receive my prize money.`;
-    }
-    const regionObject = getCombinedRegion(region, false, chapters);
-    const regionDisplayName =
-      regionObject?.displayValue || regionObject?.name || region;
-    return `I acknowledge that if I win, I will have to complete KYC verification that proves I am from ${regionDisplayName}`;
-  }, [chapters, region]);
-
-  useEffect(() => {
-    if (hasInvalidTweetStatusFormat) {
-      form.setError('tweet', {
-        type: 'manual',
-        message: INVALID_X_STATUS_LINK_MESSAGE,
-      });
-    } else if (needsXVerification) {
-      form.setError('tweet', {
-        type: 'manual',
-        message: 'We need to verify that you own this X account',
-      });
-    } else {
-      form.clearErrors('tweet');
-    }
-
-    if (hasInvalidLinkStatusFormat) {
-      form.setError('link', {
-        type: 'manual',
-        message: INVALID_X_STATUS_LINK_MESSAGE,
-      });
-    } else if (needsLinkVerification) {
-      form.setError('link', {
-        type: 'manual',
-        message: 'We need to verify that you own this X account',
-      });
-    } else {
-      form.clearErrors('link');
-    }
-  }, [
-    hasInvalidTweetStatusFormat,
-    hasInvalidLinkStatusFormat,
-    needsXVerification,
-    needsLinkVerification,
-    form,
-  ]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [isOpen]);
+  const { manualSync } = useServerTimeSync();
 
   const handleClose = () => {
     form.reset({
@@ -343,169 +201,7 @@ export const SubmissionDrawer = ({
           }))
         : [],
     });
-    setTermsAccepted(false);
-    setKycAcknowledged(false);
     onClose();
-  };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      if (editMode && id) {
-        try {
-          const response = await api.get('/api/submission/get/', {
-            params: { id },
-          });
-
-          const { link, tweet, otherInfo, eligibilityAnswers, ask, telegram } =
-            response.data;
-
-          const reconciledAnswers =
-            Array.isArray(listing.eligibility) && listing.eligibility.length > 0
-              ? listing.eligibility.map((currentQuestion, index) => {
-                  const savedAnswersArray = Array.isArray(eligibilityAnswers)
-                    ? (eligibilityAnswers as Array<{
-                        question: string;
-                        answer: string;
-                      }>)
-                    : [];
-
-                  const matchByText = savedAnswersArray.find(
-                    (saved) => saved.question === currentQuestion.question,
-                  );
-
-                  if (matchByText) {
-                    return {
-                      question: currentQuestion.question,
-                      answer: matchByText.answer || '',
-                    };
-                  }
-
-                  const matchByIndex = savedAnswersArray[index];
-                  if (matchByIndex?.answer) {
-                    return {
-                      question: currentQuestion.question,
-                      answer: matchByIndex.answer,
-                    };
-                  }
-
-                  return {
-                    question: currentQuestion.question,
-                    answer: '',
-                  };
-                })
-              : [];
-
-          form.reset({
-            link,
-            tweet,
-            otherInfo,
-            ask,
-            telegram: telegram || user?.telegram || '',
-            eligibilityAnswers: reconciledAnswers,
-          });
-        } catch (error) {
-          console.error('Failed to fetch submission data', error);
-          toast.error('Failed to load submission data');
-        }
-      }
-    };
-
-    fetchData();
-  }, [id, editMode, form.reset, listing.eligibility, user?.telegram]);
-
-  const isDisabled = useMemo(
-    () =>
-      Boolean(
-        isSubmitDisabled ||
-        isTemplate ||
-        !!query['preview'] ||
-        (isHackathon && !editMode && !termsAccepted) ||
-        (isFndnPaying && !editMode && !kycAcknowledged) ||
-        isLoading ||
-        form.formState.isSubmitting ||
-        hasInvalidTweetStatusFormat ||
-        hasInvalidLinkStatusFormat ||
-        needsXVerification ||
-        needsLinkVerification ||
-        (isPro && !user?.isPro),
-      ),
-
-    [
-      isSubmitDisabled,
-      isTemplate,
-      query,
-      isHackathon,
-      editMode,
-      termsAccepted,
-      isFndnPaying,
-      kycAcknowledged,
-      isLoading,
-      form.formState.isSubmitting,
-      hasInvalidTweetStatusFormat,
-      hasInvalidLinkStatusFormat,
-      needsXVerification,
-      needsLinkVerification,
-      isPro,
-      user?.isPro,
-    ],
-  );
-
-  const { signIn: popupSignIn } = usePopupAuth();
-
-  const { manualSync } = useServerTimeSync();
-
-  const handleVerifyClick = async (fieldName: 'tweet' | 'link') => {
-    const fieldValue = fieldName === 'tweet' ? tweetValue : linkValue;
-    if (!fieldValue) return;
-
-    const handle = extractXHandle(fieldValue);
-    if (!handle) return;
-
-    try {
-      setVerificationStatus('loading');
-      setVerificationHandle(handle);
-      onVerificationModalOpen();
-
-      const success = await popupSignIn('twitter');
-
-      if (success) {
-        let attempts = 0;
-        const maxAttempts = 5;
-        const pollForUpdate = async (): Promise<boolean> => {
-          const { data: freshUser } = await refetchUser();
-
-          const currentVerifiedHandles = freshUser?.linkedTwitter || [];
-          const isNowVerified = isHandleVerified(
-            handle,
-            currentVerifiedHandles,
-          );
-
-          if (isNowVerified) {
-            form.trigger(fieldName);
-            setVerificationHandle(null);
-            onVerificationModalClose();
-            return true;
-          }
-
-          attempts++;
-          if (attempts >= maxAttempts) {
-            setVerificationStatus('error');
-            return false;
-          }
-
-          const delay = Math.min(500 * Math.pow(2, attempts - 1), 5000);
-          await new Promise((resolve) => setTimeout(resolve, delay));
-          return pollForUpdate();
-        };
-
-        await pollForUpdate();
-      } else {
-        setVerificationStatus('error');
-      }
-    } catch (error: any) {
-      console.error('X verification failed:', error);
-      setVerificationStatus('error');
-    }
   };
 
   const onSubmit = async (data: FormData) => {
@@ -723,30 +419,13 @@ export const SubmissionDrawer = ({
                             <div className="flex items-center gap-1 border border-r-0 border-[#E6DCC9] bg-[#F2EAD9] px-3 text-sm font-medium text-[#5C5147]">
                               https://
                             </div>
-                            <div className="relative flex-1">
-                              <Input
-                                {...field}
-                                maxLength={500}
-                                placeholder="Add a link"
-                                className={cn(
-                                  'rounded-l-none',
-                                  (needsLinkVerification || isLinkVerified) &&
-                                    'pr-10',
-                                )}
-                                autoComplete="off"
-                              />
-                              {needsLinkVerification && (
-                                <Button
-                                  type="button"
-                                  onClick={() => handleVerifyClick('link')}
-                                  size="sm"
-                                  className="absolute top-1/2 right-1 h-7 -translate-y-1/2 rounded-md bg-[#C4502E] px-3 text-xs text-[#FBF7EF] hover:bg-[#A83F22]"
-                                >
-                                  Verify
-                                </Button>
-                              )}
-                              {isLinkVerified && <VerifiedXIcon />}
-                            </div>
+                            <Input
+                              {...field}
+                              maxLength={500}
+                              placeholder="Add a link"
+                              className="rounded-l-none"
+                              autoComplete="off"
+                            />
                           </div>
                         </FormControl>
                         <FormMessage className="pt-1" />
@@ -777,30 +456,13 @@ export const SubmissionDrawer = ({
                             <div className="flex items-center gap-1 border border-r-0 border-[#E6DCC9] bg-[#F2EAD9] px-3 text-sm font-medium text-[#5C5147]">
                               https://
                             </div>
-                            <div className="relative flex-1">
-                              <Input
-                                {...field}
-                                maxLength={500}
-                                placeholder="Add a tweet's link"
-                                className={cn(
-                                  'rounded-l-none',
-                                  (needsXVerification || isTweetVerified) &&
-                                    'pr-10',
-                                )}
-                                autoComplete="off"
-                              />
-                              {needsXVerification && (
-                                <Button
-                                  type="button"
-                                  onClick={() => handleVerifyClick('tweet')}
-                                  size="sm"
-                                  className="absolute top-1/2 right-1 h-7 -translate-y-1/2 rounded-md bg-[#C4502E] px-3 text-xs text-[#FBF7EF] hover:bg-[#A83F22]"
-                                >
-                                  Verify
-                                </Button>
-                              )}
-                              {isTweetVerified && <VerifiedXIcon />}
-                            </div>
+                            <Input
+                              {...field}
+                              maxLength={500}
+                              placeholder="Add a tweet's link"
+                              className="rounded-l-none"
+                              autoComplete="off"
+                            />
                           </div>
                         </FormControl>
                         <FormMessage className="pt-1" />
@@ -942,48 +604,6 @@ export const SubmissionDrawer = ({
                     </>
                   }
                 >
-                  {isHackathon && !editMode && (
-                    <div className="mb-4 flex items-start space-x-3">
-                      <Checkbox
-                        id="terms"
-                        className="mt-1 border border-[#E6DCC9] data-[state=checked]:border-[#C4502E] data-[state=checked]:bg-[#C4502E] data-[state=checked]:text-[#FBF7EF]"
-                        checked={termsAccepted}
-                        onCheckedChange={(checked) =>
-                          setTermsAccepted(checked as boolean)
-                        }
-                      />
-                      <label
-                        htmlFor="terms"
-                        className="text-sm leading-snug text-[#5C5147]"
-                      >
-                        I confirm that I have reviewed the scope of this track
-                        and that my submission adheres to the specified
-                        requirements. Submitting a project that does not meet the
-                        submission requirements, including potential spam, may
-                        result in restrictions on future submissions.
-                      </label>
-                    </div>
-                  )}
-
-                  {isFndnPaying && !editMode && (
-                    <div className="mb-4 flex items-center space-x-3">
-                      <Checkbox
-                        id="kyc-acknowledgement"
-                        className="border border-[#E6DCC9] data-[state=checked]:border-[#C4502E] data-[state=checked]:bg-[#C4502E] data-[state=checked]:text-[#FBF7EF]"
-                        checked={kycAcknowledged}
-                        onCheckedChange={(checked) =>
-                          setKycAcknowledged(checked as boolean)
-                        }
-                      />
-                      <label
-                        htmlFor="kyc-acknowledgement"
-                        className="text-sm leading-snug text-[#5C5147]"
-                      >
-                        {regionAckCopy}
-                      </label>
-                    </div>
-                  )}
-
                   <div className="flex items-center gap-4">
                     <Button
                       className={cn(
@@ -1074,15 +694,6 @@ export const SubmissionDrawer = ({
             sponsorName={listing.sponsor.name}
           />
         )}
-        <XVerificationModal
-          isOpen={isVerificationModalOpen}
-          onClose={() => {
-            setVerificationHandle(null);
-            onVerificationModalClose();
-          }}
-          status={verificationStatus}
-          handle={verificationHandle}
-        />
       </DialogContent>
     </Dialog>
   );

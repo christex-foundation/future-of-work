@@ -2,6 +2,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import React, { useState } from 'react';
 
+import { SolanaWalletProvider } from '@/context/SolanaWallet';
 import { CopyButton } from '@/components/ui/copy-tooltip';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -13,12 +14,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { TokenIcon } from '@/components/ui/token-icon';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { cn } from '@/utils/cn';
 import { getRankLabels } from '@/utils/rank';
 import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
-import { type Listing, type Rewards } from '@/features/listings/types';
+import type { Listing, Rewards } from '@/features/listings/types';
 import { getListingStatus } from '@/features/listings/utils/status';
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
@@ -91,6 +92,18 @@ const PaymentDetailsRow = ({
 };
 
 export const PayoutSection = ({
+  submissions,
+  bounty,
+}: {
+  submissions: SubmissionWithUser[];
+  bounty: Listing;
+}) => (
+  <SolanaWalletProvider>
+    <PayoutSectionBody submissions={submissions} bounty={bounty} />
+  </SolanaWalletProvider>
+);
+
+const PayoutSectionBody = ({
   submissions,
   bounty,
 }: {

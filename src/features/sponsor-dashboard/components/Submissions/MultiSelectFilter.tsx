@@ -19,7 +19,7 @@ interface Props {
   onFilterChange: (
     filters: Set<SubmissionLabels | 'Winner' | 'Rejected'>,
   ) => void;
-  listingType?: BountyType | 'grant' | undefined;
+  listingType?: BountyType | undefined;
   isAiCommitted?: boolean;
 }
 

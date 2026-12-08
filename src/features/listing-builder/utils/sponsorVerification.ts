@@ -1,24 +1,15 @@
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountyType } from '@/prisma/enums';
-import { type SponsorsModel } from '@/prisma/models/Sponsors';
-import { type UserModel } from '@/prisma/models/User';
+import type { SponsorsModel } from '@/prisma/models/Sponsors';
+import type { UserModel } from '@/prisma/models/User';
 import { dayjs } from '@/utils/dayjs';
 
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
-
-import { type ListingFormData } from '../types';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 
 interface SponsorVerificationResult {
   isVerifying: boolean;
   reason: string;
 }
-
-const shouldVerifyHackathonListing = (
-  type: BountyType,
-  user: { role: string },
-  sponsor: { chapter?: { id: string } | null },
-): boolean => type === 'hackathon' && user?.role !== 'GOD' && !sponsor.chapter;
 
 const shouldSkipVerification = (
   sponsor: { isVerified: boolean },
@@ -116,20 +107,14 @@ const checkOverdueListings = async (
 };
 
 interface SponsorVerificationProps {
-  sponsor: SponsorsModel & {
-    chapter?: {
-      id: string;
-    } | null;
-  };
-  listing: ListingWithSponsor;
-  user: UserModel;
-  validatedListing: ListingFormData;
+  readonly sponsor: SponsorsModel;
+  readonly listing: ListingWithSponsor;
+  readonly user: UserModel;
 }
 export const sponsorVerificationCheck = async ({
   sponsor,
   listing,
   user,
-  validatedListing,
 }: SponsorVerificationProps): Promise<SponsorVerificationResult> => {
   if (process.env.IS_EARN_BASE !== 'true') {
     // dont want OSS users to see this verification status. IS_EARN_BASE is a valid env variable for only us.
@@ -146,25 +131,6 @@ export const sponsorVerificationCheck = async ({
     return {
       isVerifying: false,
       reason: 'Unpublished Listing does not need verification',
-    };
-  }
-
-  const isHackathonListing = shouldVerifyHackathonListing(
-    validatedListing.type,
-    user,
-    sponsor,
-  );
-  if (isHackathonListing) {
-    logger.debug('Hackathon listing requires verification', {
-      listingType: validatedListing.type,
-      listingId: listing.id,
-      userId: user?.id,
-      sponsorId: sponsor.id,
-    });
-
-    return {
-      isVerifying: true,
-      reason: 'Hackathon Listing',
     };
   }
 

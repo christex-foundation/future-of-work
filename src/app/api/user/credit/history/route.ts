@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
@@ -7,7 +8,9 @@ import { dayjs } from '@/utils/dayjs';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function GET(_request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  _request: NextRequest,
+) {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -73,43 +76,11 @@ export async function GET(_request: NextRequest) {
             user: { select: { photo: true, id: true, firstName: true } },
           },
         },
-        application: {
-          select: {
-            id: true,
-            grant: {
-              select: {
-                title: true,
-                slug: true,
-                sponsor: { select: { name: true, logo: true } },
-              },
-            },
-          },
-        },
       },
     });
 
-    const processedHistory = creditHistory.map((entry) => {
-      if (entry.application) {
-        return {
-          ...entry,
-          submission: {
-            id: entry.application.id,
-            listing: {
-              title: entry.application.grant.title,
-              slug: entry.application.grant.slug,
-              type: 'project' as const,
-              sponsor: entry.application.grant.sponsor,
-            },
-            user: { photo: '', id: '', firstName: '' },
-          },
-          application: null,
-        };
-      }
-      return entry;
-    });
-
     const groupedByMonth = new Map<string, typeof creditHistory>();
-    for (const entry of processedHistory) {
+    for (const entry of creditHistory) {
       const key = dayjs(entry.effectiveMonth)
         .utc()
         .startOf('month')
@@ -173,7 +144,7 @@ export async function GET(_request: NextRequest) {
       });
     }
 
-    const combinedEntries = [...processedHistory, ...syntheticEntries];
+    const combinedEntries = [...creditHistory, ...syntheticEntries];
 
     combinedEntries.sort((a, b) => {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();

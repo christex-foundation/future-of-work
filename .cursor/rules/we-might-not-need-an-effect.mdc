@@ -1,9 +1,4 @@
 ---
-description: 
-globs: 
-alwaysApply: true
----
- ---
 description: Guidelines for avoiding unnecessary Effects in React components
 globs: "**/*.{tsx,ts}"
 alwaysApply: true

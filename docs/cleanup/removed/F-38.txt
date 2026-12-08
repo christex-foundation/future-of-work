@@ -1,0 +1,1 @@
+chore(cleanup): remove chapters, regions, the activity feed and submission likes (F-65, F-66, F-63, F-38)

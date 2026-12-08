@@ -1,8 +1,8 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -11,7 +11,7 @@ import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import { refundCredits } from '@/features/credits/utils/allocateCredits';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -131,33 +131,10 @@ export async function POST(
 
     await refundCredits(id);
 
-    try {
-      await earncognitoClient.post(`/discord/listing-update`, {
-        listingId: id,
-        status: 'Unpublished',
-      });
-    } catch (err) {
-      logger.error('Discord Listing Unpublish Message Error', err);
-    }
-
-    try {
-      await earncognitoClient.post(`/telegram/unpublish-listing`, {
-        listingId: id,
-      });
-    } catch (err) {
-      logger.error('Telegram Listing Unpublish Message Error', err);
-    }
-
     logger.info(`Listing ${id} unpublished successfully`);
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
     logger.error(`Error unpublishing listing ${id}: ${safeStringify(error)}`);
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: 'Error occurred while unpublishing a listing.',
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

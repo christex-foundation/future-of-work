@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 
-import { ASSET_URL } from '@/constants/ASSET_URL';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 
 interface ExternalImageProps {
   className?: string;
@@ -14,23 +14,6 @@ interface ExternalImageProps {
   height?: number | string;
 }
 
-const buildCloudinaryURL = (
-  src: string,
-  transformations?: Record<string, string | number>,
-): string => {
-  const baseUrl = ASSET_URL.replace(/\/$/, '');
-
-  const transformationString = transformations
-    ? Object.entries(transformations)
-        .map(([key, value]) => `${key}_${value}`)
-        .join(',')
-    : '';
-
-  const urlParts = [baseUrl, transformationString, src].filter(Boolean);
-
-  return urlParts.join('/');
-};
-
 export const ExternalImage = ({
   className,
   src,
@@ -42,7 +25,17 @@ export const ExternalImage = ({
   width,
   height,
 }: ExternalImageProps) => {
-  const cloudinaryUrl = buildCloudinaryURL(src, transformations);
+  const extra = transformations
+    ? Object.entries(transformations).map(([key, value]) => `${key}_${value}`)
+    : [];
+  if (typeof width === 'number') {
+    extra.push(`w_${width}`);
+  }
+
+  const cloudinaryUrl = cloudinaryDeliveryUrl(src, {
+    saveData: false,
+    extra,
+  });
 
   return (
     <img

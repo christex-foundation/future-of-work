@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -62,16 +62,19 @@ export default async function searchUser(
               {
                 username: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
               {
                 firstName: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
               {
                 lastName: {
                   contains: query as string,
+                  mode: 'insensitive',
                 },
               },
             ],

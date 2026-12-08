@@ -1,6 +1,7 @@
 import { createHmac } from 'crypto';
-import { type NextApiRequest, type NextApiResponse } from 'next';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 export default async function handler(
@@ -61,7 +62,7 @@ export default async function handler(
       return res.status(200).json({ message: 'Successfully unsubscribed' });
     }
   } catch (error) {
-    console.error('Error updating subscription status:', error);
+    logger.error('Error updating subscription status:', error);
     return res.status(500).json({ message: 'Internal server error' });
   }
 }

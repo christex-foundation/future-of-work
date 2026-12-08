@@ -3,70 +3,447 @@ name: CI
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 on:
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   push:
     branches:
       - main
-      - integration
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
+      - develop
+      - 'release/**'
+  schedule:
+    # Weekly full-tree Semgrep (report-only). The reusable workflow cannot
+    # schedule itself; keep this cron on the caller.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          zeros=0000000000000000000000000000000000000000
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only -z "$BASE_SHA" "$HEAD_SHA" \
+              | node scripts/ci/gates.mjs docs-only --github-output "$GITHUB_OUTPUT"
+          elif [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "$zeros" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only -z "$BEFORE" "$AFTER" \
+              | node scripts/ci/gates.mjs docs-only --github-output "$GITHUB_OUTPUT"
+          fi
+
+  hygiene:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/ci/gates.mjs pr-title
+      - name: Head branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/ci/gates.mjs head-branch
+      - name: deps-approved
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git show "$BASE_SHA:package.json" > "$RUNNER_TEMP/base-package.json"
+          git show "$HEAD_SHA:package.json" > "$RUNNER_TEMP/head-package.json"
+          node scripts/ci/gates.mjs deps-approved \
+            "$RUNNER_TEMP/base-package.json" \
+            "$RUNNER_TEMP/head-package.json"
+
+  check:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     env:
       HUSKY: 0
-      # prisma generate reads this from prisma.config.ts. It does not connect.
-      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://postgres:ci@127.0.0.1:5432/ci
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 24
-          cache: pnpm
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Licence check
+        run: node scripts/ci/check-licenses.mjs
       - name: Lint
         run: pnpm lint
+      - name: Format
+        run: pnpm exec biome format .
       - name: Typecheck
         run: pnpm check-types
-      - name: Ledger paths still imported
-        run: python3 scripts/sldtp/upstream-triage.py --check-imported
+      - name: TypeScript ratchet
+        run: node scripts/ci/check-ts-ratchet.mjs
+      - name: Knip
+        run: pnpm knip
+      - name: Forbidden patterns
+        run: node scripts/ci/check-forbidden-patterns.mjs
+      - name: CI duration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/report-ci-time.mjs
+      - name: Remove-list check
+        run: node scripts/cleanup/check-remove-list.mjs
+      - name: Log schema
+        run: node scripts/check-log-schema.mjs
+      - name: Route inventory
+        run: node scripts/check-route-inventory.mjs
+      - name: Cache headers
+        run: node scripts/check-cache-headers.mjs
+      - name: Public-route session
+        run: node scripts/check-public-route-session.mjs
+      - name: Env matrix names
+        run: node scripts/staging-checks.mjs env-matrix --check-example
+      - name: Media policy
+        run: node scripts/ci/check-assets.mjs media
+      - name: Unreferenced assets
+        run: node scripts/ci/check-assets.mjs unreferenced
+      - name: Migration guard
+        run: node scripts/ci/check-migrations.mjs
+      - name: Apply migrations
+        run: pnpm exec prisma migrate deploy
+      - name: Drift check
+        env:
+          SHADOW_DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/shadow
+        run: |
+          node -e "
+            const { Client } = require('pg');
+            (async () => {
+              const c = new Client({ connectionString: process.env.DATABASE_URL });
+              await c.connect();
+              await c.query('CREATE DATABASE shadow');
+              await c.end();
+            })().catch((e) => { console.error(e); process.exit(1); });
+          "
+          pnpm exec prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema prisma/schema.prisma \
+            --exit-code
+      - name: Unit tests
+        run: node scripts/ci/run-with-budget.mjs --seconds 90 -- pnpm test
+      - name: Postgres tests
+        run: pnpm test:db
 
-  # Non-blocking while the lockfile still has high and critical advisories.
+  # pnpm audit fails the job. osv-scanner reports and does not.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
   audit:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
-    continue-on-error: true
     env:
       HUSKY: 0
-      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 24
-          cache: pnpm
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: pnpm audit
-        continue-on-error: true
-        run: pnpm audit --prod --audit-level=high
+        run: pnpm audit --audit-level=high
       - name: osv-scanner
         continue-on-error: true
         run: |
           curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
             https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           chmod +x "$RUNNER_TEMP/osv-scanner"
-          "$RUNNER_TEMP/osv-scanner" --lockfile pnpm-lock.yaml
+          set +e
+          "$RUNNER_TEMP/osv-scanner" \
+            --config osv-scanner.toml \
+            --lockfile pnpm-lock.yaml \
+            --format markdown \
+            > "$RUNNER_TEMP/osv.md"
+          status=$?
+          set -e
+          {
+            echo "## osv-scanner"
+            echo
+            cat "$RUNNER_TEMP/osv.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  # Build only. Do not push the image.
+  image:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build app image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: app
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=development
+            NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+            DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+            DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build
+            NEXT_PUBLIC_PRIVY_APP_ID=build-placeholder-0000000
+            PRIVY_APP_SECRET=build-placeholder
+            PRIVY_VERIFICATION_KEY=build-placeholder
+            WEBHOOK_SECRET=whsec_YnVpbGQtcGxhY2Vob2xkZXI=
+            RESEND_API_KEY=build-placeholder
+            NEXT_PUBLIC_RPC_URL=example.invalid
+            NEXT_PUBLIC_RPC_WS_URL=wss://example.invalid
+            GIT_SHA=${{ github.sha }}
+      - name: Build migrate image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: migrate
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=development
+            NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+            DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+            DATABASE_URL_UNPOOLED=postgresql://build:build@127.0.0.1:5432/build
+
+  gitleaks:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect \
+            --source . \
+            --config .gitleaks.toml \
+            --redact \
+            --exit-code 1
+
+  semgrep:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Semgrep
+        run: |
+          pip install semgrep==1.187.0
+          semgrep scan \
+            --config p/javascript \
+            --exclude-rule typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml \
+            --error \
+            --metrics=off
+      - name: Semgrep custom rules
+        run: |
+          semgrep --test semgrep-rules
+          semgrep scan \
+            --config semgrep-rules \
+            --exclude semgrep-rules \
+            --exclude '**/*.test.ts' \
+            --exclude '**/*.test.tsx' \
+            --error \
+            --metrics=off
+
+  # Christex engineering-standards reusable ruleset (SCS v1.2).
+  # Pin is a commit SHA, never @main. Public callee: STANDARDS_READ_TOKEN is
+  # deprecated and ignored; this caller passes no secret (no secrets: block).
+  # Semgrep: PRs stay diff-aware; pushes fail only on new findings
+  # (--baseline-commit from event.before, then merge-base). schedule and
+  # release/* are a full-tree report-only scan (exit 0, does not turn ci red).
+  # Callee checkout is fetch-depth: 0. upload-artifact uses the runner token,
+  # so this caller does not grant actions: write.
+  ruleset:
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@e6e3097f44b5f8b9b2985c139b8ca5e4104df7c3
+    with:
+      migrations-path: prisma/migrations
+      # migrate-command omitted on purpose: the catalog job has no Node/Prisma.
+      # SQL files under prisma/migrations are applied with psql. Trusted literal
+      # only — never interpolate the PR title or body if this is added later.
+      # Checkov off: no Terraform/CloudFormation/Kubernetes/Helm/Bicep/Pulumi.
+      # Trivy off: the image job builds without push, so there is no
+      # digest-pinned image-ref to scan.
+
+  # Post-build CSP inventory (ADR-0039). Append-only. The bundle job also
+  # runs next build; keep this job until they share one build.
+  csp:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+      APP_ENV: development
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      AGENT_EMAIL_DOMAIN: agents.example.invalid
+      DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+      DATABASE_URL_UNPOOLED: postgresql://build:build@127.0.0.1:5432/build
+      NEXT_PUBLIC_PRIVY_APP_ID: build-placeholder-0000000
+      PRIVY_APP_SECRET: build-placeholder
+      PRIVY_VERIFICATION_KEY: build-placeholder
+      WEBHOOK_SECRET: whsec_YnVpbGQtcGxhY2Vob2xkZXI=
+      RESEND_API_KEY: build-placeholder
+      NEXT_PUBLIC_RPC_URL: example.invalid
+      NEXT_PUBLIC_RPC_WS_URL: wss://example.invalid
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: CSP inventory
+        run: node --experimental-strip-types --no-warnings scripts/csp-hashes.mjs --check
+
+  # ADR index and SPDX headers. Runs on docs-only PRs too.
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: ADR index
+        run: node scripts/ci/check-adr-index.mjs
+      - name: SPDX headers
+        run: node scripts/ci/check-spdx.mjs
+      - name: README headings
+        run: node scripts/ci/check-readme-headings.mjs
+
+  # Gzip JS budget after one next build. Report mode until PR 13. See ADR-0038.
+  bundle:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+      NODE_OPTIONS: --max-old-space-size=4096
+      APP_ENV: development
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+      DATABASE_URL_UNPOOLED: postgresql://build:build@127.0.0.1:5432/build
+      NEXT_PUBLIC_PRIVY_APP_ID: build-placeholder-0000000
+      PRIVY_APP_SECRET: build-placeholder
+      PRIVY_VERIFICATION_KEY: build-placeholder
+      WEBHOOK_SECRET: whsec_YnVpbGQtcGxhY2Vob2xkZXI=
+      NEXT_PUBLIC_RPC_URL: example.invalid
+      NEXT_PUBLIC_RPC_WS_URL: wss://example.invalid
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Fixture enforce fails
+        run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts
+      - name: Build
+        run: pnpm exec next build
+      - name: Bundle budget
+        run: node scripts/check-bundle-budget.mjs
+
+  # Required check. Fails if a gate fails, or if a gate is skipped when it should have run.
+  ci:
+    name: ci
+    if: ${{ always() && !cancelled() }}
+    needs:
+      - changes
+      - hygiene
+      - check
+      - audit
+      - image
+      - gitleaks
+      - semgrep
+      - ruleset
+      - policy
+      - csp
+      - bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Aggregate
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          IMAGE_RESULT: ${{ needs.image.result }}
+          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+          SEMGREP_RESULT: ${{ needs.semgrep.result }}
+          RULESET_RESULT: ${{ needs.ruleset.result }}
+          HYGIENE_RESULT: ${{ needs.hygiene.result }}
+          POLICY_RESULT: ${{ needs.policy.result }}
+          CSP_RESULT: ${{ needs.csp.result }}
+          BUNDLE_RESULT: ${{ needs.bundle.result }}
+        run: node scripts/ci/gates.mjs aggregate

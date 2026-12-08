@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Orphan-row check before declaring real foreign keys (ADR-0005).
-// Reads a Prisma schema written with relationMode = "prisma" and prints one SQL query per relation.
+// Orphan-row check before declaring real foreign keys (ADR-0005, ADR-0032).
+// The Postgres baseline starts empty: nothing is carried over from MySQL, so there is nothing to check.
+// Keep this script as documentation. Reads a Prisma schema and prints one SQL query per relation.
 // Every query must return 0 before data is loaded into the foreign-key baseline.
 //
 //   node orphan-check.mjs prisma/schema.prisma > orphans.sql
@@ -22,16 +23,20 @@ for (const m of src.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
 let n = 0;
 for (const [name, { table, cols, body }] of Object.entries(models)) {
   for (const line of body.split('\n')) {
-    const rel = line.match(/^\s*\w+\s+(\w+)\??\s+@relation\([^)]*fields:\s*\[([^\]]+)\][^)]*references:\s*\[([^\]]+)\]/);
+    const rel = line.match(
+      /^\s*\w+\s+(\w+)\??\s+@relation\([^)]*fields:\s*\[([^\]]+)\][^)]*references:\s*\[([^\]]+)\]/,
+    );
     if (!rel) continue;
     const [, target, fields, refs] = rel;
     const parent = models[target];
     if (!parent) continue;
-    const fs_ = fields.split(',').map(s => cols[s.trim()] ?? s.trim());
-    const rs = refs.split(',').map(s => parent.cols[s.trim()] ?? s.trim());
+    const fs_ = fields.split(',').map((s) => cols[s.trim()] ?? s.trim());
+    const rs = refs.split(',').map((s) => parent.cols[s.trim()] ?? s.trim());
     const on = fs_.map((f, i) => `c.\`${f}\` = p.\`${rs[i]}\``).join(' AND ');
-    const notNull = fs_.map(f => `c.\`${f}\` IS NOT NULL`).join(' AND ');
-    console.log(`SELECT '${table}.${fs_.join('+')} -> ${parent.table}' AS relation, COUNT(*) AS orphans FROM \`${table}\` c LEFT JOIN \`${parent.table}\` p ON ${on} WHERE ${notNull} AND p.\`${rs[0]}\` IS NULL;`);
+    const notNull = fs_.map((f) => `c.\`${f}\` IS NOT NULL`).join(' AND ');
+    console.log(
+      `SELECT '${table}.${fs_.join('+')} -> ${parent.table}' AS relation, COUNT(*) AS orphans FROM \`${table}\` c LEFT JOIN \`${parent.table}\` p ON ${on} WHERE ${notNull} AND p.\`${rs[0]}\` IS NULL;`,
+    );
     n++;
   }
 }

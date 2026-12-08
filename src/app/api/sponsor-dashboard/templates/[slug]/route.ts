@@ -1,14 +1,24 @@
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { dayjs } from '@/utils/dayjs';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
-export async function GET(
+import { validateSession } from '@/features/auth/utils/getSponsorSession';
+
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ slug: string }> },
 ) {
+  const sessionResult = await validateSession(await headers());
+  if ('error' in sessionResult) {
+    return sessionResult.error;
+  }
+
   const { slug } = await props.params;
 
   logger.debug(`Request for bounty template with slug: ${slug}`);
@@ -17,7 +27,7 @@ export async function GET(
     logger.debug(`Fetching bounty template with slug: ${slug}`);
     const result = await prisma.bountiesTemplates.findFirst({
       where: {
-        slug,
+        slug: lower(slug),
         isActive: true,
       },
       include: {
@@ -44,12 +54,6 @@ export async function GET(
     logger.error(
       `Error occurred while fetching bounty template with slug=${slug}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while fetching bounty template with slug=${slug}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

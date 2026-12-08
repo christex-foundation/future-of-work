@@ -8,176 +8,57 @@
    ```bash
    git checkout -b my-new-feature
    ```
-3. Install the dependencies with:
+3. Install Node 24 and pnpm 10.34.9 from `mise.toml` (`mise install`, or any matching Node 24 and pnpm), then install the dependencies with:
    ```bash
    pnpm i
    ```
-4. Install the MariaDB adapter (required for local MySQL development):
-
-   ```bash
-   pnpm add @prisma/adapter-mariadb
-   ```
-
-   Then, uncomment the MariaDB adapter code in `src/prisma.ts`:
-   - Line 1: Uncomment the `PrismaMariaDb` import
-   - Lines 35-44: Uncomment the URL parsing and adapter creation code
-   - Line 47: Uncomment the `adapter` parameter in `PrismaClient`
-
-5. Set up your `.env` file.
+4. Set up your `.env` file.
 
 - Start by copying the `.env.example` file to a new file named `.env`. This file will store your local environment settings.
 
-- Database setup:
-
-  **Option 1: Local MySQL (Recommended for Development)**
-
-  The app automatically detects your database type based on `DATABASE_URL`. Choose your platform:
-
-  <details>
-  <summary><b>🍎 macOS</b></summary>
-  1. Install MySQL using Homebrew:
+- Database setup (Postgres 17). The app uses pooled `DATABASE_URL`. Migrate and Prisma CLI use `DATABASE_URL_UNPOOLED`. Locally they may be the same value.
 
   ```bash
-  brew install mysql
-  ```
+  # macOS
+  brew install postgresql@17
+  brew services start postgresql@17
+  createdb earn_db
 
-  2. Start MySQL service:
-
-     ```bash
-     brew services start mysql
-     ```
-
-  3. Create database:
-
-     ```bash
-     mysql -u root -e "CREATE DATABASE earn_db"
-     ```
-
-  4. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root@localhost:3306/earn_db'
-     ```
-     </details>
-
-  <details>
-  <summary><b>🪟 Windows</b></summary>
-  1. **Option A: Using MySQL Installer (Recommended for beginners)**
-     - Download [MySQL Community Server Installer](https://dev.mysql.com/downloads/installer/)
-     - Run the installer and choose "Developer Default"
-     - Set root password when prompted (remember this!)
-     - Complete installation
-  2. **Option B: Using Package Manager**
-
-  ```powershell
-  # Using Chocolatey
-  choco install mysql
-
-  # OR using winget
-  winget install Oracle.MySQL
-  ```
-
-  3. Start MySQL (if not already running):
-     - Open "Services" app (Win + R, type `services.msc`)
-     - Find "MySQL" service and start it
-
-     OR via command line:
-
-     ```powershell
-     net start MySQL
-     ```
-
-  4. Create database:
-
-     ```powershell
-     mysql -u root -p -e "CREATE DATABASE earn_db"
-     ```
-
-     Enter your root password when prompted.
-
-  5. Set `DATABASE_URL` in `.env`:
-     ```
-     DATABASE_URL='mysql://root:YOUR_PASSWORD@localhost:3306/earn_db'
-     ```
-     Replace `YOUR_PASSWORD` with your MySQL root password.
-     </details>
-
-  <details>
-  <summary><b>🐧 Linux</b></summary>
-
-  **Ubuntu/Debian:**
-
-  ```bash
-  # Install MySQL
+  # Ubuntu/Debian
   sudo apt update
-  sudo apt install mysql-server
-
-  # Start MySQL service
-  sudo systemctl start mysql
-  sudo systemctl enable mysql
-
-  # Secure installation (optional but recommended)
-  sudo mysql_secure_installation
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
-
-  # Create user (optional, for better security)
-  sudo mysql -e "CREATE USER 'earnuser'@'localhost' IDENTIFIED BY 'your_password';"
-  sudo mysql -e "GRANT ALL PRIVILEGES ON earn_db.* TO 'earnuser'@'localhost';"
-  sudo mysql -e "FLUSH PRIVILEGES;"
+  sudo apt install postgresql-17
+  sudo -u postgres createdb earn_db
   ```
 
-  **Fedora/RHEL/CentOS:**
+  Set both URLs in `.env`:
+
+  ```
+  DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
+  DATABASE_URL_UNPOOLED='postgresql://USER:PASSWORD@127.0.0.1:5432/earn_db'
+  ```
+
+  Apply migrations to an empty Postgres 17 database:
 
   ```bash
-  # Install MySQL
-  sudo dnf install mysql-server  # or 'yum' for older versions
-
-  # Start MySQL service
-  sudo systemctl start mysqld
-  sudo systemctl enable mysqld
-
-  # Create database
-  sudo mysql -e "CREATE DATABASE earn_db"
+  pnpm exec prisma generate
+  pnpm exec prisma migrate deploy
   ```
 
-  **Set `DATABASE_URL` in `.env`:**
-
-  ```
-  # If using root:
-  DATABASE_URL='mysql://root@localhost:3306/earn_db'
-
-  # If you created a user:
-  DATABASE_URL='mysql://earnuser:your_password@localhost:3306/earn_db'
-  ```
-
-  </details>
-
-  **After setting up MySQL, generate Prisma client:**
+  Load the synthetic QA seed. The command refuses unless `SEED_ALLOW` is exactly `staging`, and unless `STAGING_NEON_ENDPOINT` matches `DATABASE_URL` when `PRODUCTION_DATABASE_URL` is unset. See [Load synthetic QA data](docs/dev-staging-data.md).
 
   ```bash
-  npx prisma generate && npx prisma db push
+  SEED_ALLOW=staging pnpm db:seed
   ```
 
-  **Option 2: Cloud MySQL Database**
-
-  If you prefer not to run MySQL locally, use a cloud service:
-  - [Setup MySQL with Railway](https://docs.railway.app/guides/mysql) (Free tier available)
-  - [Setup MySQL with Render](https://docs.render.com/deploy-mysql) (Free tier available)
-  - [Setup MySQL with PlanetScale](https://planetscale.com/) (Free tier available)
-
-  Then set `DATABASE_URL` in `.env` with the connection string from your cloud provider.
-
-- You have to set up resend to run the app:
-  - [Resend](https://resend.com): To obtain your `RESEND_API_KEY`, visit the Resend dashboard. This credential is essential for setting up Email Auth.
+- Resend is production only. Do not set `RESEND_API_KEY` in development, staging, or preview. Outside production the app logs the template name and does not send. Sign-in uses Privy email, not Resend.
 
 - Set up Jupiter API:
   - Visit [portal.jup.ag](https://portal.jup.ag) to generate a free API key
   - Add `JUPITER_API_KEY` to your `.env` file
   - Required for token price fetching functionality
 
-- Set up Solana RPC WebSocket URL:
-  - Set `NEXT_PUBLIC_RPC_WS_URL` in your `.env` file. This is required for wallet-related features.
+- Set up Solana RPC:
+  - Set `NEXT_PUBLIC_RPC_URL` (host only, no scheme) and `NEXT_PUBLIC_RPC_WS_URL` in your `.env` file. Both are required for wallet-related features.
   - You can use a public RPC endpoint or get one from providers like [Helius](https://helius.dev/), [Triton.one](https://triton.one/).
     ```
     NEXT_PUBLIC_RPC_WS_URL='wss://api.mainnet-beta.solana.com?api-key=abc-xyz'
@@ -191,10 +72,13 @@
 
 ## Making a Pull Request
 
-- Be sure to [check the "Allow edits from maintainers" option](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork) while creating your PR as we may suggest some changes or request improvements.
-- Set the base branch as `staging` when opening a pull request.
-- If your PR refers to or fixes an issue, be sure to add `refs #XXX` or `fixes #XXX` to the PR description. Replacing `XXX` with the respective issue number. See more about [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
-- Be sure to fill the PR Template accordingly.
+- Open the pull request against `develop`.
+- Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
+- Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
+- A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
+- A pull request that adds a package to `dependencies` or `devDependencies` needs the `deps-approved` label.
+- Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
+- If the pull request refers to or fixes an issue, add `refs #XXX` or `fixes #XXX` to the body. See [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
 
 ## Guidelines for committing pnpm lockfile
 

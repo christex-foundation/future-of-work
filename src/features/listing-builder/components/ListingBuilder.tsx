@@ -1,18 +1,17 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { ErrorSection } from '@/components/shared/ErrorSection';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { Header } from '@/features/navbar/components/Header';
 import { useAutoSwitchSponsor } from '@/features/sponsor-dashboard/hooks/use-auto-switch-sponsor';
-import { activeHackathonsQuery } from '@/features/sponsor-dashboard/queries/active-hackathons';
 import { sponsorDashboardListingQuery } from '@/features/sponsor-dashboard/queries/listing';
 
 import { AUTO_GENERATE_STORAGE_KEY } from '../constants';
@@ -26,14 +25,9 @@ interface ListingBuilderLayout {
 
 export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
   const { user, isLoading: isUserLoading } = useUser();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
-
-  const { data: hackathons, isLoading: isHackathonLoading } = useQuery({
-    ...activeHackathonsQuery(),
-    enabled: !!user,
-  });
 
   const {
     data: listing,
@@ -123,7 +117,6 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
     !showContent ||
     !ready ||
     isListingLoading ||
-    isHackathonLoading ||
     isSwitchingSponsor ||
     is403Error
   ) {
@@ -135,8 +128,8 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
       <Default
         meta={
           <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
+            title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+            description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
             noIndex
           />
         }
@@ -164,16 +157,6 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
           : listing
       }
       isEditing={!!listing?.publishedAt}
-      hackathons={
-        listing?.type === 'hackathon'
-          ? ([
-              listing?.Hackathon,
-              ...(hackathons
-                ? hackathons.filter((s) => s.slug !== listing?.Hackathon?.slug)
-                : []),
-            ] as any)
-          : hackathons
-      }
     />
   );
 }

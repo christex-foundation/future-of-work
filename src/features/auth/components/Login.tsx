@@ -1,26 +1,23 @@
-import { useLoginWithOAuth } from '@privy-io/react-auth';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { ArrowLeft, X } from 'lucide-react';
-import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { LocalImage } from '@/components/ui/local-image';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { popupTimeoutAtom } from '@/features/conversion-popups/atoms';
 
-import { loginEventAtom } from '../atoms';
-import { handleUserCreation } from '../utils/handleUserCreation';
 import { SignIn } from './SignIn';
 
-interface Props {
-  isOpen: boolean;
-  onClose: () => void;
-  isSponsor?: boolean;
-  redirectTo?: string;
-  hideOverlay?: boolean;
-  onOpen?: () => void;
-}
+export type LoginProps = {
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly isSponsor?: boolean;
+  readonly redirectTo?: string;
+  readonly hideOverlay?: boolean;
+  readonly onOpen?: () => void;
+};
 
 export const Login = ({
   isOpen,
@@ -28,35 +25,16 @@ export const Login = ({
   isSponsor = false,
   redirectTo,
   hideOverlay,
-}: Props) => {
-  const router = useRouter();
+}: LoginProps) => {
   const [loginStep, setLoginStep] = useState(0);
   const popupTimeout = useAtomValue(popupTimeoutAtom);
-  const setLoginEvent = useSetAtom(loginEventAtom);
+  const { requestAuth } = useAuth();
 
-  useLoginWithOAuth({
-    onComplete: async ({ user, wasAlreadyAuthenticated }) => {
-      await handleUserCreation(user.google?.email || '');
-      if (redirectTo) {
-        router.push(redirectTo);
-      } else {
-        const currentPath = router.asPath;
-        const url = new URL(window.location.origin + currentPath);
-
-        const privyParams = [
-          'privy_oauth_state',
-          'privy_oauth_provider',
-          'privy_oauth_code',
-        ];
-        privyParams.forEach((param) => url.searchParams.delete(param));
-
-        router.replace(url.toString());
-      }
-      if (!wasAlreadyAuthenticated) {
-        setLoginEvent('fresh_login');
-      }
-    },
-  });
+  useEffect(() => {
+    if (isOpen) {
+      requestAuth();
+    }
+  }, [isOpen, requestAuth]);
 
   useEffect(() => {
     if (popupTimeout) {
@@ -104,25 +82,26 @@ export const Login = ({
           <span
             className="relative z-10 size-10 rounded-full"
             style={{
-              background: 'radial-gradient(circle at 50% 60%, #FBE5CF, #F0B98C)',
+              background:
+                'radial-gradient(circle at 50% 60%, #FBE5CF, #F0B98C)',
               boxShadow: '0 0 0 5px rgba(255,255,255,.14)',
             }}
             aria-hidden="true"
           />
-          <h3 className="font-serif relative z-10 text-[31px] leading-[1.08] font-normal tracking-[-0.01em]">
+          <h3 className="relative z-10 font-serif text-[31px] leading-[1.08] font-normal tracking-[-0.01em]">
             Paid work,
             <br />
             settled in USDC.
           </h3>
           <div className="relative z-10 flex items-center gap-3">
             <div className="flex" aria-hidden="true">
-              <span className="font-serif flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#8FA37E] text-xs font-semibold text-[#2C3A2E]">
+              <span className="flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#8FA37E] font-serif text-xs font-semibold text-[#2C3A2E]">
                 A
               </span>
-              <span className="font-serif -ml-2 flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#E8B48E] text-xs font-semibold text-[#7a2e18]">
+              <span className="-ml-2 flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#E8B48E] font-serif text-xs font-semibold text-[#7a2e18]">
                 D
               </span>
-              <span className="font-serif -ml-2 flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#F2EAD9] text-xs font-semibold text-[#2C3A2E]">
+              <span className="-ml-2 flex size-[30px] items-center justify-center rounded-full border-2 border-[#b6452a] bg-[#F2EAD9] font-serif text-xs font-semibold text-[#2C3A2E]">
                 P
               </span>
             </div>
@@ -164,7 +143,7 @@ export const Login = ({
             <p className="text-[11.5px] font-semibold tracking-[0.2em] text-[#C4502E] uppercase">
               Join Future of Work
             </p>
-            <p className="font-serif mt-2.5 text-[27px] leading-[1.1] font-normal tracking-[-0.01em] text-[#221A14]">
+            <p className="mt-2.5 font-serif text-[27px] leading-[1.1] font-normal tracking-[-0.01em] text-[#221A14]">
               You&apos;re one step away
             </p>
             <p className="mt-1.5 text-[14.5px] text-[#5C5147]">

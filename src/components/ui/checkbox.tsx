@@ -1,13 +1,12 @@
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import { CheckIcon } from 'lucide-react';
-import * as React from 'react';
-import { type ClassNameValue } from 'tailwind-merge';
+import type * as React from 'react';
+import type { ClassNameValue } from 'tailwind-merge';
 
 import { cn } from '@/utils/cn';
 
-interface CheckboxProps extends React.ComponentProps<
-  typeof CheckboxPrimitive.Root
-> {
+interface CheckboxProps
+  extends React.ComponentProps<typeof CheckboxPrimitive.Root> {
   classNames?: {
     indicatorClassName?: ClassNameValue;
   };

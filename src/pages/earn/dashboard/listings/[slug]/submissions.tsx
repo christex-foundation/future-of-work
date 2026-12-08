@@ -1,10 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { atom, useAtom } from 'jotai';
 import { LucideFlag } from 'lucide-react';
-import type { GetServerSideProps } from 'next';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -14,12 +13,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import type { SubmissionWithUser } from '@/interface/submission';
 import { SponsorLayout } from '@/layouts/Sponsor';
-import { type SubmissionLabels } from '@/prisma/enums';
+import type { SubmissionLabels } from '@/prisma/enums';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
 import { cleanRewards } from '@/utils/rank';
 
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
 import {
   selectedSubmissionAtom,
@@ -38,7 +38,7 @@ import { useAutoSwitchSponsor } from '@/features/sponsor-dashboard/hooks/use-aut
 import { sponsorDashboardListingQuery } from '@/features/sponsor-dashboard/queries/listing';
 import { scoutsQuery } from '@/features/sponsor-dashboard/queries/scouts';
 import { submissionsQuery } from '@/features/sponsor-dashboard/queries/submissions';
-import { type ScoutRowType } from '@/features/sponsor-dashboard/types';
+import type { ScoutRowType } from '@/features/sponsor-dashboard/types';
 
 interface Props {
   slug: string;
@@ -234,10 +234,10 @@ export default function BountySubmissions({ slug }: Props) {
     () =>
       Boolean(
         bounty?.type !== 'project' &&
-        bounty?.rewards?.[BONUS_REWARD_POSITION] &&
-        bounty?.maxBonusSpots &&
-        remainings &&
-        selectedSubmissionIds.size > remainings.bonus,
+          bounty?.rewards?.[BONUS_REWARD_POSITION] &&
+          bounty?.maxBonusSpots &&
+          remainings &&
+          selectedSubmissionIds.size > remainings.bonus,
       ),
     [bounty, selectedSubmissionIds, remainings],
   );
@@ -344,7 +344,7 @@ export default function BountySubmissions({ slug }: Props) {
       setRemainings({
         podiums: rewardsLength - (podiumWinnersSelected || 0),
         bonus:
-          (!!bounty?.rewards?.[BONUS_REWARD_POSITION]
+          (bounty?.rewards?.[BONUS_REWARD_POSITION]
             ? bounty.maxBonusSpots || 0
             : 0) - (bonusWinnerSelected || 0),
       });
@@ -438,9 +438,7 @@ export default function BountySubmissions({ slug }: Props) {
               showSurvey={() => setSurveyOpen(true)}
             />
           )}
-          {surveyOpen && bounty?.type !== 'grant' && (
-            <Survey open={surveyOpen} setOpen={setSurveyOpen} />
-          )}
+          {surveyOpen && <Survey open={surveyOpen} setOpen={setSurveyOpen} />}
           <SubmissionHeader
             bounty={bounty}
             remainings={remainings}
@@ -847,9 +845,9 @@ export default function BountySubmissions({ slug }: Props) {
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
+export const getServerSideProps = withSponsorGssp(async (context) => {
   const { slug } = context.query;
   return {
     props: { slug },
   };
-};
+});

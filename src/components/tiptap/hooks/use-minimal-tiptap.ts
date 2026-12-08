@@ -2,23 +2,21 @@
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Typography } from '@tiptap/extension-typography';
 import { Placeholder } from '@tiptap/extensions';
-import {
-  type Content,
-  type Editor,
-  useEditor,
-  type UseEditorOptions,
-} from '@tiptap/react';
+import type { Content, Editor, UseEditorOptions } from '@tiptap/react';
+import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import * as React from 'react';
 import { toast } from 'sonner';
 
 import { api } from '@/lib/api';
+import type {
+  ImageSource,
+  SignedUploadParams,
+} from '@/lib/image-upload/client';
 import {
   compressImage,
   detectFormat,
   extractPublicIdFromUrl,
-  type ImageSource,
-  type SignedUploadParams,
   UPLOAD_CONFIGS,
   validateImageBuffer,
 } from '@/lib/image-upload/client';

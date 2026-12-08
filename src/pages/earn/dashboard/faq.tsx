@@ -4,6 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 
 interface FAQSection {
@@ -19,15 +20,15 @@ const faqSections: readonly FAQSection[] = [
     title: 'Getting Started',
     subsections: [
       {
-        question: 'What can I use Superteam Earn for?',
-        answer: `Superteam Earn is a platform to get work done from crypto-native talent. This can be in the form of bounties (get the same work done by many people) or hiring freelancers in the form of Project listings. Earn can be used to get any small to medium-scale task done, including but not limited to development, writing, design, research, and product feedback.
+        question: 'What can I use Future of Work for?',
+        answer: `Future of Work is a platform to get work done from crypto-native talent. This can be in the form of bounties (get the same work done by many people) or hiring freelancers in the form of Project listings. Earn can be used to get any small to medium-scale task done, including but not limited to development, writing, design, research, and product feedback.
 <br />
 <br />
-<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank">Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
+<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
       },
       {
         question: 'Are there any hidden charges to publish a listing?',
-        answer: `No! Superteam Earn is completely free to use. There are no listing or platform fees.`,
+        answer: `No! Future of Work is completely free to use. There are no listing or platform fees.`,
       },
       {
         question: 'How much money do I need to put up?',
@@ -35,14 +36,14 @@ const faqSections: readonly FAQSection[] = [
       },
       {
         question: 'What kind of distribution do sponsors get from Earn?',
-        answer: `When you publish a listing on Superteam Earn, it can be distributed across multiple high-visibility channels, including:
+        answer: `When you publish a listing on Future of Work, it can be distributed across multiple high-visibility channels, including:
 <br />
 <br />
 <strong>1. Homepage:</strong> Your listing will be featured on the Earn homepage, which receives <strong>50,000 monthly active users</strong> actively browsing for work opportunities.
 <br />
 <strong>2. Discord Bot:</strong> Listings are shared in real-time in relevant Superteam Discord channels across Superteam discords.
 <br />
-<strong>3. X:</strong> Listings with <strong>rewards over $1,000</strong> are amplified to reach a global audience via Superteam Earn's <a style="color: blue" href="http://x.com/superteamearn" target="_blank">X</a> profile.
+<strong>3. Community channels:</strong> Listings with <strong>rewards over $1,000</strong> are amplified to a wider audience.
 <br />
 <strong>4. Email Blasts:</strong> Listings may be included in curated newsletters depending on factors like reward size, sponsor reputation, and past engagement reaching, Earn's users' inbox directly.`,
       },
@@ -53,7 +54,7 @@ const faqSections: readonly FAQSection[] = [
 <br />
 • Listings with <strong>rewards under $100</strong> are not featured on the homepage.
 <br />
-• Listings with <strong>rewards above $1,000</strong> are amplified via our <a style="color: blue" href="http://x.com/superteamearn" target="_blank">X</a> and are more likely to be included in <strong>email blasts</strong> and other community channels.
+• Listings with <strong>rewards above $1,000</strong> are more likely to be included in <strong>email blasts</strong> and other community channels.
 <br />
 <br />
 <strong>Tip:</strong> Well-written scopes, clear evaluation criteria, and generous prizes tend to get more attention from both the community and the Earn distribution channels.`,
@@ -124,7 +125,7 @@ After publishing your listing, you'll be prompted to fill out a short verificati
         question: 'What happens if I mark a submission as "Spam"?',
         answer: `Marking a submission as spam deducts one submission credit from the applicant's total credits and flags it in our system.
 <br />
-Read more about Submission Credits <a style="color: blue" href="https://superteamdao.notion.site/submission-credits" target="_blank">here</a>.`,
+Read more about Submission Credits <a style="color: blue" href="https://superteamdao.notion.site/submission-credits" target="_blank" rel="noopener noreferrer">here</a>.`,
       },
     ],
   },
@@ -186,17 +187,16 @@ To verify the transaction, the wallet address must match the winner's, and the t
     subsections: [
       {
         question: "I can't connect my wallet. What should I do?",
-        answer: `Ensure your wallet is supported and unlocked. Try refreshing the page or reconnecting. If the issue persists, contact <a style="color: blue" href="mailto:support@superteam.fun" target="_blank">support@superteam.fun</a>`,
+        answer: `Ensure your wallet is supported and unlocked. Try refreshing the page or reconnecting. If the issue persists, contact <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank" rel="noopener noreferrer">eng@christex.foundation</a>`,
       },
       {
         question: 'I need help with my listing. How can I get in touch?',
-        answer: `Email us at <a style="color: blue" href="mailto:support@superteam.fun" target="_blank">support@superteam.fun</a> and we'll get back to you ASAP.`,
+        answer: `Email us at <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank" rel="noopener noreferrer">eng@christex.foundation</a> and we'll get back to you ASAP.`,
       },
     ],
   },
 ] as const;
 
-// Recolor the blue inline links baked into the answer HTML to the FOW terra.
 const themeAnswer = (html: string) =>
   html.replace(/color:\s*blue/gi, 'color:#C4502E;text-decoration:underline');
 
@@ -205,7 +205,6 @@ export default function FAQ() {
     <SponsorLayout>
       <div className="px-8 pt-2 pb-14">
         <div className="mx-auto max-w-[820px]">
-          {/* header */}
           <div className="font-secondary flex items-center gap-2.5 text-[11px] font-bold tracking-[0.26em] text-[#C4502E] uppercase">
             <span className="inline-block h-0.5 w-6 bg-[#C4502E]" />
             Help Center
@@ -218,7 +217,6 @@ export default function FAQ() {
             out — answered.
           </p>
 
-          {/* sections */}
           <div className="mt-11 space-y-12">
             {faqSections.map((section, index) => (
               <section key={section.title}>
@@ -244,6 +242,7 @@ export default function FAQ() {
                       </AccordionTrigger>
                       <AccordionContent className="fow-faq-answer border-t border-[#E6DCC9] px-5 pt-4 pb-5 text-[14px] leading-relaxed text-[#332B23]">
                         <div
+                          // biome-ignore lint/security/noDangerouslySetInnerHtml: static FAQ HTML authored in this file
                           dangerouslySetInnerHTML={{
                             __html: themeAnswer(faq.answer),
                           }}
@@ -260,3 +259,5 @@ export default function FAQ() {
     </SponsorLayout>
   );
 }
+
+export const getServerSideProps = withSponsorGssp();

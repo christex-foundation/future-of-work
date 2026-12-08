@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-import { type PrismaUserWithoutKYC } from '@/interface/user';
-import { type GrantApplicationModel } from '@/prisma/models/GrantApplication';
-import { type GrantTrancheModel } from '@/prisma/models/GrantTranche';
-
 export type ScoutRowType = {
   id: string;
   name: string;
@@ -17,37 +13,14 @@ export type ScoutRowType = {
   userId: string;
 };
 
-type UserWithChapter = PrismaUserWithoutKYC & {
-  peopleId?: string | null;
-  people?: {
-    id: string;
-    chapterId?: string | null;
-    type?: string | null;
-    chapter?: {
-      id: string;
-      name: string;
-      icons?: string | null;
-    } | null;
-  } | null;
-};
-
-export interface GrantApplicationWithUser extends GrantApplicationModel {
-  user: UserWithChapter;
-  totalEarnings?: number;
-  GrantTranche?: GrantTrancheModel[];
-}
-
 export interface SponsorStats {
   name?: string;
   slug?: string;
   logo?: string;
   yearOnPlatform?: number;
   totalRewardAmount?: number;
-  totalListingsAndGrants?: number;
+  totalListings?: number;
   totalSubmissionsAndApplications?: number;
-  totalHackathonTracks?: number;
-  totalHackathonSubmissions?: number;
-  totalHackathonRewards?: number;
 }
 
 const ALLOWED_URL_PREFIXES = [

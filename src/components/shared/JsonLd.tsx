@@ -4,10 +4,6 @@ interface JsonLdProps {
   readonly data: Record<string, any> | Record<string, any>[];
 }
 
-/**
- * Component to inject JSON-LD structured data into the page head
- * Supports single schema or array of schemas
- */
 export function JsonLd({ data }: JsonLdProps) {
   const jsonLdArray = Array.isArray(data) ? data : [data];
 
@@ -20,6 +16,7 @@ export function JsonLd({ data }: JsonLdProps) {
         <script
           key={`json-ld-${index}`}
           type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD text with < escaped
           dangerouslySetInnerHTML={{
             __html: serializeJsonLd(schema),
           }}

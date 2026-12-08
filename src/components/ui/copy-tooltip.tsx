@@ -2,8 +2,8 @@ import { Check, Copy } from 'lucide-react';
 
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/utils/cn';
-
-import { Tooltip, type TooltipProps } from './tooltip';
+import type { TooltipProps } from './tooltip';
+import { Tooltip } from './tooltip';
 
 interface CopyButtonProps extends Omit<TooltipProps, 'content'> {
   text: string;

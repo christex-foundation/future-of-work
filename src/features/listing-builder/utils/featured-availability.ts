@@ -9,7 +9,6 @@ export const buildFeaturedAvailabilityWhere = (): BountiesWhereInput => {
     isActive: true,
     isArchived: false,
     isPrivate: false,
-    hackathonprize: false,
     isWinnersAnnounced: false,
     AND: [
       {

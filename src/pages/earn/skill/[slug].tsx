@@ -1,4 +1,4 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 
 import { JsonLd } from '@/components/shared/JsonLd';
@@ -10,7 +10,6 @@ import {
 } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { findSkillBySlug } from '@/features/listings/utils/skill';
 
@@ -33,8 +32,8 @@ const SkillPage = ({
 
   const description =
     skillType === 'parent'
-      ? `Explore ${skillName} opportunities on Superteam Earn. Find bounties and projects that match your ${skillName.toLowerCase()} skills and start earning in crypto.`
-      : `Discover ${skillName} opportunities on Superteam Earn. Find specialized bounties and projects that require ${skillName.toLowerCase()} expertise.`;
+      ? `Explore ${skillName} opportunities on Future of Work. Find bounties and projects that match your ${skillName.toLowerCase()} skills and start earning in crypto.`
+      : `Discover ${skillName} opportunities on Future of Work. Find specialized bounties and projects that require ${skillName.toLowerCase()} expertise.`;
 
   const breadcrumbSchema = generateBreadcrumbListSchema([
     { name: 'Home', url: '/' },
@@ -58,9 +57,9 @@ const SkillPage = ({
       meta={
         <>
           <Meta
-            title={`${skillName} Opportunities | Superteam Earn`}
+            title={`${skillName} Opportunities | Future of Work`}
             description={description}
-            canonical={`https://superteam.fun/earn/skill/${slug}/`}
+            canonical={`${getURL()}earn/skill/${slug}/`}
             og={ogImage.toString()}
           />
           <Head>
@@ -69,7 +68,7 @@ const SkillPage = ({
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`${skillName} Opportunities on Superteam Earn`}
+              content={`${skillName} Opportunities on Future of Work`}
             />
             <meta name="twitter:card" content="summary_large_image" />
           </Head>
@@ -79,7 +78,6 @@ const SkillPage = ({
     >
       <div className="w-full">
         <ListingsSection type="skill" skill={slug} />
-        <GrantsSection hideWhenEmpty type="skill" skill={slug} />
       </div>
     </Home>
   );

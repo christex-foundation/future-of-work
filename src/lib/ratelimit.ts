@@ -1,58 +1,63 @@
-import { Ratelimit } from '@upstash/ratelimit';
+import { createRateLimiter } from './redis';
 
-import { redis } from './redis';
-
-/**
- * Generic rate limiter for public API endpoints.
- * 30 requests per 10 seconds per IP - allows normal browsing while blocking abuse.
- * Uses sliding window for smoother rate limiting.
- */
-
-export const aiGenerateRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(20, '1 m'),
-  analytics: true,
+export const aiGenerateRateLimiter = createRateLimiter({
+  tokens: 20,
+  window: '1 m',
   prefix: 'ratelimit:ai_generate',
 });
 
-export const agentRegisterRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(60, '1 h'),
-  analytics: true,
+export const agentRegisterRateLimiter = createRateLimiter({
+  tokens: 60,
+  window: '1 h',
   prefix: 'ratelimit:agent_register',
 });
 
-export const agentSubmitRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(60, '1 h'),
-  analytics: true,
+export const agentSubmitRateLimiter = createRateLimiter({
+  tokens: 60,
+  window: '1 h',
   prefix: 'ratelimit:agent_submit',
 });
 
-export const agentCommentRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(120, '1 h'),
-  analytics: true,
+export const agentCommentRateLimiter = createRateLimiter({
+  tokens: 120,
+  window: '1 h',
   prefix: 'ratelimit:agent_comment',
 });
 
-export const agentClaimRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(20, '10 m'),
-  analytics: true,
+export const agentClaimRateLimiter = createRateLimiter({
+  tokens: 20,
+  window: '10 m',
   prefix: 'ratelimit:agent_claim',
 });
 
-export const ogMetadataRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(60, '1 m'),
-  analytics: true,
+export const ogMetadataRateLimiter = createRateLimiter({
+  tokens: 60,
+  window: '1 m',
   prefix: 'ratelimit:og_metadata',
+  onUnavailable: 'allow',
 });
 
-export const supportEmailRateLimiter = new Ratelimit({
-  redis: redis,
-  limiter: Ratelimit.fixedWindow(5, '1 h'),
-  analytics: true,
+export const walletPriceRateLimiter = createRateLimiter({
+  tokens: 60,
+  window: '1 m',
+  prefix: 'ratelimit:wallet_price',
+  onUnavailable: 'deny',
+});
+
+export const supportEmailRateLimiter = createRateLimiter({
+  tokens: 5,
+  window: '1 h',
   prefix: 'ratelimit:support_email',
+});
+
+export const reportListingRateLimiter = createRateLimiter({
+  tokens: 5,
+  window: '1 h',
+  prefix: 'ratelimit:report_listing',
+});
+
+export const inviteVerifyRateLimiter = createRateLimiter({
+  tokens: 20,
+  window: '10 m',
+  prefix: 'ratelimit:invite_verify',
 });

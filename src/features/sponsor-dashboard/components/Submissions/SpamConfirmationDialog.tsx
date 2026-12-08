@@ -10,7 +10,6 @@ interface SpamConfirmationDialogProps {
   onClose: () => void;
   submissionId: string | undefined;
   onConfirm: (id: string, label: SubmissionLabels) => void;
-  isListing?: boolean;
 }
 
 export const SpamConfirmationDialog = ({
@@ -18,7 +17,6 @@ export const SpamConfirmationDialog = ({
   onClose,
   submissionId,
   onConfirm,
-  isListing = true,
 }: SpamConfirmationDialogProps) => {
   const handleConfirm = () => {
     if (!submissionId) return;
@@ -29,23 +27,14 @@ export const SpamConfirmationDialog = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="m-0 p-0" hideCloseIcon>
-        <DialogTitle className="text-md font-serif -mb-1 px-6 pt-4 font-semibold text-[#1d1815]">
+        <DialogTitle className="text-md -mb-1 px-6 pt-4 font-serif font-semibold text-[#1d1815]">
           Mark this as spam?
         </DialogTitle>
         <Separator />
         <div className="space-y-4 px-6 pb-6 text-[0.95rem]">
           <div className="text-[#6b5e50]">
-            {isListing ? (
-              <>
-                Marking a submission as &quot;Spam&quot; would deduct a
-                submission credit from the applicant and flag it in our system.
-              </>
-            ) : (
-              <>
-                Marking a grant application as &quot;Spam&quot; would deduct a
-                submission credit from the applicant and flag it in our system.
-              </>
-            )}
+            Marking a submission as &quot;Spam&quot; would deduct a submission
+            credit from the applicant and flag it in our system.
           </div>
 
           <div className="flex gap-3 pt-4">

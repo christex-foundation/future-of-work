@@ -1,9 +1,10 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
@@ -34,6 +35,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         ? {
             name: {
               contains: searchString,
+              mode: 'insensitive' as const,
             },
           }
         : {};
@@ -69,6 +71,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             sponsor: {
               name: {
                 contains: searchString,
+                mode: 'insensitive' as const,
               },
             },
           }
@@ -113,10 +116,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error fetching sponsors for user ${userId}: ${error.message}`,
     );
-    res.status(500).json({
-      error: error.message || 'Internal server error',
-      message: 'Error occurred while fetching sponsors',
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }
 

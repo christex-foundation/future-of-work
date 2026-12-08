@@ -1,7 +1,6 @@
 import { randomUUID } from 'crypto';
-import { readFileSync } from 'fs';
 
-import mysql from 'mysql2/promise';
+import { createPrisma, describeTarget, getDatabaseUrl } from './prisma.mjs';
 
 // Seeds demo submissions onto a published bounty so you can try the grading +
 // winner-announcement flow on /earn/dashboard/listings/[slug]/submissions.
@@ -29,47 +28,59 @@ const BONUS_REWARD_POSITION = 99;
 
 // Sample submission content — varied so grading feels real.
 const SAMPLES = [
-  { link: 'https://x.com/demo_amina/status/1790000000000000001', tweet: 'https://x.com/demo_amina/status/1790000000000000001', otherInfo: 'Posted across X, IG and TikTok. Kept it under 60s and focused on the core flow.' },
-  { link: 'https://www.behance.net/gallery/demo-kofi-submission', tweet: null, otherInfo: 'Full source files included in the link. Open to revisions on the colour palette.' },
-  { link: 'https://demo-fatima.substack.com/p/the-piece', tweet: 'https://x.com/demo_fatima/status/1790000000000000003', otherInfo: '1,050 words, all sources linked at the bottom.' },
-  { link: 'https://github.com/demo-musa/bounty-build', tweet: null, otherInfo: 'Deployed preview in the README. Tests cover the happy path + 3 failure cases.' },
-  { link: 'https://www.youtube.com/watch?v=demoSadia01', tweet: 'https://x.com/demo_sadia/status/1790000000000000005', otherInfo: 'Rough cut — happy to tighten the edit if shortlisted.' },
-  { link: 'https://drive.google.com/demo-ibrahim-submission', tweet: null, otherInfo: 'Includes both the print-ready and social versions plus the editable file.' },
-  { link: 'https://x.com/demo_grace/status/1790000000000000007', tweet: 'https://x.com/demo_grace/status/1790000000000000007', otherInfo: 'Thread of 7 tweets, visuals attached.' },
-  { link: 'https://demo-yusuf.framer.website', tweet: null, otherInfo: 'Mobile-first, optimised for slow connections.' },
+  {
+    link: 'https://x.com/demo_amina/status/1790000000000000001',
+    tweet: 'https://x.com/demo_amina/status/1790000000000000001',
+    otherInfo:
+      'Posted across X, IG and TikTok. Kept it under 60s and focused on the core flow.',
+  },
+  {
+    link: 'https://www.behance.net/gallery/demo-kofi-submission',
+    tweet: null,
+    otherInfo:
+      'Full source files included in the link. Open to revisions on the colour palette.',
+  },
+  {
+    link: 'https://demo-fatima.substack.com/p/the-piece',
+    tweet: 'https://x.com/demo_fatima/status/1790000000000000003',
+    otherInfo: '1,050 words, all sources linked at the bottom.',
+  },
+  {
+    link: 'https://github.com/demo-musa/bounty-build',
+    tweet: null,
+    otherInfo:
+      'Deployed preview in the README. Tests cover the happy path + 3 failure cases.',
+  },
+  {
+    link: 'https://www.youtube.com/watch?v=demoSadia01',
+    tweet: 'https://x.com/demo_sadia/status/1790000000000000005',
+    otherInfo: 'Rough cut — happy to tighten the edit if shortlisted.',
+  },
+  {
+    link: 'https://drive.google.com/demo-ibrahim-submission',
+    tweet: null,
+    otherInfo:
+      'Includes both the print-ready and social versions plus the editable file.',
+  },
+  {
+    link: 'https://x.com/demo_grace/status/1790000000000000007',
+    tweet: 'https://x.com/demo_grace/status/1790000000000000007',
+    otherInfo: 'Thread of 7 tweets, visuals attached.',
+  },
+  {
+    link: 'https://demo-yusuf.framer.website',
+    tweet: null,
+    otherInfo: 'Mobile-first, optimised for slow connections.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
 // Connection
 // ---------------------------------------------------------------------------
 
-const getDatabaseUrl = () => {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  try {
-    const env = readFileSync(new URL('../.env', import.meta.url), 'utf8');
-    const m = env.match(/^DATABASE_URL=["']?([^"'\n]+)["']?/m);
-    if (m) return m[1];
-  } catch {
-    /* ignore */
-  }
-  return undefined;
-};
-
 const databaseUrl = getDatabaseUrl();
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set. Run with: node --env-file=.env scripts/seed-submissions.mjs');
-  process.exit(1);
-}
-
-const url = new URL(databaseUrl);
-const target = `${url.hostname}:${url.port || 3306}`;
-const conn = await mysql.createConnection({
-  host: url.hostname,
-  port: parseInt(url.port) || 3306,
-  user: url.username || 'root',
-  password: url.password ? decodeURIComponent(url.password) : undefined,
-  database: url.pathname.slice(1),
-});
+const prisma = createPrisma();
+const target = describeTarget(databaseUrl);
 console.log(`Connected to ${target}${DRY_RUN ? ' (dry run)' : ''}`);
 
 // ---------------------------------------------------------------------------
@@ -78,34 +89,59 @@ console.log(`Connected to ${target}${DRY_RUN ? ' (dry run)' : ''}`);
 
 let listing;
 if (process.env.LISTING_SLUG) {
-  const [rows] = await conn.query(
-    `SELECT b.id, b.title, b.slug, b.type, b.rewards, b.maxBonusSpots, b.pocId,
-            b.isWinnersAnnounced, b.isPublished, b.isActive, s.name AS sponsorName
-     FROM Bounties b JOIN Sponsors s ON s.id = b.sponsorId
-     WHERE b.slug = ? LIMIT 1`,
-    [process.env.LISTING_SLUG],
-  );
-  listing = rows[0];
+  const row = await prisma.bounties.findFirst({
+    where: { slug: process.env.LISTING_SLUG },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      type: true,
+      rewards: true,
+      maxBonusSpots: true,
+      pocId: true,
+      isWinnersAnnounced: true,
+      isPublished: true,
+      isActive: true,
+      sponsor: { select: { name: true } },
+    },
+  });
+  listing = row ? { ...row, sponsorName: row.sponsor.name } : undefined;
   if (!listing) {
     console.error(`No bounty found with slug "${process.env.LISTING_SLUG}".`);
-    await conn.end();
+    await prisma.$disconnect();
     process.exit(1);
   }
 } else {
-  const [rows] = await conn.query(
-    `SELECT b.id, b.title, b.slug, b.type, b.rewards, b.maxBonusSpots, b.pocId,
-            b.isWinnersAnnounced, b.isPublished, b.isActive, s.name AS sponsorName
-     FROM Bounties b JOIN Sponsors s ON s.id = b.sponsorId
-     WHERE b.isPublished = 1 AND b.isActive = 1 AND b.isArchived = 0
-       AND b.isWinnersAnnounced = 0 AND b.status = 'OPEN' AND b.type = 'bounty'
-     ORDER BY b.createdAt DESC LIMIT 1`,
-  );
-  listing = rows[0];
+  const row = await prisma.bounties.findFirst({
+    where: {
+      isPublished: true,
+      isActive: true,
+      isArchived: false,
+      isWinnersAnnounced: false,
+      status: 'OPEN',
+      type: 'bounty',
+    },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      type: true,
+      rewards: true,
+      maxBonusSpots: true,
+      pocId: true,
+      isWinnersAnnounced: true,
+      isPublished: true,
+      isActive: true,
+      sponsor: { select: { name: true } },
+    },
+  });
+  listing = row ? { ...row, sponsorName: row.sponsor.name } : undefined;
   if (!listing) {
     console.error(
       'No OPEN, published, not-yet-announced bounty found. Publish one first, or pass LISTING_SLUG.',
     );
-    await conn.end();
+    await prisma.$disconnect();
     process.exit(1);
   }
 }
@@ -118,7 +154,9 @@ const rewards = listing.rewards
 const podiumSpots = Object.keys(rewards).filter(
   (k) => Number(k) !== BONUS_REWARD_POSITION,
 ).length;
-const bonusSpots = rewards[BONUS_REWARD_POSITION] ? listing.maxBonusSpots || 0 : 0;
+const bonusSpots = rewards[BONUS_REWARD_POSITION]
+  ? listing.maxBonusSpots || 0
+  : 0;
 const totalWinners = podiumSpots + bonusSpots;
 
 console.log(
@@ -133,27 +171,41 @@ console.log(
 
 if (CLEAR) {
   if (DRY_RUN) {
-    const [[c]] = await conn.query(
-      `SELECT COUNT(*) AS n FROM Submission WHERE listingId = ? AND otherInfo LIKE ?`,
-      [listing.id, `%${SEED_MARKER}%`],
+    const n = await prisma.submission.count({
+      where: {
+        listingId: listing.id,
+        otherInfo: { contains: SEED_MARKER },
+      },
+    });
+    console.log(
+      `Would delete ${n} seeded submission(s) and reset announce state.`,
     );
-    console.log(`Would delete ${c.n} seeded submission(s) and reset announce state.`);
   } else {
-    const [res] = await conn.execute(
-      `DELETE FROM Submission WHERE listingId = ? AND otherInfo LIKE ?`,
-      [listing.id, `%${SEED_MARKER}%`],
+    const res = await prisma.submission.deleteMany({
+      where: {
+        listingId: listing.id,
+        otherInfo: { contains: SEED_MARKER },
+      },
+    });
+    await prisma.bounties.update({
+      where: { id: listing.id },
+      data: { isWinnersAnnounced: false, winnersAnnouncedAt: null },
+    });
+    await prisma.submission.updateMany({
+      where: { listingId: listing.id },
+      data: {
+        isWinner: false,
+        winnerPosition: null,
+        status: 'Pending',
+        label: 'Unreviewed',
+        rewardInUSD: 0,
+      },
+    });
+    console.log(
+      `Deleted ${res.count} seeded submission(s) and reset announce state.`,
     );
-    await conn.execute(
-      `UPDATE Bounties SET isWinnersAnnounced = 0, winnersAnnouncedAt = NULL WHERE id = ?`,
-      [listing.id],
-    );
-    await conn.execute(
-      `UPDATE Submission SET isWinner = 0, winnerPosition = NULL, status = 'Pending', label = 'Unreviewed', rewardInUSD = 0 WHERE listingId = ?`,
-      [listing.id],
-    );
-    console.log(`Deleted ${res.affectedRows} seeded submission(s) and reset announce state.`);
   }
-  await conn.end();
+  await prisma.$disconnect();
   process.exit(0);
 }
 
@@ -161,21 +213,33 @@ if (CLEAR) {
 // Pick submitter users (distinct, not the POC, not already submitted)
 // ---------------------------------------------------------------------------
 
-const [users] = await conn.query(
-  `SELECT id, username FROM User
-   WHERE id != ? AND username IS NOT NULL AND username != ''
-     AND id NOT IN (SELECT userId FROM Submission WHERE listingId = ?)
-   ORDER BY createdAt ASC LIMIT ?`,
-  [listing.pocId, listing.id, COUNT],
-);
+const existingSubmitters = await prisma.submission.findMany({
+  where: { listingId: listing.id },
+  select: { userId: true },
+});
+const existingIds = existingSubmitters.map((row) => row.userId);
+const users = await prisma.user.findMany({
+  where: {
+    id: {
+      not: listing.pocId,
+      ...(existingIds.length > 0 ? { notIn: existingIds } : {}),
+    },
+    username: { not: '' },
+  },
+  select: { id: true, username: true },
+  orderBy: { createdAt: 'asc' },
+  take: COUNT,
+});
 
 if (users.length === 0) {
   console.error('No eligible users found to author submissions.');
-  await conn.end();
+  await prisma.$disconnect();
   process.exit(1);
 }
 if (users.length < COUNT) {
-  console.log(`Only ${users.length} eligible user(s) available (wanted ${COUNT}).`);
+  console.log(
+    `Only ${users.length} eligible user(s) available (wanted ${COUNT}).`,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -194,17 +258,24 @@ for (let i = 0; i < users.length; i++) {
     continue;
   }
 
-  await conn.execute(
-    `INSERT INTO Submission
-       (id, link, tweet, otherInfo, status, label, eligibilityAnswers,
-        userId, listingId, isWinner, isActive, isArchived, likeCount,
-        isPaid, rewardInUSD, paymentSynced, createdAt, updatedAt)
-     VALUES
-       (?, ?, ?, ?, 'Pending', 'Unreviewed', '[]',
-        ?, ?, 0, 1, 0, 0,
-        0, 0, 0, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))`,
-    [randomUUID(), s.link, s.tweet, otherInfo, u.id, listing.id],
-  );
+  await prisma.submission.create({
+    data: {
+      id: randomUUID(),
+      link: s.link,
+      tweet: s.tweet,
+      otherInfo,
+      status: 'Pending',
+      label: 'Unreviewed',
+      eligibilityAnswers: [],
+      userId: u.id,
+      listingId: listing.id,
+      isWinner: false,
+      isActive: true,
+      isArchived: false,
+      isPaid: false,
+      rewardInUSD: 0,
+    },
+  });
   inserted += 1;
   console.log(`  ✓ submission by @${u.username}`);
 }
@@ -214,4 +285,4 @@ console.log(
     `Open /earn/dashboard/listings/${listing.slug}/submissions to grade them, ` +
     `select ${totalWinners} winner(s), then Announce Winners.`,
 );
-await conn.end();
+await prisma.$disconnect();

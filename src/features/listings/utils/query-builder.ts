@@ -1,26 +1,25 @@
 import type { z } from 'zod';
 
-import { countries } from '@/constants/country';
-import { type JsonValue } from '@/prisma/internal/prismaNamespace';
-import {
-  type BountiesOrderByWithRelationInput,
-  type BountiesWhereInput,
+import type { JsonValue } from '@/prisma/internal/prismaNamespace';
+import type {
+  BountiesOrderByWithRelationInput,
+  BountiesWhereInput,
 } from '@/prisma/models/Bounties';
-import {
-  findChapterByRegionInput,
-  getRegionsForChapterPage,
-  getRegionsForCountryPageUsingChapters,
-  getRegionsForMultiCountryRegionPageUsingChapters,
-} from '@/utils/chapterRegion';
 
-import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
-import {
-  type ListingCategorySchema,
-  type ListingStatusSchema,
-  type QueryParamsSchema,
+import type {
+  ListingCategorySchema,
+  ListingStatusSchema,
+  QueryParamsSchema,
 } from '@/features/listings/constants/schema';
 
-import { getCountryNameFromSlug } from './parse-opportunity-tags';
+import {
+  listingIdsWithParentSkills,
+  listingIdsWithSubskills,
+} from '@/lib/server/data/json-filters';
+
+import { lower } from '@/utils/normalize';
+
+import { getRegionsForListingFilter } from './region';
 import { findSkillBySlug } from './skill';
 
 type BuildListingQueryArgs = z.infer<typeof QueryParamsSchema>;
@@ -33,9 +32,16 @@ interface ListingQueryResult {
   readonly take?: number;
 }
 
-function getSkillFilter(
+async function idsWhere(ids: string[]): Promise<BountiesWhereInput | null> {
+  if (ids.length === 0) {
+    return { id: { in: [] } };
+  }
+  return { id: { in: ids } };
+}
+
+async function getSkillFilter(
   category: z.infer<typeof ListingCategorySchema>,
-): BountiesWhereInput | null {
+): Promise<BountiesWhereInput | null> {
   if (category === 'All' || category === 'For You') {
     return null;
   }
@@ -53,23 +59,21 @@ function getSkillFilter(
     return null;
   }
 
-  if (category === 'Development' || category === 'Other') {
-    return {
-      OR: skillsToFilter.map((skill) => ({
-        skills: {
-          path: '$[*].skills',
-          array_contains: [skill],
-        },
-      })),
-    };
-  } else {
-    return {
-      skills: {
-        path: '$[*].skills',
-        array_contains: skillsToFilter,
-      },
-    };
+  return idsWhere(await listingIdsWithParentSkills(skillsToFilter));
+}
+
+async function skillOrSubskillWhere(skillInfo: {
+  readonly type: 'parent' | 'subskill';
+  readonly name: string;
+}): Promise<BountiesWhereInput> {
+  if (skillInfo.type === 'parent') {
+    return (await idsWhere(
+      await listingIdsWithParentSkills([skillInfo.name]),
+    )) as BountiesWhereInput;
   }
+  return (await idsWhere(
+    await listingIdsWithSubskills([skillInfo.name]),
+  )) as BountiesWhereInput;
 }
 
 function getStatusSpecificWhereClauses(
@@ -172,7 +176,6 @@ export async function buildListingQuery(
     isArchived: false,
     isPrivate: false,
     agentAccess: agentAccessFilter,
-    hackathonprize: false,
   };
 
   const andConditions: BountiesWhereInput[] = [];
@@ -209,13 +212,8 @@ export async function buildListingQuery(
     }
 
     if (userSkills.length > 0) {
-      const skillConditions = userSkills.map((skill) => ({
-        skills: {
-          path: '$[*].skills',
-          array_contains: [skill],
-        },
-      }));
-      forYouConditions.push(...skillConditions);
+      const skillIds = await listingIdsWithParentSkills(userSkills);
+      forYouConditions.push({ id: { in: skillIds } });
     }
 
     forYouConditions.push({
@@ -228,84 +226,20 @@ export async function buildListingQuery(
   }
 
   if ((context === 'region' || context === 'region-all') && region) {
-    const chapter = await findChapterByRegionInput(region);
-
-    if (chapter) {
-      const regionList = await getRegionsForChapterPage(chapter.region);
-      andConditions.push({
-        OR: [
-          {
-            region: {
-              in: regionList,
-            },
+    const regionList = getRegionsForListingFilter(region);
+    andConditions.push({
+      OR: [
+        {
+          region: {
+            in: regionList,
           },
-          {
-            sponsor: {
-              name: chapter.name,
-            },
-          },
-        ],
-      });
-    } else {
-      const country = countries.find(
-        (c) => c.name.toLowerCase() === region.toLowerCase(),
-      );
-
-      if (country) {
-        if (
-          country.region &&
-          country.regions &&
-          Array.isArray(country.regions)
-        ) {
-          // Multi-country region page (EU, GCC, etc.)
-          const regionList =
-            await getRegionsForMultiCountryRegionPageUsingChapters(
-              country.name,
-            );
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: regionList,
-                },
-              },
-            ],
-          });
-        } else {
-          // Regular country page
-          const regionList = await getRegionsForCountryPageUsingChapters(
-            country.name,
-          );
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: regionList,
-                },
-              },
-            ],
-          });
-        }
-      } else {
-        // Fallback for unknown region
-        andConditions.push({
-          OR: [
-            {
-              region: {
-                in: [
-                  region.charAt(0).toUpperCase() + region.slice(1),
-                  'Global',
-                ],
-              },
-            },
-          ],
-        });
-      }
-    }
+        },
+      ],
+    });
   }
 
   if (context === 'sponsor' && sponsor) {
-    const sponsorKey = sponsor.toLowerCase();
+    const sponsorKey = lower(sponsor);
 
     where.sponsor = {
       slug: sponsorKey,
@@ -337,23 +271,7 @@ export async function buildListingQuery(
     const skillInfo = findSkillBySlug(skill);
 
     if (skillInfo) {
-      if (skillInfo.type === 'parent') {
-        // Filter by parent skill
-        andConditions.push({
-          skills: {
-            path: '$[*].skills',
-            array_contains: [skillInfo.name],
-          },
-        });
-      } else {
-        // Filter by subskill
-        andConditions.push({
-          skills: {
-            path: '$[*].subskills',
-            array_contains: [skillInfo.name],
-          },
-        });
-      }
+      andConditions.push(await skillOrSubskillWhere(skillInfo));
     }
   }
 
@@ -365,80 +283,16 @@ export async function buildListingQuery(
   if (context === 'opportunity') {
     // Region filter (same logic as region context)
     if (region) {
-      // Convert slug to proper name for lookup (e.g., 'european-union' -> 'European Union')
-      const regionName = getCountryNameFromSlug(region);
-
-      const chapter = await findChapterByRegionInput(region);
-
-      if (chapter) {
-        const regionList = await getRegionsForChapterPage(chapter.region);
-        andConditions.push({
-          OR: [
-            {
-              region: {
-                in: regionList,
-              },
+      const regionList = getRegionsForListingFilter(region);
+      andConditions.push({
+        OR: [
+          {
+            region: {
+              in: regionList,
             },
-            {
-              sponsor: {
-                name: chapter.name,
-              },
-            },
-          ],
-        });
-      } else {
-        const country = countries.find(
-          (c) => c.name.toLowerCase() === regionName.toLowerCase(),
-        );
-
-        if (country) {
-          if (
-            country.region &&
-            country.regions &&
-            Array.isArray(country.regions)
-          ) {
-            // Multi-country region page (EU, GCC, etc.)
-            const regionList =
-              await getRegionsForMultiCountryRegionPageUsingChapters(
-                country.name,
-              );
-            andConditions.push({
-              OR: [
-                {
-                  region: {
-                    in: regionList,
-                  },
-                },
-              ],
-            });
-          } else {
-            // Regular country page
-            const regionList = await getRegionsForCountryPageUsingChapters(
-              country.name,
-            );
-            andConditions.push({
-              OR: [
-                {
-                  region: {
-                    in: regionList,
-                  },
-                },
-              ],
-            });
-          }
-        } else {
-          // Fallback for unknown region - use the converted name
-          andConditions.push({
-            OR: [
-              {
-                region: {
-                  in: [regionName, 'Global'],
-                },
-              },
-            ],
-          });
-        }
-      }
+          },
+        ],
+      });
     }
 
     // Skill filter (same logic as skill context)
@@ -446,53 +300,21 @@ export async function buildListingQuery(
       const skillInfo = findSkillBySlug(skill);
 
       if (skillInfo) {
-        if (skillInfo.type === 'parent') {
-          // Filter by parent skill
-          andConditions.push({
-            skills: {
-              path: '$[*].skills',
-              array_contains: [skillInfo.name],
-            },
-          });
-        } else {
-          // Filter by subskill
-          andConditions.push({
-            skills: {
-              path: '$[*].subskills',
-              array_contains: [skillInfo.name],
-            },
-          });
-        }
+        andConditions.push(await skillOrSubskillWhere(skillInfo));
       }
     }
   }
 
-  const standardTabs = ['all', 'bounties', 'projects'];
-
-  if (standardTabs.includes(tab)) {
-    switch (tab) {
-      case 'bounties':
-        where.type = 'bounty';
-        break;
-      case 'projects':
-        where.type = 'project';
-        break;
-      case 'all':
-        if (context === 'agents') {
-          where.type = { in: ['bounty', 'project', 'hackathon'] };
-        } else {
-          where.OR = [
-            { type: { not: 'hackathon' } },
-            { type: 'hackathon', isFeatured: true },
-          ];
-        }
-        break;
-    }
-  } else if (HACKATHONS.some((hackathon) => hackathon.slug === tab)) {
-    where.type = 'hackathon';
-    where.Hackathon = {
-      slug: tab,
-    };
+  switch (tab) {
+    case 'bounties':
+      where.type = 'bounty';
+      break;
+    case 'projects':
+      where.type = 'project';
+      break;
+    default:
+      where.type = { in: ['bounty', 'project'] };
+      break;
   }
 
   const statusWhereClauses = getStatusSpecificWhereClauses(status);
@@ -507,7 +329,7 @@ export async function buildListingQuery(
       ? category
       : effectiveCategory;
 
-  const skillFilter = getSkillFilter(categoryToFilter);
+  const skillFilter = await getSkillFilter(categoryToFilter);
   if (skillFilter) {
     andConditions.push(skillFilter);
   }

@@ -2,9 +2,10 @@
 
 import slugify from 'slugify';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesGetPayload } from '@/prisma/models/Bounties';
+import { lower } from '@/utils/normalize';
+import type { BountiesGetPayload } from '@/prisma/models/Bounties';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { fetchSlugCheck } from '../queries/slug-check';
@@ -16,7 +17,7 @@ export const checkSlug = async (
   try {
     const existingBounty = await prisma.bounties.findFirst({
       where: {
-        slug,
+        slug: lower(slug),
         NOT: id ? { id } : undefined,
       },
       select: { id: true },
@@ -39,6 +40,7 @@ export const generateUniqueSlug = async (
       where: {
         slug: {
           startsWith: baseSlug,
+          mode: 'insensitive',
         },
         NOT: id ? { id } : undefined,
       },
@@ -97,5 +99,5 @@ export async function getValidSlug({
     : reSlug
       ? await generateUniqueSlug(reSlug)
       : await generateUniqueSlug(reTitle);
-  return uniqueSlug || `untitled-draft-${Date.now()}`;
+  return lower(uniqueSlug || `untitled-draft-${Date.now()}`);
 }

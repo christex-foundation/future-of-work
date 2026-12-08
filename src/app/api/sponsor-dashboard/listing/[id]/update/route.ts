@@ -1,7 +1,8 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -14,7 +15,7 @@ import { validateListing } from '@/features/listing-builder/utils/listingValidat
 import { handlePostSaveOperations } from '@/features/listing-builder/utils/postListingSaveOperation';
 import { handleWinnerResets } from '@/features/listing-builder/utils/winnerResets';
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -40,10 +41,9 @@ export async function POST(
     const data = await request.json();
     logger.debug(`Request body: ${safeStringify(data)}`);
 
-    const { hackathon, sponsor, user } = await buildListingContext({
+    const { sponsor, user } = await buildListingContext({
       listing,
       userId,
-      hackathonId: data.hackathonId,
     });
 
     const updateNotAllowed = validateUpdatePermissions(listing, user);
@@ -55,7 +55,6 @@ export async function POST(
       listing,
       sponsor,
       user,
-      hackathon,
       isEditing: true,
       formData: data,
     });
@@ -100,16 +99,10 @@ export async function POST(
     logger.info(`Listing Updation API Fully Successful with ID: ${id}`);
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
-    console.log('error', JSON.stringify(error));
+    logger.info('error', JSON.stringify(error));
     logger.error(
       `Error occurred while updating listing with id = ${id}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while updating listing with id = ${id}.`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

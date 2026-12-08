@@ -21,7 +21,6 @@ const Meta = (props: IMetaProps) => {
   const isDashboardRoute = router.pathname.startsWith('/earn/dashboard');
   const shouldNoIndex = props.noIndex || isDashboardRoute;
   const config = isSTRoute ? STConfig : AppConfig;
-  const twitterSite = isSTRoute ? '@Superteam' : '@SuperteamEarn';
   const defaultOg = isSTRoute
     ? `${ASSET_URL}/st/og/og.png`
     : `${ASSET_URL}/og/og.png`;
@@ -104,12 +103,6 @@ const Meta = (props: IMetaProps) => {
         name="twitter:card"
         content="summary_large_image"
         key="twitter:card"
-      />
-      <meta name="twitter:site" content={twitterSite} key="twitter:site" />
-      <meta
-        name="twitter:creator"
-        content={twitterSite}
-        key="twitter:creator"
       />
       <meta
         name="twitter:description"

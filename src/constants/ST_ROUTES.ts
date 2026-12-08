@@ -1,7 +1,1 @@
-export const ST_ROUTES = [
-  '/',
-  '/collaborate',
-  '/fast-track',
-  '/projects',
-  '/branding',
-];
+export const ST_ROUTES = ['/'];

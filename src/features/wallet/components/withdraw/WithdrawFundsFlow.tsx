@@ -8,12 +8,12 @@ import {
   TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
-import { address, type Signature } from '@solana/kit';
+import type { Signature } from '@solana/kit';
+import { address } from '@solana/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import bs58 from 'bs58';
-import { log } from 'next-axiom';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -23,15 +23,13 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { classifySolanaError } from '@/utils/solanaTransactionHelpers';
 
-import { type TokenAsset } from '../../types/TokenAsset';
-import { type TxData } from '../../types/TxData';
-import { type DrawerView } from '../../types/WalletTypes';
+import type { TokenAsset } from '../../types/TokenAsset';
+import type { TxData } from '../../types/TxData';
+import type { DrawerView } from '../../types/WalletTypes';
 import { fetchTokenUSDValue } from '../../utils/fetchTokenUSDValue';
 import { getRpc } from '../../utils/getConnection';
-import {
-  type WithdrawFormData,
-  withdrawFormSchema,
-} from '../../utils/withdrawFormSchema';
+import type { WithdrawFormData } from '../../utils/withdrawFormSchema';
+import { withdrawFormSchema } from '../../utils/withdrawFormSchema';
 import { ATAConfirmation } from './ATAConfirmation';
 import { TransactionDetails } from './TransactionDetails';
 import { WithdrawForm } from './WithdrawForm';
@@ -153,9 +151,6 @@ export function WithdrawFundsFlow({
       }
 
       toast.error(errorMessage);
-      log.error(
-        `Withdrawal precheck failed: ${message}, userId: ${user?.id}, amount: ${values.amount}, destinationAddress: ${values.recipientAddress}, token: ${values.tokenAddress}`,
-      );
       posthog.capture('withdraw_failed');
       setView('withdraw');
       return Promise.reject(new Error('Withdrawal precheck failed'));
@@ -172,12 +167,7 @@ export function WithdrawFundsFlow({
 
     if (!userWalletAddress || !earnWallet) {
       toast.error(
-        'Wallet mismatch. Please contact support@superteam.fun to resolve this issue.',
-      );
-      log.error(
-        `Withdrawal wallet mismatch: userId: ${user?.id}, userWalletAddress: ${userWalletAddress ?? 'missing'}, availableWallets: ${wallets
-          .map((wallet) => wallet.address)
-          .join(',')}`,
+        'Wallet mismatch. Please contact eng@christex.foundation to resolve this issue.',
       );
       setView('withdraw');
       return Promise.reject(new Error('Wallet mismatch'));
@@ -258,10 +248,6 @@ export function WithdrawFundsFlow({
 
       return signature;
     } catch (e) {
-      log.error(
-        `Withdrawal failed: ${String(e)}, userId: ${user?.id}, amount: ${values.amount}, destinationAddress: ${values.recipientAddress}, token: ${values.tokenAddress}, signature: ${signature}`,
-      );
-
       const errorMessage = (e as Error)?.message?.toLowerCase() || '';
       const isAxiosErr = isAxiosError(e);
       const errorType = classifySolanaError(e);
@@ -281,7 +267,7 @@ export function WithdrawFundsFlow({
         e.response?.data?.error === 'Invalid token selected'
       ) {
         toast.error(
-          "We don't support this token yet. Contact support@superteam.fun for us to add it.",
+          "We don't support this token yet. Contact eng@christex.foundation for us to add it.",
         );
         posthog.capture('withdraw_unsupported_token');
       } else {
@@ -309,7 +295,7 @@ export function WithdrawFundsFlow({
           case 'unknown':
           default:
             toast.error(
-              'Something went wrong. Please try again. If the issue persists, contact support@superteam.fun.',
+              'Something went wrong. Please try again. If the issue persists, contact eng@christex.foundation.',
             );
             break;
         }

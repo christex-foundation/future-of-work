@@ -1,13 +1,14 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
 import { agentSubmitRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { updateSubmission } from '@/pages/api/submission/update';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 import { validateSubmissionRequest } from '@/features/listings/utils/validateSubmissionRequest';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
@@ -95,21 +96,8 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
     }
 
     return res.status(200).json(result);
-  } catch (error: any) {
-    logger.error(
-      `[AgentSubmissionUpdate] Agent ${agentId} unable to update submission: ${safeStringify(error)}`,
-    );
-
-    let statusCode = 403;
-    try {
-      JSON.parse(error.message);
-      statusCode = 400;
-    } catch {}
-
-    return res.status(statusCode).json({
-      error: error.message,
-      message: `Agent ${agentId} unable to update submission: ${error.message}`,
-    });
+  } catch (error: unknown) {
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

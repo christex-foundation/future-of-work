@@ -1,10 +1,9 @@
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 
 type AgentActionType =
-  | 'autoReviewGrantApplication'
   | 'generateContextProject'
   | 'autoReviewProjectApplication'
   | 'generateContextBounty';
@@ -16,10 +15,19 @@ interface AgentNotificationParams {
   otherInfo?: any;
 }
 
-const redis = new Redis(process.env.AGENT_REDIS_URL!, {
-  maxRetriesPerRequest: null,
-});
-const logicQueue = new Queue('agentLogicQueue', { connection: redis });
+let agentQueue: Queue | undefined;
+
+function getAgentQueue(): Queue {
+  const url = process.env.AGENT_REDIS_URL;
+  if (url === undefined || url.length === 0) {
+    throw new Error('AGENT_REDIS_URL is unset');
+  }
+  if (agentQueue === undefined) {
+    const connection = new Redis(url, { maxRetriesPerRequest: null });
+    agentQueue = new Queue('agentLogicQueue', { connection });
+  }
+  return agentQueue;
+}
 
 export async function queueAgent({
   type,
@@ -27,8 +35,16 @@ export async function queueAgent({
   userId,
   otherInfo,
 }: AgentNotificationParams): Promise<void> {
+  if (
+    process.env.AGENT_REDIS_URL === undefined ||
+    process.env.AGENT_REDIS_URL.length === 0
+  ) {
+    logger.warn(`Skipping agent job: type=${type}, id=${id}`);
+    return;
+  }
+
   try {
-    const job = await logicQueue.add(
+    const job = await getAgentQueue().add(
       'processLogic',
       {
         type,

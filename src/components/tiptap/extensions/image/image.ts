@@ -1,16 +1,10 @@
-import {
-  Image as TiptapImage,
-  type ImageOptions,
-} from '@tiptap/extension-image';
+import type { ImageOptions } from '@tiptap/extension-image';
+import { Image as TiptapImage } from '@tiptap/extension-image';
 import type { Node } from '@tiptap/pm/model';
-import { type Editor, ReactNodeViewRenderer } from '@tiptap/react';
-
-import {
-  type FileError,
-  type FileValidationOptions,
-  filterFiles,
-  randomId,
-} from '../../utils';
+import type { Editor } from '@tiptap/react';
+import { ReactNodeViewRenderer } from '@tiptap/react';
+import type { FileError, FileValidationOptions } from '../../utils';
+import { filterFiles, randomId } from '../../utils';
 import { ImageViewBlock } from './components/image-view-block';
 
 type ImageAction = 'download' | 'copyImage' | 'copyLink';
@@ -37,7 +31,8 @@ export type UploadReturnType =
     };
 
 interface CustomImageOptions
-  extends ImageOptions, Omit<FileValidationOptions, 'allowBase64'> {
+  extends ImageOptions,
+    Omit<FileValidationOptions, 'allowBase64'> {
   allowBase64: boolean;
   uploadFn?: (file: File, editor: Editor) => Promise<UploadReturnType>;
   onImageRemoved?: (props: ImageInfo) => void;

@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -26,22 +27,22 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   }
 
   try {
-    logger.debug(`Checking availability for username: ${username}`);
+    logger.debug('Checking username availability');
     const user = await prisma.user.findUnique({
-      where: { username },
+      where: { username: lower(username) },
       select: { id: true },
     });
     if (user && user.id === userId) {
-      logger.info(`Username ${username} is of same user`);
+      logger.info('Username belongs to the same user');
       return res.status(200).json({ available: true });
     }
 
     if (user) {
-      logger.info(`Username ${username} is not available`);
+      logger.info('Username is not available');
       return res.status(200).json({ available: false });
     }
 
-    logger.info(`Username ${username} is available`);
+    logger.info('Username is available');
     return res.status(200).json({ available: true });
   } catch (error: any) {
     logger.error(

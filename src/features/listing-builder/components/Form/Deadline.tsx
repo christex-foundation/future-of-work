@@ -12,10 +12,9 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Tooltip } from '@/components/ui/tooltip';
 import { useUser } from '@/store/user';
 
-import { hackathonsAtom, isEditingAtom } from '../../atoms';
+import { isEditingAtom } from '../../atoms';
 import { DEADLINE_FORMAT } from '../../constants';
 import { useListingForm } from '../../hooks';
 
@@ -34,15 +33,6 @@ export function Deadline() {
     name: 'deadline',
     control: form.control,
   });
-  const hackathonId = useWatch({
-    name: 'hackathonId',
-    control: form.control,
-  });
-  const hackathons = useAtomValue(hackathonsAtom);
-  const currentHackathon = useMemo(
-    () => hackathons?.find((hackathon) => hackathon.id === hackathonId),
-    [hackathonId, hackathons],
-  );
   const isEditing = useAtomValue(isEditingAtom);
   const originalDeadline = form.formState.defaultValues?.deadline;
   const minDeadline = useMemo(
@@ -59,15 +49,6 @@ export function Deadline() {
 
     return dayjs().add(3, 'months').endOf('day').toDate();
   }, [isEditing, isGodMode, originalDeadline]);
-  const isHackathonDeadlineLocked = Boolean(currentHackathon && hackathonId);
-  const hackathonDeadlineValue = currentHackathon?.deadline
-    ? new Date(currentHackathon.deadline).toISOString()
-    : undefined;
-  const hackathonDeadlineTooltip = currentHackathon?.deadline
-    ? `The deadline for all ${currentHackathon.name} tracks is ${dayjs(
-        currentHackathon.deadline,
-      ).format('MMMM DD, YYYY')} and cannot be changed.`
-    : undefined;
 
   const handleDeadlineSelection = (days: number) => {
     return dayjs()
@@ -81,13 +62,6 @@ export function Deadline() {
   useEffect(() => {
     if (!form) return;
 
-    if (hackathonDeadlineValue) {
-      if (deadline !== hackathonDeadlineValue) {
-        form.setValue('deadline', hackathonDeadlineValue);
-      }
-      return;
-    }
-
     // Existing listings already have a saved deadline; do not overwrite it on
     // mount while the form is hydrating.
     if (isEditing) return;
@@ -95,7 +69,7 @@ export function Deadline() {
     if (typeof deadline !== 'string' || !deadline) {
       form.setValue('deadline', handleDeadlineSelection(7));
     }
-  }, [deadline, form, hackathonDeadlineValue, isEditing]);
+  }, [deadline, form, isEditing]);
 
   return (
     <FormField
@@ -107,68 +81,55 @@ export function Deadline() {
             <FormLabel isRequired className="text-[#5C5147]">
               Deadline (in {Intl.DateTimeFormat().resolvedOptions().timeZone})
             </FormLabel>
-            <Tooltip
-              disabled={!hackathonDeadlineTooltip}
-              content={
-                <p className="max-w-72 text-center">
-                  {hackathonDeadlineTooltip}
-                </p>
-              }
-              triggerClassName="block w-full text-left"
-            >
-              <div className="flex rounded-md border border-[#E6DCC9] bg-[#FBF7EF] has-focus:ring-1 has-focus:ring-[#2C3A2E] has-[data-[state=open]]:ring-1 has-[data-[state=open]]:ring-[#2C3A2E]">
-                <DateTimePicker
-                  value={field.value ? new Date(field.value) : undefined}
-                  onChange={(date, uiOnly) => {
-                    if (date) {
-                      const formattedDate = dayjs(date).format(DEADLINE_FORMAT);
-                      const localFormat = formattedDate.replace('Z', '');
-                      field.onChange(localFormat);
-                    } else {
-                      field.onChange(undefined);
-                    }
-                    if (!uiOnly) {
-                      form.saveDraft();
-                    }
-                  }}
-                  use12HourFormat
-                  hideSeconds
-                  max={maxDeadline ? maxDeadline : undefined}
-                  min={minDeadline ? minDeadline : undefined}
-                  classNames={{
-                    trigger: 'border-0 bg-transparent',
-                  }}
-                  disabled={isHackathonDeadlineLocked}
-                  minDateTooltipContent="Deadline cannot be in the past"
-                  maxDateTooltipContent={
-                    isEditing
-                      ? 'Cannot extend deadline more than 2 weeks from original deadline'
-                      : 'Deadline cannot be more than 3 months from today'
+            <div className="flex rounded-md border border-[#E6DCC9] bg-[#FBF7EF] has-focus:ring-1 has-focus:ring-[#2C3A2E] has-[data-[state=open]]:ring-1 has-[data-[state=open]]:ring-[#2C3A2E]">
+              <DateTimePicker
+                value={field.value ? new Date(field.value) : undefined}
+                onChange={(date, uiOnly) => {
+                  if (date) {
+                    const formattedDate = dayjs(date).format(DEADLINE_FORMAT);
+                    const localFormat = formattedDate.replace('Z', '');
+                    field.onChange(localFormat);
+                  } else {
+                    field.onChange(undefined);
                   }
-                />
-              </div>
-            </Tooltip>
-            {!isHackathonDeadlineLocked && (
-              <div className="flex flex-wrap gap-2">
-                {deadlineOptions.map((option) => (
-                  <Button
-                    key={option.value}
-                    variant="outline"
-                    size="sm"
-                    className="h-fit w-fit border-[#D9CCB2] bg-[#FFFDF8] px-2 py-1 text-[#2C3A2E] hover:bg-[#F2EAD9]"
-                    onClick={() => {
-                      form.setValue(
-                        'deadline',
-                        handleDeadlineSelection(option.value),
-                      );
-                      form.saveDraft();
-                    }}
-                  >
-                    <span>{option.label}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
+                  if (!uiOnly) {
+                    form.saveDraft();
+                  }
+                }}
+                use12HourFormat
+                hideSeconds
+                max={maxDeadline ? maxDeadline : undefined}
+                min={minDeadline ? minDeadline : undefined}
+                classNames={{
+                  trigger: 'border-0 bg-transparent',
+                }}
+                minDateTooltipContent="Deadline cannot be in the past"
+                maxDateTooltipContent={
+                  isEditing
+                    ? 'Cannot extend deadline more than 2 weeks from original deadline'
+                    : 'Deadline cannot be more than 3 months from today'
+                }
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {deadlineOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  variant="outline"
+                  size="sm"
+                  className="h-fit w-fit border-[#D9CCB2] bg-[#FFFDF8] px-2 py-1 text-[#2C3A2E] hover:bg-[#F2EAD9]"
+                  onClick={() => {
+                    form.setValue(
+                      'deadline',
+                      handleDeadlineSelection(option.value),
+                    );
+                    form.saveDraft();
+                  }}
+                >
+                  <span>{option.label}</span>
+                </Button>
+              ))}
+            </div>
             <FormMessage />
           </FormItem>
         );

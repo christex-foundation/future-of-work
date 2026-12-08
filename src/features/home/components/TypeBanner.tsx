@@ -1,8 +1,9 @@
 import Image from 'next/image';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 import { useUser } from '@/store/user';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
@@ -37,7 +38,10 @@ export function TypeBanner({ type }: { type: TypeTypes }) {
   return (
     <div className="relative flex h-52 w-full flex-col items-center md:h-72">
       <Image
-        src={banner.img}
+        src={cloudinaryDeliveryUrl(banner.img, {
+          saveData: false,
+          extra: ['w_1440'],
+        })}
         alt={type}
         width={1440}
         height={290}

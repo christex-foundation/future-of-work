@@ -25,7 +25,7 @@ Checked on 27 November 2026. Upstream `main` is `6544345c26cbd1c16ab99a659b2543d
 | Upstream pace: 95 first-parent changes (PR merges plus direct pushes) in 24 weeks, about **4 a week** | `git rev-list --first-parent --count 4b9492b9d..upstream/main` on 27 Nov 2026 |
 | Of those 95, **6** match the security classifier: #1408, #1410, #1416, #1446, `af39bd178`, and #1465. #1408, #1410, and #1446 land in grant or sponsor-dashboard code we delete or rewrite. #1416 also touches `src/pages/api/token-icon.ts` (strip A) and `src/lib/ratelimit.ts` (kept). `af39bd178` is the email rate limit. #1465 edits `next.config.ts`, which stays as a seam | `scripts/sldtp/upstream-triage.py --base 4b9492b9d` on 27 Nov 2026, then `git diff --name-only <sha>^1 <sha>` for each SECURITY row |
 | Upstream's busiest paths are `src/pages/api` (64 files), `src/pages/earn` (30), `components/ui`, `sponsor-dashboard`, `features/listings`, and `features/auth`. **These are the same modules we keep and adapt** into opportunities, employer review, and auth | `git diff --stat` by directory |
-| Upstream has **no `prisma/migrations`**. It ships schema changes with `db push` to PlanetScale (+392 / −65 schema lines since the fork, about 10 schema commits) | `prisma.config.ts`, `git log -- prisma/schema.prisma` |
+| Upstream has **no `prisma/migrations`**. It ships schema changes with `db push` to PlanetScale (+392 / −65 schema lines since the fork, about 10 schema commits). After ADR-0031, upstream SQL, MySQL adapters, and PlanetScale URL detection will conflict on every schema or `src/prisma.ts` change; port by hand, do not merge | `prisma.config.ts`, `git log -- prisma/schema.prisma` |
 | Upstream ships `.github/workflows/lockfile.yml` and `schema-sync-notify.yml` | `git ls-tree upstream/main .github/workflows` |
 | Upstream is on Next 16.3.8. That version is still inside GHSA-2464-fhr4-w9xw and GHSA-7qx7-33qx-rqx2. Our target is 16.4.5 or later (16.4.6 is current) | Engineering plan, FND-05 |
 
@@ -83,7 +83,7 @@ Conflicts on current `main`:
 - `src/components/ui/dropdown-menu.tsx`
 - `src/components/ui/select.tsx`
 - `src/constants/ST_ROUTES.ts`
-- `src/features/feed/components/Feed.tsx`
+- `src/features/feed/components/Feed.tsx` (deleted by cleanup PR 4; the conflict list is historical)
 - `src/features/home/components/SidebarBanner.tsx` (modify/delete)
 - `src/features/home/components/SponsorStage/SponsorStageBanner.tsx` (modify/delete)
 - `src/features/listing-builder/components/Form/PrePublish/Modal.tsx`
@@ -102,7 +102,7 @@ Conflicts on current `main`:
 - `src/features/sponsor-dashboard/components/Submissions/Details.tsx`
 - `src/features/sponsor-dashboard/components/Submissions/SelectLabel.tsx`
 - `src/features/sponsor/utils/sponsorFormSchema.ts`
-- `src/layouts/Feed.tsx`
+- `src/layouts/Feed.tsx` (deleted by cleanup PR 4; the conflict list is historical)
 - `src/pages/_app.tsx`
 - `src/pages/api/sponsors/create.ts`
 - `src/pages/earn/dashboard/sponsor/edit.tsx`
@@ -138,7 +138,7 @@ flowchart LR
     FB["feature/* , strip/*<br/>short-lived PR branches"]
     UP["port/upstream-&lt;sha&gt;<br/>one upstream fix per PR"]
     T["tags sldtp/rc-N, sldtp/beta-1, sldtp/vX.Y<br/>= what runs at MoCTI"]
-    L[".sldtp/ ledger<br/>upstream-baseline<br/>deleted-paths<br/>upstream-log.tsv"]
+    L[".sldtp/ upstream-baseline<br/>deleted-paths archived<br/>upstream-log.tsv"]
   end
   subgraph CI["GitHub Actions"]
     D["weekly drift report<br/>upstream-triage.py --check"]
@@ -196,7 +196,7 @@ The first diagram is the branch and remote model. Upstream is fetch-only. There 
 | `release/<tag>` | Only if a hotfix is needed on what is deployed while `main` has moved on. Branch from the tag, fix, tag `…-1`, merge back to `main` |
 | Tags `sldtp/rc-N`, `sldtp/beta-1`, `sldtp/vX.Y` | Annotated and immutable. **Production is only ever installed from a tag.** The footer Source link points at that tag. There is no `sldtp/sync-0` |
 | `.sldtp/upstream-baseline` | Full SHA of the last upstream commit we triaged. D1 sets it to the fork point `4b9492b9d`, because nothing upstream has been triaged. The weekly triage PR advances it |
-| `.sldtp/deleted-paths` | Deletion ledger (section 7.3). Commented template until the first strip |
+| [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths) | Deletion ledger (section 7.3). Updated (ADR-0029): moved out of `.sldtp/`. |
 | `.sldtp/upstream-log.tsv` | One row per upstream change we decided on: `upstream_sha`, `decision`, `our_sha`, `who`, `note`, separated by tabs |
 
 Retire the old names `sldtp/prod` (use tags) and `sldtp/security` (use `port/upstream-*`).
@@ -273,10 +273,10 @@ The regex classifier gives a **suggestion, not a verdict**. For example, `#1346 
 
 ### The triage script
 
-`scripts/sldtp/upstream-triage.py` walks upstream and classifies each change. The ledger it reads is [`.sldtp/deleted-paths`](../.sldtp/deleted-paths).
+`scripts/sldtp/upstream-triage.py` walks upstream and classifies each change. The ledger it reads is [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths). Updated (ADR-0029): that file used to be `.sldtp/deleted-paths`.
 
 - It walks the upstream **first-parent** history from the baseline, so each upstream PR merge is one row.
-- It diffs each change against its first parent and classifies every file as kept (exists in our tree and is not in the ledger), deleted (matches `.sldtp/deleted-paths`), moved (matches an `old -> new` ledger line), or new-upstream.
+- It diffs each change against its first parent and classifies every file as kept (exists in our tree and is not in the ledger), deleted (matches `docs/archive/strip/deleted-paths`), moved (matches an `old -> new` ledger line), or new-upstream.
 - It prints a markdown table and exits 1 with `--check` if a kept-path change has no decision in `.sldtp/upstream-log.tsv`.
 - Run on 27 November 2026 with `--base 4b9492b9d` and the committed ledger (every glob commented out, so nothing counts as deleted or moved): 95 first-parent commits, 6 SECURITY, 41 BUGFIX-KEPT, 41 FEATURE-KEPT, 7 IRRELEVANT. No DEPS or MOVED rows, and 88 of the 95 are untriaged because `.sldtp/upstream-log.tsv` does not exist yet.
 - An earlier sample that treated the draft globs as active reported the same 95 changes as 6 SECURITY, 37 BUGFIX-KEPT, 39 FEATURE-KEPT, 12 IRRELEVANT, and 1 MOVED. That is the shape after a strip PR uncomments the globs. The script only puts work in front of people where we still ship the code.
@@ -337,8 +337,10 @@ The touch-budget report (section 8) counts `SLDTP-BEGIN` markers and changed ups
 
 ### 7.3 Deletion ledger: `.sldtp/deleted-paths`
 
+Updated (ADR-0029): the ledger file is [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths). `upstream-triage.py` reads that path by default. CI no longer runs `--check-imported`. The required check is `node scripts/cleanup/check-remove-list.mjs` ([docs/cleanup/](cleanup/README.md)).
+
 - Every strip PR adds the paths it deletes, **in the same commit**. Moves use `old -> new`. The committed file lists the files the Daybreak line removed (`3da3094d2`..`97bfeeb8e`) that nothing on `main` still imports. It does not list planned strip globs. `src/features/stfun/**` stays out: that tree is live.
-- `scripts/sldtp/upstream-triage.py --check-imported` fails when a ledger entry still exists and another file imports it. `.github/workflows/ci.yml` runs that check. It installs with `pnpm install --frozen-lockfile` before `tsc`.
+- Updated (ADR-0029): `.github/workflows/ci.yml` does not run `scripts/sldtp/upstream-triage.py --check-imported`. The `check` job runs `node scripts/cleanup/check-remove-list.mjs` after typecheck. The install is still `pnpm install --frozen-lockfile` before `tsc`.
 - The ledger also covers non-code items: removed env vars go in `.sldtp/deleted-env` and removed Prisma models are listed in the baseline migration's README. Upstream's `.github/workflows/lockfile.yml` and `schema-sync-notify.yml` go in the ledger too; `schema-sync-notify` posts outside our control, so delete it during FND-02.
 - Delete, don't flag. The ledger is what makes deletion cheap at triage time.
 
@@ -361,18 +363,20 @@ Today the repo has no tests. Ports are only safe with three minimum layers, whic
 ### 7.6 Dependencies: our own policy, separate from upstream
 
 - **`package.json` is ours.** Upstream version bumps are DEPS rows and information only. We never take upstream's lockfile. Next 16.4.6, and any React or TypeScript move, are our own PRs. See the leverage review.
-- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin the Node LTS version in `.nvmrc` and in `engines`, matching the MoCTI VM.
+- Pin exact versions for `next`, `react`, `react-dom`, `prisma`, `@prisma/client`, `@prisma/adapter-mariadb`, and `mariadb`. Pin Node 24 and pnpm in `mise.toml` and Node in `engines`, matching the MoCTI VM.
 - Critical or high advisory in a shipped dependency: patch PR within 48 hours. Minor versions: one batched PR a month. Majors need an ADR and are not taken after 15 February, before beta.
 - Renovate or Dependabot: security updates on, version updates grouped monthly. It never auto-merges.
-- After the strip, remove the packages from the deleted subsystems (Solana, Sumsub, Airtable, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise.
+- After the strip, remove the packages from the deleted subsystems (Solana, BullMQ, and so on) and run `pnpm dlx knip` to find the rest. `@privy-io/react-auth` and `@privy-io/node` stay. Every removed package shrinks both the attack surface and the audit noise. Cleanup PR 5 already removed the identity-check, spreadsheet, email-validator, separate X login, analytics, and log-drain packages.
 
 ## 8. CI and automation (FND-02, FND-11)
 
-`.github/workflows/ci.yml` installs with `pnpm install --frozen-lockfile`, runs `tsc --noEmit`, and runs the ledger import check. A loose install resolves past the lockfile and is what produces the extra typecheck errors. The same workflow runs `audit` (`pnpm audit --prod --audit-level=high` and `osv-scanner --lockfile pnpm-lock.yaml`) and does not fail the workflow on the advisories already in the lockfile. The other jobs below are still the FND-02 shape. Branch protection on `main` is recommended and is not turned on here (section 3). The regenerated triage sample is [triage-4b9492b-6544345.md](triage-4b9492b-6544345.md).
+Updated (FND-11): `.github/workflows/ci.yml` is the only required-check workflow. The aggregate job `ci` needs every gate, including Gitleaks and Semgrep. There is no `security.yml`. Docs-only changes skip the heavy gates. A pull request into `main` must come from `develop`, `hotfix/<name>`, or `ops/<name>`. Branch protection should require only `ci`. It is not turned on here.
+
+`.github/workflows/ci.yml` installs with `pnpm install --frozen-lockfile`, runs `tsc --noEmit`, and runs the ledger import check. A loose install resolves past the lockfile and is what produces the extra typecheck errors. The same workflow runs `audit` (`pnpm audit --audit-level=high` and `osv-scanner --lockfile pnpm-lock.yaml`) and does not fail `audit` on osv-scanner findings. The other jobs below are still the FND-02 shape. The regenerated triage sample is [triage-4b9492b-6544345.md](triage-4b9492b-6544345.md).
 
 | Job | Trigger | Fails when | Blocks merge? |
 | --- | --- | --- | --- |
-| `lint` (oxlint), `typecheck` (`tsc --noEmit`), `build` (`next build`) | PR, push to main | Any error | **Yes** |
+| `lint` (`biome check`), `typecheck` (`tsc --noEmit`), `build` (`next build`) | PR, push to main | Any error | **Yes** |
 | `test` (unit, route, and authz matrix; Playwright smoke from week 6) | PR | Any failure | **Yes** |
 | `migrations` (`prisma migrate diff … --exit-code` on a shadow MariaDB; grep for `db push`) | PR touching `prisma/` | Schema without a migration | **Yes** |
 | `ledger` (deleted files are a subset of the ledger; ledger globs match nothing; SPDX header on new `src/sldtp/` files) | PR | Ledger out of date | **Yes** |
@@ -418,7 +422,7 @@ The triage owner only routes.
 Agents are good at this work: it is high-volume, mechanical, and each step is checkable. The rules:
 
 - **What agents may do:** run the triage script; for each row, read the upstream diff and our current file and write a one-paragraph assessment ("affected / not affected / why") with a proposed decision; open draft `port/upstream-*` PRs that include the test; draft the weekly triage PR.
-- **What agents may not do:** push to `main`, merge anything, push to or open PRs or issues on `SuperteamDAO/earn` (the push URL is disabled; see D4), run `db push` against any shared database, or change `.sldtp/deleted-paths` without a human approving the strip PR.
+- **What agents may not do:** push to `main`, merge anything, push to or open PRs or issues on `SuperteamDAO/earn` (the push URL is disabled; see D4), run `db push` against any shared database, or change `docs/archive/strip/deleted-paths` without a human approving the strip PR. Updated (ADR-0029): that ledger used to be `.sldtp/deleted-paths`.
 - **Human review:** every agent PR gets the `ai-port` label and is reviewed by the area owner. For SECURITY rows, **the reviewer reads the upstream diff themselves** and does not rely on the agent's summary. The triage owner signs the weekly log PR.
 - **Prompt for an agent port.** Put a copy at `scripts/sldtp/port-prompt.md` when the first agent port is set up. The prompt is: "Upstream change `<sha>` classified `<class>`. Our files: `<list>`. Decide whether our code has the same defect. If yes, write a failing test, apply the minimal fix following `docs/fork-and-upstream-sync.md` section 9, and add `Ported-from:`. If no, explain why in two sentences. Do not touch deleted paths. Do not change dependencies."
 
@@ -435,11 +439,11 @@ Checked on upstream `6544345c2` on 27 November 2026:
 
 New files therefore use `SPDX-License-Identifier: AGPL-3.0-only`, not `AGPL-3.0-or-later`. `scripts/sldtp/upstream-triage.py` already does. FND-03 can revisit the header text. It should not switch the identifier to `-or-later` unless a grant in the repo actually says so.
 
-- **Section 13, the network source offer.** Every page footer has a Source link to the **exact running tag** (`https://github.com/christex-foundation/future-of-work/tree/<tag>`), plus build instructions and an env template with secrets removed. The build injects the tag, so the link cannot drift from what is deployed. If the repo is ever made private, the link must point to a public tarball of that tag instead.
+- **Section 13, the network source offer.** Every page footer has a Source link to the **exact running commit** (`https://github.com/christex-foundation/future-of-work/tree/<sha>`), plus build instructions and an env template with secrets removed. `next.config.ts` inlines `GIT_SHA` from `VERCEL_GIT_COMMIT_SHA` or `GIT_SHA` at build. If the repo is ever made private, the link must point to a public tarball of that tag instead.
 - **Section 5(a), notices of modification.** Add `NOTICE.md`: "SLDTP platform, modified by Christex Foundation from SuperteamDAO/earn (GNU AGPL version 3), modifications since 2026-06-08". The `.sldtp/deleted-paths` ledger and git history document what changed. `NOTICE.md` is not added in this change. `main` carries the MariaDB adapter (`3da3094d2`) and the 48 Daybreak commits through `97bfeeb8e`.
 - **Keep** `LICENSE` and every existing copyright notice. New files carry `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (c) 2026 Christex Foundation`.
 - **Trademarks:** remove Superteam and Earn names and logos from the UI (strip B already plans to). The AGPL does not grant trademark rights.
-- **Dependencies:** MIT, BSD, Apache-2.0, LGPL, GPL-3.0, and AGPL-3.0 are compatible with distributing this program under the AGPL. No proprietary or SSPL code in the build. Add a licence check to the `audit` job (`pnpm licenses list` against an allowlist).
+- **Dependencies:** MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, MPL-2.0, BlueOak-1.0.0, Python-2.0, Unlicense, CC0-1.0, MIT-0, LGPL, GPL, and AGPL are compatible with distributing this program under the AGPL. Dual licences pass when one option is allowed. CC-BY-4.0 is allowed only for named data/docs packages in `scripts/ci/license-exceptions.txt`, not as a blanket allowlist entry. Packages `pnpm` reports as Unknown pass only when their LICENSE file is an exact match to an allowed licence text (whitespace and the copyright line normalised). No proprietary or SSPL code in the build. `check` runs `scripts/ci/check-licenses.mjs`. Named waivers for existing packages live in `scripts/ci/license-exceptions.txt`.
 - **Job matching built inside this fork is AGPL-3.0.** Describing that work as Apache-2.0 would be wrong. The change notice must say it is AGPL-3.0.
 - **Handover:** MoCTI becomes the operator and inherits the section 13 obligation. The handover runbook says they must keep the Source link and publish their own changes if they modify and run the code.
 - This note is not legal advice. Have counsel glance at the change-notice wording.
@@ -479,8 +483,9 @@ No effort figures here. The sequencing change is:
 - `docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md`
 - `docs/triage-4b9492b-6544345.md`
 - `scripts/sldtp/upstream-triage.py`
-- `.sldtp/deleted-paths` (files Daybreak removed that nothing still imports)
-- `.github/workflows/ci.yml` (`pnpm install --frozen-lockfile`, typecheck, ledger import check)
+- `docs/archive/strip/deleted-paths` (files Daybreak removed that nothing still imports). Updated (ADR-0029): moved from `.sldtp/deleted-paths`.
+- `docs/cleanup/` (remove-list, keep-guard, checker)
+- `.github/workflows/ci.yml` (`pnpm install --frozen-lockfile`, typecheck, remove-list check)
 
 Not in this repository: rendered diagram images, the sample triage table, `.sldtp/upstream-log.tsv`, and `NOTICE.md`. `.sldtp/upstream-baseline` is the fork point.
 

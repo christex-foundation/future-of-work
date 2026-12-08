@@ -3,17 +3,10 @@ import * as React from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
-import {
-  MultiSelect,
-  type MultiSelectRef,
-  type Option,
-} from '@/components/ui/multi-select';
-import {
-  type ParentSkills,
-  type Skills,
-  skillSubSkillMap,
-  type SubSkillsType,
-} from '@/interface/skills';
+import type { MultiSelectRef, Option } from '@/components/ui/multi-select';
+import { MultiSelect } from '@/components/ui/multi-select';
+import type { ParentSkills, Skills, SubSkillsType } from '@/interface/skills';
+import { skillSubSkillMap } from '@/interface/skills';
 
 import { FormMessage } from '../ui/form';
 

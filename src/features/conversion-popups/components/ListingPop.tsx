@@ -1,6 +1,5 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useAtom, useSetAtom } from 'jotai';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -19,13 +18,14 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useAuth } from '@/features/auth/use-auth';
 import { LocalImage } from '@/components/ui/local-image';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { useTimeout } from '@/hooks/use-timeout';
 import { roundToNearestTenth } from '@/utils/number';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { isDeadlineOver } from '@/features/listings/utils/deadline';
 import { bountySnackbarAtom } from '@/features/navbar/components/BountySnackbar';
 
@@ -57,7 +57,7 @@ const getVariantInfoMap = (
   return {
     0: {
       title: `Don’t miss out on this ${rewardLabel} ${type}`,
-      description: `Apply to ${sponsorName}’s ${type} and win from ${!!rewardLabel ? `a ${rewardLabel} pool` : 'an amazing pool'}. Takes 2 minutes to get started!`,
+      description: `Apply to ${sponsorName}’s ${type} and win from ${rewardLabel ? `a ${rewardLabel} pool` : 'an amazing pool'}. Takes 2 minutes to get started!`,
       sponsorName: listing?.sponsor?.name,
       sponsorLogo: listing?.sponsor?.logo,
     },
@@ -75,7 +75,7 @@ export const ListingPop = ({ listing }: { listing: Listing | null }) => {
   const setPopupTimeout = useSetAtom(popupTimeoutAtom);
 
   const [open, setOpen] = useAtom(popupOpenAtom);
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   const timeoutHandle = useTimeout(() => {
     setOpen(true);
@@ -100,8 +100,7 @@ export const ListingPop = ({ listing }: { listing: Listing | null }) => {
       !isDeadlineOver(listing.deadline, serverTime()) &&
       popupsShowed < 1 &&
       !open &&
-      CONVERSION_POPUPS_ENABLED &&
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
+      CONVERSION_POPUPS_ENABLED
     ) {
       initated.current = true;
       setTimeout(() => {

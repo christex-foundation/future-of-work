@@ -1,12 +1,20 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
 
-import logger from '@/lib/logger';
+import { clientIp } from '@/lib/client-ip';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
 import { isSafeRemoteUrl, safeRemoteFetch } from '@/utils/safeRemoteFetch';
 import { safeStringify } from '@/utils/safeStringify';
+
+const OG_GET_PATH = '/api/og/get';
+if (!PUBLIC_ROUTES.has(OG_GET_PATH)) {
+  throw new Error(`${OG_GET_PATH} must stay on the public-route list`);
+}
 
 type UnfurlResult = Awaited<ReturnType<typeof unfurl>>;
 
@@ -17,16 +25,11 @@ const OG_FETCH_HEADERS = {
 const OG_FETCH_TIMEOUT_MS = 5000;
 const OG_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-const getRequestIp = (request: NextRequest): string => {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() || forwarded;
-
-  return (
-    request.headers.get('x-real-ip') ||
-    request.headers.get('cf-connecting-ip') ||
-    'unknown'
-  );
-};
+const getRequestIp = (request: NextRequest): string =>
+  clientIp({
+    headers: request.headers,
+    socketAddress: undefined,
+  });
 
 const normalizeUnfurlUrl = (url: string): string => {
   const trimmedUrl = url.trim();

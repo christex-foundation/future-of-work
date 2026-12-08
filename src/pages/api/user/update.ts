@@ -1,12 +1,13 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -34,7 +35,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     ];
 
     if (user.role === 'GOD') {
-      allowedFields.push('currentSponsorId', 'hackathonId');
+      allowedFields.push('currentSponsorId');
     } else if (typeof req.body.currentSponsorId === 'string') {
       const sponsorMembership = await prisma.userSponsors.findFirst({
         where: {
@@ -87,9 +88,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while updating user ${userId}: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      message: `Error occurred while updating user ${userId}: ${error.message}`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

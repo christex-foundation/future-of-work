@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ImageUploader } from '@/components/shared/ImageUploader';
+import { useAuth } from '@/features/auth/use-auth';
 import { RegionCombobox } from '@/components/shared/RegionCombobox';
 import { SkillsSelect } from '@/components/shared/SkillsSelectNew';
 import { countries } from '@/constants/country';
@@ -21,13 +21,11 @@ import { cn } from '@/utils/cn';
 
 import { SignIn } from '@/features/auth/components/SignIn';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
-import { socials, type SocialType } from '@/features/social/utils/constants';
+import type { SocialType } from '@/features/social/utils/constants';
+import { socials } from '@/features/social/utils/constants';
 import { usernameRandomQuery } from '@/features/talent/queries/random-username';
-import {
-  type NewTalentFormData,
-  newTalentSchema,
-  socialSuperRefine,
-} from '@/features/talent/schema';
+import type { NewTalentFormData } from '@/features/talent/schema';
+import { newTalentSchema, socialSuperRefine } from '@/features/talent/schema';
 import { hasDevSkills } from '@/features/talent/utils/skills';
 import { useUsernameValidation } from '@/features/talent/utils/useUsernameValidation';
 
@@ -62,8 +60,12 @@ const prettySocial = (name: SocialType) =>
 export default function Talent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, requestAuth } = useAuth();
   const { user, refetchUser } = useUser();
+
+  useEffect(() => {
+    requestAuth();
+  }, [requestAuth]);
 
   const [step, setStep] = useState(0);
   const [loginStep, setLoginStep] = useState(0);
@@ -121,7 +123,8 @@ export default function Talent() {
         newTalentSchema.shape.location.safeParse(user.location).data || '',
       discord: user.discord || undefined,
       github: extractSocialUsername('github', user.github || '') || undefined,
-      twitter: extractSocialUsername('twitter', user.twitter || '') || undefined,
+      twitter:
+        extractSocialUsername('twitter', user.twitter || '') || undefined,
       linkedin:
         extractSocialUsername('linkedin', user.linkedin || '') || undefined,
       telegram:
@@ -207,7 +210,9 @@ export default function Talent() {
   useEffect(() => {
     if (authenticated && user?.isTalentFilled) {
       const originUrl = params?.get('originUrl');
-      router.push(originUrl && typeof originUrl === 'string' ? originUrl : '/earn');
+      router.push(
+        originUrl && typeof originUrl === 'string' ? originUrl : '/earn',
+      );
     }
   }, [user, authenticated]);
 
@@ -260,9 +265,14 @@ export default function Talent() {
       if (field === 'location') return 'location';
       if (field === 'skills') return 'skills';
       if (
-        ['twitter', 'github', 'discord', 'linkedin', 'telegram', 'website'].includes(
-          field || '',
-        )
+        [
+          'twitter',
+          'github',
+          'discord',
+          'linkedin',
+          'telegram',
+          'website',
+        ].includes(field || '')
       )
         return 'socials';
       return 'review';
@@ -292,8 +302,7 @@ export default function Talent() {
       { id: 'welcome' },
       {
         id: 'name',
-        guard: async () =>
-          form.trigger(['firstName', 'lastName'] as any),
+        guard: async () => form.trigger(['firstName', 'lastName'] as any),
       },
       {
         id: 'username',
@@ -321,7 +330,14 @@ export default function Talent() {
       },
       { id: 'review' },
     ],
-    [form, isUsernameInvalid, username, requiredSocial, referralCode, isReferralValid],
+    [
+      form,
+      isUsernameInvalid,
+      username,
+      requiredSocial,
+      referralCode,
+      isReferralValid,
+    ],
   );
 
   const totalSteps = steps.length - 2;

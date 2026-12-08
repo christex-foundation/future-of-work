@@ -1,10 +1,4 @@
-export type ImageSource =
-  | 'user'
-  | 'sponsor'
-  | 'description'
-  | 'grant-event-pictures'
-  | 'grant-event-receipts'
-  | 'grant-agentic-receipts';
+export type ImageSource = 'user' | 'sponsor' | 'description';
 export type ImageFormat = 'jpeg' | 'png' | 'webp';
 
 export interface UploadResult {

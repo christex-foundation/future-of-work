@@ -1,6 +1,10 @@
 'use client';
-import { getAccessToken } from '@privy-io/react-auth';
 import axios from 'axios';
+
+import {
+  isPrivyClientReady,
+  isPrivyInitializing,
+} from '@/features/auth/auth-facade';
 
 const api = axios.create();
 
@@ -20,11 +24,13 @@ const api = axios.create();
 
 api.interceptors.request.use(
   async (config) => {
-    const isPrivyInitializing =
-      typeof window !== 'undefined' && (window as any).__privyInitializing;
+    if (!isPrivyClientReady() && !isPrivyInitializing()) {
+      return config;
+    }
 
+    const { getAccessToken } = await import('@privy-io/react-auth');
     let authToken = await getAccessToken();
-    if (!authToken && isPrivyInitializing) {
+    if (!authToken && isPrivyInitializing()) {
       for (let i = 0; i < 2 && !authToken; i++) {
         await new Promise((r) => setTimeout(r, 80));
         authToken = await getAccessToken();

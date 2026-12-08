@@ -1,7 +1,7 @@
 import { signature } from '@solana/kit';
 
-import { type Token } from '@/constants/tokenList';
-import logger from '@/lib/logger';
+import type { Token } from '@/constants/tokenList';
+import logger from '@/lib/server/log';
 
 import { getRpc } from '@/features/wallet/utils/getConnection';
 

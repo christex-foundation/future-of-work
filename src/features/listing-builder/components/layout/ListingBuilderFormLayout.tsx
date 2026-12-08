@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
@@ -24,8 +24,8 @@ export function ListingBuilderFormLayout({
       {...props}
     >
       <Meta
-        title="Create a Listing | Superteam Earn"
-        description="Create a listing on Superteam Earn and gain access to thousands of high quality talent"
+        title="Create a Listing | Future of Work"
+        description="Create a listing on Future of Work and gain access to thousands of high quality talent"
       />
       <Header />
       <div className="flex flex-1 flex-col">{children}</div>

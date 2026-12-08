@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Earth } from 'lucide-react';
-import React, { type JSX, useMemo } from 'react';
+import React from 'react';
+import type { JSX } from 'react';
+import { useMemo } from 'react';
 
 import { UserFlag } from '@/components/shared/UserFlag';
 import { Button } from '@/components/ui/button';
@@ -19,8 +20,6 @@ import {
 } from '@/components/ui/popover';
 import { countries } from '@/constants/country';
 import { cn } from '@/utils/cn';
-
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 
 interface CountryOption {
   value: string;
@@ -62,12 +61,6 @@ interface RegionComboboxProps {
   global?: boolean;
 
   /**
-   * Whether to show superteams grouped options.
-   * @default false
-   */
-  superteams?: boolean;
-
-  /**
    * Additional CSS class names to apply to the root element.
    */
   className?: string;
@@ -101,8 +94,7 @@ interface RegionComboboxProps {
 }
 
 /**
- * A combobox component for selecting regions, with optional support for global, superteam,
- * and unset options.
+ * A combobox component for selecting countries and multi-country regions.
  *
  * @param {RegionComboboxProps} props - The props for the component.
  * @returns {JSX.Element} The rendered combobox component.
@@ -112,57 +104,26 @@ export function RegionCombobox({
   onChange,
   placeholder = 'Select a region...',
   global = false,
-  superteams = false,
   unset,
   regions: allowRegions = false,
   disabled = false,
   className,
   classNames,
 }: RegionComboboxProps): JSX.Element {
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-
   const options: SelectOption[] = useMemo(() => {
     const regions: SelectOption[] = [];
     if (global)
       regions.push({ value: 'Global', label: 'Global', code: 'Global' });
-    if (superteams) {
-      const chapterCountries = chapters.flatMap((chapter) =>
-        chapter.code.toLowerCase(),
-      );
-
-      const nonSuperteamCountries = countries.filter(
-        (country) => !chapterCountries.includes(country.code.toLowerCase()),
-      );
-      regions.push({
-        label: 'Chapter Regions',
-        options: chapters.map((chapter) => ({
-          value: chapter.region,
-          label: chapter.displayValue,
-          code: chapter.code,
+    regions.push({
+      label: 'Countries',
+      options: countries
+        .filter((s) => s.iso)
+        .map((country) => ({
+          value: country.name,
+          label: country.name,
+          code: country.code,
         })),
-      });
-      regions.push({
-        label: 'Other Countries',
-        options: nonSuperteamCountries
-          .filter((s) => s.iso)
-          .map((country) => ({
-            value: country.name,
-            label: country.name,
-            code: country.code,
-          })),
-      });
-    } else {
-      regions.push({
-        label: 'Countries',
-        options: countries
-          .filter((s) => s.iso)
-          .map((country) => ({
-            value: country.name,
-            label: country.name,
-            code: country.code,
-          })),
-      });
-    }
+    });
     if (allowRegions) {
       regions.push({
         label: 'Regions',
@@ -176,7 +137,7 @@ export function RegionCombobox({
       });
     }
     return regions;
-  }, [global, superteams, allowRegions, chapters]);
+  }, [global, allowRegions]);
   const [open, setOpen] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
 

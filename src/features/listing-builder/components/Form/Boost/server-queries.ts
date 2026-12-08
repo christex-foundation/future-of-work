@@ -1,12 +1,11 @@
-import { type z } from 'zod';
-
+import type { z } from 'zod';
+import type { ParentSkills, skillsArraySchema } from '@/interface/skills';
+import { skillSubSkillMap } from '@/interface/skills';
 import {
-  type ParentSkills,
-  type skillsArraySchema,
-  skillSubSkillMap,
-} from '@/interface/skills';
+  userIdsWithParentSkills,
+  userIdsWithSubskills,
+} from '@/lib/server/data/json-filters';
 import { prisma } from '@/prisma';
-import { getChapterRegions } from '@/utils/chapterRegion';
 
 import { buildFeaturedAvailabilityWhere } from '@/features/listing-builder/utils/featured-availability';
 import { getCombinedRegion } from '@/features/listings/utils/region';
@@ -39,38 +38,27 @@ export async function getEmailEstimate(
     new Set(subSkills.filter((s) => nonDevSubskillsSet.has(s))),
   );
 
-  const developmentSkillConditions = selectedDevParents.map((skill) => ({
-    skills: { path: '$[*].skills', array_contains: skill },
-  }));
-
-  const nonDevelopmentSubSkillConditions = selectedNonDevSubs.map(
-    (subskill) => ({
-      skills: { path: '$[*].subskills', array_contains: subskill },
-    }),
-  );
-
-  const orConditions = [
-    ...developmentSkillConditions,
-    ...nonDevelopmentSubSkillConditions,
-  ];
-
-  if (orConditions.length === 0) {
+  if (selectedDevParents.length === 0 && selectedNonDevSubs.length === 0) {
     return 0;
   }
 
-  const chapterRegions = await getChapterRegions();
-  const regionObject = getCombinedRegion(
-    region || 'GLOBAL',
-    false,
-    chapterRegions,
-  );
-  const countries = regionObject?.country || [];
+  const skillUserIds = [
+    ...(await userIdsWithParentSkills(selectedDevParents)),
+    ...(await userIdsWithSubskills(selectedNonDevSubs)),
+  ];
+  const uniqueSkillUserIds = [...new Set(skillUserIds)];
+  if (uniqueSkillUserIds.length === 0) {
+    return 0;
+  }
+
+  const regionObject = getCombinedRegion(region || 'GLOBAL');
+  const countries = [...(regionObject?.country ?? [])];
 
   const count = await prisma.user.count({
     where: {
       isTalentFilled: true,
       emailSettings: { some: { category: 'createListing' } },
-      OR: orConditions,
+      id: { in: uniqueSkillUserIds },
       ...(regionObject?.country && {
         location: { in: countries },
       }),

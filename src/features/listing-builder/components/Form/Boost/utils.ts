@@ -1,7 +1,7 @@
+import type { BoostStep as BoostStepFromConstants } from './constants';
 import {
   BOOST_STEP_TO_AMOUNT_USD,
   BOOST_STEPS,
-  type BoostStep as BoostStepFromConstants,
   DEFAULT_EMAIL_IMPRESSIONS,
   FEATURED_HOMEPAGE_IMPRESSIONS,
   isSkillsSelected,

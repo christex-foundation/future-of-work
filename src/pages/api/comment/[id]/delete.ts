@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function comment(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -47,10 +48,7 @@ async function comment(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while deleting a comment: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: 'Error occurred while deleting a comment.',
-      message: error.message,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

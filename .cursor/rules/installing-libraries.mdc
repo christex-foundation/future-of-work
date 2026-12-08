@@ -1,23 +1,10 @@
 ---
-description: 
-globs: 
+description: Add packages with pnpm. New direct deps need deps-approved
 alwaysApply: true
 ---
-When installing libraries, do not rely on your own training data.
 
-Your training data has a cut-off date. You're probably not aware of all of the latest developments in the JavaScript and TypeScript world.
+Install with `pnpm add` or `pnpm add -D`. Do not edit `package.json` versions by hand.
 
-This means that instead of picking a version manually (via updating the `package.json` file), you should use a script to install the latest version of a library.
+A new key in `dependencies` or `devDependencies` needs the `deps-approved` label. Do not add a package unless it is required.
 
-```bash
-# pnpm
-pnpm add -D @typescript-eslint/eslint-plugin
-
-# yarn
-yarn add -D @typescript-eslint/eslint-plugin
-
-# npm
-npm install --save-dev @typescript-eslint/eslint-plugin
-```
-
-This will ensure you're always using the latest version.
+Do not add new coupling to Sentry, Upstash, Privy, Resend, Cloudinary, or PostHog. Follow [AGENTS.md](../../AGENTS.md).

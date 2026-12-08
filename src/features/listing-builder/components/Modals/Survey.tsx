@@ -1,6 +1,7 @@
 import { Loader, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog, { type Survey } from 'posthog-js';
+import posthog from '@/lib/analytics';
+import type { Survey } from 'posthog-js';
 import { useEffect, useState } from 'react';
 
 import BiCheck from '@/components/icons/BiCheck';
@@ -23,10 +24,7 @@ interface Props {
   setOpen: (open: boolean) => void;
 }
 
-const surveyId =
-  process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? '0197eaf7-673f-0000-7880-4194601272e7'
-    : '0197ea95-a533-0000-dc94-0ee7420bf670';
+const surveyId = '0197ea95-a533-0000-dc94-0ee7420bf670';
 
 export function Survey({ open, setOpen }: Props) {
   const [score, setScore] = useState<number | null>(null);

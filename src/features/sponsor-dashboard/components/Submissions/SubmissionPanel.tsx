@@ -31,7 +31,6 @@ interface Props {
   bounty: Listing | undefined;
   submissions: SubmissionWithUser[];
   usedPositions: number[];
-  isHackathonPage?: boolean;
   onWinnersAnnounceOpen: () => void;
   isMultiSelectOn?: boolean;
 }
@@ -40,7 +39,6 @@ export const SubmissionPanel = ({
   bounty,
   submissions,
   usedPositions,
-  isHackathonPage,
   onWinnersAnnounceOpen,
   isMultiSelectOn,
 }: Props) => {
@@ -84,8 +82,7 @@ export const SubmissionPanel = ({
                   </Link>
                 </div>
                 <div className="ml-3 self-start">
-                  {!isHackathonPage &&
-                    selectedSubmission?.status === 'Pending' &&
+                  {selectedSubmission?.status === 'Pending' &&
                     !bounty?.isWinnersAnnounced &&
                     !selectedSubmission.isWinner &&
                     selectedSubmission?.label !== SubmissionLabels.Spam && (
@@ -107,13 +104,12 @@ export const SubmissionPanel = ({
                       isMultiSelectOn={!!isMultiSelectOn}
                     />
                   )}
-                {!bounty?.isWinnersAnnounced && !isHackathonPage && (
+                {!bounty?.isWinnersAnnounced && (
                   <SelectWinner
                     onWinnersAnnounceOpen={onWinnersAnnounceOpen}
                     isMultiSelectOn={!!isMultiSelectOn}
                     bounty={bounty}
                     usedPositions={usedPositions}
-                    isHackathonPage={isHackathonPage}
                   />
                 )}
                 {selectedSubmission?.isWinner &&
@@ -210,7 +206,7 @@ export const SubmissionPanel = ({
               )}
             </div>
           </div>
-          <Details bounty={bounty} isHackathonPage={isHackathonPage} />
+          <Details bounty={bounty} />
         </>
       ) : (
         <div className="p-3">

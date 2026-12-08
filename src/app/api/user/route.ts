@@ -1,14 +1,17 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 
-export async function GET(_request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  _request: NextRequest,
+) {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

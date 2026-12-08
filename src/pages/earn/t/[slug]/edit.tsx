@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePrivy } from '@privy-io/react-auth';
 import { Edit, Info, Loader2, Plus, Trash } from 'lucide-react';
 import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ImageUploader } from '@/components/shared/ImageUploader';
+import { useAuth } from '@/features/auth/use-auth';
 import { RegionCombobox } from '@/components/shared/RegionCombobox';
 import { SkillsSelect } from '@/components/shared/SkillsSelectNew';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/form';
 import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
-import { MultiSelect, type Option } from '@/components/ui/multi-select';
+import type { Option } from '@/components/ui/multi-select';
+import { MultiSelect } from '@/components/ui/multi-select';
 import {
   Select,
   SelectContent,
@@ -39,7 +40,6 @@ import type { PoW } from '@/interface/pow';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
-import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -61,7 +61,8 @@ import {
   workExp,
   workType,
 } from '@/features/talent/constants';
-import { type ProfileFormData, profileSchema } from '@/features/talent/schema';
+import type { ProfileFormData } from '@/features/talent/schema';
+import { profileSchema } from '@/features/talent/schema';
 import { hasDevSkills } from '@/features/talent/utils/skills';
 import { useUsernameValidation } from '@/features/talent/utils/useUsernameValidation';
 
@@ -137,7 +138,9 @@ function LivePreview({
   photo?: string;
 }) {
   const fullName = `${values.firstName ?? ''} ${values.lastName ?? ''}`.trim();
-  const wpText = workPreferenceLabel(values.workPrefernce as string | undefined);
+  const wpText = workPreferenceLabel(
+    values.workPrefernce as string | undefined,
+  );
   const skills: any[] = Array.isArray(values.skills) ? values.skills : [];
   const socials = [
     { Icon: Twitter, link: values.twitter },
@@ -259,22 +262,16 @@ function LivePreview({
 }
 
 interface EditProfilePageProps {
-  slug: string;
-  chapterNames: string[];
+  readonly slug: string;
 }
 
-export default function EditProfilePage({
-  slug,
-  chapterNames,
-}: EditProfilePageProps) {
+export default function EditProfilePage({ slug }: EditProfilePageProps) {
   const { user, refetchUser } = useUser();
-  const { authenticated, ready } = usePrivy();
-  const communityDropdown: Option[] = [...chapterNames, ...CommunityList].map(
-    (name) => ({
-      value: name,
-      label: name,
-    }),
-  );
+  const { authenticated, ready } = useAuth();
+  const communityDropdown: Option[] = CommunityList.map((name) => ({
+    value: name,
+    label: name,
+  }));
 
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -415,7 +412,7 @@ export default function EditProfilePage({
       return false;
     }
     if (isInvalid) {
-      if (!!validationErrorMessage) {
+      if (validationErrorMessage) {
         setError('username', {
           message: validationErrorMessage,
         });
@@ -462,53 +459,57 @@ export default function EditProfilePage({
               data.photo = uploadedPhotoUrl;
             }
 
-            const finalUpdatedData = Object.keys(data).reduce((acc, key) => {
-              const fieldKey = key as keyof ProfileFormData;
-              const newValue = data[fieldKey];
-              const oldValue = user?.[fieldKey];
+            const finalUpdatedData = Object.keys(data).reduce(
+              (acc, key) => {
+                const fieldKey = key as keyof ProfileFormData;
+                const newValue = data[fieldKey];
+                const oldValue = user?.[fieldKey];
 
-              if (newValue === undefined && oldValue === undefined) return acc;
-              if (newValue === undefined && oldValue === null) return acc;
-              if (newValue === undefined && oldValue === '') return acc;
-              if (newValue === null && oldValue === null) return acc;
+                if (newValue === undefined && oldValue === undefined)
+                  return acc;
+                if (newValue === undefined && oldValue === null) return acc;
+                if (newValue === undefined && oldValue === '') return acc;
+                if (newValue === null && oldValue === null) return acc;
 
-              try {
-                let normalizedOldValue: any = oldValue;
-                const normalizedNewValue: any = newValue;
+                try {
+                  let normalizedOldValue: any = oldValue;
+                  const normalizedNewValue: any = newValue;
 
-                if (
-                  typeof oldValue === 'string' &&
-                  (oldValue.startsWith('{') || oldValue.startsWith('['))
-                ) {
-                  try {
-                    normalizedOldValue = JSON.parse(oldValue);
-                  } catch {
-                    // If parsing fails, keep original string value
-                    normalizedOldValue = oldValue;
+                  if (
+                    typeof oldValue === 'string' &&
+                    (oldValue.startsWith('{') || oldValue.startsWith('['))
+                  ) {
+                    try {
+                      normalizedOldValue = JSON.parse(oldValue);
+                    } catch {
+                      // If parsing fails, keep original string value
+                      normalizedOldValue = oldValue;
+                    }
+                  }
+
+                  const oldValueStr =
+                    typeof normalizedOldValue === 'object'
+                      ? JSON.stringify(normalizedOldValue)
+                      : String(normalizedOldValue);
+
+                  const newValueStr =
+                    typeof normalizedNewValue === 'object'
+                      ? JSON.stringify(normalizedNewValue)
+                      : String(normalizedNewValue);
+
+                  if (oldValueStr !== newValueStr) {
+                    acc[fieldKey] = newValue as any;
+                  }
+                } catch (error) {
+                  if (oldValue !== newValue) {
+                    acc[fieldKey] = newValue as any;
                   }
                 }
 
-                const oldValueStr =
-                  typeof normalizedOldValue === 'object'
-                    ? JSON.stringify(normalizedOldValue)
-                    : String(normalizedOldValue);
-
-                const newValueStr =
-                  typeof normalizedNewValue === 'object'
-                    ? JSON.stringify(normalizedNewValue)
-                    : String(normalizedNewValue);
-
-                if (oldValueStr !== newValueStr) {
-                  acc[fieldKey] = newValue as any;
-                }
-              } catch (error) {
-                if (oldValue !== newValue) {
-                  acc[fieldKey] = newValue as any;
-                }
-              }
-
-              return acc;
-            }, {} as Partial<ProfileFormData>);
+                return acc;
+              },
+              {} as Partial<ProfileFormData>,
+            );
 
             await api.post('/api/pow/edit', {
               pows: pow,
@@ -603,461 +604,467 @@ export default function EditProfilePage({
                   >
                     Identity
                   </SectionHeading>
-              <FormField
-                name="photo"
-                control={control}
-                render={({ field }) => (
-                  <FormItem className="mb-4">
-                    <FormLabel className="mb-1 pb-0">Profile Picture</FormLabel>
-                    <FormControl>
-                      <ImageUploader
-                        source="user"
-                        defaultValue={field.value || undefined}
-                        onChange={(result) => {
-                          setUploadedPhotoUrl(result.secureUrl);
-                          field.onChange(result.secureUrl);
-                        }}
-                        onReset={() => {
-                          setUploadedPhotoUrl(null);
-                          field.onChange('');
-                        }}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormFieldWrapper
-                label="Username"
-                name="username"
-                control={control}
-                isRequired
-                className="mb-5"
-                onChange={(e) => {
-                  const value = e.target.value.replace(/\s+/g, '-'); // Replace spaces with dashes
-                  setUsername(value);
-                  form.setValue('username', value);
-                }}
-              >
-                <Input
-                  maxLength={40}
-                  placeholder="Username"
-                  className={fieldCls}
-                />
-              </FormFieldWrapper>
+                  <FormField
+                    name="photo"
+                    control={control}
+                    render={({ field }) => (
+                      <FormItem className="mb-4">
+                        <FormLabel className="mb-1 pb-0">
+                          Profile Picture
+                        </FormLabel>
+                        <FormControl>
+                          <ImageUploader
+                            source="user"
+                            defaultValue={field.value || undefined}
+                            onChange={(result) => {
+                              setUploadedPhotoUrl(result.secureUrl);
+                              field.onChange(result.secureUrl);
+                            }}
+                            onReset={() => {
+                              setUploadedPhotoUrl(null);
+                              field.onChange('');
+                            }}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormFieldWrapper
+                    label="Username"
+                    name="username"
+                    control={control}
+                    isRequired
+                    className="mb-5"
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\s+/g, '-'); // Replace spaces with dashes
+                      setUsername(value);
+                      form.setValue('username', value);
+                    }}
+                  >
+                    <Input
+                      maxLength={40}
+                      placeholder="Username"
+                      className={fieldCls}
+                    />
+                  </FormFieldWrapper>
 
-              <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-                <FormFieldWrapper
-                  label="First Name"
-                  name="firstName"
-                  control={control}
-                  isRequired
-                >
-                  <Input placeholder="First Name" className={fieldCls} />
-                </FormFieldWrapper>
-
-                <FormFieldWrapper
-                  label="Last Name"
-                  name="lastName"
-                  control={control}
-                  isRequired
-                >
-                  <Input placeholder="Last Name" className={fieldCls} />
-                </FormFieldWrapper>
-              </div>
-
-              <FormField
-                control={control}
-                name={'bio'}
-                render={({ field }) => (
-                  <FormItem className={cn('mb-5 flex flex-col gap-2')}>
-                    <div>
-                      <FormLabel>Your One-Line Bio</FormLabel>
-                    </div>
-                    <div>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          maxLength={180}
-                          placeholder="One line bio"
-                          className={cn(
-                            fieldCls,
-                            'h-auto min-h-[88px] py-3 leading-relaxed',
-                          )}
-                        />
-                      </FormControl>
-                      <p
-                        className={cn(
-                          'mt-1 text-right text-xs',
-                          (watch('bio')?.length || 0) > 160
-                            ? 'text-[#C4502E]'
-                            : 'text-[#5C5147]',
-                        )}
-                      >
-                        {180 - (watch('bio')?.length || 0)} characters left
-                      </p>
-                      <FormMessage />
-                    </div>
-                  </FormItem>
-                )}
-              />
-
-              <SectionHeading num="02" note="At least one required">
-                Socials
-              </SectionHeading>
-
-              <div className="[&_.bg-slate-50]:border-[#E6DCC9] [&_.bg-slate-50]:bg-[#E9E0CD] [&_.bg-slate-50]:text-[#5C5147] [&_.border-slate-300]:border-[#E6DCC9] [&_input]:h-11 [&_input]:border-[#E6DCC9] [&_input]:bg-[#F2EAD9] [&_input]:text-[15px] [&_input]:text-[#221A14] [&_input:focus-visible]:border-[#C4502E] [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-[#C4502E]/15">
-                <SocialInputAll
-                  control={control}
-                  required={hasDevSkills(skills) ? ['github'] : ['twitter']}
-                />
-              </div>
-
-              <SectionHeading num="03" note="Helps sponsors find you">
-                Work
-              </SectionHeading>
-
-              <FormField
-                name="interests"
-                control={control}
-                render={({ field }) => (
-                  <FormItem className="mb-5 w-full">
-                    <FormLabel>
-                      What areas of Web3 are you most interested in?
-                    </FormLabel>
-                    <FormControl>
-                      <MultiSelect
-                        className="mt-2 rounded-xl border-[#E6DCC9] bg-[#F2EAD9]"
-                        value={
-                          field.value?.map((elm) => ({
-                            label: elm,
-                            value: elm,
-                          })) || []
-                        }
-                        options={interestDropdown}
-                        onChange={(e) => field.onChange(e.map((r) => r.value))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                name="community"
-                control={control}
-                render={({ field }) => (
-                  <FormItem className="mb-5 w-full">
-                    <FormLabel>Community Affiliations</FormLabel>
-                    <FormControl>
-                      <MultiSelect
-                        className="mt-2 rounded-xl border-[#E6DCC9] bg-[#F2EAD9]"
-                        value={
-                          field.value?.map((elm) => ({
-                            label: elm,
-                            value: elm,
-                          })) || []
-                        }
-                        options={communityDropdown}
-                        onChange={(e) => field.onChange(e.map((r) => r.value))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-                <FormField
-                  name="experience"
-                  control={control}
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormLabel>Work Experience</FormLabel>
-                      <FormControl>
-                        <Select
-                          key={skillsRefreshKey}
-                          onValueChange={field.onChange}
-                          defaultValue={field.value || undefined}
-                        >
-                          <SelectTrigger className={fieldCls}>
-                            <SelectValue placeholder="Pick Your Experience" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {workExp.map((option) => (
-                              <SelectItem key={option} value={option}>
-                                {option}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  name="cryptoExperience"
-                  control={control}
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormLabel>How familiar are you with Web3?</FormLabel>
-                      <FormControl>
-                        <Select
-                          key={skillsRefreshKey}
-                          onValueChange={field.onChange}
-                          defaultValue={field.value || undefined}
-                        >
-                          <SelectTrigger className={fieldCls}>
-                            <SelectValue placeholder="Pick your Experience" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {web3Exp.map((option) => (
-                              <SelectItem key={option} value={option}>
-                                {option}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-                <FormField
-                  name="location"
-                  control={control}
-                  render={({ field }) => (
-                    <FormItem className="w-full gap-2">
-                      <FormLabel>Location</FormLabel>
-                      <FormControl>
-                        <RegionCombobox
-                          className={cn('w-full', fieldCls)}
-                          value={field.value}
-                          onChange={(e) => {
-                            field.onChange(e);
-                          }}
-                          classNames={{
-                            popoverContent:
-                              'w-[var(--radix-popper-anchor-width)]',
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage className="mt-1" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  name="workPrefernce"
-                  control={control}
-                  render={({ field }) => (
-                    <FormItem className="w-full gap-2">
-                      <FormLabel>Work Preference</FormLabel>
-                      <FormControl>
-                        <Select
-                          key={skillsRefreshKey}
-                          onValueChange={field.onChange}
-                          defaultValue={field.value || undefined}
-                        >
-                          <SelectTrigger className={fieldCls}>
-                            <SelectValue placeholder="Type of Work" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {workType.map((option) => (
-                              <SelectItem key={option} value={option}>
-                                {option}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormFieldWrapper
-                className="mb-5"
-                label="Current Employer"
-                name="currentEmployer"
-                control={control}
-              >
-                <Input placeholder="Employer" className={fieldCls} />
-              </FormFieldWrapper>
-
-              <SectionHeading num="04" note="Your portfolio &amp; toolkit">
-                Proof &amp; Skills
-              </SectionHeading>
-
-              <p className="mb-2 text-[13.5px] font-semibold text-[#221A14]">
-                Projects
-              </p>
-              {pow.length > 0 && (
-                <div className="mb-2.5 overflow-hidden rounded-2xl border border-[#E6DCC9] bg-white">
-                  {pow.map((data, idx) => (
-                    <div
-                      className="flex items-center gap-3.5 border-b border-[#E6DCC9] px-4 py-3.5 last:border-b-0"
-                      key={data.id}
+                  <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                    <FormFieldWrapper
+                      label="First Name"
+                      name="firstName"
+                      control={control}
+                      isRequired
                     >
-                      <span
-                        className="size-[30px] shrink-0 rounded-[9px]"
-                        style={{ backgroundImage: projThumb[idx % 3] }}
-                      />
-                      <p className="min-w-0 flex-1 truncate font-serif text-[16.5px] text-[#221A14]">
-                        {data.title}
-                      </p>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          aria-label="Edit project"
-                          onClick={() => {
-                            setSelectedProject(idx);
-                            onOpen();
-                          }}
-                          className="grid size-8 place-items-center rounded-[9px] border border-[#E6DCC9] bg-white text-[#5C5147] transition hover:border-[#C4502E] hover:bg-[#fdf3ec] hover:text-[#C4502E]"
-                        >
-                          <Edit className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Delete project"
-                          onClick={() => {
-                            setPow((prevPow) =>
-                              prevPow.filter((_ele, id) => idx !== id),
-                            );
-                          }}
-                          className="grid size-8 place-items-center rounded-[9px] border border-[#E6DCC9] bg-white text-[#5C5147] transition hover:border-[#C4502E] hover:bg-[#fdf3ec] hover:text-[#C4502E]"
-                        >
-                          <Trash className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  onOpen();
-                }}
-                className="mb-8 inline-flex items-center gap-2 text-[14px] font-semibold text-[#C4502E] transition-colors hover:text-[#A83F22]"
-              >
-                <Plus className="h-4 w-4" />
-                Add project
-              </button>
+                      <Input placeholder="First Name" className={fieldCls} />
+                    </FormFieldWrapper>
 
-              <FormField
-                name="skills"
-                control={control}
-                render={({ field }) => {
-                  return (
-                    <FormItem className="mb-5 gap-2">
-                      <div>
-                        <span className="flex items-center gap-2">
-                          <FormLabel isRequired>Skills</FormLabel>
-                          <Tooltip content="Select all that apply">
-                            <Info className="h-3 w-3 text-[#6B7A4F]" />
-                          </Tooltip>
-                        </span>
-                        <FormDescription>
-                          We&apos;ll email you new listings that match your
-                          selected skills
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <SkillsSelect
-                          key={skillsRefreshKey}
-                          defaultValue={field.value || []}
-                          onChange={(e) => {
-                            field.onChange(e);
-                            trigger('skills');
-                          }}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  );
-                }}
-              />
+                    <FormFieldWrapper
+                      label="Last Name"
+                      name="lastName"
+                      control={control}
+                      isRequired
+                    >
+                      <Input placeholder="Last Name" className={fieldCls} />
+                    </FormFieldWrapper>
+                  </div>
 
-              <FormField
-                name="private"
-                control={control}
-                render={({ field }) => (
-                  <FormItem className="mb-2">
-                    <div className="flex items-start gap-3 rounded-xl border border-[#E6DCC9] bg-[#F2EAD9] px-4 py-3.5">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={(checked) => {
-                            if (typeof checked === 'boolean') {
-                              field.onChange(checked);
+                  <FormField
+                    control={control}
+                    name={'bio'}
+                    render={({ field }) => (
+                      <FormItem className={cn('mb-5 flex flex-col gap-2')}>
+                        <div>
+                          <FormLabel>Your One-Line Bio</FormLabel>
+                        </div>
+                        <div>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              maxLength={180}
+                              placeholder="One line bio"
+                              className={cn(
+                                fieldCls,
+                                'h-auto min-h-[88px] py-3 leading-relaxed',
+                              )}
+                            />
+                          </FormControl>
+                          <p
+                            className={cn(
+                              'mt-1 text-right text-xs',
+                              (watch('bio')?.length || 0) > 160
+                                ? 'text-[#C4502E]'
+                                : 'text-[#5C5147]',
+                            )}
+                          >
+                            {180 - (watch('bio')?.length || 0)} characters left
+                          </p>
+                          <FormMessage />
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  <SectionHeading num="02" note="At least one required">
+                    Socials
+                  </SectionHeading>
+
+                  <div className="[&_.bg-slate-50]:border-[#E6DCC9] [&_.bg-slate-50]:bg-[#E9E0CD] [&_.bg-slate-50]:text-[#5C5147] [&_.border-slate-300]:border-[#E6DCC9] [&_input]:h-11 [&_input]:border-[#E6DCC9] [&_input]:bg-[#F2EAD9] [&_input]:text-[15px] [&_input]:text-[#221A14] [&_input:focus-visible]:border-[#C4502E] [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-[#C4502E]/15">
+                    <SocialInputAll
+                      control={control}
+                      required={hasDevSkills(skills) ? ['github'] : ['twitter']}
+                    />
+                  </div>
+
+                  <SectionHeading num="03" note="Helps sponsors find you">
+                    Work
+                  </SectionHeading>
+
+                  <FormField
+                    name="interests"
+                    control={control}
+                    render={({ field }) => (
+                      <FormItem className="mb-5 w-full">
+                        <FormLabel>
+                          What areas of Web3 are you most interested in?
+                        </FormLabel>
+                        <FormControl>
+                          <MultiSelect
+                            className="mt-2 rounded-xl border-[#E6DCC9] bg-[#F2EAD9]"
+                            value={
+                              field.value?.map((elm) => ({
+                                label: elm,
+                                value: elm,
+                              })) || []
                             }
-                          }}
-                          className="mt-0.5 data-[state=checked]:border-[#C4502E] data-[state=checked]:bg-[#C4502E]"
-                        ></Checkbox>
-                      </FormControl>
-                      <FormLabel className="text-[14px] leading-relaxed">
-                        Keep my info private — hide my profile from public search
-                        and the talent directory
-                      </FormLabel>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                            options={interestDropdown}
+                            onChange={(e) =>
+                              field.onChange(e.map((r) => r.value))
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <div className="sticky bottom-0 z-30 mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[#E6DCC9] bg-[#FBF7EF]/90 py-4 backdrop-blur">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex items-center gap-1.5">
-                    {completion.map((done, i) => (
-                      <span
-                        key={i}
-                        className={cn(
-                          'size-2 rounded-full border',
-                          done
-                            ? 'border-[#C4502E] bg-[#C4502E]'
-                            : 'border-[#E6DCC9] bg-transparent',
-                        )}
-                      />
-                    ))}
-                  </span>
-                  <span className="text-[13px] text-[#5C5147]">
-                    Changes stay private until you save
-                  </span>
-                </div>
-                <div className="ml-auto flex items-center gap-2.5">
-                  <Button
+                  <FormField
+                    name="community"
+                    control={control}
+                    render={({ field }) => (
+                      <FormItem className="mb-5 w-full">
+                        <FormLabel>Community Affiliations</FormLabel>
+                        <FormControl>
+                          <MultiSelect
+                            className="mt-2 rounded-xl border-[#E6DCC9] bg-[#F2EAD9]"
+                            value={
+                              field.value?.map((elm) => ({
+                                label: elm,
+                                value: elm,
+                              })) || []
+                            }
+                            options={communityDropdown}
+                            onChange={(e) =>
+                              field.onChange(e.map((r) => r.value))
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                    <FormField
+                      name="experience"
+                      control={control}
+                      render={({ field }) => (
+                        <FormItem className="w-full">
+                          <FormLabel>Work Experience</FormLabel>
+                          <FormControl>
+                            <Select
+                              key={skillsRefreshKey}
+                              onValueChange={field.onChange}
+                              defaultValue={field.value || undefined}
+                            >
+                              <SelectTrigger className={fieldCls}>
+                                <SelectValue placeholder="Pick Your Experience" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {workExp.map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      name="cryptoExperience"
+                      control={control}
+                      render={({ field }) => (
+                        <FormItem className="w-full">
+                          <FormLabel>How familiar are you with Web3?</FormLabel>
+                          <FormControl>
+                            <Select
+                              key={skillsRefreshKey}
+                              onValueChange={field.onChange}
+                              defaultValue={field.value || undefined}
+                            >
+                              <SelectTrigger className={fieldCls}>
+                                <SelectValue placeholder="Pick your Experience" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {web3Exp.map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="mb-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                    <FormField
+                      name="location"
+                      control={control}
+                      render={({ field }) => (
+                        <FormItem className="w-full gap-2">
+                          <FormLabel>Location</FormLabel>
+                          <FormControl>
+                            <RegionCombobox
+                              className={cn('w-full', fieldCls)}
+                              value={field.value}
+                              onChange={(e) => {
+                                field.onChange(e);
+                              }}
+                              classNames={{
+                                popoverContent:
+                                  'w-[var(--radix-popper-anchor-width)]',
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage className="mt-1" />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      name="workPrefernce"
+                      control={control}
+                      render={({ field }) => (
+                        <FormItem className="w-full gap-2">
+                          <FormLabel>Work Preference</FormLabel>
+                          <FormControl>
+                            <Select
+                              key={skillsRefreshKey}
+                              onValueChange={field.onChange}
+                              defaultValue={field.value || undefined}
+                            >
+                              <SelectTrigger className={fieldCls}>
+                                <SelectValue placeholder="Type of Work" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {workType.map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormFieldWrapper
+                    className="mb-5"
+                    label="Current Employer"
+                    name="currentEmployer"
+                    control={control}
+                  >
+                    <Input placeholder="Employer" className={fieldCls} />
+                  </FormFieldWrapper>
+
+                  <SectionHeading num="04" note="Your portfolio &amp; toolkit">
+                    Proof &amp; Skills
+                  </SectionHeading>
+
+                  <p className="mb-2 text-[13.5px] font-semibold text-[#221A14]">
+                    Projects
+                  </p>
+                  {pow.length > 0 && (
+                    <div className="mb-2.5 overflow-hidden rounded-2xl border border-[#E6DCC9] bg-white">
+                      {pow.map((data, idx) => (
+                        <div
+                          className="flex items-center gap-3.5 border-b border-[#E6DCC9] px-4 py-3.5 last:border-b-0"
+                          key={data.id}
+                        >
+                          <span
+                            className="size-[30px] shrink-0 rounded-[9px]"
+                            style={{ backgroundImage: projThumb[idx % 3] }}
+                          />
+                          <p className="min-w-0 flex-1 truncate font-serif text-[16.5px] text-[#221A14]">
+                            {data.title}
+                          </p>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label="Edit project"
+                              onClick={() => {
+                                setSelectedProject(idx);
+                                onOpen();
+                              }}
+                              className="grid size-8 place-items-center rounded-[9px] border border-[#E6DCC9] bg-white text-[#5C5147] transition hover:border-[#C4502E] hover:bg-[#fdf3ec] hover:text-[#C4502E]"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Delete project"
+                              onClick={() => {
+                                setPow((prevPow) =>
+                                  prevPow.filter((_ele, id) => idx !== id),
+                                );
+                              }}
+                              className="grid size-8 place-items-center rounded-[9px] border border-[#E6DCC9] bg-white text-[#5C5147] transition hover:border-[#C4502E] hover:bg-[#fdf3ec] hover:text-[#C4502E]"
+                            >
+                              <Trash className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <button
                     type="button"
-                    variant="ghost"
-                    onClick={() => router.push(`/earn/t/${user?.username}`)}
-                    className="rounded-full border border-[#E6DCC9] bg-transparent px-5 text-[14px] font-semibold text-[#221A14] hover:bg-[#F2EAD9]"
+                    onClick={() => {
+                      onOpen();
+                    }}
+                    className="mb-8 inline-flex items-center gap-2 text-[14px] font-semibold text-[#C4502E] transition-colors hover:text-[#A83F22]"
                   >
-                    View profile
-                  </Button>
-                  <Button
-                    className={cn(
-                      'ph-no-capture rounded-full bg-[#C4502E] px-6 text-[14px] font-semibold whitespace-nowrap text-white transition hover:bg-[#A83F22]',
-                      isLoading && 'pointer-events-none opacity-50',
+                    <Plus className="h-4 w-4" />
+                    Add project
+                  </button>
+
+                  <FormField
+                    name="skills"
+                    control={control}
+                    render={({ field }) => {
+                      return (
+                        <FormItem className="mb-5 gap-2">
+                          <div>
+                            <span className="flex items-center gap-2">
+                              <FormLabel isRequired>Skills</FormLabel>
+                              <Tooltip content="Select all that apply">
+                                <Info className="h-3 w-3 text-[#6B7A4F]" />
+                              </Tooltip>
+                            </span>
+                            <FormDescription>
+                              We&apos;ll email you new listings that match your
+                              selected skills
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <SkillsSelect
+                              key={skillsRefreshKey}
+                              defaultValue={field.value || []}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                trigger('skills');
+                              }}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      );
+                    }}
+                  />
+
+                  <FormField
+                    name="private"
+                    control={control}
+                    render={({ field }) => (
+                      <FormItem className="mb-2">
+                        <div className="flex items-start gap-3 rounded-xl border border-[#E6DCC9] bg-[#F2EAD9] px-4 py-3.5">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={(checked) => {
+                                if (typeof checked === 'boolean') {
+                                  field.onChange(checked);
+                                }
+                              }}
+                              className="mt-0.5 data-[state=checked]:border-[#C4502E] data-[state=checked]:bg-[#C4502E]"
+                            ></Checkbox>
+                          </FormControl>
+                          <FormLabel className="text-[14px] leading-relaxed">
+                            Keep my info private — hide my profile from public
+                            search and the talent directory
+                          </FormLabel>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                    type="submit"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Saving…</span>
+                  />
+
+                  <div className="sticky bottom-0 z-30 mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[#E6DCC9] bg-[#FBF7EF]/90 py-4 backdrop-blur">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-1.5">
+                        {completion.map((done, i) => (
+                          <span
+                            key={i}
+                            className={cn(
+                              'size-2 rounded-full border',
+                              done
+                                ? 'border-[#C4502E] bg-[#C4502E]'
+                                : 'border-[#E6DCC9] bg-transparent',
+                            )}
+                          />
+                        ))}
                       </span>
-                    ) : (
-                      <span>Save changes</span>
-                    )}
-                  </Button>
-                </div>
-              </div>
+                      <span className="text-[13px] text-[#5C5147]">
+                        Changes stay private until you save
+                      </span>
+                    </div>
+                    <div className="ml-auto flex items-center gap-2.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => router.push(`/earn/t/${user?.username}`)}
+                        className="rounded-full border border-[#E6DCC9] bg-transparent px-5 text-[14px] font-semibold text-[#221A14] hover:bg-[#F2EAD9]"
+                      >
+                        View profile
+                      </Button>
+                      <Button
+                        className={cn(
+                          'ph-no-capture rounded-full bg-[#C4502E] px-6 text-[14px] font-semibold whitespace-nowrap text-white transition hover:bg-[#A83F22]',
+                          isLoading && 'pointer-events-none opacity-50',
+                        )}
+                        type="submit"
+                        disabled={isLoading}
+                      >
+                        {isLoading ? (
+                          <span className="flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Saving…</span>
+                          </span>
+                        ) : (
+                          <span>Save changes</span>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
                 </form>
               </Form>
             </div>
@@ -1088,20 +1095,10 @@ export default function EditProfilePage({
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
-  const chapters = await prisma.chapter.findMany({
-    where: { active: true },
-    select: {
-      name: true,
-    },
-    orderBy: {
-      name: 'asc',
-    },
-  });
 
   return {
     props: {
       slug,
-      chapterNames: chapters.map((chapter) => chapter.name),
     },
   };
 };

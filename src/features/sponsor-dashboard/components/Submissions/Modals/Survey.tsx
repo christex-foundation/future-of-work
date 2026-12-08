@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog, { type Survey } from 'posthog-js';
+import posthog from '@/lib/analytics';
+import type { Survey } from 'posthog-js';
 import { useEffect, useState } from 'react';
 
 import BiCheck from '@/components/icons/BiCheck';
@@ -15,10 +16,7 @@ interface Props {
   setOpen: (open: boolean) => void;
 }
 
-const surveyId =
-  process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? '019ab633-f655-0000-0b82-5b7629cdb1c3'
-    : '019ab637-908f-0000-1e83-712ec6a82ca7';
+const surveyId = '019ab637-908f-0000-1e83-712ec6a82ca7';
 
 export function Survey({ open, setOpen }: Props) {
   const [score, setScore] = useState<number | null>(null);
@@ -76,7 +74,7 @@ export function Survey({ open, setOpen }: Props) {
                 transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
                 className="bg-[#F2EAD9] p-1"
               >
-                <div className="bg-[#FBF7EF] relative rounded-lg border-[0.09375rem] border-dashed border-[#1d1815]/30 p-5">
+                <div className="relative rounded-lg border-[0.09375rem] border-dashed border-[#1d1815]/30 bg-[#FBF7EF] p-5">
                   <button
                     type="button"
                     aria-label="Close survey"
@@ -88,7 +86,7 @@ export function Survey({ open, setOpen }: Props) {
                   <DialogHeader>
                     <DialogHeader className="font-serif font-medium text-[#1d1815]">
                       How likely are you to recommend other companies to use
-                      Superteam Earn?
+                      Future of Work?
                     </DialogHeader>
                   </DialogHeader>
                   <Rating

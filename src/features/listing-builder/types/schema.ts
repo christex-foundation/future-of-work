@@ -2,18 +2,17 @@ import { z } from 'zod';
 
 import { skillsArraySchema } from '@/interface/skills';
 import { BountyType, CompensationType, status } from '@/prisma/enums';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { canonicalizeRegionValue } from '@/utils/canonicalRegion';
 import { dayjs } from '@/utils/dayjs';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import {
   emailRegex,
   telegramRegex,
   twitterRegex,
 } from '@/features/social/utils/regex';
 
-import { type ListingFormData, type ValidationFields } from '.';
+import type { ListingFormData, ValidationFields } from '.';
 import {
   BONUS_REWARD_POSITION,
   DEADLINE_FORMAT,
@@ -42,14 +41,12 @@ interface ListingFormSchemaOptions {
   isEditing: boolean;
   isST: boolean;
   pastListing?: Listing;
-  hackathons?: HackathonModel[];
 }
 export const createListingFormSchema = ({
   isGod,
   isEditing,
   isST,
   pastListing,
-  hackathons,
 }: ListingFormSchemaOptions) => {
   const rewardsSchema = z
     .record(
@@ -144,7 +141,7 @@ export const createListingFormSchema = ({
           /^-*[a-z0-9]+(?:-[a-z0-9]+)*-*$/,
           'Slug should only contain lowercase alphabets, numbers, and hyphens',
         )
-        .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '')),
+        .transform((val) => val.replace(/^[-\s]+|[-\s]+$/g, '').toLowerCase()),
       // we cannot call slug check api here,
       // coz once slug is dirty, any field other change will also trigger this
       pocSocials: z
@@ -165,15 +162,7 @@ export const createListingFormSchema = ({
           },
         ),
       description: z.string().trim().min(1, 'Required'),
-      type: z
-        .nativeEnum(BountyType)
-        .default('bounty')
-        .refine((data) => {
-          if (data === 'hackathon') {
-            return !!hackathons && hackathons.length > 0;
-          }
-          return true;
-        }, 'Hackathon is not allowed for now'),
+      type: z.nativeEnum(BountyType).default('bounty'),
       region: z
         .string()
         .trim()
@@ -295,7 +284,6 @@ export const createListingFormSchema = ({
         (val) => (val === null || val === undefined ? false : val),
         z.boolean().default(false),
       ),
-      hackathonId: z.string().optional().nullable(),
 
       // values that will not be set on any API, but useful for response
       isPublished: z.boolean().optional().nullable(),
@@ -311,14 +299,13 @@ export const createListingFormSchema = ({
       sponsorId: z.string().optional().nullable(),
     })
     .superRefine((data, ctx) => {
-      createListingRefinements(data, ctx, hackathons);
+      createListingRefinements(data, ctx);
     });
 };
 
 export const createListingRefinements = async (
   data: ListingFormData,
   ctx: z.RefinementCtx,
-  hackathons?: HackathonModel[],
   pick?: ValidationFields,
 ) => {
   if (data.type === 'project') {
@@ -433,22 +420,6 @@ export const createListingRefinements = async (
           code: z.ZodIssueCode.custom,
           message: 'Maximum reward must be greater than minimum reward',
           path: ['maxRewardAsk'],
-        });
-      }
-    }
-  }
-
-  if (data.type === 'hackathon' && data.deadline && data.hackathonId) {
-    const currentHackathon = hackathons?.find((s) => s.id === data.hackathonId);
-    if (
-      !currentHackathon?.deadline ||
-      data.deadline !== new Date(currentHackathon?.deadline).toISOString()
-    ) {
-      if ((!!pick && pick.deadline) || !pick) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Hackathon deadline cannot be changed',
-          path: ['deadline'],
         });
       }
     }

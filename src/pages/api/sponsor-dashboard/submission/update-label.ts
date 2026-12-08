@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { addSpamPenaltyCredit } from '@/features/credits/utils/allocateCredits';
@@ -67,7 +68,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       firstSubmission.listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const differentListings = currentSubmissions.filter(
@@ -153,10 +155,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     }
   } catch (error: any) {
     logger.error(`Error occurred while updating submissions: ${error.message}`);
-    return res.status(500).json({
-      error: error.message,
-      message: 'Error occurred while updating the submissions.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

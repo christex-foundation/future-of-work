@@ -1,14 +1,16 @@
 import type { NextApiResponse } from 'next';
 import Papa from 'papaparse';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { dayjs } from '@/utils/dayjs';
 import { plainTextFromHtmlTurndown } from '@/utils/plainTextFromHtml';
 import { safeStringify } from '@/utils/safeStringify';
+import { getURL } from '@/utils/validUrl';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
@@ -40,7 +42,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       listingId,
     );
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     logger.debug(`Fetching submissions for listing ID: ${listingId}`);
@@ -81,7 +84,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       });
       return {
         'Sr no': i + 1,
-        'Profile Link': `https://superteam.fun/earn/t/${user.username}`,
+        'Profile Link': `${getURL()}earn/t/${user.username}`,
         Name: `${user.firstName} ${user.lastName}`,
         'Submission Link': submission.link || '',
         ...eligibility,
@@ -122,10 +125,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `User ${userId} unable to download CSV: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: error.message || error.toString(),
-      message: `Error occurred while exporting submissions of listing=${listingId}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

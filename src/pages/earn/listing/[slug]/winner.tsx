@@ -10,7 +10,7 @@ import { sortRank } from '@/utils/rank';
 import { getURL } from '@/utils/validUrl';
 
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
-import { type Listing, type Rewards } from '@/features/listings/types';
+import type { Listing, Rewards } from '@/features/listings/types';
 import { getListingTypeLabel } from '@/features/listings/utils/status';
 
 interface BountyDetailsProps {
@@ -43,10 +43,10 @@ function WinnerBounty({
     <Head>
       <title>{`${
         initialBounty?.title || 'Apply'
-      } by ${initialBounty?.sponsor?.name} | Superteam Earn Listing`}</title>
+      } by ${initialBounty?.sponsor?.name} | Future of Work Listing`}</title>
       <meta
         name="description"
-        content={`${getListingTypeLabel(initialBounty?.type ?? 'Bounty')} on Superteam Earn | ${
+        content={`${getListingTypeLabel(initialBounty?.type ?? 'Bounty')} on Future of Work | ${
           initialBounty?.sponsor?.name
         } is seeking freelancers and builders ${
           initialBounty?.title
@@ -57,21 +57,20 @@ function WinnerBounty({
       <meta property="og:image" content={`${image.toString()}`} />
       <meta
         property="og:title"
-        content={`${initialBounty?.title || 'Bounty'} | Superteam Earn`}
+        content={`${initialBounty?.title || 'Bounty'} | Future of Work`}
       />
       <meta
         name="twitter:title"
-        content={`${initialBounty?.title || 'Bounty'} | Superteam Earn`}
+        content={`${initialBounty?.title || 'Bounty'} | Future of Work`}
       />
-      <meta name="twitter:site" content="https://superteam.fun/earn" />
-      <meta name="twitter:creator" content="@SuperteamEarn" />
+      <meta name="twitter:site" content={`${getURL()}earn`} />
       <meta name="twitter:image" content={`${image.toString()}`} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="675" />
       <meta
         property="og:image:alt"
-        content={`Winners announced for ${initialBounty?.title || 'Listing'} by ${initialBounty?.sponsor?.name || 'Sponsor'} on Superteam Earn`}
+        content={`Winners announced for ${initialBounty?.title || 'Listing'} by ${initialBounty?.sponsor?.name || 'Sponsor'} on Future of Work`}
       />
       <meta property="og:type" content="website" />
       <meta name="robots" content="noindex, nofollow" />
@@ -108,6 +107,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const submissions: StrippedSubmission[] = [];
   try {
     bountyData = await getListingDetailsBySlug(String(slug));
+    if (!bountyData) {
+      return { notFound: true };
+    }
 
     let data = await getWinningSubmissionsByListingId(String(bountyData.id));
     data = data.filter((d) => d.winnerPosition !== BONUS_REWARD_POSITION);

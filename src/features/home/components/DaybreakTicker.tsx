@@ -1,4 +1,4 @@
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 
 /**
  * "Live now" activity ticker band for the /earn board.
@@ -34,7 +34,9 @@ export function DaybreakTicker({ items }: { items: EarnBounty[] }) {
         >
           {loop.map((item, i) => (
             <div key={i} className="mx-5 flex items-center gap-3">
-              <span className="font-semibold text-[#2C3A2E]">{item.sponsor}</span>
+              <span className="font-semibold text-[#2C3A2E]">
+                {item.sponsor}
+              </span>
               <span className="text-[#5C5147]">· {item.title}</span>
               <span className="font-semibold text-[#C4502E]">
                 {item.prizeLabel}

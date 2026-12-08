@@ -1,4 +1,5 @@
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
 import { USERNAME_PATTERN } from '@/features/talent/constants';
 
@@ -75,7 +76,7 @@ export async function fetchComments({
   const validUsernames = await prisma.user.findMany({
     where: {
       username: {
-        in: Array.from(mentionedUsernames),
+        in: Array.from(mentionedUsernames, lower),
       },
     },
     select: {

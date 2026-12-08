@@ -3,14 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 
-import { homeFeedQuery } from '@/features/feed/queries/home-feed';
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 import { recentEarnersQuery } from '@/features/listings/queries/recent-earners';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 export function EarnSidebar({ closingSoon }: { closingSoon: EarnBounty[] }) {
   const { data: earners } = useQuery(recentEarnersQuery);
-  const { data: feed } = useQuery(homeFeedQuery);
 
   const list = (
     (earners ?? []) as Array<{
@@ -21,8 +19,6 @@ export function EarnSidebar({ closingSoon }: { closingSoon: EarnBounty[] }) {
       rewardToken?: string;
     }>
   ).filter((e) => e.firstName);
-
-  const acts = (feed ?? []).filter((f) => f.user).slice(0, 4);
 
   return (
     <div
@@ -72,52 +68,7 @@ export function EarnSidebar({ closingSoon }: { closingSoon: EarnBounty[] }) {
         )}
       </div>
 
-      {/* PANEL 2 — Recent activity */}
-      <div className="rounded-2xl border border-[#E6DCC9] bg-white p-6">
-        <h4 className="font-serif text-[18px] font-medium text-[#221A14] mb-4 flex items-center gap-2.5">
-          <span className="inline-block size-[7px] rounded-full bg-[#C4502E]" />
-          Recent activity
-        </h4>
-        {acts.length ? (
-          acts.map((f, i) => {
-            const user = f.user!;
-            const action =
-              f.isWinner && f.listing.isWinnersAnnounced
-                ? f.listing.type === 'project'
-                  ? 'was selected'
-                  : 'just won a bounty'
-                : f.listing.type === 'project'
-                  ? 'applied to a project'
-                  : 'just submitted';
-            return (
-              <div key={i} className="flex items-start gap-3 py-2.5">
-                <div className="size-9 rounded-full bg-[#8FA37E] text-white grid place-items-center font-serif text-[13px] flex-none">
-                  {user.firstName[0]}
-                  {user.lastName[0]}
-                </div>
-                <p className="text-[13.5px] leading-snug text-[#5C5147]">
-                  <b className="text-[#221A14] font-semibold">
-                    {user.firstName} {user.lastName[0]}.
-                  </b>{' '}
-                  {action}
-                </p>
-              </div>
-            );
-          })
-        ) : (
-          <p className="text-[14px] text-[#5C5147]">
-            Activity shows up here as builders submit and win.
-          </p>
-        )}
-        <Link
-          href="/earn/feed"
-          className="mt-3 block text-[13px] font-semibold text-[#6B7A4F] hover:text-[#C4502E]"
-        >
-          View all activity →
-        </Link>
-      </div>
-
-      {/* PANEL 3 — Closing soon (forest-tinted) */}
+      {/* PANEL 2 — Closing soon (forest-tinted) */}
       {closingSoon.length === 0 ? null : (
         <div className="rounded-2xl border border-[#2C3A2E] bg-[#2C3A2E] text-[#FBF7EF] p-6">
           <h4 className="font-serif text-[18px] font-medium text-[#FBF7EF] mb-4 flex items-center gap-2.5">

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 
 import { cn } from '@/utils/cn';
@@ -34,7 +34,10 @@ function DrawerOverlay({
   return (
     <DrawerPrimitive.Overlay
       data-slot="drawer-overlay"
-      className={cn('fixed inset-0 z-60 bg-[#1c140e]/55 backdrop-blur-[2px]', className)}
+      className={cn(
+        'fixed inset-0 z-60 bg-[#1c140e]/55 backdrop-blur-[2px]',
+        className,
+      )}
       {...props}
     />
   );

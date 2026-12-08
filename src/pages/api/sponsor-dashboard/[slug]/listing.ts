@@ -1,10 +1,12 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
@@ -12,7 +14,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
   const params = req.query;
   const slug = params.slug as string;
-  const type = params.type as 'bounty' | 'project' | 'hackathon';
+  const type = params.type as 'bounty' | 'project';
 
   logger.debug(`Request query: ${safeStringify(params)}`);
 
@@ -39,7 +41,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     const result = await prisma.bounties.findFirst({
       where: {
-        slug,
+        slug: lower(slug),
         type,
         isActive: true,
       },
@@ -49,11 +51,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             name: true,
             logo: true,
             isVerified: true,
-            chapter: {
-              select: {
-                id: true,
-              },
-            },
           },
         },
         poc: {
@@ -62,19 +59,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             firstName: true,
             lastName: true,
             email: true,
-          },
-        },
-        Hackathon: {
-          select: {
-            altLogo: true,
-            startDate: true,
-            name: true,
-            description: true,
-            slug: true,
-            announceDate: true,
-            deadline: true,
-            id: true,
-            eligibility: true,
           },
         },
       },
@@ -127,10 +111,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       `Error fetching bounty with slug=${slug}:`,
       safeStringify(error),
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while fetching bounty with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

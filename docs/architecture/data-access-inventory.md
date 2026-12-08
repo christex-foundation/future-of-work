@@ -1,0 +1,553 @@
+# Data access inventory
+
+Updated: grants removed (cleanup PR 2). Hackathons and `/api/hello` removed (cleanup PR 3). Cleanup PR 4 deletes the activity feed, chapter page reads, and submission likes. Region filters use the static country list. Team invites moved from `/api/member-invites/*` to `/api/sponsor-dashboard/members/invite*`. Cleanup PR 7a is the kept-Earn Postgres baseline: `Comment.refId` is not a database foreign key; local talent no longer reads a chapter relation; payment recording still uses `Submission.paymentDetails`. The counts in the generation snapshot stay as recorded; deleted paths below are marked gone.
+
+Reference for [ADR-0028](../adr/0028-data-access-layer.md). The generation note below is the count on the tree that added this file. The domain table is the list after that removal.
+
+## How the list was generated
+
+A file is in this inventory when it statically imports the runtime client, dynamically imports it, constructs `PrismaClient`, or imports `mysql2`. Type-only imports from `@/prisma/client` or `@/prisma/models` are not the client and are not listed.
+
+```
+rg -l -g '*.ts' -g '*.tsx' -g '*.js' -g '*.mjs' -g '*.cjs' -g '!node_modules/**' -g '!.next/**' \
+  "from '@/prisma'|from \"@/prisma\"|mysql2/promise|new PrismaClient"
+```
+
+That command prints 205 paths. `src/app/healthz/route.ts` is the 206th. It loads the client with `import('@/prisma')`, which the static pattern misses. Call sites are matches of `prisma.` plus an identifier in those 206 files. The total on that tree is 488. Inner writes inside a `$transaction` callback use the callback argument and are not in the 488. Four files still open `$transaction`. ADR-0028 lists the earlier six, including two grants routes that are gone.
+
+Updated (ADR-0029): `scripts/cleanup/check-remove-list.mjs` scans `prisma.config.ts` for imports. It does not load the client. It is not in the 206. The old `docs/strip/check-strip.mjs` only mentioned `prisma.config` in a string.
+
+There is no `src/lib/server/data/` directory yet.
+
+## Domain summary
+
+| Domain | Files | Call sites | Ownership |
+| --- | --- | --- | --- |
+| images | 2 | 3 | User photo, sponsor logo, or listing description |
+| og | 1 | 4 | Submission or PoW owner, or the listing sponsor |
+| submissions | 17 | 37 | Applicant, or the listing's sponsor |
+| listings | 46 | 104 | Public catalog, or the listing's sponsor. GOD may bypass on publish |
+| sponsors | 22 | 49 | Sponsor team. Some actions require team ADMIN or GOD |
+| users | 16 | 40 | The user. GOD for sponsor switch and the DID resolution route |
+| comments | 4 | 11 | Author for delete. Listing point of contact for pin |
+| notifications | 5 | 13 | Signed public routes, or system context for delivery |
+| agents | 5 | 7 | Public registration. Signed-in user for claim |
+| auth | 8 | 18 | Builds the context. Not a product domain |
+| pow | 4 | — | Proof of work and its likes. The activity feed is gone |
+| credits | 3 | 22 | Ledger owner |
+| wallet | 3 | 4 | The user |
+| homepage | 7 | 17 | Public aggregates |
+| search | 1 | 4 | Public search |
+| pro | 3 | 8 | The user |
+| spam | 1 | 4 | The caller who disputes their own submission |
+| tokens | 1 | 6 | Reference data |
+| health | 1 | 1 | Public ping |
+| scripts | 10 | 0 | System context. `mysql2` today |
+| client | 1 | 0 | `src/prisma.ts` only |
+
+164 files. 374 call sites. The hackathon domain (15 files, 34 call sites) is gone. Line counts below are `wc -l` of the current file, not the future diff.
+
+## Images
+
+Ownership is mixed by `source`. `user` is the caller's own photo. `sponsor` is the current sponsor logo, and the route also requires team role `ADMIN` or `MEMBER`. `description` should be a listing the caller's sponsor owns.
+
+Gaps:
+
+- `src/app/api/image/delete/route.ts:110` allows a description delete for any user who has a sponsor membership. The listing lookup is not filtered by `sponsorId`. The 409 body returns `bountyTitle` and `bountyId` for any bounty whose description contains the public id.
+- `src/app/api/image/sign/route.ts:73` checks sponsor membership only when `source` is `description`. Sources `user` and `sponsor` get an upload signature for any signed-in user.
+
+Files: 2. Call sites: 3. Lines: 379.
+
+- `src/app/api/image/delete/route.ts` (2 calls, 243 lines)
+- `src/app/api/image/sign/route.ts` (1 call, 136 lines)
+
+## OG
+
+The write should be user-owned. A submission update is allowed for that submission's user, or for the sponsor of its listing. A PoW update is allowed for that PoW's user.
+
+`src/app/api/og/get/route.ts` does not import the client. It is out of this list.
+
+Gap:
+
+- `src/app/api/og/update/route.ts:141` loads a submission or a PoW by id and updates `ogImage` at line 87. The signed-in user id is not in the `where`. A missing id is 404. An id the caller does not own is updated.
+
+Files: 1. Call sites: 4. Lines: 174.
+
+- `src/app/api/og/update/route.ts` (4 calls, 174 lines)
+
+## Submissions
+
+Applicant create, update, and get are user-owned. `src/pages/api/submission/get.ts:21` already filters on `userId` and `listingId`. Review actions (label, notes, reject, winner, payment, export) are sponsor-team-owned through the listing. `GET /api/listings/submissions/[slug]` is a public read of announced winners. It returns public columns only (`src/pages/api/listings/submissions/[slug].ts:73`).
+
+`src/pages/api/agents/submissions/create.ts` and `src/pages/api/agents/submissions/update.ts` do not import the client. They call `createSubmission` and `updateSubmission`. They change in the same pull request as those functions.
+
+Gaps:
+
+- `src/features/auth/utils/checkListingSponsorAuth.ts:39` returns 404 when the listing is missing and 403 when `sponsorId` does not match (line 49). Notes, label, reject, and payment all use that helper after loading the submission by id. See `src/pages/api/sponsor-dashboard/submission/update-notes.ts:28`, `update-label.ts:40`, `reject.ts:38`, and `add-payment.ts:49`. A caller can tell a missing id from someone else's id.
+
+Files: 17. Call sites: 37. Lines: 2848.
+
+- `src/app/api/sponsor-dashboard/submissions/ai/commit-reviewed/route.ts` (5 calls, 305 lines)
+- `src/app/api/sponsor-dashboard/submissions/ai/unreviewed/route.ts` (1 call, 121 lines)
+- `src/pages/api/listings/[listingId]/submission-count.ts` (1 call, 46 lines)
+- `src/pages/api/listings/submissions/[slug].ts` (2 calls, 133 lines)
+- `src/pages/api/sponsor-dashboard/[slug]/submissions.ts` (1 call, 162 lines)
+- `src/pages/api/sponsor-dashboard/submission/add-payment.ts` writes `Submission.isPaid` and appends `paymentDetails`. The post-launch gate is off (cleanup PR 5, [ADR-0030](../adr/0030-payment-recording-in-our-database.md)).
+- `src/pages/api/sponsor-dashboard/submission/export.ts` (1 call, 133 lines)
+- `src/pages/api/sponsor-dashboard/submission/reject.ts` (2 calls, 125 lines)
+- `src/pages/api/sponsor-dashboard/submission/toggle-winner.ts` (4 calls, 347 lines)
+- `src/pages/api/sponsor-dashboard/submission/update-label.ts` (2 calls, 163 lines)
+- `src/pages/api/sponsor-dashboard/submission/update-notes.ts` (2 calls, 69 lines)
+- `src/pages/api/submission/check.ts` (1 call, 98 lines)
+- `src/pages/api/submission/create.ts` (4 calls, 185 lines)
+- `src/pages/api/submission/get.ts` (1 call, 51 lines)
+- `src/pages/api/submission/kyc/verify-completion.ts` (2 calls, 117 lines)
+- `src/pages/api/submission/update.ts` (4 calls, 158 lines)
+
+## Listings
+
+Active listings are a public catalog. Draft, publish, update, delete, unpublish, scout, and payment verification are sponsor-team-owned. GOD may publish without the current sponsor matching. The publish route computes `isNotGodUser` from `user.role !== "GOD"`.
+
+`src/app/api/sponsor-dashboard/listing/[id]/scout/route.ts` opens a transaction and runs `$executeRawUnsafe` (line 489) with MySQL `ON DUPLICATE KEY UPDATE`. New functions do not add raw SQL. `src/pages/api/listings/category-earnings.ts:36` and `src/pages/api/listings/[listingId]/related.ts:132` also use MySQL-shaped raw queries. `src/pages/earn/t/[slug]/index.tsx` has two `$queryRaw` calls.
+
+`GET /api/listings/live` calls `getPrivyToken` and continues when the token is missing (`src/pages/api/listings/live.ts:33`). It is a public route with an optional session. It is on the draft list.
+
+The dashboard listing read returns 403 when `sponsorId` does not equal `currentSponsorId` (`src/pages/api/sponsor-dashboard/[slug]/listing.ts`). The publish route is the GOD bypass named above.
+
+Gaps:
+
+- `getListingDetailsBySlug` filters on `slug` and `isActive` only (`src/pages/api/listings/details/[slug].ts:12`). It does not require `isPublished` or `isPrivate: false`. The list query does. A private or unpublished listing is readable by slug with no session. The route stays public. The query has to match the list filter.
+- `GET /api/sponsor-dashboard/listing/check-slug` has no session. `checkSlug` in `src/features/listing-builder/utils/getValidSlug.ts:17` reports whether any bounty uses that slug, including a draft. The route file does not import the client. It is not on the public list.
+- `POST /api/sponsor-dashboard/listing/email-estimate` has no session. It calls `getEmailEstimate` in `src/features/listing-builder/components/Form/Boost/server-queries.ts`, which does import the client, and returns a count. It is not on the public list.
+
+Files: 46. Call sites: 104. Lines: 10252.
+
+- `src/app/api/listings/bookmark/status/route.ts` (1 call, 67 lines)
+- `src/app/api/listings/bookmark/toggle/route.ts` (3 calls, 74 lines)
+- `src/app/api/listings/count/route.ts` (2 calls, 127 lines)
+- `src/app/api/listings/route.ts` (2 calls, 125 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/announce/route.ts` (7 calls, 505 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/delete/route.ts` (1 call, 63 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/publish/route.ts` (2 calls, 169 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/scout/invite/[userId]/route.ts` (3 calls, 105 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/scout/route.ts` (8 calls, 627 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/total-payments-made/route.ts` (1 call, 63 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/unpublish/route.ts` (4 calls, 163 lines)
+- `src/app/api/sponsor-dashboard/listing/[id]/update/route.ts` (2 calls, 115 lines)
+- `src/app/api/sponsor-dashboard/listing/draft/route.ts` (2 calls, 165 lines)
+- `src/app/api/sponsor-dashboard/listing/featured-posts/route.ts` (1 call, 18 lines)
+- `src/app/api/sponsor-dashboard/templates/[slug]/route.ts` (1 call, 55 lines)
+- `src/app/api/sponsor-dashboard/templates/route.ts` (1 call, 124 lines)
+- `src/features/listing-builder/components/Form/Boost/server-queries.ts` (2 calls, 88 lines)
+- `src/features/listing-builder/utils/contextBuilder.ts` (2 calls, 83 lines)
+- `src/features/listing-builder/utils/getValidSlug.ts` (2 calls, 101 lines)
+- `src/features/listing-builder/utils/listingTransformationPipe.ts` (1 call, 253 lines)
+- `src/features/listing-builder/utils/postListingSaveOperation.ts` (1 call, 235 lines)
+- `src/features/listing-builder/utils/sponsorVerification.ts` (3 calls, 201 lines)
+- `src/features/listing-builder/utils/winnerResets.ts` (5 calls, 148 lines)
+- `src/features/listings/utils/validateSubmissionRequest.ts` (2 calls, 65 lines)
+- `src/pages/api/listings/[listingId]/related.ts` (3 calls, 185 lines)
+- `src/pages/api/listings/[listingId]/winners.ts` (1 call, 69 lines)
+- `src/pages/api/listings/bookmarks.ts` (1 call, 61 lines)
+- `src/pages/api/listings/category-earnings.ts` (1 call, 78 lines)
+- `src/pages/api/listings/details/[slug].ts` (1 call, 102 lines)
+- `src/pages/api/listings/latest-active-slug.ts` (2 calls, 71 lines)
+- `src/pages/api/listings/live-opportunities.ts` (1 call, 47 lines)
+- `src/pages/api/listings/live.ts` (2 calls, 96 lines)
+- `src/pages/api/sponsor-dashboard/[slug]/listing.ts` (3 calls, 137 lines)
+- `src/pages/api/sponsor-dashboard/listings/index.ts` (1 call, 133 lines)
+- `src/pages/api/sponsor-dashboard/listings/is-create-allowed.ts` (1 call, 39 lines)
+- `src/pages/api/sponsor-dashboard/listings/verify-external-payment.ts` (4 calls, 328 lines)
+- `src/pages/earn/claim/[claimCode].tsx` (1 call, 643 lines)
+- `src/pages/earn/index.tsx` (3 calls, 223 lines)
+- `src/pages/earn/leaderboard/index.tsx` (4 calls, 308 lines)
+- `src/pages/earn/r/[slug].tsx` (2 calls, 616 lines)
+- `src/pages/earn/s/[slug].tsx` (1 call, 406 lines)
+- `src/pages/earn/t/[slug]/edit.tsx` (1 call, 1107 lines)
+- `src/pages/earn/t/[slug]/index.tsx` (8 calls, 1260 lines)
+
+## Sponsors
+
+Team membership, invites, and sponsor edits are sponsor-team-owned. Invite send allows GOD or team `ADMIN` (`src/pages/api/sponsor-dashboard/members/invite.ts`). Local talent still reads the sponsor `chapter` relation until the baseline reshape. Name and slug checks and the public sponsor page are public reads.
+
+`src/pages/api/sponsor-dashboard/members/invite-verify.ts` is public and gated by the invite token. The response includes the invited email. The token is the credential. It stays on the public list.
+
+`src/pages/api/sponsor-dashboard/local-talent/index.ts` uses `$queryRaw`. Chapter-table reads for region labels are gone.
+
+Files: 22. Call sites: 49. Lines: 2304.
+
+- `src/app/api/user-sponsors/route.ts` (1 call, 45 lines)
+- `src/features/sponsor-dashboard/utils/createSponsorEmailSettings.ts` (2 calls, 25 lines)
+- `src/pages/api/sponsor-dashboard/members/invite.ts` (team invite send)
+- `src/pages/api/sponsor-dashboard/members/invite-accept.ts` (team invite accept)
+- `src/pages/api/sponsor-dashboard/members/invite-verify.ts` (team invite verify)
+- `src/pages/api/sponsor-dashboard/local-talent/export.ts` (2 calls, 192 lines)
+- `src/pages/api/sponsor-dashboard/local-talent/index.ts` (2 calls, 147 lines)
+- `src/pages/api/sponsor-dashboard/members/index.ts` (2 calls, 71 lines)
+- `src/pages/api/sponsor-dashboard/members/remove.ts` (5 calls, 98 lines)
+- `src/pages/api/sponsor-dashboard/members/update-role.ts` (3 calls, 98 lines)
+- `src/pages/api/sponsor/verification.ts` (3 calls, 135 lines)
+- `src/pages/api/sponsors/check-name.ts` (1 call, 49 lines)
+- `src/pages/api/sponsors/check-slug.ts` (1 call, 49 lines)
+- `src/pages/api/sponsors/create.ts` (4 calls, 135 lines)
+- `src/pages/api/sponsors/edit.ts` (3 calls, 165 lines)
+- `src/pages/api/sponsors/index.ts` (1 call, 40 lines)
+- `src/pages/api/sponsors/list.ts` (3 calls, 123 lines)
+- `src/pages/api/sponsors/stats.ts` (5 calls, 131 lines)
+- `src/pages/api/sponsors/update-entity-name.ts` (1 call, 51 lines)
+- `src/pages/api/sponsors/usersponsor-details.ts` (3 calls, 110 lines)
+- `src/pages/earn/[sponsor]/index.tsx` (1 call, 103 lines)
+
+## Users
+
+Profile reads and writes are user-owned. GOD may set `currentSponsorId` (`src/pages/api/user/update.ts`). `hackathonId` is no longer an allowed update field. `src/pages/api/user/resolve-privy-dids.ts:2060` rejects any caller whose role is not `GOD` before it reads. That file is 2110 lines because it holds a hardcoded id list. The list stays out of this inventory. The pull request that moves it edits the two queries, not the list.
+
+`src/pages/api/user/pfps.ts` returns `id` and `photo` for any id, with no session (line 22). Profile photos are already public on listings. It is on the draft public list.
+
+`src/pages/api/user/referral/verify.ts:19` is a public invite check. It returns the inviter's id, name, and photo, and a remaining count. It is on the draft public list.
+
+`src/app/api/user/stats/route.ts:29` uses `$queryRaw`.
+
+Files: 16. Call sites: 40. Lines: 3533.
+
+- `src/app/api/user/complete-profile/route.ts` (8 calls, 314 lines)
+- `src/app/api/user/route.ts` (1 call, 47 lines)
+- `src/app/api/user/stats/route.ts` (1 call, 79 lines)
+- `src/features/talent/utils/generateUniqueRandomUsername.ts` (1 call, 51 lines)
+- `src/pages/api/user/create.ts` (3 calls, 144 lines)
+- `src/pages/api/user/edit.ts` (3 calls, 169 lines)
+- `src/pages/api/user/pfps.ts` (1 call, 43 lines)
+- `src/pages/api/user/referral/verify.ts` (2 calls, 47 lines)
+- `src/pages/api/user/resolve-privy-dids.ts` (2 calls, 2110 lines)
+- `src/pages/api/user/search.ts` (2 calls, 101 lines)
+- `src/pages/api/user/update-email-settings.ts` (4 calls, 70 lines)
+- `src/pages/api/user/update-survey.ts` (2 calls, 70 lines)
+- `src/pages/api/user/update.ts` (4 calls, 96 lines)
+- `src/pages/api/user/username.ts` (1 call, 56 lines)
+- `src/utils/referralCodeGenerator.ts` (2 calls, 35 lines)
+
+## Comments
+
+Delete is user-owned by `authorId`. Pin is the listing point of contact. `fetchComments` is a public read.
+
+`src/pages/api/agents/comments/create.ts` calls `createComment`. `src/pages/api/agents/comments/[id].ts` calls `fetchComments`. Neither file imports the client.
+
+Gaps:
+
+- `src/pages/api/comment/[id]/delete.ts:25` loads the comment by id, then returns 403 when `authorId` is not the caller (line 29).
+- `src/pages/api/comment/[id]/pin.ts:29` returns 404 when the comment is missing and 403 when the caller is not the point of contact (line 45).
+
+Files: 4. Call sites: 11. Lines: 506.
+
+- `src/features/comments/utils/fetchComments.ts` (3 calls, 120 lines)
+- `src/pages/api/comment/[id]/delete.ts` (3 calls, 57 lines)
+- `src/pages/api/comment/[id]/pin.ts` (2 calls, 89 lines)
+- `src/pages/api/comment/create.ts` (3 calls, 240 lines)
+
+## Notifications
+
+There is no notifications table access beyond email logs and email settings in these files. `deliverQueuedEmail` runs in the request when the queue URL is unset. It moves under `SystemAuthContext` with job `"email"`. `queueEmail.ts` does not import the client.
+
+`src/pages/api/email/unsubscribe.ts` checks an HMAC (line 32) and then writes. `src/pages/api/email/webhook/index.ts` checks the provider signature (line 110) and then writes. Both are public routes with their own credential. Manual welcome routes import an auth helper. They are not on the public list.
+
+Files: 5. Call sites: 13. Lines: 438.
+
+- `src/features/emails/utils/deliver-queued-email.ts` (1 call, 80 lines)
+- `src/pages/api/email/manual/welcome-sponsor.ts` (2 calls, 68 lines)
+- `src/pages/api/email/manual/welcome-talent.ts` (2 calls, 72 lines)
+- `src/pages/api/email/unsubscribe.ts` (3 calls, 68 lines)
+- `src/pages/api/email/webhook/index.ts` (5 calls, 150 lines)
+
+## Agents
+
+`POST /api/agents` creates a user and an agent with no session (`src/pages/api/agents/index.ts:66`). That is open registration. It is on the public list. The write is `registerAgent`, which takes no auth context. ADR-0028 names it next to the Privy lookup and the health ping. A job does not call it.
+
+`GET /api/agents` returns a short description and is public. Claim (`src/pages/api/agents/claim.ts`) is a signed-in user and opens a transaction. Listing and status routes under `src/pages/api/agents/` import an auth helper. The agent listing detail still filters on `isActive` and agent access, not on `isPublished` (`src/pages/api/agents/listings/details/[slug].ts:15`). There is no `Worker` in this tree. `queueAgent.ts` does not import the client.
+
+Files: 5. Call sites: 7. Lines: 535.
+
+- `src/pages/api/agents/claim.ts` (3 calls, 172 lines)
+- `src/pages/api/agents/index.ts` (1 call, 155 lines)
+- `src/pages/api/agents/listings/details/[slug].ts` (1 call, 108 lines)
+- `src/pages/api/agents/listings/live.ts` (1 call, 61 lines)
+- `src/pages/api/agents/status.ts` (1 call, 39 lines)
+
+## Auth
+
+These files build the context or check ownership. They are not a product domain. `withAuth`, `withSponsorAuth`, `getUserSession`, `getSponsorSession`, and `getAgentSession` become the only callers of `findActiveUserByPrivyDid`. `withAgentAuth` does not import the client today.
+
+`checkListingSponsorAuth` moves into `data/listings.ts`. `handleInvite.ts` opens a transaction and moves with sponsor invites.
+
+The separate X login route is gone (cleanup PR 5). `/api/auth/*` returns 404. Sign-in is Privy only.
+
+Files: 8. Call sites: 18. Lines: 740.
+
+- `src/features/auth/utils/checkListingSponsorAuth.ts` (1 call, 82 lines)
+- `src/features/auth/utils/getAgentSession.ts` (1 call, 64 lines)
+- `src/features/auth/utils/getSponsorSession.ts` (1 call, 121 lines)
+- `src/features/auth/utils/getUserSession.ts` (1 call, 74 lines)
+- `src/features/auth/utils/handleInvite.ts` (9 calls, 148 lines)
+- `src/features/auth/utils/withAuth.ts` (1 call, 46 lines)
+- `src/features/auth/utils/withSponsorAuth.ts` (1 call, 62 lines)
+## Proof of work
+
+The activity feed routes are deleted. Proof of work create, edit, and get stay. Likes go through `src/services/likeService.ts` for `poW` only. Submission likes are deleted.
+
+Gaps:
+
+- `src/pages/api/pow/get.ts:12` takes `userId` from the query string and returns every PoW column for that user (line 24). There is no session.
+
+- `src/pages/api/pow/create.ts`
+- `src/pages/api/pow/edit.ts`
+- `src/pages/api/pow/get.ts`
+- `src/services/likeService.ts`
+
+## Credits
+
+`allocateCredits.ts` writes the ledger (18 call sites, 11 of them mutations). That is the highest-risk read-write helper after payments. Callers must pass a user or system context, and the function scopes the ledger row to the user id it was given by that context, not by an unchecked argument. History is a user-owned read. `creditAggregate.ts` is a read helper.
+
+Files: 3. Call sites: 22. Lines: 480.
+
+- `src/app/api/user/credit/history/route.ts` (2 calls, 165 lines)
+- `src/features/credits/utils/allocateCredits.ts` (18 calls, 292 lines)
+- `src/features/credits/utils/creditAggregate.ts` (2 calls, 23 lines)
+
+## Wallet
+
+Activity, assets, and the signed-transaction route are user-owned. `src/app/api/wallet/create-signed-transaction/route.ts` is 455 lines. Its pull request moves the queries and leaves the signing code in the route.
+
+Files: 3. Call sites: 4. Lines: 563.
+
+- `src/app/api/wallet/activity/route.ts` (1 call, 55 lines)
+- `src/app/api/wallet/assets/route.ts` (1 call, 53 lines)
+- `src/app/api/wallet/create-signed-transaction/route.ts` (2 calls, 455 lines)
+
+## Homepage
+
+Counts, recent earners, stats, the sitemap, and the home page are public reads. `src/app/sitemap.ts` is 674 lines and `src/app/api/homepage/sponsor-stage/route.ts` is 668 lines. Each is its own pull request. Sponsor stage contains an auth marker, so confirm whether anonymous callers get a response before putting it on the public list. It is not on the draft list until that is confirmed.
+
+Files: 7. Call sites: 17. Lines: 1670.
+
+- `src/app/api/homepage/recent-earners/route.ts` (1 call, 74 lines)
+- `src/app/api/homepage/sponsor-count/route.ts` (1 call, 36 lines)
+- `src/app/api/homepage/sponsor-stage/route.ts` (4 calls, 668 lines)
+- `src/app/api/homepage/stats/route.ts` (3 calls, 86 lines)
+- `src/app/api/homepage/user-count/route.ts` (1 call, 38 lines)
+- `src/app/sitemap.ts` (6 calls, 674 lines)
+- `src/pages/index.tsx` (1 call, 94 lines)
+
+## Search
+
+`src/pages/api/search/[query].ts` is a public read. It has three `$queryRawUnsafe` calls (lines 156, 262, and 272). The pull request does not add raw SQL. If the search cannot be written with the Prisma query API, the pull request says so and waits for the engine decision.
+
+Files: 1. Call sites: 4. Lines: 293.
+
+- `src/pages/api/search/[query].ts` (4 calls, 293 lines)
+
+## Pro
+
+Upgrade is user-owned. `src/app/api/user/pro/upgrade/route.ts:53` uses `$queryRaw`. Perks import an auth helper. The pro listing page is a read.
+
+Files: 3. Call sites: 8. Lines: 289.
+
+- `src/app/api/pro/perks/route.ts` (2 calls, 44 lines)
+- `src/app/api/user/pro/upgrade/route.ts` (5 calls, 118 lines)
+- `src/pages/earn/t/[slug]/pro.tsx` (1 call, 127 lines)
+
+## Spam
+
+`src/app/api/spam-dispute/route.ts` imports an auth helper and still scopes the dispute to the caller's submission. Cleanup PR 5 writes a `Report` row of kind `SPAM_DISPUTE` through `createReport` before `addCreditDispute`. A failed insert returns 500 and does not record the credit dispute.
+
+Files: 1. Call sites: 4. Lines: 170.
+
+- `src/app/api/spam-dispute/route.ts` (4 calls, 170 lines)
+
+## Tokens
+
+`src/server/tokenList.ts` is reference data used by payment routes. It is not user-owned. Callers inside `data/` may read it. Route handlers stop importing the client from this file. The function takes no owner filter.
+
+Files: 1. Call sites: 6. Lines: 303.
+
+- `src/server/tokenList.ts` (6 calls, 303 lines)
+
+## Health
+
+`src/app/healthz/route.ts:17` dynamically imports `@/prisma` and runs `SELECT 1` (line 23). It is a public route. It calls `pingDatabase`. The Semgrep rule matches dynamic import because of this file.
+
+Files: 1. Call sites: 1. Lines: 38.
+
+- `src/app/healthz/route.ts` (1 call, 38 lines)
+
+## Scripts
+
+Ten scripts import `mysql2`. They have zero Prisma call sites. They are dev seeds. They call `data/` with `SystemAuthContext` and do not gain new `mysql2` calls. They are last in the sequence because the engine is not chosen.
+
+There is no cron route and no admin package. GOD checks are in the user, sponsor, and listing files above.
+
+Files: 10. Call sites: 0. Lines: 2080.
+
+- `scripts/read-bounties.mjs` (0 calls, 29 lines)
+- `scripts/seed-bounty-templates.mjs` (0 calls, 297 lines)
+- `scripts/seed-feed-pow.mjs` (0 calls, 134 lines)
+- `scripts/seed-listings.mjs` (0 calls, 615 lines)
+- `scripts/seed-project-templates.mjs` (0 calls, 403 lines)
+- `scripts/seed-requirements.mjs` (0 calls, 86 lines)
+- `scripts/seed-submissions.mjs` (0 calls, 217 lines)
+- `scripts/unseed-feed-pow.mjs` (0 calls, 37 lines)
+- `scripts/unseed-listings.mjs` (0 calls, 58 lines)
+- `scripts/update-bounty-descriptions.mjs` (0 calls, 204 lines)
+
+## Client
+
+`src/prisma.ts` constructs the client. It stays. Domain modules are the only other importers when the move is done. The file also selects the PlanetScale adapter for that provider. The data functions do not branch on the adapter.
+
+Files: 1. Call sites: 0. Lines: 57.
+
+- `src/prisma.ts` (0 calls, 57 lines)
+
+## Pull request sequence
+
+Each row is one pull request into `develop`. One domain per pull request. The line count is the sum of current file lengths, which is the upper bound. The cap is about 400 non-test lines of diff. A file longer than 400 lines is its own pull request, and the diff changes the query.
+
+The first row is not a domain. Images need a context type and a session reader that loads `role` and `currentSponsorId`. Putting that in a pull request with no caller would add a type nobody uses. It lands with the Semgrep rule, before the image routes, so the image pull request is the first domain and stays under the cap.
+
+| # | Domain | Files | Lines |
+| --- | --- | --- | --- |
+| 1 | auth | `withAuth.ts`, `withSponsorAuth.ts`, `getUserSession.ts`, `getSponsorSession.ts`, `getAgentSession.ts`, new `public-routes.ts`, Semgrep rule, public-route test | 367 plus the new files |
+| 2 | images | `src/app/api/image/delete/route.ts` | 243 |
+| 3 | images | `src/app/api/image/sign/route.ts` | 136 |
+| 4 | og | `src/app/api/og/update/route.ts` | 174 |
+| 5 | submissions | `submission/create.ts`, `agents/submissions/create.ts` | 185 + 109 = 294 |
+| 6 | submissions | `submission/update.ts`, `agents/submissions/update.ts`, `submission/get.ts` | 158 + 116 + 51 = 325 |
+| 7 | submissions | `submission/check.ts`, `submission/kyc/verify-completion.ts` | 98 + 117 = 215 |
+| 8 | submissions | `update-notes.ts`, `update-label.ts`, `reject.ts` | 69 + 163 + 125 = 357 |
+| 9 | submissions | `toggle-winner.ts` | 347 |
+| 10 | submissions | `add-payment.ts` | 215 |
+| 11 | submissions | `submissions/ai/commit-reviewed/route.ts` | 305 |
+| 12 | submissions | `submissions/ai/unreviewed/route.ts`, `sponsor-dashboard/[slug]/submissions.ts` | 121 + 162 = 283 |
+| 13 | submissions | `listings/submissions/[slug].ts`, `listings/[listingId]/submission-count.ts` | 133 + 46 = 179 |
+| 14 | submissions | `submission/export.ts` | 133 |
+| 15 | submissions | `submission/export.ts` | CSV export kept. Sheets export is gone (cleanup PR 5) |
+| 16 | credits | `allocateCredits.ts`, `creditAggregate.ts` | 292 + 23 = 315 |
+| 24 | listings | `listing/[id]/delete`, `unpublish`, `listing/draft` | 63 + 163 + 165 = 391 |
+| 25 | listings | `publish`, `listing/[id]/update`, `listings/is-create-allowed.ts` | 169 + 115 + 39 = 323 |
+| 26 | listings | `listing/[id]/announce/route.ts` | 505, query only |
+| 27 | listings | `listing/[id]/scout/route.ts` | 627, query only |
+| 28 | listings | `scout/invite/[userId]/route.ts`, `total-payments-made/route.ts` | 105 + 63 = 168 |
+| 29 | listings | `listings/verify-external-payment.ts` | 328 |
+| 30 | listings | `winnerResets.ts`, `postListingSaveOperation.ts` | 148 + 235 = 383 |
+| 31 | listings | `reports.ts` | `createReport` in `src/lib/server/data/reports.ts`. No read path |
+| 32 | listings | `sponsorVerification.ts`, `getValidSlug.ts` | 201 + 101 = 302 |
+| 33 | sponsors | `members/remove.ts`, `members/update-role.ts`, `members/index.ts`, `createSponsorEmailSettings.ts` | 98 + 98 + 71 + 25 = 292 |
+| 34 | sponsors | `sponsors/create.ts`, `sponsors/edit.ts`, `update-entity-name.ts` | 135 + 165 + 51 = 351 |
+| 35 | sponsors | `members/invite.ts`, `handleInvite.ts` | team invite send |
+| 36 | comments | `comment/create.ts`, `agents/comments/create.ts`, `agents/comments/[id].ts` | 240 + 56 + 51 = 347 |
+| 37 | comments | `comment/[id]/delete.ts`, `comment/[id]/pin.ts`, `fetchComments.ts` | 57 + 89 + 120 = 266 |
+| 38 | feed | `pow/create.ts`, `pow/edit.ts`, `likeService.ts` | 88 + 132 + 100 = 320 |
+| 39 | users | `user/update.ts`, `update-survey.ts`, `update-email-settings.ts` | 96 + 70 + 70 = 236 |
+| 40 | users | `user/edit.ts`, `user/username.ts`, `referralCodeGenerator.ts` | 169 + 56 + 35 = 260 |
+| 41 | users | `user/create.ts`, `refreshUserMembershipLevel.ts`, `generateUniqueRandomUsername.ts` | 144 + 101 + 51 = 296 |
+| 42 | users | `user/complete-profile/route.ts` | 314 |
+| 43 | wallet | `wallet/create-signed-transaction/route.ts` | 455, query only |
+| 44 | agents | `agents/claim.ts`, `agents/index.ts` | 172 + 155 = 327 |
+| 45 | spam | `spam-dispute/route.ts` | Writes `Report` then the credit dispute |
+| 46 | pro | `user/pro/upgrade/route.ts`, `pro/perks/route.ts` | 118 + 44 = 162 |
+
+Reads follow, still one domain per pull request, binned under 400 file-lines. Files already named above are not repeated.
+
+| # | Domain | Files | Lines |
+| --- | --- | --- | --- |
+| 51 | listings | `bookmark/toggle`, `bookmark/status`, `bookmarks.ts` | 74 + 67 + 61 = 202 |
+| 52 | listings | `listings/route.ts`, `listings/count/route.ts` | 125 + 127 = 252 |
+| 53 | listings | `contextBuilder.ts`, `server-queries.ts`, `listingTransformationPipe.ts` | 83 + 88 + 253 = 424, drop the pipe file into the next row if needed |
+| 54 | listings | `validateSubmissionRequest.ts`, `featured-posts`, `templates/route.ts`, `templates/[slug]` | 65 + 18 + 124 + 55 = 262 |
+| 55 | listings | `details/[slug].ts`, `live.ts`, `live-opportunities.ts`, `latest-active-slug.ts`, `winners.ts` | 102 + 96 + 47 + 71 + 69 = 385 |
+| 56 | listings | `related.ts`, `category-earnings.ts`, `sponsor-dashboard/[slug]/listing.ts`, `listings/index.ts` | 185 + 78 + 137 + 133 = 533, two pull requests at `related.ts` plus the rest (348) |
+| 57 | listings | `earn/index.tsx` | 223 |
+| 58 | listings | `earn/leaderboard/index.tsx` | 308 |
+| 59 | listings | region pages | gone (cleanup PR 4) |
+| 60 | listings | `earn/s/[slug].tsx` | 406, query only |
+| 61 | listings | `earn/r/[slug].tsx` | 616, query only |
+| 62 | listings | `earn/claim/[claimCode].tsx` | 643, query only |
+| 63 | listings | `earn/t/[slug]/edit.tsx` | 1107, query only |
+| 64 | listings | `earn/t/[slug]/index.tsx` | 1260, query only |
+| 65 | sponsors | `sponsors/check-name.ts`, `check-slug.ts`, `sponsors/index.ts`, `user-sponsors/route.ts`, `members/invite-verify.ts` | public reads and the invite token |
+| 66 | sponsors | `sponsors/list.ts`, `sponsors/stats.ts`, `usersponsor-details.ts` | 123 + 131 + 110 = 364 |
+| 67 | sponsors | `sponsor/verification.ts`, `chapters/[chapterId]/core-members.ts`, `earn/[sponsor]/index.tsx` | 135 + 80 + 103 = 318 |
+| 68 | sponsors | `local-talent/index.ts`, `local-talent/export.ts` | 147 + 192 = 339 |
+| 71 | sponsors | `chapterRegion.ts` | gone (cleanup PR 4) |
+| 72 | users | `user/route.ts`, `user/stats/route.ts`, `user/search.ts`, `user/pfps.ts`, `referral/verify.ts` | 47 + 79 + 101 + 43 + 47 = 317 |
+| 73 | users | `resolve-privy-dids.ts` | 2110, the two queries only |
+| 74 | pow | `pow/get.ts` | proof of work read. Homepage feed is gone |
+| 75 | feed | `feed/[type]/[id]/get.ts` | gone (cleanup PR 4) |
+| 76 | feed | `feed/get.ts` | gone (cleanup PR 4) |
+| 85 | credits | `user/credit/history/route.ts` | 165 |
+| 86 | wallet | `wallet/activity/route.ts`, `wallet/assets/route.ts` | 55 + 53 = 108 |
+| 87 | agents | `agents/listings/details/[slug].ts`, `agents/listings/live.ts`, `agents/status.ts` | 108 + 61 + 39 = 208 |
+| 88 | auth | `/api/auth/*` | Gone (cleanup PR 5). Returns 404 |
+| 89 | homepage | `recent-earners`, `sponsor-count`, `stats`, `user-count`, `pages/index.tsx` | 74 + 36 + 101 + 38 + 94 = 343 |
+| 90 | homepage | `homepage/sponsor-stage/route.ts` | 668, query only |
+| 91 | homepage | `src/app/sitemap.ts` | 674, query only |
+| 92 | search | `search/[query].ts` | 293 |
+| 93 | pro | `earn/t/[slug]/pro.tsx` | 127 |
+| 94 | tokens | `src/server/tokenList.ts` | 303 |
+| 95 | health | `src/app/healthz/route.ts` | 38 |
+| 96 | scripts | `read-bounties.mjs`, `unseed-listings.mjs`, `seed-requirements.mjs` | feed seed scripts are gone |
+| 97 | scripts | `seed-submissions.mjs` | 217 |
+| 98 | scripts | `update-bounty-descriptions.mjs` | 204 |
+| 99 | scripts | `seed-bounty-templates.mjs` | 297 |
+| 100 | scripts | `seed-project-templates.mjs` | 403, query only |
+| 101 | scripts | `seed-listings.mjs` | 615, query only |
+
+Rows 53 and 56 are the bins that can cross 400 on file length. Split them on the file boundary named in the row before opening the pull request. `src/features/listing-builder/utils/listingTransformationPipe.ts` is the file to move out of row 53.
+
+## Draft public route list
+
+This is the starting contents of `src/lib/server/public-routes.ts`. A route not listed requires a session. Listed routes may still check a signature, a token, or an optional session.
+
+| Method | Path | Why it is public |
+| --- | --- | --- |
+| GET | `/api/listings/count` | Catalog counts. Optional session for bookmarks and region |
+| GET | `/api/listings/live` | Catalog. Optional session for region |
+| GET | `/api/listings/live-opportunities` | Catalog |
+| GET | `/api/listings/details/[slug]` | Public listing page. The query must also require published and not private |
+| GET | `/api/listings/[listingId]/winners` | Announced winners |
+| GET | `/api/listings/[listingId]/submission-count` | Count |
+| GET | `/api/listings/submissions/[slug]` | Announced winners, public columns |
+| GET | `/api/listings/category-earnings` | Aggregate |
+| POST | `/api/sponsor-dashboard/listing/featured-posts` | Returns a count |
+| GET | `/api/sponsor-dashboard/templates` | Active templates |
+| GET | `/api/sponsor-dashboard/templates/[slug]` | One template |
+| GET | `/api/sponsors/check-name` | Name availability |
+| GET | `/api/sponsors/check-slug` | Slug availability |
+| GET | `/api/homepage/recent-earners` | Aggregate |
+| GET | `/api/homepage/sponsor-count` | Aggregate |
+| GET | `/api/homepage/stats` | Aggregate |
+| GET | `/api/homepage/user-count` | Aggregate |
+| GET | `/api/homepage/feed` | Gone (cleanup PR 4). Returns 404 |
+| GET | `/api/comment/[id]` | Public comments. `src/pages/api/comment/[id]/index.ts` calls `fetchComments` and does not import the client |
+| GET | `/api/feed/get` | Gone (cleanup PR 4). Returns 404 |
+| GET | `/api/feed/[type]/[id]` | Gone (cleanup PR 4). Returns 404 |
+| GET | `/api/user/pfps` | `id` and `photo` only |
+| GET | `/api/user/referral/verify` | Invite code check |
+| POST | `/api/user/referral/verify` | Invite code check |
+| GET | `/api/email/unsubscribe` | HMAC, not a session |
+| POST | `/api/email/unsubscribe` | HMAC, not a session |
+| POST | `/api/email/webhook` | Provider signature |
+| GET | `/api/agents` | Short description |
+| POST | `/api/agents` | Open registration |
+| GET | `/api/sponsor-dashboard/members/invite-verify` | Invite token. `/api/member-invites/verify` is gone |
+| GET | `/healthz` | `SELECT 1` |
+| GET | `/api/server-time` | Timestamp. No database |
+| GET | `/api/wallet/price` | Token price. No database |
+| GET | `/api/pro/perks` | Perk catalog. Optional session gates `ctaLink` |
+| POST | `/api/report-listing` | Writes one `Report` row (`LISTING`) through `createReport`. No session |
+| GET | `/sitemap` | Sitemap |
+| GET | `/api/auth/[...nextauth]` | Gone (cleanup PR 5). Returns 404 |
+| POST | `/api/auth/[...nextauth]` | Gone (cleanup PR 5). Returns 404 |
+
+These routes have no session and are not on the list. Their pull requests add a real owner check or a real aggregate. They do not get a public entry to silence the test.
+
+- `GET /api/pow/get`. Returns PoW rows for any `userId` query parameter.
+
+`src/pages/api/listings/live.ts` is listed even though it calls `getPrivyToken`. The token is optional. The public list is the source of truth, not the presence of an auth import.

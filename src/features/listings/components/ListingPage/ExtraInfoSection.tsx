@@ -1,16 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
-import { type ParentSkills } from '@/interface/skills';
+import type { ParentSkills } from '@/interface/skills';
 import { dayjs } from '@/utils/dayjs';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
-
-import type { ListingHackathon } from '../../types';
-import { getCombinedRegion, getRegionSlug } from '../../utils/region';
+import { getRegionSlug } from '../../utils/region';
 
 interface ExtraInfoSectionProps {
   skills?: ParentSkills[];
@@ -18,10 +14,7 @@ interface ExtraInfoSectionProps {
   pocSocials?: string | undefined;
   region?: string | undefined;
   commitmentDate?: string | undefined;
-  Hackathon?: ListingHackathon;
-  isGrant?: boolean;
   hideWinnerAnnouncement?: boolean;
-  isFndnPaying?: boolean;
 }
 
 const labelClass =
@@ -30,28 +23,18 @@ const bodyClass = 'text-[14px] leading-relaxed text-[#3a322a]';
 
 export function ExtraInfoSection({
   skills,
-  Hackathon,
   requirements,
   pocSocials,
   region,
   commitmentDate,
-  isGrant = false,
   hideWinnerAnnouncement = false,
-  isFndnPaying = false,
 }: ExtraInfoSectionProps) {
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-  const regionObject = getCombinedRegion(region || '', false, chapters);
-  const regionDisplayName =
-    regionObject?.displayValue || regionObject?.name || region;
-
   const hasRegion = !!region && region !== 'Global';
   const hasSkills = !!skills && skills.length > 0;
   const hasContent =
     hasRegion ||
-    !!Hackathon ||
     !!requirements ||
     hasSkills ||
-    isFndnPaying ||
     !!pocSocials ||
     (!!commitmentDate && !hideWinnerAnnouncement);
 
@@ -61,32 +44,16 @@ export function ExtraInfoSection({
     <div className="flex w-full flex-col gap-7 rounded-2xl border border-[#E6DCC9] bg-white p-5">
       {hasRegion && (
         <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>REGIONAL {isGrant ? 'GRANT' : 'LISTING'}</p>
+          <p className={labelClass}>REGIONAL LISTING</p>
           <p className={bodyClass}>
-            This {isGrant ? 'grant' : 'listing'} is only open for people in{' '}
+            This listing is only open for people in{' '}
             <Link
-              href={`/earn/regions/${getRegionSlug(region!, chapters)}`}
+              href={`/earn/opportunities/${getRegionSlug(region!)}`}
               className="font-semibold text-[#C4502E] hover:underline"
             >
               {region}
             </Link>
           </p>
-        </div>
-      )}
-
-      {Hackathon && (
-        <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>{Hackathon.name?.toUpperCase()} TRACK</p>
-          <p className={bodyClass}>{Hackathon.description}</p>
-          <a
-            className="flex items-center font-medium text-[#C4502E]"
-            href={`/earn/hackathon/${Hackathon.name?.toLowerCase()}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View all tracks
-            <ExternalLink className="mx-1 mb-0.5 inline h-4 w-4" />
-          </a>
         </div>
       )}
 
@@ -111,26 +78,6 @@ export function ExtraInfoSection({
               </Link>
             ))}
           </div>
-        </div>
-      )}
-
-      {isFndnPaying && (
-        <div className="flex w-full flex-col items-start gap-2">
-          <p className={labelClass}>KYC REQUIRED</p>
-          <p className={bodyClass}>
-            {hasRegion ? (
-              <>
-                Winners will be required to complete KYC from{' '}
-                {regionDisplayName || 'their region'} to receive their prize
-                money.
-              </>
-            ) : (
-              <>
-                Winners will be required to complete KYC to receive their prize
-                money.
-              </>
-            )}
-          </p>
         </div>
       )}
 
@@ -159,8 +106,8 @@ export function ExtraInfoSection({
         <div className="flex w-full flex-col items-start gap-2">
           <p className={labelClass}>WINNER ANNOUNCEMENT BY</p>
           <p className={bodyClass}>
-            {dayjs(commitmentDate).format('MMMM DD, YYYY')} — as scheduled by the
-            sponsor.
+            {dayjs(commitmentDate).format('MMMM DD, YYYY')} — as scheduled by
+            the sponsor.
           </p>
         </div>
       )}

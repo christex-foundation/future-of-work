@@ -1,20 +1,24 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
-import {
-  type BountiesAi,
-  type BountySubmissionAi,
-  type ProjectApplicationAi,
+import type {
+  BountiesAi,
+  BountySubmissionAi,
+  ProjectApplicationAi,
 } from '@/features/listings/types';
 
 export const maxDuration = 300;
 
-export async function GET(request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: NextRequest,
+) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   if (!id || typeof id !== 'string') {
@@ -110,12 +114,6 @@ export async function GET(request: NextRequest) {
     logger.error(`Error occurred while retrieving unreviewed submissions`, {
       id,
     });
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while retrieving unreviewed submissions`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

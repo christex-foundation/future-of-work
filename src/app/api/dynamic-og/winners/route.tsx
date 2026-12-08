@@ -2,11 +2,20 @@ import { ImageResponse } from 'next/og';
 
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import type { SubmissionWithUser } from '@/interface/submission';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { convertToJpegUrl } from '@/utils/cloudinary';
-import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import { formatString, loadOgFont } from '@/utils/ogHelpers';
 import { nthLabelGenerator } from '@/utils/rank';
 
-import { type Rewards } from '@/features/listings/types';
+import type { Rewards } from '@/features/listings/types';
+
+const DYNAMIC_OG_WINNERS_PATH = '/api/dynamic-og/winners';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_WINNERS_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_WINNERS_PATH} must stay on the public-route list`,
+  );
+}
 
 const formatter = new Intl.NumberFormat('en-US', {
   style: 'decimal',
@@ -144,7 +153,7 @@ export async function GET(request: Request) {
         '',
       )}Winners Winner ${token || 'USD'} ${Object.values(rewards).join('')}`;
 
-    const interSemiBold = await loadGoogleFont('Inter:wght@600', allText);
+    const interSemiBold = await loadOgFont('Inter:wght@600', allText);
 
     return new ImageResponse(
       <div
@@ -317,7 +326,7 @@ export async function GET(request: Request) {
                 width: '200px',
                 display: 'flex',
               }}
-              alt="ST Earn Logo"
+              alt="Future of Work Logo"
               src={'/logo/st-earn-white.svg'}
             />
           </div>
@@ -330,7 +339,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (err: any) {
-    console.log(`${err.message}`);
+    logger.info(`${err.message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });

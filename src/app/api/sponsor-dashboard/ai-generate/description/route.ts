@@ -1,12 +1,14 @@
 import { openrouter } from '@openrouter/ai-sdk-provider';
 import { convertToModelMessages, streamText } from 'ai';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
-import logger from '@/lib/logger';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -15,7 +17,9 @@ import { autoGenerateChatSchema } from '@/features/listing-builder/components/Au
 
 import { getDescriptionPrompt } from './prompts';
 
-export async function POST(req: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
+  req: NextRequest,
+) {
   try {
     const session = await getSponsorSession(await headers());
 
@@ -39,14 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = await autoGenerateChatSchema.parseAsync(await req.json());
-    const {
-      messages,
-      listingType,
-      company,
-      token,
-      tokenUsdAmount,
-      hackathonName,
-    } = parsed;
+    const { messages, listingType, company, token, tokenUsdAmount } = parsed;
     logger.debug('Request body: ', safeStringify(parsed));
 
     const tokenMetadata = await getTokenBySymbol(token, {
@@ -58,7 +55,6 @@ export async function POST(req: NextRequest) {
       token,
       tokenName: tokenMetadata?.tokenName,
       tokenUsdAmount,
-      hackathonName,
     });
 
     const result = streamText({
@@ -76,7 +72,7 @@ export async function POST(req: NextRequest) {
       messages: convertToModelMessages(messages),
       headers: {
         'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL,
-        'X-Title': 'Superteam Earn - AI Listing Builder',
+        'X-Title': 'Future of Work - AI Listing Builder',
       },
     });
 
@@ -96,18 +92,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    logger.error('Error generating description:', safeStringify(error));
-    const errorMessage =
-      error instanceof Error ? error.message : 'An unknown error occurred';
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to generate description',
-        details: errorMessage,
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

@@ -1,6 +1,5 @@
 import { TooltipArrow } from '@radix-ui/react-tooltip';
 import { useMutation } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import {
   AlertTriangle,
   Check,
@@ -10,7 +9,6 @@ import {
   ExternalLink,
   MoreVertical,
   Pencil,
-  Sheet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -32,9 +30,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Tooltip } from '@/components/ui/tooltip';
-import { JTTG } from '@/constants/Telegram';
 import { useDisclosure } from '@/hooks/use-disclosure';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { SubmissionLabels, SubmissionStatus } from '@/prisma/enums';
 import { useUser } from '@/store/user';
@@ -42,7 +39,7 @@ import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
 import { BoostButton } from '@/features/listing-builder/components/Form/Boost/BoostButton';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { isDeadlineOver } from '@/features/listings/utils/deadline';
 import { getColorStyles } from '@/features/listings/utils/getColorStyles';
 import { getListingIcon } from '@/features/listings/utils/getListingIcon';
@@ -50,14 +47,12 @@ import { getListingStatus } from '@/features/listings/utils/status';
 import { ProBadge } from '@/features/pro/components/ProBadge';
 import { VerifyPaymentModal } from '@/features/sponsor-dashboard/components/Modals/VerifyPayment';
 
-import { ExportSheetsModal } from '../Modals/ExportSheetsModal';
 import { UnpublishModal } from '../Modals/UnpublishModal';
 import AiReviewBountiesSubmissionsModal from './Modals/AiReviewBounties';
 import AiReviewProjectApplicationsModal from './Modals/AiReviewProjects';
 
 interface Props {
   bounty: Listing | undefined;
-  isHackathonPage?: boolean;
   remainings: { podiums: number; bonus: number } | null;
   submissions: SubmissionWithUser[];
   onWinnersAnnounceOpen: () => void;
@@ -66,7 +61,6 @@ interface Props {
 
 export const SubmissionHeader = ({
   bounty,
-  isHackathonPage = false,
   remainings,
   submissions,
   onWinnersAnnounceOpen,
@@ -87,12 +81,6 @@ export const SubmissionHeader = ({
     onClose: unpublishOnClose,
   } = useDisclosure();
 
-  const {
-    isOpen: exportSheetsIsOpen,
-    onOpen: exportSheetsOnOpen,
-    onClose: exportSheetsOnClose,
-  } = useDisclosure();
-
   const handleVerifyPayment = () => {
     verifyPaymentOnOpen();
   };
@@ -101,11 +89,6 @@ export const SubmissionHeader = ({
 
   const bountyStatus = getListingStatus(bounty);
   const isProject = bounty?.type === 'project';
-
-  const afterAnnounceDate =
-    bounty?.type === 'hackathon'
-      ? dayjs().isAfter(bounty?.Hackathon?.announceDate)
-      : true;
 
   const exportMutation = useMutation({
     mutationFn: async () => {
@@ -182,29 +165,17 @@ export const SubmissionHeader = ({
   };
 
   const getEditText = () => {
-    if (bounty?.type === 'grant') return null;
     if (bounty?.type === 'bounty') return 'Edit Bounty';
     if (bounty?.type === 'project') return 'Edit Project';
-    if (bounty?.type === 'hackathon') return 'Edit Track';
     return 'Edit';
   };
 
   const getListingUrl = () => {
-    if (bounty?.type === 'grant') {
-      return `${getURL()}earn/grants/${bounty.slug}`;
-    }
     return `${getURL()}earn/listing/${bounty?.slug}`;
   };
 
   const pastDeadline = isDeadlineOver(bounty?.deadline);
-  const isCoreMember = user?.people?.type?.toUpperCase() === 'CORE';
-  const canCoreMemberEditInReview = Boolean(
-    isCoreMember &&
-    bounty?.isPublished &&
-    !bounty?.isWinnersAnnounced &&
-    pastDeadline &&
-    bounty?.type !== 'grant',
-  );
+  const canCoreMemberEditInReview = false;
 
   const totalPodiumSpots = remainings
     ? remainings.podiums + remainings.bonus
@@ -253,35 +224,23 @@ export const SubmissionHeader = ({
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 text-[#6B5E50]">
-              {!isHackathonPage && (
-                <>
-                  <DropdownMenuItem
-                    disabled={exportMutation.isPending}
-                    onClick={() => exportSubmissionsCsv()}
-                    className="cursor-pointer"
-                  >
-                    {exportMutation.isPending ? (
-                      <>
-                        <span className="loading loading-spinner" />
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="size-4" />
-                        Export CSV
-                      </>
-                    )}
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem
-                    onClick={exportSheetsOnOpen}
-                    className="cursor-pointer"
-                  >
-                    <Sheet className="size-4" />
-                    Export to Google Sheets
-                  </DropdownMenuItem>
-                </>
-              )}
+              <DropdownMenuItem
+                disabled={exportMutation.isPending}
+                onClick={() => exportSubmissionsCsv()}
+                className="cursor-pointer"
+              >
+                {exportMutation.isPending ? (
+                  <>
+                    <span className="loading loading-spinner" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="size-4" />
+                    Export CSV
+                  </>
+                )}
+              </DropdownMenuItem>
 
               <DropdownMenuItem
                 onClick={() =>
@@ -302,19 +261,16 @@ export const SubmissionHeader = ({
               </DropdownMenuItem>
 
               {!!(
-                (user?.role === 'GOD' && bounty?.type !== 'grant') ||
-                (bounty?.isPublished &&
-                  !pastDeadline &&
-                  bounty.type !== 'grant') ||
+                user?.role === 'GOD' ||
+                (bounty?.isPublished && !pastDeadline) ||
                 canCoreMemberEditInReview
               ) &&
-                !isHackathonPage &&
                 getEditText() && (
                   <DropdownMenuItem className="cursor-pointer" asChild>
                     <Link
                       href={
                         bounty
-                          ? `/earn/dashboard/${isHackathonPage ? 'hackathon' : 'listings'}/${bounty.slug}/edit/`
+                          ? `/earn/dashboard/listings/${bounty.slug}/edit/`
                           : ''
                       }
                     >
@@ -364,7 +320,6 @@ export const SubmissionHeader = ({
             <>
               <div className="flex items-center gap-3">
                 {!!remainings &&
-                  !isHackathonPage &&
                   !!(remainings.bonus > 0 || remainings.podiums > 0) && (
                     <p className="flex items-center gap-1.5 rounded-full border border-[#e6a12b]/40 bg-[#e6a12b]/15 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#6e4f12]">
                       <AlertTriangle className="h-3.5 w-3.5" />
@@ -391,8 +346,6 @@ export const SubmissionHeader = ({
                 >
                   <ShinyButton
                     disabled={
-                      !afterAnnounceDate ||
-                      isHackathonPage ||
                       remainings?.podiums !== 0 ||
                       (remainings?.bonus > 0 &&
                         submissions.filter((s) => !s.isWinner).length > 0)
@@ -416,16 +369,7 @@ export const SubmissionHeader = ({
                     {bounty?.type === 'project'
                       ? 'applications'
                       : 'submissions'}
-                    .{' '}
-                    <a
-                      href={JTTG}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#CE4A2B] underline"
-                    >
-                      Reach out
-                    </a>{' '}
-                    to update your listing.
+                    .
                   </p>
                 </div>
               )}
@@ -487,21 +431,12 @@ export const SubmissionHeader = ({
         listing={bounty}
         isOpen={verifyPaymentIsOpen}
         onClose={verifyPaymentOnClose}
-        isHackathonPage={isHackathonPage}
       />
 
       <UnpublishModal
         unpublishIsOpen={unpublishIsOpen}
         unpublishOnClose={unpublishOnClose}
         listing={bounty}
-      />
-
-      <ExportSheetsModal
-        isOpen={exportSheetsIsOpen}
-        onClose={exportSheetsOnClose}
-        apiEndpoint="/api/sponsor-dashboard/submission/export-sheets/"
-        queryParams={{ listingId: bounty?.id }}
-        entityName="submissions"
       />
     </div>
   );

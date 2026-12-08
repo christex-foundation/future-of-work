@@ -1,10 +1,7 @@
 import { dayjs } from '@/utils/dayjs';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
-import {
-  DaybreakBountyCard,
-  type LiveBounty,
-} from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 
 import type { Listing } from '../types';
 
@@ -14,8 +11,6 @@ export type { LiveBounty };
 export const TYPE_LABELS: Record<string, string> = {
   bounty: 'Bounty',
   project: 'Project',
-  grant: 'Quest',
-  hackathon: 'Hackathon',
 };
 
 export const getPrize = (

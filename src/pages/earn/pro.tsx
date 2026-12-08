@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 
 import ProIcon from '@/components/icons/ProIcon';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { userStatsQuery } from '@/features/home/queries/user-stats';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { ProBanner } from '@/features/pro/components/ProBanner';
@@ -42,9 +42,9 @@ export default function ProPage({ potentialSession }: HomePageProps) {
       meta={
         <>
           <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-            canonical="https://superteam.fun/earn/pro/"
+            title="Earn Pro | Future of Work"
+            description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
+            canonical={`${getURL()}earn/pro/`}
             og={ASSET_URL + `/og/pro.png`}
           />
         </>
@@ -65,7 +65,6 @@ export default function ProPage({ potentialSession }: HomePageProps) {
                 potentialSession={potentialSession}
                 customEmptySection={customEmptySection}
               />
-              <GrantsSection type="pro" />
             </div>
           </div>
           <ProSidebar />

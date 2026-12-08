@@ -36,11 +36,7 @@ export function DefaultEligibilityQuestions() {
             <DefaultQuestionField
               TOOLTIP_CONTENT={TOOLTIP_CONTENT}
               icon={<Link2 className="h-4 w-4" />}
-              label={
-                type === 'bounty'
-                  ? 'Bounty submission link'
-                  : 'Hackathon submission link'
-              }
+              label="Bounty submission link"
               required
             />
 

@@ -1,7 +1,7 @@
 import type { SponsorType } from '@/interface/sponsor';
 import type { UserSponsor } from '@/interface/userSponsor';
 import type { EmailSettingsModel } from '@/prisma/models/EmailSettings';
-import { type UserGetPayload, type UserSelect } from '@/prisma/models/User';
+import type { UserGetPayload, UserSelect } from '@/prisma/models/User';
 
 import type { PoW } from './pow';
 import type { SubmissionWithUser } from './submission';
@@ -39,64 +39,25 @@ interface User {
   website?: string;
   telegram?: string;
   currentSponsorId?: string;
-  peopleId?: string;
   currentSponsor?: SponsorType;
-  people?: {
-    id: string;
-    chapterId?: string | null;
-    type?: string | null;
-    chapter?: {
-      id: string;
-      name: string;
-      region: string;
-      displayValue?: string | null;
-      code?: string | null;
-      countries?: unknown;
-      icons?: string | null;
-      sponsorId?: string | null;
-    } | null;
-  } | null;
   UserSponsors?: UserSponsor[];
   PoW?: PoW[];
   private?: boolean;
   Submission?: SubmissionWithUser[];
-  hackathonId?: string;
   featureModalShown?: boolean;
-  Hackathon?: {
-    id: string;
-    slug: string;
-    name: string;
-    logo: string;
-    altLogo: string;
-    description: string;
-    sponsorId: string;
-    startDate: string;
-    deadline: string;
-    announceDate: string;
-  };
   surveysShown?: Record<string, boolean>;
   stRecommended?: boolean;
   acceptedTOS?: boolean;
   emailSettings?: EmailSettingsModel[];
   isBlocked?: boolean;
-  isKYCVerified: boolean;
-  linkedTwitter?: string[];
   referralCode?: string;
   referredById?: string | null;
   isPro?: boolean;
   isAgent?: boolean;
 }
 
-type PrismaUserWithoutKYC = UserGetPayload<{
-  select: Omit<
-    Record<keyof UserSelect, true>,
-    | 'kycCountry'
-    | 'kycAddress'
-    | 'kycDOB'
-    | 'kycIDNumber'
-    | 'kycIDType'
-    | 'kycName'
-  >;
+type PrismaUser = UserGetPayload<{
+  select: Record<keyof UserSelect, true>;
 }>;
 
-export type { PrismaUserWithoutKYC, User };
+export type { PrismaUser as PrismaUserWithoutKYC, User };

@@ -1,17 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
   try {
-    const code = (req.query.code || req.body?.code || '')
-      .toString()
-      .trim()
-      .toUpperCase();
+    const code = lower(
+      (req.query.code || req.body?.code || '').toString().trim(),
+    );
     if (!code) {
       return res.status(400).json({ valid: false, reason: 'MISSING_CODE' });
     }

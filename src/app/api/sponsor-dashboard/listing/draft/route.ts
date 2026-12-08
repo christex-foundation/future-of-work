@@ -2,22 +2,20 @@ import { franc } from 'franc';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type InputJsonValue } from '@/prisma/internal/prismaNamespace';
-import { type BountiesUncheckedCreateInput } from '@/prisma/models/Bounties';
+import type { InputJsonValue } from '@/prisma/internal/prismaNamespace';
+import type { BountiesUncheckedCreateInput } from '@/prisma/models/Bounties';
 import { canonicalizeRegionValue } from '@/utils/canonicalRegion';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { safeStringify } from '@/utils/safeStringify';
-
-import {
-  type ListingWithSponsor,
-  validateListingSponsorAuth,
-} from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';
 import { validateDraftPermissions } from '@/features/listing-builder/utils/isListingDraftable';
+import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
 
 async function transformToPrismaData(
   formData: Partial<ListingFormData>,
@@ -46,7 +44,6 @@ async function transformToPrismaData(
     isPrivate,
     skills,
     isFndnPaying,
-    hackathonId,
     referredBy,
   } = formData as Partial<ListingFormData>;
 
@@ -84,7 +81,6 @@ async function transformToPrismaData(
     language,
     sponsorId: userSponsorId,
     isFndnPaying,
-    hackathonId,
     referredBy,
     pocId: existingListing?.pocId || userId,
   };
@@ -99,7 +95,9 @@ async function saveListing(
     : await prisma.bounties.create({ data });
 }
 
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: Request,
+) {
   try {
     const sessionResult = await validateSession(await headers());
     if ('error' in sessionResult) {
@@ -143,6 +141,13 @@ export async function POST(request: Request) {
       return isDraftNotAllowed;
     }
 
+    if (draftTypeIsRejected(body.type as string | undefined, listing?.type)) {
+      return NextResponse.json(
+        { error: 'That listing type is not available' },
+        { status: 400 },
+      );
+    }
+
     const prismaData = await transformToPrismaData(
       body,
       userId,
@@ -155,7 +160,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.log('error', error);
+    logger.info('error', error);
     logger.error('Error saving draft:', error);
     return NextResponse.json(
       { error: 'Failed to save draft' },

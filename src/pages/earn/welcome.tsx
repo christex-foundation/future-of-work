@@ -1,21 +1,20 @@
 'use client';
 
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
 import { useUpdateUser, useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
+import type { ScorableBounty } from '@/features/listings/utils/bountyMatch';
 import {
   goodFirstBounties,
   parseSkills,
   personalize,
-  type ScorableBounty,
 } from '@/features/listings/utils/bountyMatch';
 
 // Friendly crafts → the real parent-skill names used on bounties, so matching works.
@@ -29,16 +28,47 @@ const CRAFTS: { label: string; skills: string[] }[] = [
 ];
 
 const LEVELS = [
-  { label: 'Just starting out', value: 'fresher', icon: '🌱', d: 'New to paid work — I want to learn and build a portfolio.' },
-  { label: 'Some experience', value: 'mid', icon: '🌤️', d: "I've done a few projects and want to earn more." },
-  { label: 'Seasoned pro', value: 'senior', icon: '🔥', d: 'I know my craft — point me at the big ones.' },
+  {
+    label: 'Just starting out',
+    value: 'fresher',
+    icon: '🌱',
+    d: 'New to paid work — I want to learn and build a portfolio.',
+  },
+  {
+    label: 'Some experience',
+    value: 'mid',
+    icon: '🌤️',
+    d: "I've done a few projects and want to earn more.",
+  },
+  {
+    label: 'Seasoned pro',
+    value: 'senior',
+    icon: '🔥',
+    d: 'I know my craft — point me at the big ones.',
+  },
 ];
 
 const GOALS = [
-  { label: 'Earn extra income', icon: '💸', d: 'Get paid for real work, on my own schedule.' },
-  { label: 'Build a portfolio', icon: '🎨', d: "Win work I'm proud to show off." },
-  { label: 'Go full-time freelance', icon: '🚀', d: 'Replace my income, one bounty at a time.' },
-  { label: 'Learn a new skill', icon: '📚', d: 'Practice and level up while I earn.' },
+  {
+    label: 'Earn extra income',
+    icon: '💸',
+    d: 'Get paid for real work, on my own schedule.',
+  },
+  {
+    label: 'Build a portfolio',
+    icon: '🎨',
+    d: "Win work I'm proud to show off.",
+  },
+  {
+    label: 'Go full-time freelance',
+    icon: '🚀',
+    d: 'Replace my income, one bounty at a time.',
+  },
+  {
+    label: 'Learn a new skill',
+    icon: '📚',
+    d: 'Practice and level up while I earn.',
+  },
 ];
 
 type Listing = {
@@ -53,12 +83,20 @@ type Listing = {
   _count?: { Submission?: number } | null;
 };
 
-const STEPS = ['welcome', 'skills', 'level', 'goal', 'result', 'practice', 'done'] as const;
+const STEPS = [
+  'welcome',
+  'skills',
+  'level',
+  'goal',
+  'result',
+  'practice',
+  'done',
+] as const;
 type Step = (typeof STEPS)[number];
 
 export default function Welcome() {
   const router = useRouter();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { user } = useUser();
   const updateUser = useUpdateUser();
 
@@ -94,11 +132,20 @@ export default function Welcome() {
   );
 
   const progress =
-    step === 'skills' ? 33 : step === 'level' ? 66 : step === 'goal' ? 100 : ['result', 'practice', 'done'].includes(step) ? 100 : 0;
+    step === 'skills'
+      ? 33
+      : step === 'level'
+        ? 66
+        : step === 'goal'
+          ? 100
+          : ['result', 'practice', 'done'].includes(step)
+            ? 100
+            : 0;
 
   const goTo = (s: Step) => {
     setStep(s);
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined')
+      window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   function finishQuiz() {
@@ -108,8 +155,13 @@ export default function Welcome() {
         skills: s,
         subskills: [],
       }));
-      updateUser.mutate({ skills: skillsPayload, experience: level ?? undefined } as never);
-      api.post('/api/user/update-survey', { surveyId: 'onboarding' }).catch(() => {});
+      updateUser.mutate({
+        skills: skillsPayload,
+        experience: level ?? undefined,
+      } as never);
+      api
+        .post('/api/user/update-survey', { surveyId: 'onboarding' })
+        .catch(() => {});
     }
     goTo('result');
   }
@@ -171,10 +223,12 @@ export default function Welcome() {
               <div className="welcome">
                 <div>
                   <span className="kicker">
-                    <span className="dot" />Welcome to Future of Work
+                    <span className="dot" />
+                    Welcome to Future of Work
                   </span>
                   <h1 className="q">
-                    Good morning.<br />
+                    Good morning.
+                    <br />
                     Let&apos;s get to <em>know you</em>.
                   </h1>
                   <p className="sub">
@@ -182,10 +236,16 @@ export default function Welcome() {
                     work that actually fits you — no endless scrolling.
                   </p>
                   <div className="actions">
-                    <button className="btn btn-terra" onClick={() => goTo('skills')}>
+                    <button
+                      className="btn btn-terra"
+                      onClick={() => goTo('skills')}
+                    >
                       Let&apos;s begin →
                     </button>
-                    <button className="btn-link" onClick={() => router.push('/earn')}>
+                    <button
+                      className="btn-link"
+                      onClick={() => router.push('/earn')}
+                    >
                       I&apos;d rather explore on my own
                     </button>
                   </div>
@@ -193,12 +253,17 @@ export default function Welcome() {
                 <div className="viz">
                   <div className="lines" />
                   <div className="float">
-                    A builder just earned<br />
+                    A builder just earned
+                    <br />
                     <span className="amt">$3,000</span>
                   </div>
                   <div className="label">
                     <div className="k">Today on the board</div>
-                    <div className="t">Paid bounties,<br />refreshed every morning</div>
+                    <div className="t">
+                      Paid bounties,
+                      <br />
+                      refreshed every morning
+                    </div>
                   </div>
                 </div>
               </div>
@@ -208,9 +273,14 @@ export default function Welcome() {
           {/* SKILLS */}
           {step === 'skills' && (
             <section className="stepc">
-              <span className="kicker"><span className="dot" />Step 1 of 3</span>
+              <span className="kicker">
+                <span className="dot" />
+                Step 1 of 3
+              </span>
               <h1 className="q">What kind of work do you do?</h1>
-              <p className="sub">Pick all that apply — we&apos;ll match bounties to your crafts.</p>
+              <p className="sub">
+                Pick all that apply — we&apos;ll match bounties to your crafts.
+              </p>
               <div className="chips">
                 {CRAFTS.map((c) => (
                   <button
@@ -229,8 +299,17 @@ export default function Welcome() {
                 ))}
               </div>
               <div className="nav">
-                <button className="btn btn-ghost" onClick={() => goTo('welcome')}>← Back</button>
-                <button className="btn btn-solid" disabled={crafts.size === 0} onClick={() => goTo('level')}>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => goTo('welcome')}
+                >
+                  ← Back
+                </button>
+                <button
+                  className="btn btn-solid"
+                  disabled={crafts.size === 0}
+                  onClick={() => goTo('level')}
+                >
                   Continue →
                 </button>
               </div>
@@ -240,9 +319,14 @@ export default function Welcome() {
           {/* LEVEL */}
           {step === 'level' && (
             <section className="stepc">
-              <span className="kicker"><span className="dot" />Step 2 of 3</span>
+              <span className="kicker">
+                <span className="dot" />
+                Step 2 of 3
+              </span>
               <h1 className="q">Where are you in your journey?</h1>
-              <p className="sub">So we set the right expectations — and the right odds.</p>
+              <p className="sub">
+                So we set the right expectations — and the right odds.
+              </p>
               <div className="cards three">
                 {LEVELS.map((l) => (
                   <button
@@ -258,8 +342,17 @@ export default function Welcome() {
                 ))}
               </div>
               <div className="nav">
-                <button className="btn btn-ghost" onClick={() => goTo('skills')}>← Back</button>
-                <button className="btn btn-solid" disabled={!level} onClick={() => goTo('goal')}>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => goTo('skills')}
+                >
+                  ← Back
+                </button>
+                <button
+                  className="btn btn-solid"
+                  disabled={!level}
+                  onClick={() => goTo('goal')}
+                >
                   Continue →
                 </button>
               </div>
@@ -269,7 +362,10 @@ export default function Welcome() {
           {/* GOAL */}
           {step === 'goal' && (
             <section className="stepc">
-              <span className="kicker"><span className="dot" />Step 3 of 3</span>
+              <span className="kicker">
+                <span className="dot" />
+                Step 3 of 3
+              </span>
               <h1 className="q">What brings you here?</h1>
               <p className="sub">Pick what matters most right now.</p>
               <div className="cards">
@@ -292,8 +388,14 @@ export default function Welcome() {
                 ))}
               </div>
               <div className="nav">
-                <button className="btn btn-ghost" onClick={() => goTo('level')}>← Back</button>
-                <button className="btn btn-solid" disabled={goals.size === 0} onClick={finishQuiz}>
+                <button className="btn btn-ghost" onClick={() => goTo('level')}>
+                  ← Back
+                </button>
+                <button
+                  className="btn btn-solid"
+                  disabled={goals.size === 0}
+                  onClick={finishQuiz}
+                >
                   See my matches →
                 </button>
               </div>
@@ -303,17 +405,25 @@ export default function Welcome() {
           {/* RESULT */}
           {step === 'result' && (
             <section className="stepc">
-              <span className="kicker"><span className="dot" />You&apos;re all set</span>
+              <span className="kicker">
+                <span className="dot" />
+                You&apos;re all set
+              </span>
               <h1 className="q">
                 Welcome aboard, <em>{firstName}</em>.
               </h1>
               <p className="sub">
-                Based on what you told us, here&apos;s where to start. We&apos;ll
-                keep this fresh every morning.
+                Based on what you told us, here&apos;s where to start.
+                We&apos;ll keep this fresh every morning.
               </p>
               <div className="summary">
-                <span><b>{Array.from(crafts)[0] ?? 'Exploring'}</b></span>
-                <span>{LEVELS.find((l) => l.value === level)?.label ?? 'Just starting'}</span>
+                <span>
+                  <b>{Array.from(crafts)[0] ?? 'Exploring'}</b>
+                </span>
+                <span>
+                  {LEVELS.find((l) => l.value === level)?.label ??
+                    'Just starting'}
+                </span>
                 <span>{Array.from(goals)[0] ?? 'Earn income'}</span>
               </div>
 
@@ -321,46 +431,70 @@ export default function Welcome() {
                 <span className="h">
                   <b>{matchCount || '—'}</b> bounties match you
                 </span>
-                <Link href="/earn" className="see">See all matches →</Link>
+                <Link href="/earn" className="see">
+                  See all matches →
+                </Link>
               </div>
               <div className="bgrid">
                 {starter ? (
-                  <Link href={`/earn/listing/${starter.slug}`} className="bcard starter">
+                  <Link
+                    href={`/earn/listing/${starter.slug}`}
+                    className="bcard starter"
+                  >
                     <div className="star">★ Good first bounty</div>
                     <div className="top">
-                      <div className="sp">{starter.sponsor?.name ?? 'Sponsor'}</div>
+                      <div className="sp">
+                        {starter.sponsor?.name ?? 'Sponsor'}
+                      </div>
                       <div className="prize">{prize(starter)}</div>
                     </div>
                     <h3>{starter.title}</h3>
                     <div className="foot">
                       <span>Clear brief · good odds</span>
-                      <span className="easy">{starter._count?.Submission ?? 0} entries</span>
+                      <span className="easy">
+                        {starter._count?.Submission ?? 0} entries
+                      </span>
                     </div>
                   </Link>
                 ) : (
                   <div className="bcard">
                     <h3>Fresh bounties are posted every morning.</h3>
-                    <div className="foot"><span>Check the board</span></div>
+                    <div className="foot">
+                      <span>Check the board</span>
+                    </div>
                   </div>
                 )}
                 {matches[0] && (
-                  <Link href={`/earn/listing/${matches[0].slug}`} className="bcard">
+                  <Link
+                    href={`/earn/listing/${matches[0].slug}`}
+                    className="bcard"
+                  >
                     <div className="top">
-                      <div className="sp">{matches[0].sponsor?.name ?? 'Sponsor'}</div>
+                      <div className="sp">
+                        {matches[0].sponsor?.name ?? 'Sponsor'}
+                      </div>
                       <div className="prize">{prize(matches[0])}</div>
                     </div>
                     <h3>{matches[0].title}</h3>
                     <div className="foot">
-                      <span>{matches[0]._count?.Submission ?? 0} submissions</span>
+                      <span>
+                        {matches[0]._count?.Submission ?? 0} submissions
+                      </span>
                     </div>
                   </Link>
                 )}
               </div>
               <div className="nav">
-                <button className="btn btn-terra" onClick={() => goTo('practice')}>
+                <button
+                  className="btn btn-terra"
+                  onClick={() => goTo('practice')}
+                >
                   Try a quick practice run first →
                 </button>
-                <button className="btn-link" onClick={() => router.push('/earn')}>
+                <button
+                  className="btn-link"
+                  onClick={() => router.push('/earn')}
+                >
                   Take me straight to the board
                 </button>
               </div>
@@ -370,8 +504,13 @@ export default function Welcome() {
           {/* PRACTICE */}
           {step === 'practice' && (
             <section className="stepc">
-              <span className="kicker"><span className="dot" />Practice run · no pressure, no competition</span>
-              <h1 className="q">Warm up with a <em>practice</em> brief.</h1>
+              <span className="kicker">
+                <span className="dot" />
+                Practice run · no pressure, no competition
+              </span>
+              <h1 className="q">
+                Warm up with a <em>practice</em> brief.
+              </h1>
               <p className="sub">
                 A real-feeling brief so you learn how submitting works — then
                 compare against a winning example. Nothing here is public.
@@ -381,42 +520,72 @@ export default function Welcome() {
                   <div className="ptag">Practice · Design</div>
                   <h3>Design a landing hero section</h3>
                   <ul>
-                    <li><span className="d" />A headline, one line of supporting copy, and a clear button.</li>
-                    <li><span className="d" />Warm, friendly, trustworthy — think &quot;morning.&quot;</li>
-                    <li><span className="d" />Any tool. Export a PNG or paste a link.</li>
+                    <li>
+                      <span className="d" />A headline, one line of supporting
+                      copy, and a clear button.
+                    </li>
+                    <li>
+                      <span className="d" />
+                      Warm, friendly, trustworthy — think &quot;morning.&quot;
+                    </li>
+                    <li>
+                      <span className="d" />
+                      Any tool. Export a PNG or paste a link.
+                    </li>
                   </ul>
                   <button className="peek" onClick={() => setPeek((p) => !p)}>
                     👀 {peek ? 'Hide the' : 'Peek at a'} winning example
                   </button>
                   {peek && (
                     <div className="peekbox">
-                      A clean hero: a bold serif headline, one supporting line, a
-                      single terracotta button, generous whitespace.
+                      A clean hero: a bold serif headline, one supporting line,
+                      a single terracotta button, generous whitespace.
                     </div>
                   )}
                 </div>
                 <div>
-                  <button className="drop" onClick={() => setPracticeDone(true)}>
+                  <button
+                    className="drop"
+                    onClick={() => setPracticeDone(true)}
+                  >
                     <b>Drop your work or paste a link</b>
                     Click to simulate a submission
                   </button>
                   {practiceDone && (
                     <div className="feedback">
-                      <div className="fh">Nice — you&apos;ve got the hang of it.</div>
-                      <p>That&apos;s exactly the flow for a real bounty. You&apos;re ready.</p>
+                      <div className="fh">
+                        Nice — you&apos;ve got the hang of it.
+                      </div>
+                      <p>
+                        That&apos;s exactly the flow for a real bounty.
+                        You&apos;re ready.
+                      </p>
                     </div>
                   )}
                   <div className={`rubric${practiceDone ? ' done' : ''}`}>
                     <h4>What we look for</h4>
-                    <div className="r"><span className="tick">✓</span>A clear, single headline</div>
-                    <div className="r"><span className="tick">✓</span>Obvious call-to-action</div>
-                    <div className="r"><span className="tick">✓</span>On-brand, warm tone</div>
-                    <div className="r"><span className="tick">✓</span>Submitted on time</div>
+                    <div className="r">
+                      <span className="tick">✓</span>A clear, single headline
+                    </div>
+                    <div className="r">
+                      <span className="tick">✓</span>Obvious call-to-action
+                    </div>
+                    <div className="r">
+                      <span className="tick">✓</span>On-brand, warm tone
+                    </div>
+                    <div className="r">
+                      <span className="tick">✓</span>Submitted on time
+                    </div>
                   </div>
                 </div>
               </div>
               <div className="nav" style={{ marginTop: 30 }}>
-                <button className="btn btn-ghost" onClick={() => goTo('result')}>← Back</button>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => goTo('result')}
+                >
+                  ← Back
+                </button>
                 <button className="btn btn-solid" onClick={() => goTo('done')}>
                   I&apos;m ready — find my first bounty →
                 </button>
@@ -429,24 +598,47 @@ export default function Welcome() {
             <section className="stepc">
               <div className="done-grid">
                 <div>
-                  <span className="kicker"><span className="dot" />You&apos;re ready</span>
+                  <span className="kicker">
+                    <span className="dot" />
+                    You&apos;re ready
+                  </span>
                   <h1 className="q">
                     Let&apos;s get you that <em>first win</em>, {firstName}.
                   </h1>
                   <p className="sub">
-                    You&apos;re set up. Knock out the last two and your name&apos;s
-                    on the board — most builders land their first within a week.
+                    You&apos;re set up. Knock out the last two and your
+                    name&apos;s on the board — most builders land their first
+                    within a week.
                   </p>
-                  <button className="btn btn-terra" onClick={() => router.push('/earn')}>
+                  <button
+                    className="btn btn-terra"
+                    onClick={() => router.push('/earn')}
+                  >
                     Browse my matched bounties →
                   </button>
                 </div>
                 <div className="checklist">
-                  <div className="ch cdone"><span className="tick">✓</span><span className="t">Create your account</span></div>
-                  <div className="ch cdone"><span className="tick">✓</span><span className="t">Tell us about you</span></div>
-                  <div className={`ch${practiceDone ? ' cdone' : ''}`}><span className="tick">✓</span><span className="t">Practice run</span><span className="meta">+10 XP</span></div>
-                  <div className="ch"><span className="tick">✓</span><span className="t">Submit your first real bounty</span></div>
-                  <div className="ch"><span className="tick">✓</span><span className="t">Set up USDC payout</span></div>
+                  <div className="ch cdone">
+                    <span className="tick">✓</span>
+                    <span className="t">Create your account</span>
+                  </div>
+                  <div className="ch cdone">
+                    <span className="tick">✓</span>
+                    <span className="t">Tell us about you</span>
+                  </div>
+                  <div className={`ch${practiceDone ? ' cdone' : ''}`}>
+                    <span className="tick">✓</span>
+                    <span className="t">Practice run</span>
+                    <span className="meta">+10 XP</span>
+                  </div>
+                  <div className="ch">
+                    <span className="tick">✓</span>
+                    <span className="t">Submit your first real bounty</span>
+                  </div>
+                  <div className="ch">
+                    <span className="tick">✓</span>
+                    <span className="t">Set up USDC payout</span>
+                  </div>
                 </div>
               </div>
             </section>

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, CopyIcon } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useMemo, useState } from 'react';
 
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { CopyButton } from '@/components/ui/copy-tooltip';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
+import { getURL } from '@/utils/validUrl';
 import { useUser } from '@/store/user';
 
 import { CreditIcon } from '../icon/credit';
@@ -33,7 +34,10 @@ export function ReferralModal({ isOpen, onClose }: ReferralModalProps) {
   };
 
   const code = (user?.referralCode || '').toUpperCase();
-  const shareUrl = useMemo(() => `superteam.fun/earn/r/${code}`, [code]);
+  const shareUrl = useMemo(
+    () => `${new URL(getURL()).host}/earn/r/${code}`,
+    [code],
+  );
 
   const { data } = useQuery<VerifyResponse>({
     queryKey: ['referral.verify.self', code],
@@ -110,7 +114,9 @@ export function ReferralModal({ isOpen, onClose }: ReferralModalProps) {
               </div>
 
               <div className="relative mt-3 flex items-center justify-between  border border-[#E6DCC9] bg-[#F2EAD9] px-4 py-3">
-                <p className="font-primary text-sm text-[#221A14]">{shareUrl}</p>
+                <p className="font-primary text-sm text-[#221A14]">
+                  {shareUrl}
+                </p>
                 <CopyButton
                   text={shareUrl}
                   onCopy={() => posthog.capture('copy_referral link')}

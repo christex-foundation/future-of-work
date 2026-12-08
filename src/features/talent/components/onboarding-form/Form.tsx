@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Loader2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -22,11 +22,8 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
-import {
-  type NewTalentFormData,
-  newTalentSchema,
-  socialSuperRefine,
-} from '@/features/talent/schema';
+import type { NewTalentFormData } from '@/features/talent/schema';
+import { newTalentSchema, socialSuperRefine } from '@/features/talent/schema';
 
 import { LocationField } from './fields/Location';
 import { SkillsField } from './fields/Skills';

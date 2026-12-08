@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -28,13 +29,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   try {
     const comment = await prisma.comment.findUnique({
       where: { id: commentId },
-      include: {
-        listing: {
-          select: {
-            pocId: true,
-          },
-        },
-      },
     });
 
     if (!comment) {
@@ -42,7 +36,15 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       return res.status(404).json({ error: 'Comment not found' });
     }
 
-    if (comment.listing?.pocId !== userId) {
+    const listing =
+      comment.refType === 'BOUNTY'
+        ? await prisma.bounties.findUnique({
+            where: { id: comment.refId },
+            select: { pocId: true },
+          })
+        : null;
+
+    if (listing?.pocId !== userId) {
       logger.warn(`Unauthorized pin attempt by user ID: ${userId}`);
       return res
         .status(403)
@@ -79,10 +81,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while pinning/unpinning comment: ${safeStringify(error)}`,
     );
-    return res.status(400).json({
-      error: 'Error occurred while pinning/unpinning comment.',
-      message: error.message,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

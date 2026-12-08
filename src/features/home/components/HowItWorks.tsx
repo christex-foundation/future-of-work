@@ -1,9 +1,9 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -122,7 +122,7 @@ const Step = ({
 export const HowItWorks = () => {
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
-  const { ready } = usePrivy();
+  const { ready } = useAuth();
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     ...userStatsQuery,
     enabled: !!user,
@@ -158,12 +158,12 @@ export const HowItWorks = () => {
               <button
                 className={cn(
                   'hover:text-brand-purple text-base font-medium',
-                  !isLoading && !!user?.isTalentFilled
+                  !isLoading && user?.isTalentFilled
                     ? 'text-slate-500'
                     : 'text-brand-purple',
                 )}
                 onClick={() => {
-                  if (!isLoading && !!user?.isTalentFilled) return;
+                  if (!isLoading && user?.isTalentFilled) return;
                   if (user?.id) {
                     posthog.capture('create account_getting started');
                     router.push(`/earn/new/talent`);
@@ -208,7 +208,7 @@ export const HowItWorks = () => {
                   if (!isLoading && hasWins) return;
                   if (user?.id) {
                     posthog.capture('win_getting started');
-                    router.push('/earn/feed');
+                    router.push('/earn/leaderboard');
                   }
                 }}
               >

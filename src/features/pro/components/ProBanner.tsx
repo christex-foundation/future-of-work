@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
-import { IBM_Plex_Serif } from 'next/font/google';
+import localFont from 'next/font/local';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Button } from '@/components/ui/button';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
@@ -12,7 +12,6 @@ import { cn } from '@/utils/cn';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
 import { userStatsQuery } from '@/features/home/queries/user-stats';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 
 import { ProBadge } from './ProBadge';
 import { ProUpgradeButton } from './ProUpgradeButton';
@@ -21,11 +20,16 @@ interface ProBannerProps {
   readonly totalEarnings?: number | null;
 }
 
-const plex = IBM_Plex_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['italic'],
+const plex = localFont({
+  src: [
+    {
+      path: '../../../../public/fonts/IBMPlexSerif-latin-400-italic.woff2',
+      weight: '400',
+      style: 'italic',
+    },
+  ],
   display: 'swap',
+  preload: false,
 });
 
 const EligibleUser = () => {
@@ -133,16 +137,15 @@ export function ProBanner({ totalEarnings }: ProBannerProps) {
   const { user, isLoading: isUserLoading } = useUser();
   const { data: stats, isLoading: isStatsLoading } = useQuery(userStatsQuery);
   const isPro = user?.isPro ?? false;
-  const { authenticated } = usePrivy();
-  const hasEligibleMembership = isEligiblePeopleType(user?.people?.type);
-
+  const { authenticated } = useAuth();
   const isLoading = isUserLoading || isStatsLoading;
 
   const isUserEligibleForPro =
     !isPro &&
     authenticated &&
     user &&
-    ((stats && (stats.totalWinnings ?? 0) >= 1000) || hasEligibleMembership);
+    stats &&
+    (stats.totalWinnings ?? 0) >= 1000;
 
   return (
     <div className="relative flex flex-col gap-4 overflow-hidden rounded-xl bg-zinc-800 px-6 pb-8 text-white sm:pb-10 md:px-11">

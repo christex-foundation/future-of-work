@@ -1,8 +1,8 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 
 import { exclusiveSponsorData } from '@/constants/exclusiveSponsors';
-import { type SponsorType } from '@/interface/sponsor';
+import type { SponsorType } from '@/interface/sponsor';
 import { Default } from '@/layouts/Default';
 import { prisma } from '@/prisma';
 import { getURL } from '@/utils/validUrl';
@@ -28,7 +28,7 @@ const SponsorListingsPage = ({ sponsor, title }: Props) => {
       hideFooter
       meta={
         <Head>
-          <title>{`${title} Opportunities | Superteam Earn`}</title>
+          <title>{`${title} Opportunities | Future of Work`}</title>
           <meta
             name="description"
             content={`
@@ -36,16 +36,16 @@ Check out all of ${title}’s latest earning opportunities on a single page.
 `}
           />
 
-          <meta property="og:title" content={`${title} on Superteam Earn`} />
+          <meta property="og:title" content={`${title} on Future of Work`} />
           <meta property="og:image" content={ogImage.toString()} />
-          <meta name="twitter:title" content={`${title} on Superteam Earn`} />
+          <meta name="twitter:title" content={`${title} on Future of Work`} />
           <meta name="twitter:image" content={ogImage.toString()} />
           <meta name="twitter:card" content="summary_large_image" />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta
             property="og:image:alt"
-            content={`${title} on Superteam Earn`}
+            content={`${title} on Future of Work`}
           />
           <meta property="og:type" content="website" />
 

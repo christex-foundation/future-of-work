@@ -1,12 +1,14 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
-import {
-  type JsonValue,
-  PrismaClientKnownRequestError,
-} from '@/prisma/internal/prismaNamespace';
+import type { JsonValue } from '@/prisma/internal/prismaNamespace';
+import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import {
@@ -15,6 +17,11 @@ import {
 } from '@/features/listings/constants/schema';
 import { buildListingQuery } from '@/features/listings/utils/query-builder';
 import { reorderFeaturedOngoing } from '@/features/listings/utils/reorderFeaturedOngoing';
+
+const LISTINGS_PATH = '/api/listings';
+if (!PUBLIC_ROUTES.has(LISTINGS_PATH)) {
+  throw new Error(`${LISTINGS_PATH} must stay on the public-route list`);
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -85,7 +92,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const reorderedListings = reorderFeaturedOngoing(listings);
+    const reorderedListings = reorderFeaturedOngoing(
+      await attachCommentCounts(listings),
+    );
 
     const isBookmarksContext = queryData.context === 'bookmarks';
     const headersInit = isBookmarksContext
@@ -102,7 +111,7 @@ export async function GET(request: NextRequest) {
       headers: headersInit,
     });
   } catch (error) {
-    console.error('Error in API handler:', error);
+    logger.error('Error in API handler:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -112,7 +121,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (error instanceof PrismaClientKnownRequestError) {
-      console.error('Prisma error:', error.code, error.message);
+      logger.error('Prisma error:', error.code, error.message);
       return NextResponse.json({ message: 'Database error' }, { status: 500 });
     }
 

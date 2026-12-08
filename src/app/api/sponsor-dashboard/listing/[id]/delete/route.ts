@@ -1,14 +1,15 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 
-export async function DELETE(
+export async function DELETE /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   _: Request,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -52,12 +53,6 @@ export async function DELETE(
     );
   } catch (error: any) {
     logger.error(`Error deleting bounty ${id}: ${safeStringify(error)}`);
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: `Error occurred while deleting bounty with id=${id}.`,
-      },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

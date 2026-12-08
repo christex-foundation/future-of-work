@@ -1,7 +1,8 @@
 'use client';
 
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
-import { cva, type VariantProps } from 'class-variance-authority';
+import type { VariantProps } from 'class-variance-authority';
+import { cva } from 'class-variance-authority';
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
@@ -66,8 +67,7 @@ const avatarBadgeVariants = cva(
 );
 
 export interface AvatarBadgeProps
-  extends
-    React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof avatarBadgeVariants> {
   children?:
     | React.ReactElement<any, string | React.JSXElementConstructor<any>>

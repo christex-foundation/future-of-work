@@ -1,9 +1,16 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 
-export async function GET(_request: NextRequest) {
+const HOMEPAGE_STATS_PATH = '/api/homepage/stats';
+if (!PUBLIC_ROUTES.has(HOMEPAGE_STATS_PATH)) {
+  throw new Error(`${HOMEPAGE_STATS_PATH} must stay on the public-route list`);
+}
+
+export async function GET(_request: NextRequest): Promise<NextResponse> {
   try {
     const bountiesCount = await prisma.bounties.count({
       where: { isPublished: true },
@@ -32,11 +39,7 @@ export async function GET(_request: NextRequest) {
     const openCount = openListings.length;
     const openValue = openListings.reduce((sum, l) => {
       const value =
-        l.usdValue ??
-        l.rewardAmount ??
-        l.maxRewardAsk ??
-        l.minRewardAsk ??
-        0;
+        l.usdValue ?? l.rewardAmount ?? l.maxRewardAsk ?? l.minRewardAsk ?? 0;
       return sum + value;
     }, 0);
     const openInUSD = Math.ceil(openValue / 10) * 10;
@@ -50,24 +53,9 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    const totalApprovedGrantAmountResult =
-      await prisma.grantApplication.aggregate({
-        _sum: { approvedAmountInUSD: true },
-        where: {
-          OR: [
-            { applicationStatus: 'Approved' },
-            { applicationStatus: 'Completed' },
-          ],
-        },
-      });
+    const totalRewardAmount = totalRewardAmountResult._sum.usdValue || 0;
 
-    const totalListingRewardAmount = totalRewardAmountResult._sum.usdValue || 0;
-    const totalApprovedGrantAmount =
-      totalApprovedGrantAmountResult._sum.approvedAmountInUSD || 0;
-
-    const roundedTotalRewardAmount =
-      Math.ceil((totalListingRewardAmount + totalApprovedGrantAmount) / 10) *
-      10;
+    const roundedTotalRewardAmount = Math.ceil(totalRewardAmount / 10) * 10;
 
     logger.info('Successfully fetched counts and totals', {
       totalInUSD: roundedTotalRewardAmount,

@@ -8,31 +8,25 @@ import { Separator } from '@/components/ui/separator';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 
 interface DeleteDraftModalProps {
   deleteDraftIsOpen: boolean;
   deleteDraftOnClose: () => void;
   listingId: string | undefined;
-  listingType: string | undefined;
 }
 
 export const DeleteDraftModal = ({
   listingId,
   deleteDraftIsOpen,
   deleteDraftOnClose,
-  listingType,
 }: DeleteDraftModalProps) => {
   const queryClient = useQueryClient();
   const { user } = useUser();
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      if (listingType === 'grant') {
-        await api.post(`/api/grants/delete/${listingId}`);
-      } else {
-        await api.delete(`/api/sponsor-dashboard/listing/${listingId}/delete`);
-      }
+      await api.delete(`/api/sponsor-dashboard/listing/${listingId}/delete`);
     },
     onSuccess: () => {
       queryClient.setQueryData<ListingWithSubmissions[]>(

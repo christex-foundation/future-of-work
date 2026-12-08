@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { useMemo } from 'react';
 
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { dayjs } from '@/utils/dayjs';
 import { CompensationAmount } from '@/features/listings/components/ListingPage/CompensationAmount';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { liveListingsQuery } from '@/features/listings/queries/live-listings';
 import { relatedlistingsQuery } from '@/features/listings/queries/related-listing';
 
 interface LiveListingProps {
   children: ReactNode;
   listingId: string;
-  isHackathon?: boolean;
   excludeIds?: string[];
   exclusiveSponsorId?: string;
 }
@@ -81,7 +81,6 @@ function SimCard({ listing }: { listing: Listing }) {
 export const RelatedListings = ({
   children,
   listingId,
-  isHackathon = false,
   exclusiveSponsorId,
   excludeIds: ids,
 }: LiveListingProps) => {
@@ -99,7 +98,6 @@ export const RelatedListings = ({
       take: SHOW_LIMIT,
       deadline,
       order: 'asc',
-      type: isHackathon ? 'hackathon' : undefined,
       excludeIds: ids ? ids : undefined,
       exclusiveSponsorId,
     }),

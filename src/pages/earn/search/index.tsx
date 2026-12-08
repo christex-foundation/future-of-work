@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import NProgress from 'nprogress';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -10,8 +9,8 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { generateWebSiteSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { DropdownFilter } from '@/features/search/components/DropdownFilter';
 import { PillsFilter } from '@/features/search/components/PillsFilter';
 import { QueryInput } from '@/features/search/components/QueryInput';
@@ -26,11 +25,7 @@ interface SearchProps {
 
 const SearchPage = ({ initialQuery = '' }: SearchProps) => {
   const { user } = useUser();
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-  const userRegion = useMemo(
-    () => getUserRegion(user?.location, chapters),
-    [chapters, user],
-  );
+  const userRegion = useMemo(() => getUserRegion(user?.location), [user]);
   const [isQueryEmpty, setIsQueryEmpty] = useState(initialQuery.trim() === '');
 
   const {
@@ -58,7 +53,6 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
     status: activeStatus,
     skills: activeSkills,
     bountiesLimit: 10,
-    grantsLimit: 3,
     userRegion: userRegion || undefined,
   });
 
@@ -85,15 +79,15 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
           <Meta
             title={
               searchTerm
-                ? `Search: ${searchTerm} | Superteam Earn`
-                : 'Search | Superteam Earn'
+                ? `Search: ${searchTerm} | Future of Work`
+                : 'Search | Future of Work'
             }
             description={
               searchTerm
-                ? `Search results for "${searchTerm}" on Superteam Earn`
-                : 'Search for bounties, grants, and opportunities on Superteam Earn'
+                ? `Search results for "${searchTerm}" on Future of Work`
+                : 'Search for bounties and opportunities on Future of Work'
             }
-            canonical="https://superteam.fun/earn/search/"
+            canonical={`${getURL()}earn/search/`}
             og={ASSET_URL + `/og/og.png`}
             noIndex
           />

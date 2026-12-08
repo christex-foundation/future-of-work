@@ -2,12 +2,12 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 
-import { type Listing } from '../types';
+import type { Listing } from '../types';
 
 interface ListingsParams {
   take?: number;
   deadline?: string;
-  type?: 'bounty' | 'project' | 'hackathon';
+  type?: 'bounty' | 'project';
   order?: 'asc' | 'desc';
   excludeIds?: string[];
   exclusiveSponsorId?: string;

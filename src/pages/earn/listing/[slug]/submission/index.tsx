@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { getSubmissionsData } from '@/pages/api/listings/submissions/[slug]';
 
 import { SubmissionList } from '@/features/listings/components/SubmissionsPage/SubmissionList';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 
 const SubmissionPage = ({
   slug,
@@ -19,7 +19,7 @@ const SubmissionPage = ({
   bounty: Listing;
   submission: SubmissionWithUser[];
 }) => {
-  const { data: submissions = initialSubmission, refetch } = useQuery({
+  const { data: submissions = initialSubmission } = useQuery({
     queryKey: ['listing-submissions', slug],
     queryFn: async () => {
       const res = await api.get(`/api/listings/submissions/${slug}`);
@@ -38,7 +38,6 @@ const SubmissionPage = ({
       {bounty && submissions && (
         <SubmissionList
           bounty={bounty}
-          onUpdate={refetch}
           submissions={submissions}
           endTime={bounty.deadline as string}
         />
@@ -54,13 +53,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     const { bounty, submission } = await getSubmissionsData(slug as string);
 
     if (!bounty) {
-      return {
-        props: {
-          slug,
-          bounty: null,
-          submission: [],
-        },
-      };
+      return { notFound: true };
     }
 
     return {

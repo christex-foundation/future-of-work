@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -26,17 +26,17 @@ export default async function handler(
   }
 
   try {
-    logger.debug(`Checking availability for name: ${name}`);
+    logger.debug('Checking sponsor name availability');
     const sponsor = await prisma.sponsors.findUnique({
       where: { name },
     });
 
     if (sponsor) {
-      logger.info(`name ${name} is not available`);
+      logger.info('Sponsor name is not available');
       return res.status(200).json({ available: false });
     }
 
-    logger.info(`name ${name} is available`);
+    logger.info('Sponsor name is available');
     return res.status(200).json({ available: true });
   } catch (error: any) {
     logger.error(

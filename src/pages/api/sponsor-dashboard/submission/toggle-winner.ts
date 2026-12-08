@@ -1,9 +1,10 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
@@ -337,10 +338,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       `User ${userId} unable to toggle winners for batch: ${error.message}`,
       { error, submissionIds },
     );
-    return res.status(400).json({
-      error: error.message,
-      message: `Error occurred while updating submissions.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

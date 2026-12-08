@@ -1,9 +1,12 @@
-import { type NextApiHandler, type NextApiResponse } from 'next';
+import type { NextApiHandler, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { setPersonalCacheControl } from '@/lib/cache-control';
+import { enterRequestId } from '@/lib/request-context';
+import { requestIdFromNodeHeader } from '@/lib/request-id';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithUser } from '../types';
+import type { NextApiRequestWithUser } from '../types';
 import { getPrivyToken } from './getPrivyToken';
 
 type Handler = (
@@ -13,6 +16,8 @@ type Handler = (
 
 export const withAuth = (handler: Handler): NextApiHandler => {
   return async (req: NextApiRequestWithUser, res: NextApiResponse) => {
+    enterRequestId(requestIdFromNodeHeader(req.headers['x-request-id']));
+    setPersonalCacheControl(res);
     const privyDid = await getPrivyToken(req);
 
     if (!privyDid) {

@@ -1,7 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 import { convertDatesToISO, safeStringify } from '@/utils/safeStringify';
 
 export async function getListingDetailsBySlug(slug: string): Promise<any> {
@@ -11,7 +13,7 @@ export async function getListingDetailsBySlug(slug: string): Promise<any> {
 
   const result = await prisma.bounties.findFirst({
     where: {
-      slug,
+      slug: lower(slug),
       isActive: true,
     },
     include: {
@@ -32,27 +34,6 @@ export async function getListingDetailsBySlug(slug: string): Promise<any> {
           lastName: true,
           username: true,
           photo: true,
-        },
-      },
-      Hackathon: {
-        select: {
-          logo: true,
-          altLogo: true,
-          startDate: true,
-          name: true,
-          description: true,
-          slug: true,
-          announceDate: true,
-          sponsorId: true,
-          Sponsor: {
-            select: {
-              name: true,
-              logo: true,
-              entityName: true,
-              isVerified: true,
-              isCaution: true,
-            },
-          },
         },
       },
     },
@@ -94,9 +75,6 @@ export default async function handler(
       `Error fetching bounty with slug=${slug}:`,
       safeStringify(error),
     );
-    return res.status(500).json({
-      error: error.message,
-      message: `Error occurred while fetching bounty with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }

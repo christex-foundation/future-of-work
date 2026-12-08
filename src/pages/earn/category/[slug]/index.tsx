@@ -1,4 +1,4 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 
 import { JsonLd } from '@/components/shared/JsonLd';
@@ -10,7 +10,6 @@ import {
 } from '@/utils/json-ld';
 import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { findCategoryBySlug } from '@/features/listings/utils/category';
 
@@ -49,9 +48,9 @@ const CategoryPage = ({
       meta={
         <>
           <Meta
-            title={`${categoryName} Opportunities | Superteam Earn`}
+            title={`${categoryName} Opportunities | Future of Work`}
             description={categoryDescription}
-            canonical={`https://superteam.fun/earn/category/${slug}/`}
+            canonical={`${getURL()}earn/category/${slug}/`}
             og={ogImage.toString()}
           />
           <Head>
@@ -60,7 +59,7 @@ const CategoryPage = ({
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`${categoryName} Opportunities on Superteam Earn`}
+              content={`${categoryName} Opportunities on Future of Work`}
             />
             <meta name="twitter:card" content="summary_large_image" />
           </Head>
@@ -70,7 +69,6 @@ const CategoryPage = ({
     >
       <div className="w-full">
         <ListingsSection type="category" category={categoryName} />
-        <GrantsSection hideWhenEmpty type="category" category={categoryName} />
       </div>
     </Home>
   );

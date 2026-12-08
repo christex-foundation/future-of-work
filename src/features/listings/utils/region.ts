@@ -1,121 +1,126 @@
 import lookup from 'country-code-lookup';
 
 import { countries } from '@/constants/country';
-import type { ChapterRegionData } from '@/interface/chapter';
+
+interface CountryRecord {
+  readonly name: string;
+  readonly code: string;
+  readonly iso?: boolean;
+  readonly region?: boolean;
+  readonly displayValue?: string;
+  readonly regions?: readonly string[];
+}
+
+/**
+ * A country or multi-country region from {@link countries}.
+ * `country` lists the places a person can live in to match it.
+ */
+interface RegionMatch {
+  readonly name: string;
+  readonly code: string;
+  readonly displayValue: string;
+  readonly region: string;
+  readonly country: readonly string[];
+  readonly regions: readonly string[];
+}
+
+function asCountry(entry: (typeof countries)[number]): CountryRecord {
+  return entry as CountryRecord;
+}
 
 function normalizeRegionValue(value: string | null | undefined): string {
   return (value || '').trim().toLowerCase();
 }
 
-function isChapterRegionMatch(
-  chapter: ChapterRegionData,
-  normalizedRegion: string,
-): boolean {
+/**
+ * Turns a region name into a URL slug.
+ */
+export function generateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function countryRecords(): readonly CountryRecord[] {
+  return countries.map(asCountry);
+}
+
+function isEligibleCountry(country: CountryRecord): boolean {
+  return country.iso === true || country.region === true;
+}
+
+function matchesCountry(country: CountryRecord, normalized: string): boolean {
   return (
-    normalizeRegionValue(chapter.region) === normalizedRegion ||
-    normalizeRegionValue(chapter.displayValue) === normalizedRegion ||
-    normalizeRegionValue(chapter.name) === normalizedRegion ||
-    normalizeRegionValue(chapter.slug) === normalizedRegion
+    normalizeRegionValue(country.name) === normalized ||
+    normalizeRegionValue(country.displayValue) === normalized ||
+    normalizeRegionValue(country.code) === normalized ||
+    generateSlug(country.name) === normalized
   );
 }
 
-export const getCombinedRegion = (
-  region: string,
-  lookupSTCountries: boolean = false,
-  chapters: ChapterRegionData[] = [],
-) => {
-  let regionObject:
-    | {
-        name?: string;
-        region?: string;
-        code: string;
-        country?: string[];
-        displayValue?: string;
-        slug?: string;
-        regions?: string[];
-      }
-    | undefined;
-  const normalizedRegion = normalizeRegionValue(region);
-  if (!normalizedRegion) {
-    return undefined;
-  }
+function findCountryEntry(value: string): CountryRecord | undefined {
+  const normalized = normalizeRegionValue(value);
+  if (!normalized) return undefined;
+  return countryRecords().find((country) =>
+    matchesCountry(country, normalized),
+  );
+}
 
-  if (lookupSTCountries) {
-    regionObject = chapters.find((chapter) =>
-      chapter.country.some(
-        (country) => normalizeRegionValue(country) === normalizedRegion,
-      ),
-    );
-  }
+function toRegionMatch(entry: CountryRecord): RegionMatch {
+  const members =
+    entry.region === true && entry.regions ? [...entry.regions] : [entry.name];
+  return {
+    name: entry.name,
+    code: entry.code,
+    displayValue: entry.displayValue || entry.name,
+    region: entry.name,
+    country: members,
+    regions: entry.region === true && entry.regions ? [...entry.regions] : [],
+  };
+}
 
-  if (!regionObject) {
-    regionObject = chapters.find((chapter) =>
-      isChapterRegionMatch(chapter, normalizedRegion),
-    );
-  }
-
-  if (!regionObject) {
-    regionObject = chapters.find((chapter) =>
-      chapter.country.some(
-        (country) => normalizeRegionValue(country) === normalizedRegion,
-      ),
-    );
-  }
-
-  if (regionObject?.displayValue) {
-    regionObject = {
-      ...regionObject,
-      name: regionObject.displayValue,
-    };
-  }
-
-  if (!regionObject) {
-    const countryFallback = countries.find(
-      (country) =>
-        normalizeRegionValue(country.name) === normalizedRegion ||
-        normalizeRegionValue(country.displayValue) === normalizedRegion,
-    );
-    if (countryFallback) {
-      regionObject = {
-        name: countryFallback.name,
-        code: countryFallback.code,
-        displayValue: countryFallback.displayValue,
-        regions: countryFallback.regions,
-      };
-    }
-  }
-
-  return regionObject;
+/**
+ * Resolves a listing region, country name, display value, code, or slug
+ * against the static country list.
+ */
+export const getCombinedRegion = (region: string): RegionMatch | undefined => {
+  const entry = findCountryEntry(region);
+  if (!entry) return undefined;
+  return toRegionMatch(entry);
 };
 
+/**
+ * Multi-country regions in the static list that contain this place.
+ */
 export const getParentRegions = (
-  region: ReturnType<typeof getCombinedRegion>,
-) => {
-  return countries
-    .filter((s) =>
-      s.regions?.find((s) => s.toLowerCase() === region?.name?.toLowerCase()),
+  region: Pick<RegionMatch, 'name'> | undefined,
+): string[] => {
+  const name = normalizeRegionValue(region?.name);
+  if (!name) return [];
+  return countryRecords()
+    .filter(
+      (entry) =>
+        entry.region === true &&
+        entry.regions?.some((member) => normalizeRegionValue(member) === name),
     )
-    .map((s) => s.name);
+    .map((entry) => entry.name);
 };
 
 export const filterRegionCountry = (
-  region: ReturnType<typeof getCombinedRegion>,
+  region: RegionMatch | undefined,
   country: string,
-) => {
+): RegionMatch | undefined => {
+  if (!region) return undefined;
   return {
     ...region,
-    country:
-      region?.country?.filter(
-        (c) => c.toLowerCase() === country.toLowerCase(),
-      ) || [],
+    country: region.country.filter(
+      (entry) => normalizeRegionValue(entry) === normalizeRegionValue(country),
+    ),
   };
 };
 
-export const getRegionTooltipLabel = (
-  region: string | undefined,
-  isGrant: boolean = false,
-  chapters: ChapterRegionData[] = [],
-) => {
+export const getRegionTooltipLabel = (region: string | undefined): string => {
   const normalizedRegion = region?.trim() || '';
   let isoCountry: string | undefined;
   if (/^[a-zA-Z]{2,3}$/.test(normalizedRegion)) {
@@ -126,8 +131,7 @@ export const getRegionTooltipLabel = (
     }
   }
 
-  const regionObject = getCombinedRegion(normalizedRegion, false, chapters);
-
+  const regionObject = getCombinedRegion(normalizedRegion);
   const country =
     regionObject?.displayValue ||
     regionObject?.name ||
@@ -139,86 +143,54 @@ export const getRegionTooltipLabel = (
     case 'global':
       return 'This listing is open to everyone in the world!';
     case 'balkan':
-      return `You need to be a resident of one of the Balkan countries to be able to participate in this ${isGrant ? 'grant' : 'listing'}`;
+      return `You need to be a resident of one of the Balkan countries to be able to participate in this listing`;
     default:
-      return `You need to be a resident of ${country} to participate in this ${isGrant ? 'grant' : 'listing'} `;
+      return `You need to be a resident of ${country} to participate in this listing`;
   }
 };
 
 export function userRegionEligibilty({
   region,
   userLocation,
-  chapters = [],
 }: {
-  region: string | undefined;
-  userLocation: string | undefined;
-  chapters?: ChapterRegionData[];
-}) {
+  readonly region: string | undefined;
+  readonly userLocation: string | undefined;
+}): boolean {
   if (normalizeRegionValue(region) === 'global') {
     return true;
   }
 
-  const regionObject = region
-    ? getCombinedRegion(region, false, chapters)
-    : null;
+  const regionObject = region ? getCombinedRegion(region) : undefined;
   const normalizedUserLocation = normalizeRegionValue(userLocation);
 
-  const isEligible =
-    !!(
-      userLocation &&
-      (normalizeRegionValue(region) === normalizedUserLocation ||
-        normalizeRegionValue(regionObject?.region) === normalizedUserLocation ||
-        normalizeRegionValue(regionObject?.name) === normalizedUserLocation ||
-        normalizeRegionValue(regionObject?.displayValue) ===
-          normalizedUserLocation ||
-        regionObject?.country?.some(
-          (country) => normalizeRegionValue(country) === normalizedUserLocation,
-        ) ||
-        regionObject?.regions?.some(
-          (regionName) =>
-            normalizeRegionValue(regionName) === normalizedUserLocation,
-        ))
-    ) || false;
-
-  return isEligible;
+  return !!(
+    userLocation &&
+    (normalizeRegionValue(region) === normalizedUserLocation ||
+      normalizeRegionValue(regionObject?.region) === normalizedUserLocation ||
+      normalizeRegionValue(regionObject?.name) === normalizedUserLocation ||
+      normalizeRegionValue(regionObject?.displayValue) ===
+        normalizedUserLocation ||
+      regionObject?.country.some(
+        (country) => normalizeRegionValue(country) === normalizedUserLocation,
+      ) ||
+      regionObject?.regions.some(
+        (regionName) =>
+          normalizeRegionValue(regionName) === normalizedUserLocation,
+      ))
+  );
 }
 
-export function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-export function getRegionSlug(
-  regionName: string,
-  chapters: ChapterRegionData[] = [],
-): string {
+export function getRegionSlug(regionName: string): string {
   const normalizedRegion = regionName.trim().toLowerCase();
   if (!normalizedRegion) {
     return '';
   }
 
-  // Already a known canonical region slug.
-  if (getAllRegionSlugs(chapters).includes(normalizedRegion)) {
+  if (getAllRegionSlugs().includes(normalizedRegion)) {
     return normalizedRegion;
   }
 
-  const chapter = chapters.find(
-    (st) =>
-      st.slug?.toLowerCase() === normalizedRegion ||
-      st.region.toLowerCase() === normalizedRegion ||
-      st.displayValue.toLowerCase() === normalizedRegion ||
-      st.name.toLowerCase() === normalizedRegion ||
-      st.country.some((country) => country.toLowerCase() === normalizedRegion),
-  );
-  if (chapter?.slug) {
-    return chapter.slug.toLowerCase();
-  }
-
-  const country = countries.find(
-    (c) => c.name.toLowerCase() === normalizedRegion,
-  );
+  const country = findCountryEntry(regionName);
   if (country) {
     return generateSlug(country.name);
   }
@@ -226,62 +198,36 @@ export function getRegionSlug(
   return generateSlug(regionName);
 }
 
-function getChapterCodes(chapters: ChapterRegionData[]): readonly string[] {
-  return chapters
-    .map((chapter) => chapter.code.toUpperCase())
-    .filter((code) => code.length > 0);
-}
-
-function getEligibleCountries(chapters: ChapterRegionData[]) {
-  const chapterCodes = getChapterCodes(chapters);
-
-  return countries.filter((country) => {
-    if (country.iso === true) {
-      const countryCodeUpper = country.code.toUpperCase();
-      return !chapterCodes.includes(countryCodeUpper);
-    }
-
-    if (country.region === true) {
-      return true;
-    }
-
-    return false;
-  });
-}
-
-export function findCountryBySlug(
-  slug: string,
-  chapters: ChapterRegionData[] = [],
-) {
+export function findCountryBySlug(slug: string): CountryRecord | null {
   const normalizedSlug = slug.toLowerCase();
-
-  const chapter = chapters.find(
-    (st) => st.slug?.toLowerCase() === normalizedSlug,
+  return (
+    countryRecords()
+      .filter(isEligibleCountry)
+      .find((country) => generateSlug(country.name) === normalizedSlug) || null
   );
-  if (chapter) {
-    return null;
+}
+
+export function getAllRegionSlugs(): readonly string[] {
+  return countryRecords()
+    .filter(isEligibleCountry)
+    .map((country) => generateSlug(country.name));
+}
+
+/**
+ * Listing `region` values that belong on a country or multi-country region page.
+ * Unknown input keeps the previous title-case fallback plus Global.
+ */
+export function getRegionsForListingFilter(regionInput: string): string[] {
+  const entry = findCountryEntry(regionInput);
+  if (!entry) {
+    const titled = regionInput.charAt(0).toUpperCase() + regionInput.slice(1);
+    return Array.from(new Set([titled, 'Global']));
   }
 
-  const eligibleCountries = getEligibleCountries(chapters);
-  return (
-    eligibleCountries.find((country) => {
-      const countrySlug = generateSlug(country.name);
-      return countrySlug === normalizedSlug;
-    }) || null
-  );
-}
+  if (entry.region === true && entry.regions) {
+    return Array.from(new Set([entry.name, ...entry.regions, 'Global']));
+  }
 
-export function getAllRegionSlugs(
-  chapters: ChapterRegionData[] = [],
-): readonly string[] {
-  const chapterSlugs = chapters
-    .map((chapter) => chapter.slug)
-    .filter((slug): slug is string => typeof slug === 'string');
-
-  const eligibleCountries = getEligibleCountries(chapters);
-  const countrySlugs = eligibleCountries.map((country) =>
-    generateSlug(country.name),
-  );
-
-  return [...chapterSlugs, ...countrySlugs];
+  const parents = getParentRegions({ name: entry.name });
+  return Array.from(new Set([entry.name, 'Global', ...parents]));
 }

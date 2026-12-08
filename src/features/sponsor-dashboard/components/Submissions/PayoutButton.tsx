@@ -13,29 +13,26 @@ import {
   getTransferCheckedInstruction as getTransferCheckedInstruction2022,
   TOKEN_2022_PROGRAM_ADDRESS,
 } from '@solana-program/token-2022';
+import type { Address, Instruction, TransactionSigner } from '@solana/kit';
 import {
-  type Address,
   address,
   appendTransactionMessageInstructions,
   compileTransaction,
   createNoopSigner,
   createTransactionMessage,
   getTransactionEncoder,
-  type Instruction,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signature as toSignature,
-  type TransactionSigner,
 } from '@solana/kit';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { SolanaSignAndSendTransactionFeature } from '@solana/wallet-standard-features';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import bs58 from 'bs58';
 import { Loader2 } from 'lucide-react';
-import { log } from 'next-axiom';
 import dynamic from 'next/dynamic';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useState } from 'react';
 
 import {
@@ -49,9 +46,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { getTokenBySymbol } from '@/constants/tokenList';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
-import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import {
   classifySolanaError,
@@ -60,7 +56,7 @@ import {
 import { toBaseUnits } from '@/utils/to-base-units';
 import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
-import { type Listing, type Rewards } from '@/features/listings/types';
+import type { Listing, Rewards } from '@/features/listings/types';
 import { getRpc } from '@/features/wallet/utils/getConnection';
 
 const payoutsInFlight = new Set<string>();
@@ -77,7 +73,6 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
     signature?: string;
   } | null>(null);
 
-  const { user } = useUser();
   const { connected, publicKey, wallet } = useWallet();
   const queryClient = useQueryClient();
 
@@ -166,27 +161,11 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
     setIsPaying(true);
     const rpc = getRpc();
     let txSignature = '';
-    let payoutStage:
-      | 'start'
-      | 'resolve-token'
-      | 'build-instructions'
-      | 'fetch-blockhash'
-      | 'wallet-sign-and-send'
-      | 'confirm-transaction'
-      | 'persist-payment'
-      | 'completed' = 'start';
-
-    log.info(
-      `[PayoutFlow] Starting payout, submission id: ${id}, user id: ${user?.id}, sponsor id: ${user?.currentSponsorId}, sponsor wallet: ${publicKey?.toBase58()}, winner wallet: ${receiver}, token: ${token}, amount: ${amount}`,
-    );
-
     try {
       const senderAddress = address(publicKey.toBase58());
       const senderSigner: TransactionSigner = createNoopSigner(senderAddress);
-      payoutStage = 'resolve-token';
       const tokenDetails = await getTokenBySymbol(token);
 
-      payoutStage = 'build-instructions';
       const instructions: Instruction[] = [
         getSetComputeUnitLimitInstruction({ units: 200_000 }),
         getSetComputeUnitPriceInstruction({ microLamports: 50_000n }),
@@ -249,7 +228,6 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
         );
       }
 
-      payoutStage = 'fetch-blockhash';
       const { value: latestBlockhash } = await rpc
         .getLatestBlockhash({ commitment: 'confirmed' })
         .send();
@@ -296,7 +274,6 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
         throw new Error('Wallet does not support signAndSendTransaction');
       }
 
-      payoutStage = 'wallet-sign-and-send';
       const results = await signAndSend.signAndSendTransaction({
         account: account as any,
         transaction: txBytes as Uint8Array,
@@ -307,7 +284,6 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
       const result = Array.isArray(results) ? results[0] : results;
       txSignature = bs58.encode(result.signature);
 
-      payoutStage = 'confirm-transaction';
       let confirmed = false;
       for (let i = 0; i < 30; i++) {
         const status = await rpc
@@ -329,10 +305,13 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
         throw new Error('Transaction confirmation timeout');
       }
 
-      const nextTranche = (submission?.paymentDetails?.length || 0) + 1;
+      const nextTranche =
+        (submission?.paymentDetails?.reduce(
+          (max, payment) => Math.max(max, payment.tranche),
+          0,
+        ) || 0) + 1;
       const isProject = bounty?.type === 'project';
 
-      payoutStage = 'persist-payment';
       await addPayment({
         id,
         paymentDetails: [
@@ -343,16 +322,7 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
           },
         ],
       });
-      payoutStage = 'completed';
-      log.info(
-        `[PayoutFlow] Payout completed, submission id: ${id}, user id: ${user?.id}, sponsor id: ${user?.currentSponsorId}, tx signature: ${txSignature}`,
-      );
     } catch (error) {
-      const failedAt = payoutStage;
-      log.error(
-        `Sponsor unable to pay, user id: ${user?.id}, sponsor id: ${user?.currentSponsorId}, submission id: ${id}, stage: ${failedAt}, tx signature: ${txSignature || 'none'}, error: ${error?.toString()}, sponsor wallet: ${publicKey?.toBase58()}`,
-      );
-
       const firstName: string = (() => {
         const name =
           (submission as any)?.user?.name ||

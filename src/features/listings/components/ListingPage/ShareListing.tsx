@@ -1,5 +1,5 @@
 import { Check, Copy } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -28,31 +28,17 @@ import { X } from '@/svg/socials/x';
 import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
-import { type Grant } from '@/features/grants/types';
+import type { Listing } from '../../types';
 
-import { type Listing } from '../../types';
-
-type SourceType =
-  | {
-      source: 'listing';
-      listing: Listing | undefined;
-      grant?: undefined;
-    }
-  | {
-      source: 'grant';
-      grant: Grant | undefined;
-      listing?: undefined;
-    };
 export function ShareListing({
-  source,
   listing,
-  grant,
   open,
   onOpenChange,
 }: {
+  listing: Listing | undefined;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-} & SourceType) {
+}) {
   function setShareOpen(o: boolean) {
     if (o) posthog.capture('open_share listing');
     else posthog.capture('close_share listing');
@@ -72,11 +58,7 @@ export function ShareListing({
               {`Share this opportunity`}
             </DialogDescription>
           </DialogHeader>
-          {source === 'grant' ? (
-            <MainContent source={'grant'} grant={grant} />
-          ) : (
-            <MainContent source={'listing'} listing={listing} />
-          )}
+          <MainContent listing={listing} />
         </DialogContent>
       </Dialog>
     );
@@ -94,11 +76,7 @@ export function ShareListing({
           </DrawerDescription>
         </DrawerHeader>
         <div className="p-4">
-          {source === 'grant' ? (
-            <MainContent source={'grant'} grant={grant} />
-          ) : (
-            <MainContent source={'listing'} listing={listing} />
-          )}
+          <MainContent listing={listing} />
         </div>
         <DrawerFooter className="pt-2"></DrawerFooter>
       </DrawerContent>
@@ -106,25 +84,19 @@ export function ShareListing({
   );
 }
 
-function MainContent({ listing, grant, source }: SourceType) {
+function MainContent({ listing }: { listing: Listing | undefined }) {
   const listingLink = React.useCallback(() => {
-    if (source === 'listing')
-      return `${getURL()}earn/listing/${listing?.slug}/`;
-    else return `${getURL()}earn/grants/${grant?.slug}/`;
-  }, [source, listing?.slug, grant?.slug]);
+    return `${getURL()}earn/listing/${listing?.slug}/`;
+  }, [listing?.slug]);
 
   const shareMessage = (
     socialSource?: 'telegram' | 'facebook' | 'linkedin',
   ) => {
     let copy = '';
-    if (source === 'grant') {
-      copy = `Just came across this massive grant opportunity by ${grant?.sponsor?.name} on Superteam Earn`;
+    if (listing?.type !== 'project') {
+      copy = `Just came across this banger${listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
     } else {
-      if (listing?.type !== 'project') {
-        copy = `Just came across this banger${!!listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Superteam Earn`;
-      } else {
-        copy = `Just came across this gig by ${listing?.sponsor?.name} on Superteam Earn`;
-      }
+      copy = `Just came across this gig by ${listing?.sponsor?.name} on Future of Work`;
     }
     if (
       socialSource === 'telegram' ||
@@ -191,8 +163,8 @@ function MainContent({ listing, grant, source }: SourceType) {
         onClick={onListingLinkCopy}
       >
         <span className="truncate font-normal text-[#5C5147]">
-          superteam.fun/earn/{source === 'grant' ? 'grants' : 'listing'}/
-          {source === 'grant' ? grant?.slug : listing?.slug}
+          {`${new URL(getURL()).host}/earn/listing/`}
+          {listing?.slug}
         </span>
         {hasCopied ? (
           <Check className="h-5 w-5 text-[#5C5147]" />

@@ -1,24 +1,20 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { useMemo } from 'react';
 
-import { type ChapterDisplay } from '@/interface/chapter';
+import { useAuth } from '@/features/auth/use-auth';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
+import { getURL } from '@/utils/validUrl';
 
 import { BannerCarousel } from '@/features/home/components/Banner';
 import { OpportunityBanner } from '@/features/home/components/OpportunityBanner';
 import { UserStatsBanner } from '@/features/home/components/UserStatsBanner';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
-
-interface CountryData {
-  readonly name: string;
-  readonly code: string;
-}
 
 interface SkillData {
   readonly name: string;
@@ -35,16 +31,11 @@ interface HomeProps {
   readonly children: ReactNode;
   readonly type:
     | 'listing'
-    | 'region'
-    | 'feed'
-    | 'region-all'
     | 'skill'
     | 'skill-all'
     | 'category'
     | 'category-all'
     | 'opportunity';
-  readonly st?: ChapterDisplay;
-  readonly countryData?: CountryData;
   readonly skillData?: SkillData;
   readonly categoryData?: CategoryData;
   readonly opportunityTags?: ParsedOpportunityTags;
@@ -55,21 +46,9 @@ interface HomeProps {
 
 type CategoryTypes = 'content' | 'development' | 'design' | 'other' | 'all';
 
-const RegionBanner = dynamic(() =>
-  import('@/features/home/components/RegionBanner').then(
-    (mod) => mod.RegionBanner,
-  ),
-);
-
 const CategoryBanner = dynamic(() =>
   import('@/features/home/components/CategoryBanner').then(
     (mod) => mod.CategoryBanner,
-  ),
-);
-
-const CountryBanner = dynamic(() =>
-  import('@/features/home/components/CountryBanner').then(
-    (mod) => mod.CountryBanner,
   ),
 );
 
@@ -90,8 +69,6 @@ const HomeSideBar = dynamic(() =>
 export function Home({
   children,
   type,
-  st,
-  countryData,
   skillData,
   categoryData,
   opportunityTags,
@@ -100,7 +77,7 @@ export function Home({
   meta,
 }: HomeProps) {
   const router = useRouter();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
 
   const { data: totalUsers } = useQuery(userCountQuery);
 
@@ -131,24 +108,17 @@ export function Home({
 
   return (
     <Default
-      className={cn(type === 'feed' ? 'bg-[#FBF7EF]' : 'bg-white')}
+      className="bg-white"
       meta={
         meta || (
           <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-            canonical="https://superteam.fun/earn"
+            title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+            description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
+            canonical={`${getURL()}earn`}
           />
         )
       }
     >
-      {type === 'region' && st && <RegionBanner st={st} />}
-      {type === 'region' && countryData && !st && (
-        <CountryBanner
-          countryName={countryData.name}
-          countryCode={countryData.code}
-        />
-      )}
       {(type === 'skill' || type === 'skill-all') && skillData && (
         <SkillBanner skillName={skillData.name} skillType={skillData.type} />
       )}
@@ -162,8 +132,6 @@ export function Home({
       )}
       {type === 'listing' && listingType && <TypeBanner type={listingType} />}
       {!!currentCategory &&
-        type !== 'region' &&
-        type !== 'region-all' &&
         type !== 'skill' &&
         type !== 'skill-all' &&
         type !== 'category' &&
@@ -188,7 +156,7 @@ export function Home({
               </div>
             </div>
             <div className="hidden lg:flex">
-              <HomeSideBar type={type} />
+              <HomeSideBar />
             </div>
           </div>
         </div>

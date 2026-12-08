@@ -2,7 +2,7 @@ import debounce from 'lodash.debounce';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/lib/api';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { useUser } from '@/store/user';
 
 export const useSlugValidation = (initialValue = '') => {

@@ -5,7 +5,7 @@ import {
   MAX_REWARD,
 } from '@/features/listing-builder/constants';
 
-import { type RewardInputSchema } from './route';
+import type { RewardInputSchema } from './route';
 
 export function generateListingRewardsPrompt({
   description,
@@ -67,7 +67,6 @@ ${description}
 
   // --- Type-Specific Rules ---
   if (type !== 'project') {
-    // Bounty/Hackathon Rules
     prompt += `
 **3. Compensation Type (\`compensationType: 'fixed'\`):**
    *   For '${type}' listings, this MUST ALWAYS be \`'fixed'\`.

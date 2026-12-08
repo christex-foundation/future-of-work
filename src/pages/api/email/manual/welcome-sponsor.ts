@@ -1,13 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { WelcomeSponsorTemplate } from '@/features/emails/components/welcomeSponsorTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
-import { resend } from '@/features/emails/utils/resend';
+import { sendEmail } from '@/features/emails/utils/resend';
 
 export default async function handler(
   req: NextApiRequest,
@@ -22,7 +22,7 @@ export default async function handler(
 
   const user = await prisma.user.findUnique({
     where: { privyDid },
-    select: { email: true },
+    select: { id: true, email: true },
   });
 
   if (!user) {
@@ -42,14 +42,21 @@ export default async function handler(
   }
 
   try {
-    logger.debug(`Sending welcome email to: ${normalizedEmail}`);
-    await resend.emails.send({
+    logger.debug('Sending welcome sponsor email');
+    const result = await sendEmail({
+      template: 'welcome-sponsor',
       from: pratikEmail,
       to: [normalizedEmail],
       subject: 'Welcome!',
       react: WelcomeSponsorTemplate(),
       replyTo: replyToEmail,
     });
+    if (result.outcome === 'failed') {
+      logger.error(
+        `Error occurred while sending welcome sponsor email: ${result.reason}`,
+      );
+      return res.status(500).json({ error: 'Something went wrong.' });
+    }
 
     logger.info('Welcome sponsor email sent successfully');
     return res.status(200).json({ message: 'Ok' });

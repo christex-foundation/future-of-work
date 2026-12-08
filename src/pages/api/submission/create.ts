@@ -1,11 +1,12 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { consumeCredit } from '@/features/credits/utils/allocateCredits';
 import { canUserSubmit } from '@/features/credits/utils/canUserSubmit';
@@ -111,7 +112,6 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       listingId,
     );
 
-    const isHackathon = listing.type === 'hackathon';
     const isPro = listing.isPro;
 
     if (isPro && !user.isPro) {
@@ -124,7 +124,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       });
     }
 
-    if (!isHackathon && !isPro) {
+    if (!isPro) {
       const hasCredits = await canUserSubmit(userId as string);
       if (!hasCredits) {
         logger.warn(`User ${userId} has insufficient credits for submission`);
@@ -142,7 +142,7 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       listing,
     );
 
-    if (!isHackathon && !isPro) {
+    if (!isPro) {
       await consumeCredit(userId, result.id);
       logger.info(`Consumed 1 credit from user ${userId} for submission`);
     }
@@ -165,20 +165,14 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       logger.error(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
-      console.log(
+      logger.info(
         `Failed to queue agent job for autoReviewProjectApplication with id ${result.id}`,
       );
     }
 
     return res.status(200).json(result);
-  } catch (error: any) {
-    const statusCode = error.message.includes('Validation') ? 400 : 403;
-    logger.error(`User ${userId} unable to submit: ${safeStringify(error)}`);
-
-    return res.status(statusCode).json({
-      error: error.message,
-      message: `User ${userId} unable to submit: ${error.message}`,
-    });
+  } catch (error: unknown) {
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { generateUniqueRandomUsername } from '@/features/talent/utils/generateUniqueRandomUsername';
@@ -34,7 +34,7 @@ export default async function checkUsername(
       });
     }
 
-    logger.info(`Username ${username} is available`);
+    logger.info('Generated a username');
     return res.status(200).json({ available: true, username });
   } catch (error: any) {
     logger.error(

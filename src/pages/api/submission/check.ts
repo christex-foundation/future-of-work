@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -34,7 +35,6 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         isWinner: true,
         isPaid: true,
         winnerPosition: true,
-        paymentSynced: true,
         listing: {
           select: {
             isWinnersAnnounced: true,
@@ -43,9 +43,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         },
         user: {
           select: {
-            isKYCVerified: true,
-            kycVerifiedAt: true,
-            kycCountry: true,
+            id: true,
           },
         },
       },
@@ -55,13 +53,9 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       isSubmitted: boolean;
       status: string | null;
       isWinner?: boolean;
-      isKYCVerified?: boolean;
-      kycVerifiedAt?: Date;
       isPaid?: boolean;
       winnerPosition?: number;
       id?: string;
-      paymentSynced?: boolean;
-      kycCountry?: string | null;
       listingRegion?: string | null;
     } = {
       isSubmitted: !!submission,
@@ -71,12 +65,8 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     if (submission?.listing.isWinnersAnnounced) {
       responseData.isWinner = submission.isWinner;
-      responseData.isKYCVerified = submission.user.isKYCVerified;
       responseData.isPaid = submission.isPaid;
       responseData.winnerPosition = submission.winnerPosition ?? undefined;
-      responseData.paymentSynced = submission.paymentSynced;
-      responseData.kycVerifiedAt = submission.user.kycVerifiedAt ?? undefined;
-      responseData.kycCountry = submission.user.kycCountry ?? undefined;
       responseData.listingRegion = submission.listing.region ?? undefined;
     }
 
@@ -88,10 +78,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while checking submission existence for listing ID=${listingId} and user ID=${userId}: ${safeStringify(error)}`,
     );
-    res.status(400).json({
-      error: error.message,
-      message: `Error occurred while checking submission existence for listing=${listingId} and user=${userId}.`,
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }
 

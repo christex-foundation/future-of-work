@@ -2,8 +2,7 @@ import type { SponsorType } from '@/interface/sponsor';
 import { AppConfig } from '@/utils/AppConfig';
 import { getURL } from '@/utils/validUrl';
 
-import { type Grant } from '@/features/grants/types';
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 
 // Base schema.org types
 interface BaseSchema {
@@ -90,18 +89,6 @@ interface JobLocationSchema {
   };
 }
 
-interface MonetaryGrantSchema extends BaseSchema {
-  readonly '@type': 'MonetaryGrant';
-  readonly name: string;
-  readonly description: string;
-  readonly funder: OrganizationSchema;
-  readonly amount?: MonetaryAmountSchema;
-  readonly identifier?: string;
-  readonly applicationDeadline?: string;
-  readonly url?: string;
-  readonly image?: string | ImageObjectSchema;
-}
-
 interface BreadcrumbListSchema extends BaseSchema {
   readonly '@type': 'BreadcrumbList';
   readonly itemListElement: readonly BreadcrumbItemSchema[];
@@ -151,9 +138,6 @@ interface PersonSchema extends BaseSchema {
   };
 }
 
-/**
- * Generate Organization schema for Superteam Earn
- */
 export function generateOrganizationSchema(): OrganizationSchema {
   const baseUrl = getURL();
   return {
@@ -166,7 +150,6 @@ export function generateOrganizationSchema(): OrganizationSchema {
       url: `${baseUrl}assets/square-logo-color.svg`,
     },
     description: AppConfig.description,
-    sameAs: ['https://twitter.com/SuperteamEarn'],
   };
 }
 
@@ -217,26 +200,6 @@ export function generateSponsorOrganizationSchema(
   };
 
   return schema;
-}
-
-/**
- * Generate Organization schema for a regional Superteam chapter
- */
-export function generateRegionalOrganizationSchema(region: {
-  readonly displayValue: string;
-  readonly region: string;
-  readonly slug: string;
-  readonly code: string;
-}): OrganizationSchema {
-  const baseUrl = getURL();
-
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: `Superteam Earn ${region.displayValue}`,
-    url: `${baseUrl}earn/regions/${region.slug}/`,
-    description: `Superteam Earn ${region.displayValue} - Discover bounties and grants in the ${region.displayValue} crypto community`,
-  };
 }
 
 /**
@@ -353,76 +316,6 @@ export function generateJobPostingSchema(
 }
 
 /**
- * Generate MonetaryGrant schema for a grant
- */
-export function generateMonetaryGrantSchema(
-  grant: Pick<
-    Grant,
-    | 'id'
-    | 'title'
-    | 'description'
-    | 'minReward'
-    | 'maxReward'
-    | 'token'
-    | 'slug'
-    | 'sponsor'
-    | 'logo'
-  > & {
-    readonly deadline?: string;
-  },
-): MonetaryGrantSchema {
-  const baseUrl = getURL();
-
-  // Create funder organization from sponsor
-  const funder: OrganizationSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: grant.sponsor?.name || 'Anonymous Funder',
-    url: grant.sponsor?.slug ? `${baseUrl}s/${grant.sponsor.slug}` : undefined,
-    logo: grant.sponsor?.logo,
-  };
-
-  // Create grant amount
-  let amount: MonetaryAmountSchema | undefined;
-  if (grant.token && (grant.minReward || grant.maxReward)) {
-    amount = {
-      '@type': 'MonetaryAmount',
-      currency: grant.token,
-      value: {
-        '@type': 'QuantitativeValue',
-        minValue: grant.minReward,
-        maxValue: grant.maxReward,
-        unitText: 'TOTAL',
-      },
-    };
-  }
-
-  // Strip HTML tags from description
-  const stripHtml = (html?: string) => {
-    if (!html) return '';
-    return html
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  };
-
-  const schema: MonetaryGrantSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'MonetaryGrant',
-    name: grant.title || 'Untitled Grant',
-    description: stripHtml(grant.description) || 'No description provided',
-    funder,
-    amount,
-    identifier: grant.id,
-    applicationDeadline: grant.deadline,
-    url: `${baseUrl}grants/${grant.slug}`,
-    image: grant.logo || undefined,
-  };
-
-  return schema;
-}
-
-/**
  * Generate BreadcrumbList schema
  */
 export function generateBreadcrumbListSchema(
@@ -504,58 +397,6 @@ export function generateCategoryCollectionSchema(
 /**
  * Generate Person schema for a talent profile
  */
-interface SuperteamChaptersSchema {
-  readonly '@context': string;
-  readonly '@graph': readonly OrganizationSchema[];
-}
-
-interface SuperteamInput {
-  readonly name: string;
-  readonly displayValue: string;
-  readonly slug: string;
-  readonly code: string;
-  readonly country: readonly string[];
-  readonly icons?: string;
-  readonly link?: string;
-}
-
-/**
- * Generate Organization schema for all Superteam chapters using @graph pattern
- * Used for SEO on the main homepage to improve discoverability of regional communities
- */
-export function generateSuperteamChaptersSchema(
-  superteams: readonly SuperteamInput[],
-): SuperteamChaptersSchema {
-  const baseUrl = getURL();
-
-  const organizations: OrganizationSchema[] = superteams
-    .filter((st) => st.link) // Only include chapters with active links
-    .map((st) => {
-      const sameAs: string[] = [];
-      if (st.link) {
-        sameAs.push(st.link);
-      }
-
-      const areaServed =
-        st.code === 'BALKAN' ? st.country.join(', ') : st.country[0] || '';
-
-      return {
-        '@context': 'https://schema.org',
-        '@type': 'Organization' as const,
-        name: st.name,
-        url: `${baseUrl}earn/regions/${st.slug}/`,
-        logo: st.icons || undefined,
-        description: `${st.name} - Solana and Web3 talent community in ${areaServed}. Find crypto bounties, blockchain jobs, and grants.`,
-        sameAs: sameAs.length > 0 ? sameAs : undefined,
-      };
-    });
-
-  return {
-    '@context': 'https://schema.org',
-    '@graph': organizations,
-  };
-}
-
 export function generatePersonSchema(person: {
   readonly firstName?: string;
   readonly lastName?: string;

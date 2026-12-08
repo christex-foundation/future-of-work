@@ -2,10 +2,9 @@ import { EmptySection } from '@/components/shared/EmptySection';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 
-import {
-  type EmptySectionFilters,
-  ListingsSection,
-} from '@/features/listings/components/ListingsSection';
+import { getURL } from '@/utils/validUrl';
+import type { EmptySectionFilters } from '@/features/listings/components/ListingsSection';
+import { ListingsSection } from '@/features/listings/components/ListingsSection';
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E\")";
@@ -29,7 +28,7 @@ export default function BookmarksPage() {
         <Meta
           title="Bookmarks | Future of Work"
           description="Your saved opportunities on Future of Work"
-          canonical="https://superteam.fun/earn/bookmarks/"
+          canonical={`${getURL()}earn/bookmarks/`}
         />
       }
     >

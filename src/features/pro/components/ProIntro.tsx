@@ -5,14 +5,15 @@ import ProGradientIcon from '@/components/icons/ProGradientIcon';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { cn } from '@/utils/cn';
 
-import { type ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
+import type { ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
 
 import { ProUpgradeButton } from './ProUpgradeButton';
 import { RandomArrow } from './RandomArrow';
 
 const font = localFont({
-  src: '../../../../public/PerfectlyNineties.otf',
+  src: '../../../../public/fonts/PerfectlyNineties.woff2',
   variable: '--font-perfectly-nineties',
+  display: 'swap',
   preload: false,
 });
 

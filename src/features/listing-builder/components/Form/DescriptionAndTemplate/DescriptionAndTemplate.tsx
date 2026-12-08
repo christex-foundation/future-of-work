@@ -122,8 +122,8 @@ export function DescriptionAndTemplate() {
             </div>
             <p className="-mt-1 text-xs text-[#5C5147]">
               A strong brief covers three sections:{' '}
-              <span className="font-semibold text-[#3A322A]">Overview</span> (the
-              full task and context),{' '}
+              <span className="font-semibold text-[#3A322A]">Overview</span>{' '}
+              (the full task and context),{' '}
               <span className="font-semibold text-[#3A322A]">Requirements</span>{' '}
               (what a valid submission must include), and{' '}
               <span className="font-semibold text-[#3A322A]">

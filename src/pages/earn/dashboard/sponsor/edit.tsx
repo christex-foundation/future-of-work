@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { Info, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -20,6 +21,7 @@ import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Tooltip } from '@/components/ui/tooltip';
+import { withSponsorGssp } from '@/features/auth/utils/require-sponsor-page';
 import { SponsorLayout } from '@/layouts/Sponsor';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
@@ -30,10 +32,8 @@ import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { sponsorQuery } from '@/features/sponsor-dashboard/queries/sponsor';
 import { useSlugValidation } from '@/features/sponsor/hooks/useSlugValidation';
 import { useSponsorNameValidation } from '@/features/sponsor/hooks/useSponsorNameValidation';
-import {
-  type SponsorBase,
-  sponsorBaseSchema,
-} from '@/features/sponsor/utils/sponsorFormSchema';
+import type { SponsorBase } from '@/features/sponsor/utils/sponsorFormSchema';
+import { sponsorBaseSchema } from '@/features/sponsor/utils/sponsorFormSchema';
 import { IndustryList } from '@/features/talent/constants';
 
 const fieldCls =
@@ -216,7 +216,7 @@ export default function UpdateSponsor() {
           </h1>
           <p className="mt-2.5 max-w-[54ch] text-[15.5px] leading-relaxed text-[#5C5147]">
             Keep your public sponsor page current. These details shape how
-            talent sees your organization across listings and grant pages.
+            talent sees your organization across listings.
           </p>
 
           <div className="mt-8">
@@ -437,3 +437,5 @@ export default function UpdateSponsor() {
     </SponsorLayout>
   );
 }
+
+export const getServerSideProps = withSponsorGssp();

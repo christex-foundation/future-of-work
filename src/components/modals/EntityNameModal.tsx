@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { JTTG } from '@/constants/Telegram';
 import { TERMS_OF_USE } from '@/constants/TERMS_OF_USE';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
@@ -73,16 +72,6 @@ export const EntityNameModal = ({
         />
 
         <div className="flex gap-2">
-          <Link
-            href={JTTG}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="w-full"
-          >
-            <Button variant="outline" className="w-full">
-              Need Help?
-            </Button>
-          </Link>
           <Button
             className="w-full"
             onClick={setDBEntityName}

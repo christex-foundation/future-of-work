@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { LocalImage } from '@/components/ui/local-image';
+import { sourceHref } from '@/lib/source-url';
 
 const LINKS = [
   { label: 'Find Work', href: '/earn', external: false },
@@ -53,7 +54,14 @@ export const FooterCompact = () => {
         </nav>
 
         <p className="font-primary text-[12px] text-[#e7d3c1]/55">
-          © 2026 Future of Work · Christex Foundation
+          © 2026 Future of Work · Christex Foundation ·{' '}
+          <a
+            href={sourceHref()}
+            rel="noopener noreferrer"
+            className="underline-offset-2 hover:text-[#e7d3c1]/80 hover:underline"
+          >
+            Source
+          </a>
         </p>
       </div>
     </footer>

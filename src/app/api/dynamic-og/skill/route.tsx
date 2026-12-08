@@ -2,7 +2,16 @@ import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { skillMap } from '@/constants/skillMap';
-import { formatString, loadGoogleFont } from '@/utils/ogHelpers';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
+import { formatString, loadOgFont } from '@/utils/ogHelpers';
+
+const DYNAMIC_OG_SKILL_PATH = '/api/dynamic-og/skill';
+if (!PUBLIC_ROUTES.has(DYNAMIC_OG_SKILL_PATH)) {
+  throw new Error(
+    `${DYNAMIC_OG_SKILL_PATH} must stay on the public-route list`,
+  );
+}
 
 export async function GET(request: Request) {
   try {
@@ -17,8 +26,8 @@ export async function GET(request: Request) {
     const allText = `${skill || ''}Remote web3 gigs for talent Explore Opportunities`;
 
     const [interMedium, interBold] = await Promise.all([
-      loadGoogleFont('Inter:wght@500', allText),
-      loadGoogleFont('Inter:wght@700', allText),
+      loadOgFont('Inter:wght@500', allText),
+      loadOgFont('Inter:wght@700', allText),
     ]);
 
     // Get skill color from skillMap if it's a parent skill
@@ -200,7 +209,7 @@ export async function GET(request: Request) {
       },
     );
   } catch (e: any) {
-    console.log(`${e.message}`);
+    logger.info(`${e.message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });

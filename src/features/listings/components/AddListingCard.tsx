@@ -1,6 +1,6 @@
 import { PenLine } from 'lucide-react';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/store/user';
@@ -8,7 +8,7 @@ import { useUser } from '@/store/user';
 import { getListingIcon } from '../utils/getListingIcon';
 
 interface AddListingCardProps {
-  listingType?: 'bounty' | 'project' | 'grant';
+  listingType?: 'bounty' | 'project';
 }
 
 export const AddListingCard = ({

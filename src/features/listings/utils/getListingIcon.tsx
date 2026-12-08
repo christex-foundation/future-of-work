@@ -1,4 +1,3 @@
-import BsFillLaptopFill from '@/components/icons/BsFillLaptopFill';
 import TbBriefcase2Filled from '@/components/icons/TbBriefcase2Filled';
 
 import { cn } from '../../../utils/cn';
@@ -20,19 +19,6 @@ const BountyIcon = ({ className }: { className?: string }) => {
   );
 };
 
-const GrantIcon = ({ className }: { className?: string }) => {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 12 13"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path d="M6.748 1.533L1.8 4.137V5.18h9.896V4.137M9.092 6.221v3.646h1.562V6.22M1.8 12.47h9.896v-1.563H1.8m4.167-4.687v3.646h1.562V6.22m-4.687 0v3.646h1.562V6.22H2.842z" />
-    </svg>
-  );
-};
-
 export const getListingIcon = (type: string, className?: string) => {
   const iconClassName = cn('size-3 fill-gray-500', className);
   switch (type) {
@@ -40,10 +26,6 @@ export const getListingIcon = (type: string, className?: string) => {
       return <BountyIcon className={iconClassName} />;
     case 'project':
       return <TbBriefcase2Filled className={iconClassName} />;
-    case 'hackathon':
-      return <BsFillLaptopFill className={iconClassName} />;
-    case 'grant':
-      return <GrantIcon className={iconClassName} />;
     default:
       return <BountyIcon className={iconClassName} />;
   }

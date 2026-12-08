@@ -58,8 +58,7 @@ export function CreditDrawer({
           const entryToDispute = allEntries.find(
             (entry) =>
               entry.submission?.id === submissionId &&
-              (entry.type === 'SPAM_PENALTY' ||
-                entry.type === 'GRANT_SPAM_PENALTY'),
+              entry.type === 'SPAM_PENALTY',
           );
 
           const dispute = canDispute(entryToDispute, allEntries, true);
@@ -153,11 +152,11 @@ export function CreditDrawer({
             )}
           >
             <div className="flex items-baseline gap-2">
-              <h2 className="font-serif flex items-center gap-1 text-lg font-semibold tracking-tight text-[#221A14]">
+              <h2 className="flex items-center gap-1 font-serif text-lg font-semibold tracking-tight text-[#221A14]">
                 Credit History
                 <Tooltip
                   contentProps={{ className: 'z-[200]' }}
-                  content="See what led to changes in your submission credit balance. Your credits are affected by bounty and project submissions, as well as wins and spam reports across grants, and listings."
+                  content="See what led to changes in your submission credit balance. Your credits are affected by bounty and project submissions, as well as wins and spam reports across listings."
                 >
                   <Info className="size-4 text-[#5C5147]" />
                 </Tooltip>
@@ -182,7 +181,7 @@ export function CreditDrawer({
                 <p className="font-secondary text-[11px] font-bold tracking-[0.2em] text-[#5C5147] uppercase">
                   {creditBalance <= 0 ? 'RENEWS IN' : 'EXPIRES IN'}
                 </p>
-                <p className="font-serif mt-1.5 text-base font-medium text-[#221A14] sm:text-lg">
+                <p className="mt-1.5 font-serif text-base font-medium text-[#221A14] sm:text-lg">
                   <Countdown
                     date={
                       new Date(
@@ -278,6 +277,7 @@ export function CreditDrawer({
                 <a
                   href="https://superteamdao.notion.site/submission-credits"
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   Click here
                 </a>

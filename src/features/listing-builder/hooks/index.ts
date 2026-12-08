@@ -3,16 +3,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import debounce from 'lodash.debounce';
 import { useCallback, useEffect, useRef } from 'react';
-import { useForm, useFormContext, type UseFormReturn } from 'react-hook-form';
+import type { UseFormReturn } from 'react-hook-form';
+import { useForm, useFormContext } from 'react-hook-form';
 import { z } from 'zod';
 
-import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { dayjs } from '@/utils/dayjs';
 
 import {
   descriptionKeyAtom,
   draftQueueAtom,
-  hackathonsAtom,
   hideAutoSaveAtom,
   isDraftSavingAtom,
   isEditingAtom,
@@ -22,10 +21,10 @@ import {
   skillsKeyAtom,
   submitListingMutationAtom,
 } from '../atoms';
-import {
-  type ListingFormData,
-  type SubmitListingResponse,
-  type ValidationFields,
+import type {
+  ListingFormData,
+  SubmitListingResponse,
+  ValidationFields,
 } from '../types';
 import {
   createListingFormSchema,
@@ -63,7 +62,6 @@ function getDraftPayloadKey(payload: ListingFormData): string {
 
 export const useListingForm = (
   defaultValues?: ListingFormData,
-  hackathons?: HackathonModel[],
 ): UseListingFormReturn => {
   let formMethods: UseFormReturn<ListingFormData> | null = null;
   let isNewFormInitialized = false;
@@ -82,14 +80,11 @@ export const useListingForm = (
   const setDescriptionKey = useSetAtom(descriptionKeyAtom);
   const setSkillsKey = useSetAtom(skillsKeyAtom);
 
-  const hackathonsAtomed = useAtomValue(hackathonsAtom);
-  hackathons = hackathons || hackathonsAtomed;
   const formSchema = createListingFormSchema({
     isGod,
     isEditing,
     isST,
     pastListing: defaultValues as any,
-    hackathons: hackathons,
   });
   if (!formMethods || !Object.keys(formMethods).length) {
     //eslint-disable-next-line
@@ -268,9 +263,7 @@ export const useListingForm = (
       isGod,
       isEditing,
       isST,
-      hackathons,
       type: getValues().type,
-      hackathonId: undefined,
     });
     reset({
       ...getValues(),
@@ -313,7 +306,7 @@ export const useListingForm = (
       const partialSchema = innerSchema
         .pick(fields)
         .superRefine((data, ctx) => {
-          createListingRefinements(data as any, ctx, hackathons, fields);
+          createListingRefinements(data as any, ctx, fields);
         });
 
       try {

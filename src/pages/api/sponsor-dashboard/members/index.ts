@@ -1,10 +1,10 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
@@ -23,6 +23,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           user: {
             [field]: {
               contains: searchText,
+              mode: 'insensitive',
             },
           },
         })),

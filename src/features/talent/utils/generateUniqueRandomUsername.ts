@@ -1,7 +1,7 @@
+import type { Config } from 'unique-names-generator';
 import {
   adjectives,
   colors,
-  type Config,
   NumberDictionary,
   uniqueNamesGenerator,
 } from 'unique-names-generator';

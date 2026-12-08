@@ -1,12 +1,11 @@
 // used for api route, dont add use client here.
-import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesModel } from '@/prisma/models/Bounties';
+import type { BountiesModel } from '@/prisma/models/Bounties';
 import { dayjs } from '@/utils/dayjs';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 
 interface PostSaveParams {
@@ -19,19 +18,10 @@ interface PostSaveParams {
 }
 
 export async function handlePostSaveOperations(context: PostSaveParams) {
-  const { result, originalListing, userId, isEditing, isVerifying, reason } =
-    context;
+  const { result, originalListing, userId, isEditing } = context;
   const listingId = result.id;
 
   try {
-    await handleDiscordNotifications({
-      result,
-      listingId,
-      isEditing,
-      isVerifying,
-      reason,
-    });
-
     if (isEditing && originalListing) {
       await handleDeadlineChanges({
         originalListing,
@@ -56,57 +46,6 @@ export async function handlePostSaveOperations(context: PostSaveParams) {
       error,
     );
   }
-}
-
-async function handleDiscordNotifications({
-  result,
-  listingId,
-  isEditing,
-  isVerifying,
-  reason,
-}: {
-  result: BountiesModel;
-  listingId: string;
-  isEditing: boolean;
-  isVerifying: boolean;
-  reason?: string;
-}) {
-  try {
-    if (!isEditing) {
-      const discordStatus = result.isPublished
-        ? 'Published'
-        : isVerifying
-          ? `To be Verified${reason ? `: ${reason}` : ''}`
-          : 'Draft Added';
-
-      await sendDiscordListingUpdate(listingId, discordStatus);
-    } else {
-      await sendDiscordListingUpdate(listingId, 'Updated');
-    }
-  } catch (err) {
-    const operation =
-      !isEditing && isVerifying ? 'Verification' : 'Listing Update';
-    logger.error(`Discord ${operation} Message Error`, {
-      id: listingId,
-      error: err,
-    });
-  }
-}
-
-async function sendDiscordListingUpdate(listingId: string, status: string) {
-  logger.info('Sending Discord Listing Update message', {
-    id: listingId,
-    discordStatus: status,
-  });
-
-  await earncognitoClient.post(`/discord/listing-update`, {
-    listingId,
-    status,
-  });
-
-  logger.info('Sent Discord Listing Update message', {
-    id: listingId,
-  });
 }
 
 async function handleDeadlineChanges({

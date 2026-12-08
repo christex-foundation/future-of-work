@@ -1,90 +1,133 @@
 # Deployment
 
-Checked against `integration` at `b6c208cf6`. **Planned** sections are [ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md). Nothing in this repository deploys an on-prem site yet.
+[ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md) is the hosting decision. It supersedes [ADR-0004](../adr/0004-hosting-on-prem-primary-cloud-standby-cdn.md). Baseline response headers stay [ADR-0023](../adr/0023-baseline-security-headers.md).
 
 ## Current
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `integration`. Both jobs use Node 22 and pnpm 10, and install with `pnpm install --frozen-lockfile`. The `check` job typechecks and runs `scripts/sldtp/upstream-triage.py --check-imported`. The `audit` job is non-blocking.
+The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-`vercel.json` rewrites `/build` and `/hackathon` to `superteam.fun`, and its install command is `pnpm install --frozen-lockfile`. `next.config.ts` rewrites `/docs-keep/*` to PostHog and `/cdn/*` to third-party CDNs. The CSP names Privy, Solana, PostHog, Sumsub, WalletConnect, Cloudinary, and `wss://earn-vibe-production.up.railway.app`.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
 
-There is no `Dockerfile`, Compose file, `deploy.sh`, `.nvmrc`, or `ops/` tree. `next.config.ts` does not set `output: 'standalone'` or `images.unoptimized`.
+`changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `csp`, and `bundle` skip, and `ci` still succeeds. `policy` and `ruleset` still run. A non-markdown path keeps every gate.
 
-`docs/strip/check-strip.mjs` is not a CI job.
+`hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `develop` or `hotfix/<name>` or `ops/<name>`, and that a new direct dependency has the `deps-approved` label.
 
-## Planned normal operation
+`check` and `audit` install Node 24 and pnpm 10.34.9 through `jdx/mise-action` from `mise.toml`, then `pnpm install --frozen-lockfile`. `check` runs the licence allowlist (`scripts/ci/check-licenses.mjs`) on the installed tree, then `pnpm lint` (`biome check`), `pnpm exec biome format .` without `--write`, typecheck, and `node scripts/ci/check-ts-ratchet.mjs` ([ADR-0044](../adr/0044-typescript-strict-ratchet.md)). `pnpm knip` fails unused files and unused direct dependencies. The allowlist is `knip.jsonc`. `scripts/ci/check-forbidden-patterns.mjs` fails leftover Sumsub, Airtable, next-auth, next-axiom, MySQL, MariaDB, PlanetScale, or googleapis hosts, and `db push` under `.github`, `scripts`, and `package.json`. `scripts/ci/report-ci-time.mjs` fails when the median of the last 10 completed `ci` workflow runs on `develop` is over 10 minutes. `check` grants `actions: read` for that query. Then `prisma migrate deploy` on empty `postgres:17`, the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test` under a 90 second wall-clock budget (`scripts/ci/run-with-budget.mjs`), then `pnpm test:db`. Unit tests set Vitest `retry` to 0 and reject unexpected outbound `fetch`. Loopback fetch is allowed. `prisma db push` is not used. `pnpm audit --audit-level=high` fails `audit`. osv-scanner reports and does not fail `audit`. `gitleaks` and `semgrep` run in this workflow. `policy` checks the ADR index, SPDX headers on files added after `56c9f08a1`, and the seven handbook headings in `README.md`. `csp` runs `pnpm build` then `scripts/csp-hashes.mjs --check` ([ADR-0039](../adr/0039-csp-method.md)). `bundle` runs one `next build` and `scripts/check-bundle-budget.mjs` in report mode ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)). Public eager chunks must not contain Privy, Solana kit, wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. PostHog is a deferred chunk after `load`. gsap is not in the tree. Third-party Actions are pinned to a full commit SHA. Checkout sets `persist-credentials: false`.
 
-Primary site at the MoCTI data centre. One app VM and one database VM. Public lesson media on object storage behind a CDN. Nightly encrypted dumps and private files go to a standby bucket. The standby VM stays stopped or minimal and runs the same release tag.
+`.github/workflows/seed-staging.yml` is manual. You run it on `develop`, in the GitHub Environment `staging`, with `confirm` set to `seed-staging`. It uses the secret `STAGING_DATABASE_URL_UNPOOLED` and the variable `STAGING_NEON_ENDPOINT`. Checkout, then the guard (runner Node, no third-party install), then `jdx/mise-action` and `pnpm install` with a non-secret placeholder URL, then seed and counts. Only the guard, seed, and count steps receive the staging secret. It runs the seed twice and fails when public table counts differ. Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. See [Load synthetic QA data](../dev-staging-data.md).
+
+`scripts/staging-checks.mjs` is the staging drill script (FND-29). Commands: `env-matrix`, `smoke`, `headers`, `rate-limit`, `scan`, `all`. Live HTTP commands need `STAGING_BASE_URL` and abort unless `GET /` returns `X-Robots-Tag: noindex`. When Preview protection is on, set `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment that runs those commands. The script then sends `x-vercel-protection-bypass` on each GET, and only when the `STAGING_BASE_URL` host is a `.vercel.app` DNS label suffix or an exact name in `STAGING_ALLOWED_HOSTS`, and is not `PRODUCTION_HOST`. Set `PRODUCTION_HOST` in the drill environment. If production itself is on a `*.vercel.app` host and `PRODUCTION_HOST` is unset, the bypass header could still attach. Any other host fails before a request is sent. It does not send `x-vercel-set-bypass-cookie`. If the variable is unset, it sends no bypass header and does not fail for that reason. Do not put the secret or host names in the repository. `scan` needs `DATABASE_URL` and refuses a non-local host that fails `assert-staging-database-url`. If `STAGING_BASE_URL` or `DATABASE_URL` is unset, the command prints `skip` and exits 0, so CI does not fail when staging is missing. `env-matrix --check-example` is in `ci` and compares names in `.env.example` to the inventory. It never prints values. Runbooks: [restore](../runbooks/restore-staging.md), [portability](../runbooks/portability-staging.md), [rollback](../runbooks/rollback-staging.md). Those drills wait for FND-32.
+
+`image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
+
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers. `headers()` sends them on `/:path*` except `Content-Security-Policy`. After `next build`, `scripts/csp-hashes.mjs` writes `.next/csp-manifest.json`. `src/proxy.ts` sets the production CSP from that artefact. See [ADR-0023](../adr/0023-baseline-security-headers.md) and [ADR-0039](../adr/0039-csp-method.md).
+
+`APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
+
+`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log the template name and do not call the provider. `NEXT_PUBLIC_RPC_URL` is required in every slot. The Privy tree the auth facade mounts, and the payout wallet helpers, still read it.
+
+`AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
+
+Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
+
+### Rate limit client address
+
+`clientIp` in `src/lib/client-ip.ts` is the rate-limit key. The decision is [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
+
+On Vercel, set nothing else. `VERCEL=1` uses the rightmost `x-vercel-forwarded-for` hop, then `x-real-ip`.
+
+Off Vercel, set `TRUSTED_PROXY_IPS` to the addresses of the reverse proxy, separated by commas. Use the address the app socket reports for that proxy. Leave `TRUSTED_PROXY_HEADER` unset so the app reads `x-real-ip`. Set it to `x-forwarded-for` only when the proxy writes that header instead.
+
+The proxy replaces the chosen header with the client address. It does not copy or append a value the client sent.
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+```
+
+A Pages route trusts the header only when the socket address is in `TRUSTED_PROXY_IPS`. A request from any other address keeps the socket address.
+
+App Router routes, including `GET /api/og/get`, have no socket address. When `TRUSTED_PROXY_IPS` is set, those routes use the proxy header. Run the app so only the proxy can connect to it. On a Docker network, publish the proxy port and do not publish the app port.
+
+Leave `TRUSTED_PROXY_IPS` unset and the process logs one warning at startup. Forwarded headers are ignored. Pages routes then share the proxy socket address. App Router routes, including `POST /api/report-listing`, share the `ip:unknown` bucket. Off Vercel, set `TRUSTED_PROXY_IPS` or every client shares that bucket.
+
+## Image
+
+`Dockerfile` has two targets. Both use `node:24-bookworm-slim` and pnpm from corepack.
+
+| Target          | Command                 | When it exits               |
+| --------------- | ----------------------- | --------------------------- |
+| `app` (default) | `node server.js`        | When the process is stopped |
+| `migrate`       | `prisma migrate deploy` | After the command finishes  |
+
+The `app` stage copies `.next/standalone`, `.next/static`, and `public`. It runs as `node`. `PORT` defaults to 3000 and `HOSTNAME` is `0.0.0.0`. `NODE_OPTIONS` is `--max-old-space-size=1536`. A `HEALTHCHECK` calls `GET /healthz`.
+
+Pass runtime config with `-e` or an env file. Do not bake secrets into the image. `NEXT_PUBLIC_*` is already inlined, so build one image per environment. The CI image build passes placeholders for Privy, Resend, the webhook secret, and the Solana RPC URLs (`example.invalid`, `wss://example.invalid`). `next build` constructs those clients while it collects routes.
+
+On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docker network, publish the proxy port and do not publish the app port. Set `TRUSTED_PROXY_IPS` to the proxy address the app socket reports. Run the app container read-only, with tmpfs on `/tmp` and `/app/.next/cache`.
+
+`GET /healthz` needs no auth. It returns 200 `{"status":"ok","version":"<git sha>"}` when `SELECT 1` finishes within 1 second. It returns 503 when the check fails. `Cache-Control` is `no-store`. Set `GIT_SHA` to the commit at build or at run.
+
+## Logs
+
+[ADR-0026](../adr/0026-json-logs-and-request-ids.md). Each server log is one JSON object on stdout for `debug` and `info`, and on stderr for `warn` and `error`.
+
+The fields are `ts`, `level`, `msg`, `requestId`, and `env`. `env` is `APP_ENV`, or `unset` when that variable is empty. `sha` is present only when `GIT_SHA` is set.
+
+`src/proxy.ts` reads `x-request-id`. It keeps the value when the value is 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, and `-`. Otherwise it generates a UUID. It sets that value on the request forwarded to the route and on the response. In the same pass it sets `Content-Security-Policy` from `contentSecurityPolicy` and the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
+
+App Router logs read that request header from the Next.js request store. Pages routes that use `withAuth`, `withSponsorAuth`, or `withAgentAuth` bind the same header for the handler. `POST /api/email/manual/support` binds it too, because that route rate-limits before auth. Other Pages routes still return the header. Their log lines have `requestId` null until they bind it.
+
+The writer masks emails, phone numbers, `0x` wallet addresses, bearer tokens, JWTs, and IP addresses in the message. It also replaces values of those field names with `[redacted]`. Rate-limit logs name the route and the result. They do not include the limiter identifier.
 
 ```mermaid
-flowchart TB
+flowchart LR
   users(["Users"])
-  subgraph dc ["MoCTI data centre, primary"]
-    subgraph appvm ["app VM"]
-      nginx["nginx, TLS"]
-      nodeapp["sldtp.service<br>Next.js standalone, Node 24"]
-      disk["private files on disk"]
-    end
-    subgraph dbvm ["db VM"]
-      maria[("MariaDB 10.11")]
-      dump["nightly encrypted dump"]
-    end
-    smtp[["MoCTI SMTP"]]
+  subgraph vercel ["Vercel, fra1"]
+    web["Next.js"]
   end
-  subgraph cloud ["Cloud standby and media"]
-    obj[("public lesson media")]
-    cdn["CDN"]
-    standby[("encrypted dumps, 30 days")]
-    standbyvm["standby VM, same release"]
+  subgraph dc ["Self-hosted data centre"]
+    proxy["Reverse proxy"]
+    app["app container"]
+    migrate["migrate container"]
   end
-  privy[["Privy"]]
-  ci["GitHub Actions, release tarball"]
-  users --> nginx --> nodeapp
-  nodeapp --> maria
-  nodeapp --> disk
-  nodeapp --> smtp
-  users --> cdn --> obj
-  users -.-> privy
-  dump --> standby
-  disk -.-> standby
-  ci -.-> nodeapp
+  db[("Postgres 17")]
+  redis["Redis 7 and HTTP proxy, optional"]
+  users --> web
+  users --> proxy --> app
+  web --> db
+  app --> db
+  migrate --> db
+  app -.-> redis
 ```
 
-ADR-0004 names Node 24 LTS for `sldtp.service`. On 27 Nov 2026 Node 24 is Maintenance LTS. Active LTS is Node 26. CI on this head is Node 22. The plan stays Node 24 until ADR-0004 changes. See [ADR-0019](../adr/0019-future-of-work-project-stack.md).
+## Migrations
 
-Rejected for production: Docker, Kubernetes, PM2, a load balancer, and live replication. Compose is for local development only.
+`prisma/migrations/0_init` is the baseline generated from the current schema. It is not a data copy.
 
-## Planned failover
+For a database that already has the tables, including production, the operator marks the baseline as applied and does not execute it:
 
-Manual, by runbook. Proposed targets for the Inception Report: RPO 24 hours, RTO 8 hours in working hours. Restore is tested before UAT and then each quarter. Active-active is rejected.
-
-```mermaid
-sequenceDiagram
-  participant Ops as On-call
-  participant VM as Standby VM
-  participant Bucket as Standby bucket
-  participant DNS as DNS
-  Ops->>Ops: Declare the primary outage
-  Ops->>VM: Start the VM and install the release tag
-  VM->>Bucket: Fetch the latest encrypted dump and files
-  VM->>VM: Decrypt, restore MariaDB, migrate deploy
-  VM->>VM: Smoke test health and a learner journey
-  Ops->>DNS: Point the hostname at the standby
-  Ops->>Ops: Fail back with a fresh dump once the DC is healthy
+```bash
+prisma migrate resolve --applied 0_init
 ```
 
-Media keeps serving during failover because it is already on the CDN.
+After that mark, run schema changes with the `migrate` image:
 
-`deploy.sh` unpacks the CI tarball into `releases/<tag>`, runs `prisma migrate deploy`, switches the `current` symlink, restarts the service, and curls `/api/health`. Rollback is the previous symlink. Migrations stay additive inside a release.
+```bash
+docker build --target migrate -t fow-migrate .
+docker run --rm -e DATABASE_URL="$DATABASE_URL" fow-migrate
+```
 
-## Planned data residency
+The app container never runs migrations. Rollback is the previous Vercel deployment, or the previous image digest at the data centre. Neither path runs a down migration.
 
-| Data | Where | Personal data | Safeguard |
-| --- | --- | --- | --- |
-| Learner, employer, application, attendance, audit | MoCTI MariaDB | Yes | Primary home |
-| CVs, employer logos, certificate PDFs | App VM disk | Yes for CVs and certificates | Never on the CDN |
-| Lesson video, captions, lesson PDFs | Object storage and CDN | No | Public course content. The import script refuses other files |
-| Nightly dumps and private-file copies | Standby bucket | Yes, encrypted | Encrypted before upload. MoCTI holds the key outside the cloud account |
-| Email address, Privy user id, login metadata | Privy | Yes | [ADR-0017](../adr/0017-privy-saas-identity-and-data-residency.md). Open against the ToR data-centre wording |
+## Recovery
 
-Provider, region, and the standby quote are still open. Privy's Core tier is about $299 a month at 500 to 2,499 monthly active users, from the pricing page cited in ADR-0017 on 27 Nov 2026.
+Failover from the data centre to the cloud standby targets an RPO of 15 minutes and an RTO of 2 hours. ADR-0004's 24-hour RPO and 8-hour RTO are superseded.
+
+## Errors
+
+[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry.
+
+`@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` drops cookies, authorization headers, forwarding IP headers, `user.ip_address`, and `user.email`. It replaces email-like strings and IP addresses with the same mask the logger uses. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
+
+Source maps are not uploaded. The build does not use `withSentryConfig`, and CI has no Sentry auth token. Uploading maps is a later change.

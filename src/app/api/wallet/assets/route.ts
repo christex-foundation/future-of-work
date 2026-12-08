@@ -1,11 +1,13 @@
 import { address } from '@solana/kit';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { type TokenAsset } from '@/features/wallet/types/TokenAsset';
+import type { TokenAsset } from '@/features/wallet/types/TokenAsset';
 import { fetchUserTokens } from '@/features/wallet/utils/fetchUserTokens';
 import { getRpc } from '@/features/wallet/utils/getConnection';
 
@@ -13,7 +15,7 @@ interface ErrorResponse {
   error: string;
 }
 
-export async function GET(
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
   _request: NextRequest,
 ): Promise<NextResponse<TokenAsset[] | ErrorResponse>> {
   try {
@@ -43,7 +45,7 @@ export async function GET(
     const assets = await fetchUserTokens(rpc, address(walletAddress));
     return NextResponse.json(assets);
   } catch (error) {
-    console.error('Error fetching token data:', error);
+    logger.error('Error fetching token data:', error);
     return NextResponse.json(
       { error: 'Failed to fetch token data' },
       { status: 500 },

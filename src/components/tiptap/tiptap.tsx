@@ -1,4 +1,5 @@
-import { type Editor, EditorContent } from '@tiptap/react';
+import type { Editor } from '@tiptap/react';
+import { EditorContent } from '@tiptap/react';
 import * as React from 'react';
 
 import { cn } from '@/utils/cn';
@@ -11,17 +12,13 @@ import { SectionFour } from './components/section/four';
 import { SectionOne } from './components/section/one';
 import { SectionThree } from './components/section/three';
 import { SectionTwo } from './components/section/two';
-import {
-  useMinimalTiptapEditor,
-  type UseMinimalTiptapEditorProps,
-} from './hooks/use-minimal-tiptap';
+import type { UseMinimalTiptapEditorProps } from './hooks/use-minimal-tiptap';
+import { useMinimalTiptapEditor } from './hooks/use-minimal-tiptap';
 
 import editorStyles from './styles/index.module.css';
 
-export interface MinimalTiptapProps extends Omit<
-  UseMinimalTiptapEditorProps,
-  'onUpdate'
-> {
+export interface MinimalTiptapProps
+  extends Omit<UseMinimalTiptapEditorProps, 'onUpdate'> {
   value?: UseMinimalTiptapEditorProps['value'];
   onChange?: UseMinimalTiptapEditorProps['onUpdate'];
   className?: string;

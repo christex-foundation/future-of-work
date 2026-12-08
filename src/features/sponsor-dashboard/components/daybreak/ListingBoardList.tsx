@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { toast } from 'sonner';
 
 import {
@@ -25,9 +25,8 @@ import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
 import { getURL } from '@/utils/validUrl';
 
-import { grantAmount } from '@/features/grants/utils/grantAmount';
 import { isListingEditable } from '@/features/listing-builder/utils/isListingEditable';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import {
   getListingStatus,
   getListingTypeLabel,
@@ -80,9 +79,7 @@ function statusStyle(status: string) {
 function listingHref(listing: ListingWithSubmissions, isClickable: boolean) {
   if (!isClickable) return '#';
   if (listing.isPublished) {
-    return listing.type === 'grant'
-      ? `/earn/dashboard/grants/${listing.slug}/applications/`
-      : `/earn/dashboard/listings/${listing.slug}/submissions/`;
+    return `/earn/dashboard/listings/${listing.slug}/submissions/`;
   }
   return `/earn/dashboard/listings/${listing.slug}/edit`;
 }
@@ -97,8 +94,9 @@ function metaText(listing: ListingWithSubmissions) {
 
 function closesText(listing: ListingWithSubmissions, status: string) {
   if (!listing.isPublished) return { label: '—', urgent: false, paid: false };
-  if (status === 'Completed') return { label: 'paid', urgent: false, paid: true };
-  if (!listing.deadline || listing.type === 'grant') {
+  if (status === 'Completed')
+    return { label: 'paid', urgent: false, paid: true };
+  if (!listing.deadline) {
     return { label: '—', urgent: false, paid: false };
   }
 
@@ -123,9 +121,11 @@ function ListingRow({
   const router = useRouter();
   const status = getListingStatus(listing);
   const statusPill = statusStyle(status);
-  const isClickable = listing.isPublished || isListingEditable({ listing, user });
+  const isClickable =
+    listing.isPublished || isListingEditable({ listing, user });
   const href = listingHref(listing, isClickable);
-  const submissions = listing.submissionCount ?? listing._count?.Submission ?? 0;
+  const submissions =
+    listing.submissionCount ?? listing._count?.Submission ?? 0;
   const progress = maxSubmissions
     ? Math.max(8, Math.round((submissions / maxSubmissions) * 100))
     : 0;
@@ -149,14 +149,13 @@ function ListingRow({
   } = useDisclosure();
 
   const isPublished = !!listing.isPublished;
-  const publicLink =
-    listing.type === 'grant'
-      ? `${getURL()}earn/grants/${listing.slug}`
-      : `${getURL()}earn/listing/${listing.slug}`;
+  const publicLink = `${getURL()}earn/listing/${listing.slug}`;
   const duplicateLink = `${router.basePath}/earn/dashboard/listings/${listing.slug}/duplicate`;
   const editLink = `/earn/dashboard/listings/${listing.slug}/edit`;
   const listingLabel =
-    status === 'Draft' ? 'Draft' : getListingTypeLabel(listing.type ?? 'bounty');
+    status === 'Draft'
+      ? 'Draft'
+      : getListingTypeLabel(listing.type ?? 'bounty');
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(
@@ -167,9 +166,8 @@ function ListingRow({
 
   const canEdit = isListingEditable({ listing, user });
   const canDuplicate = listing.type === 'bounty' || listing.type === 'project';
-  const canDeleteDraft = status === 'Draft' && listing.type !== 'grant';
-  const canUpdatePayment =
-    status === 'Payment Pending' && listing.type !== 'grant';
+  const canDeleteDraft = status === 'Draft';
+  const canUpdatePayment = status === 'Payment Pending';
   const canUnpublish =
     listing.status === 'OPEN' && isPublished && !listing.isWinnersAnnounced;
   const hasActions =
@@ -186,7 +184,7 @@ function ListingRow({
   const inner = (
     <div className={cn(tableColumns, 'min-h-[108px] px-6 py-5')}>
       <div className="min-w-0">
-        <h3 className="font-serif max-w-[22rem] text-[21px] leading-[1.08] font-medium tracking-[-0.01em] text-[#221A14]">
+        <h3 className="max-w-[22rem] font-serif text-[21px] leading-[1.08] font-medium tracking-[-0.01em] text-[#221A14]">
           {listing.title}
         </h3>
         <p className="mt-1.5 truncate text-[13px] font-medium text-[#5C5147]">
@@ -224,20 +222,13 @@ function ListingRow({
       </div>
 
       <div className="font-serif text-[22px] leading-none font-medium text-[#221A14]">
-        {listing.type === 'grant' ? (
-          grantAmount({
-            maxReward: listing?.maxRewardAsk!,
-            minReward: listing?.minRewardAsk!,
-          })
-        ) : (
-          <SponsorPrize
-            compensationType={listing?.compensationType}
-            maxRewardAsk={listing?.maxRewardAsk}
-            minRewardAsk={listing?.minRewardAsk}
-            rewardAmount={listing?.rewardAmount}
-            className="font-serif text-[22px] leading-none font-medium text-[#221A14]"
-          />
-        )}
+        <SponsorPrize
+          compensationType={listing?.compensationType}
+          maxRewardAsk={listing?.maxRewardAsk}
+          minRewardAsk={listing?.minRewardAsk}
+          rewardAmount={listing?.rewardAmount}
+          className="font-serif text-[22px] leading-none font-medium text-[#221A14]"
+        />
       </div>
 
       <div
@@ -260,10 +251,7 @@ function ListingRow({
   const rowEl = !isClickable ? (
     <div className="block">{inner}</div>
   ) : (
-    <Link
-      href={href}
-      className="block transition-colors hover:bg-[#F2EAD9]/45"
-    >
+    <Link href={href} className="block transition-colors hover:bg-[#F2EAD9]/45">
       {inner}
     </Link>
   );
@@ -373,7 +361,6 @@ function ListingRow({
           deleteDraftIsOpen={deleteDraftIsOpen}
           deleteDraftOnClose={deleteDraftOnClose}
           listingId={listing.id}
-          listingType={listing.type}
         />
       )}
       {unpublishIsOpen && (

@@ -24,11 +24,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-  addTokenToList,
-  type Token,
-  useTokenList,
-} from '@/constants/tokenList';
+import type { Token } from '@/constants/tokenList';
+import { addTokenToList, useTokenList } from '@/constants/tokenList';
 import { cn } from '@/utils/cn';
 import {
   getTokenSearchRank,
@@ -59,7 +56,7 @@ type AddTokenResponse = {
   error?: string;
 };
 
-const supportEmail = 'support@superteam.fun';
+const supportEmail = 'eng@christex.foundation';
 const defaultTokenIcon = '/assets/dollar.svg';
 
 function TokenSearchLabel({
@@ -102,6 +99,7 @@ function ReachOutMessage({ jupiterUrl }: { jupiterUrl?: string }) {
         {jupiterUrl ? (
           <a
             target="_blank"
+            rel="noopener noreferrer"
             href={jupiterUrl}
             className="text-[#1C4CE7] hover:underline"
           >

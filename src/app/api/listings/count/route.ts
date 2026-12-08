@@ -1,12 +1,14 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { withPersonalCache } from '@/lib/cache-control';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
-import {
-  type JsonValue,
-  PrismaClientKnownRequestError,
-} from '@/prisma/internal/prismaNamespace';
+import type { JsonValue } from '@/prisma/internal/prismaNamespace';
+import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
 import {
@@ -17,7 +19,12 @@ import { buildListingQuery } from '@/features/listings/utils/query-builder';
 
 const CountQueryParamsSchema = QueryParamsSchema.omit({ category: true });
 
-export async function GET(request: NextRequest) {
+const LISTINGS_COUNT_PATH = '/api/listings/count';
+if (!PUBLIC_ROUTES.has(LISTINGS_COUNT_PATH)) {
+  throw new Error(`${LISTINGS_COUNT_PATH} must stay on the public-route list`);
+}
+
+async function getListingsCount(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = await headers();
 
   try {
@@ -70,7 +77,6 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(emptyCategoryCounts, {
         headers: {
-          'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
           Vary: 'Cookie',
         },
       });
@@ -86,7 +92,7 @@ export async function GET(request: NextRequest) {
           const count = await prisma.bounties.count({ where });
           return { category, count };
         } catch (error) {
-          console.error(`Error counting category ${category}:`, error);
+          logger.error(`Error counting category ${category}:`, error);
           return { category, count: 0 };
         }
       }),
@@ -99,12 +105,11 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(categoryCounts, {
       headers: {
-        'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
         Vary: 'Cookie',
       },
     });
   } catch (error) {
-    console.error('Error in count API handler:', error);
+    logger.error('Error in count API handler:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -114,7 +119,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (error instanceof PrismaClientKnownRequestError) {
-      console.error('Prisma error:', error.code, error.message);
+      logger.error('Prisma error:', error.code, error.message);
       return NextResponse.json({ message: 'Database error' }, { status: 500 });
     }
 
@@ -123,4 +128,8 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
+}
+
+export async function GET(request: NextRequest): Promise<Response> {
+  return withPersonalCache(getListingsCount)(request);
 }

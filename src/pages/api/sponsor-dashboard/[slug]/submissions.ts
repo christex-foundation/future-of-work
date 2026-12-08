@@ -1,16 +1,17 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { lower } from '@/utils/normalize';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const params = req.query;
 
   const slug = params.slug as string;
-  const isHackathon = params.isHackathon === 'true';
 
   try {
     if (!req.userSponsorId) {
@@ -18,22 +19,12 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const sponsorScope = { sponsor: { id: req.userSponsorId } };
-    const hackathonScope = req.hackathonId
-      ? { hackathonId: req.hackathonId }
-      : null;
-
-    const listingScope =
-      isHackathon && hackathonScope
-        ? { OR: [sponsorScope, hackathonScope] }
-        : sponsorScope;
-
     const query = await prisma.submission.findMany({
       where: {
         listing: {
-          slug,
+          slug: lower(slug),
           isActive: true,
-          ...listingScope,
+          sponsor: { id: req.userSponsorId },
         },
         isActive: true,
         isArchived: false,
@@ -52,20 +43,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
             discord: true,
             telegram: true,
             website: true,
-            peopleId: true,
-            people: {
-              select: {
-                id: true,
-                chapterId: true,
-                chapter: {
-                  select: {
-                    id: true,
-                    name: true,
-                    icons: true,
-                  },
-                },
-              },
-            },
             Submission: {
               select: {
                 isWinner: true,
@@ -77,12 +54,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
                 },
               },
             },
-            GrantApplication: {
-              select: {
-                approvedAmountInUSD: true,
-                applicationStatus: true,
-              },
-            },
           },
         },
         listing: true,
@@ -91,20 +62,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     });
 
     const submissions = query.map((submission) => {
-      const listingWinnings = submission.user.Submission.filter(
+      const totalEarnings = submission.user.Submission.filter(
         (s) => s.isWinner && s.listing?.isWinnersAnnounced,
       ).reduce((sum, submission) => sum + (submission.rewardInUSD || 0), 0);
-
-      const grantWinnings = submission.user.GrantApplication.filter(
-        (g) =>
-          g.applicationStatus === 'Approved' ||
-          g.applicationStatus === 'Completed',
-      ).reduce(
-        (sum, submission) => sum + (submission.approvedAmountInUSD || 0),
-        0,
-      );
-
-      const totalEarnings = listingWinnings + grantWinnings;
 
       return { ...submission, totalEarnings };
     });
@@ -152,10 +112,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching submissions for slug=${slug}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message,
-      message: `Error occurred while fetching submissions with slug=${slug}.`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

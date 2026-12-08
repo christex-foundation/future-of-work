@@ -1,8 +1,5 @@
-import {
-  type ParentSkills,
-  skillSubSkillMap,
-  type SubSkillsType,
-} from '@/interface/skills';
+import type { ParentSkills, SubSkillsType } from '@/interface/skills';
+import { skillSubSkillMap } from '@/interface/skills';
 
 const uniqueArray = (arr: SubSkillsType[]): SubSkillsType[] => {
   return Array.from(new Set(arr));

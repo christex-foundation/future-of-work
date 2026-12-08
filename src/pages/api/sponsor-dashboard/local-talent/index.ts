@@ -1,10 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 declare global {
@@ -17,55 +18,8 @@ BigInt.prototype.toJSON = function () {
   return String(this);
 };
 
-async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
-  const userId = req.userId;
-
+async function handler(_req: NextApiRequestWithSponsor, res: NextApiResponse) {
   try {
-    const requestingUser = await prisma.user.findUnique({
-      where: { id: userId as string },
-      select: {
-        role: true,
-        people: {
-          select: {
-            chapterId: true,
-            type: true,
-          },
-        },
-        currentSponsor: {
-          select: {
-            chapter: {
-              select: {
-                id: true,
-                region: true,
-                countries: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    const sponsorChapter = requestingUser?.currentSponsor?.chapter;
-    if (!sponsorChapter) {
-      return res.status(400).json({ error: 'Sponsor chapter not configured' });
-    }
-
-    const isCoreMember = requestingUser?.people?.type?.toUpperCase() === 'CORE';
-    const isAuthorizedCoreForChapter =
-      isCoreMember && requestingUser?.people?.chapterId === sponsorChapter.id;
-    if (requestingUser?.role !== 'GOD' && !isAuthorizedCoreForChapter) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-
-    const countriesFromChapter = Array.isArray(sponsorChapter.countries)
-      ? sponsorChapter.countries.filter(
-          (country): country is string => typeof country === 'string',
-        )
-      : [];
-    const superteamCountries = countriesFromChapter.length
-      ? countriesFromChapter
-      : [sponsorChapter.region];
-
     logger.debug('Fetching user details with optimized query');
 
     const rankedTalent = await prisma.$queryRaw<
@@ -92,50 +46,44 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       }>
     >`
       WITH user_stats AS (
-        SELECT 
-          u.id,
-          u.firstName,
-          u.lastName,
-          u.email,
-          u.skills,
-          u.telegram,
-          u.twitter,
-          u.website,
-          u.discord,
-          u.username,
-          u.photo,
-          u.bio,
-          u.community,
-          u.interests,
-          u.createdAt,
-          COALESCE(submission_stats.total_submissions, 0) as totalSubmissions,
-          COALESCE(submission_stats.wins, 0) as wins,
-          COALESCE(submission_stats.listing_winnings, 0) + COALESCE(grant_stats.grant_winnings, 0) as totalEarnings
-        FROM User u
+        SELECT
+          u."id",
+          u."first_name" as "firstName",
+          u."last_name" as "lastName",
+          u."email",
+          u."skills",
+          u."telegram",
+          u."twitter",
+          u."website",
+          u."discord",
+          u."username",
+          u."photo",
+          u."bio",
+          u."community",
+          u."interests",
+          u."created_at" as "createdAt",
+          COALESCE(submission_stats.total_submissions, 0)::int as "totalSubmissions",
+          COALESCE(submission_stats.wins, 0)::int as wins,
+          COALESCE(submission_stats.listing_winnings, 0)::float8 as "totalEarnings"
+        FROM "user" u
         LEFT JOIN (
-          SELECT 
-            s.userId,
-            COUNT(*) as total_submissions,
-            COUNT(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN 1 END) as wins,
-            COALESCE(SUM(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN s.rewardInUSD ELSE 0 END), 0) as listing_winnings
-          FROM Submission s
-          INNER JOIN Bounties l ON s.listingId = l.id
-          GROUP BY s.userId
-        ) submission_stats ON u.id = submission_stats.userId
-        LEFT JOIN (
-          SELECT 
-            ga.userId,
-            COALESCE(SUM(CASE WHEN ga.applicationStatus = 'Approved' THEN ga.approvedAmountInUSD ELSE 0 END), 0) as grant_winnings
-          FROM GrantApplication ga
-          GROUP BY ga.userId
-        ) grant_stats ON u.id = grant_stats.userId
-        WHERE u.location IN (${superteamCountries})
+          SELECT
+            s."user_id",
+            COUNT(*)::int as total_submissions,
+            COUNT(CASE WHEN s."is_winner" = true AND l."is_winners_announced" = true THEN 1 END)::int as wins,
+            COALESCE(SUM(CASE WHEN s."is_winner" = true AND l."is_winners_announced" = true THEN s."reward_in_usd" ELSE 0 END), 0)::float8 as listing_winnings
+          FROM "submission" s
+          INNER JOIN "bounties" l ON s."listing_id" = l."id"
+          GROUP BY s."user_id"
+        ) submission_stats ON u."id" = submission_stats."user_id"
+        WHERE u."is_talent_filled" = true
+          AND u."is_blocked" = false
       )
-      SELECT 
+      SELECT
         *,
-        ROW_NUMBER() OVER (ORDER BY totalEarnings DESC, wins DESC, totalSubmissions DESC) as \`rank\`
+        ROW_NUMBER() OVER (ORDER BY "totalEarnings" DESC, wins DESC, "totalSubmissions" DESC)::int as "rank"
       FROM user_stats
-      ORDER BY totalEarnings DESC, wins DESC, totalSubmissions DESC
+      ORDER BY "totalEarnings" DESC, wins DESC, "totalSubmissions" DESC
     `;
 
     logger.info('Successfully fetched and processed user details');
@@ -144,10 +92,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     logger.error(
       `Error fetching and processing users: ${safeStringify(error)}`,
     );
-    res.status(400).json({
-      error: 'Error occurred while fetching users.',
-      details: error.message,
-    });
+    res.status(500).json(internalErrorBody(error));
   }
 }
 

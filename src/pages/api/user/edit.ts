@@ -1,13 +1,14 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
+import { lower } from '@/utils/normalize';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { profileSchema, usernameSuperRefine } from '@/features/talent/schema';
@@ -64,7 +65,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       await usernameSuperRefine(data, ctx, user.id, {
         isUsernameAvailable: async (username, currentUserId) => {
           const existingUser = await prisma.user.findUnique({
-            where: { username },
+            where: { username: lower(username) },
             select: { id: true },
           });
           return !existingUser || existingUser.id === currentUserId;

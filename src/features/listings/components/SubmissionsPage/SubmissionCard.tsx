@@ -1,72 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Heart, MessageCircle } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import React, { useState } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { ASSET_URL } from '@/constants/ASSET_URL';
-import { type User } from '@/interface/user';
-import { api } from '@/lib/api';
+import type { User } from '@/interface/user';
 import { ogImageQuery } from '@/queries/og';
-import { useUser } from '@/store/user';
-import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type Rewards } from '../../types';
+import type { Rewards } from '../../types';
 import { Badge } from './Badge';
 
 interface Props {
-  winner: boolean;
-  winnerPosition?: keyof Rewards;
-  talent: User;
-  likes?: {
-    id: string;
-    date: number;
-  }[];
-  id: string;
-  onUpdate: () => void;
-  link: string;
+  readonly winner: boolean;
+  readonly winnerPosition?: keyof Rewards;
+  readonly talent: User;
+  readonly id: string;
+  readonly link: string;
 }
 
 export const SubmissionCard = ({
   winnerPosition,
-  id,
   winner,
   talent,
-  likes,
-  onUpdate,
   link,
 }: Props) => {
-  const { user } = useUser();
-  const [isLoading, setIsLoading] = useState<boolean>(false);
   const { data: ogData } = useQuery(ogImageQuery(link));
-
-  const handleLike = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    setIsLoading(true);
-
-    const likePromise = api
-      .post('/api/submission/like/', { id })
-      .then()
-      .finally(() => {
-        setIsLoading(false);
-        onUpdate();
-      });
-
-    toast.promise(likePromise, {
-      loading: 'Liking the submission...',
-      success: () => {
-        const likeAdded = likes?.some((e) => e.id === user?.id)
-          ? 'Like removed'
-          : 'Liked submission';
-        return `${likeAdded}`;
-      },
-      error: 'Error while liking submission',
-    });
-  };
 
   return (
     <div className="relative w-full cursor-pointer overflow-hidden rounded-md bg-white md:w-60">
@@ -92,7 +53,7 @@ export const SubmissionCard = ({
         )}
       </div>
 
-      <Link href={`/earn/feed/submission/${id}`} className="block w-full">
+      <div className="block w-full">
         <img
           className="h-48 w-full rounded-sm object-contain"
           alt={'card'}
@@ -106,41 +67,6 @@ export const SubmissionCard = ({
             e.currentTarget.src = ASSET_URL + '/bg/og.svg';
           }}
         />
-      </Link>
-
-      <div className="flex w-full items-center gap-4">
-        <Button
-          className={cn(
-            'z-10 flex h-auto items-center gap-2 p-0 font-medium',
-            'text-slate-500 hover:bg-transparent',
-          )}
-          variant="ghost"
-          disabled={isLoading}
-          onClick={handleLike}
-          type="button"
-        >
-          <Heart
-            className={cn(
-              'h-5 w-5',
-              !likes?.find((e) => e.id === user?.id)
-                ? 'fill-white text-slate-500'
-                : 'fill-rose-600 text-rose-600',
-            )}
-          />
-          <span>{likes?.length}</span>
-        </Button>
-        <Link href={`/earn/feed/submission/${id}`}>
-          <MessageCircle
-            size={'1.23rem'}
-            fill={'#CBD5E1'}
-            color={'#CBD5E1'}
-            style={{
-              transform: 'scaleX(-1)',
-              marginTop: '2px',
-              cursor: 'pointer',
-            }}
-          />
-        </Link>
       </div>
 
       <Link

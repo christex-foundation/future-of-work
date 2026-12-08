@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import logger from '@/lib/server/log';
+
 type LocationResponse = Record<string, unknown> & {
   country_code?: string;
 };
@@ -44,10 +46,10 @@ export default async function handler(
       return res.status(502).json({ error: 'Failed to fetch location' });
     }
 
-    const data = (await response.json()) as LocationResponse;
+    const data = (await response.json()) as LocationResponse; // nosemgrep: christex.scs.rule6.raw-json-unparsed -- remote response.json, not request.json
     return res.status(200).json(data);
   } catch (error) {
-    console.error('Location lookup failed', error);
+    logger.error('Location lookup failed', error);
     return res.status(502).json({ error: 'Failed to fetch location' });
   }
 }

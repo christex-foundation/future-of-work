@@ -1,15 +1,11 @@
 import type { MetadataRoute } from 'next';
 
 import { countries } from '@/constants/country';
-import { getSiteUrl, isProductionEnv } from '@/lib/site-url';
+import { getSiteUrl, isProduction } from '@/lib/env';
 import { prisma } from '@/prisma';
-import { getChapterRegions } from '@/utils/chapterRegion';
-
 import { getAllCategorySlugs } from '@/features/listings/utils/category';
-import {
-  generateCanonicalSlug,
-  type ParsedOpportunityTags,
-} from '@/features/listings/utils/parse-opportunity-tags';
+import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-opportunity-tags';
+import { generateCanonicalSlug } from '@/features/listings/utils/parse-opportunity-tags';
 import { getAllRegionSlugs } from '@/features/listings/utils/region';
 import {
   getAllSkillSlugs,
@@ -33,30 +29,6 @@ function getStaticRoutes(now: Date): MetadataRoute.Sitemap {
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/collaborate/`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/fast-track/`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/member-perks/`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/projects/`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
       url: `${baseUrl}/earn/jobs/`,
       lastModified: now,
       changeFrequency: 'daily',
@@ -67,12 +39,6 @@ function getStaticRoutes(now: Date): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: 'daily',
       priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/earn/grants/`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
     },
     {
       url: `${baseUrl}/earn/all/`,
@@ -137,22 +103,6 @@ async function getSponsorsCount(): Promise<number> {
   });
 }
 
-async function getGrantsCount(): Promise<number> {
-  return await prisma.grants.count({
-    where: {
-      isPublished: true,
-      isActive: true,
-      isArchived: false,
-      isPrivate: false,
-    },
-  });
-}
-
-async function getRegionsCount(): Promise<number> {
-  const regionSlugs = await getRegionSlugsForSitemap();
-  return regionSlugs.length;
-}
-
 /**
  * Get short aliases for multi-country regions (where region: true)
  * Uses the code field as the alias slug
@@ -169,18 +119,16 @@ function getMultiCountryRegionAliases(): string[] {
  * overly large, thin, or low-value sitemap sets.
  *
  * Single tags have dedicated pages:
- * - Types: /bounties/, /projects/, /grants/
+ * - Types: /bounties/, /projects/
  * - Categories: /category/{slug}/
- * - Regions: /regions/{slug}/
  * - Skills: /skill/{slug}/
  */
-async function getRegionSlugsForSitemap(): Promise<readonly string[]> {
+function getRegionSlugsForSitemap(): readonly string[] {
   if (cachedRegionSlugs) {
     return cachedRegionSlugs;
   }
 
-  const chapterRegions = await getChapterRegions();
-  cachedRegionSlugs = getAllRegionSlugs(chapterRegions);
+  cachedRegionSlugs = getAllRegionSlugs();
   return cachedRegionSlugs;
 }
 
@@ -189,8 +137,8 @@ async function generateOpportunityCombinations(): Promise<readonly string[]> {
     return cachedOpportunityCombinations;
   }
 
-  const types = ['bounties', 'projects', 'grants'] as const;
-  const baseRegions = await getRegionSlugsForSitemap();
+  const types = ['bounties', 'projects'] as const;
+  const baseRegions = getRegionSlugsForSitemap();
   // Include both full slugs and short aliases for multi-country regions
   const multiCountryAliases = getMultiCountryRegionAliases();
   const regions = [...baseRegions, ...multiCountryAliases];
@@ -266,7 +214,7 @@ function calculateSitemapCount(totalCount: number): number {
 }
 
 export async function generateSitemaps(): Promise<Array<{ id: number }>> {
-  if (!isProductionEnv()) {
+  if (!isProduction()) {
     return [];
   }
 
@@ -275,8 +223,6 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
       staticRoutesCount,
       listingsCount,
       sponsorsCount,
-      grantsCount,
-      regionsCount,
       skillsCount,
       categoriesCount,
       talentCount,
@@ -285,8 +231,6 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
       getStaticRoutesCount(),
       getListingsCount(),
       getSponsorsCount(),
-      getGrantsCount(),
-      getRegionsCount(),
       getSkillsCount(),
       getCategoriesCount(),
       getTalentProfilesCount(),
@@ -311,11 +255,6 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
       sitemaps.push({ id: currentId++ });
     }
 
-    const grantsSitemapCount = calculateSitemapCount(grantsCount);
-    for (let i = 0; i < grantsSitemapCount; i++) {
-      sitemaps.push({ id: currentId++ });
-    }
-
     const talentSitemapCount = calculateSitemapCount(talentCount);
     for (let i = 0; i < talentSitemapCount; i++) {
       sitemaps.push({ id: currentId++ });
@@ -328,11 +267,6 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
 
     const categoriesSitemapCount = calculateSitemapCount(categoriesCount);
     for (let i = 0; i < categoriesSitemapCount; i++) {
-      sitemaps.push({ id: currentId++ });
-    }
-
-    const regionsSitemapCount = calculateSitemapCount(regionsCount);
-    for (let i = 0; i < regionsSitemapCount; i++) {
       sitemaps.push({ id: currentId++ });
     }
 
@@ -355,16 +289,12 @@ interface SitemapBoundaries {
   listingsEnd: number;
   sponsorsStart: number;
   sponsorsEnd: number;
-  grantsStart: number;
-  grantsEnd: number;
   talentStart: number;
   talentEnd: number;
   skillsStart: number;
   skillsEnd: number;
   categoriesStart: number;
   categoriesEnd: number;
-  regionsStart: number;
-  regionsEnd: number;
   opportunitiesStart: number;
   opportunitiesEnd: number;
 }
@@ -374,20 +304,16 @@ async function getSitemapBoundaries(): Promise<SitemapBoundaries> {
     staticRoutesCount,
     listingsCount,
     sponsorsCount,
-    grantsCount,
     skillsCount,
     categoriesCount,
-    regionsCount,
     talentCount,
     opportunitiesCount,
   ] = await Promise.all([
     getStaticRoutesCount(),
     getListingsCount(),
     getSponsorsCount(),
-    getGrantsCount(),
     getSkillsCount(),
     getCategoriesCount(),
-    getRegionsCount(),
     getTalentProfilesCount(),
     getOpportunitiesCount(),
   ]);
@@ -395,10 +321,8 @@ async function getSitemapBoundaries(): Promise<SitemapBoundaries> {
   const staticSitemapCount = calculateSitemapCount(staticRoutesCount);
   const listingsSitemapCount = calculateSitemapCount(listingsCount);
   const sponsorsSitemapCount = calculateSitemapCount(sponsorsCount);
-  const grantsSitemapCount = calculateSitemapCount(grantsCount);
   const skillsSitemapCount = calculateSitemapCount(skillsCount);
   const categoriesSitemapCount = calculateSitemapCount(categoriesCount);
-  const regionsSitemapCount = calculateSitemapCount(regionsCount);
   const talentSitemapCount = calculateSitemapCount(talentCount);
   const opportunitiesSitemapCount = calculateSitemapCount(opportunitiesCount);
 
@@ -416,10 +340,6 @@ async function getSitemapBoundaries(): Promise<SitemapBoundaries> {
   const sponsorsEnd = currentId + sponsorsSitemapCount;
   currentId = sponsorsEnd;
 
-  const grantsStart = currentId;
-  const grantsEnd = currentId + grantsSitemapCount;
-  currentId = grantsEnd;
-
   const talentStart = currentId;
   const talentEnd = currentId + talentSitemapCount;
   currentId = talentEnd;
@@ -432,10 +352,6 @@ async function getSitemapBoundaries(): Promise<SitemapBoundaries> {
   const categoriesEnd = currentId + categoriesSitemapCount;
   currentId = categoriesEnd;
 
-  const regionsStart = currentId;
-  const regionsEnd = currentId + regionsSitemapCount;
-  currentId = regionsEnd;
-
   const opportunitiesStart = currentId;
   const opportunitiesEnd = currentId + opportunitiesSitemapCount;
 
@@ -446,16 +362,12 @@ async function getSitemapBoundaries(): Promise<SitemapBoundaries> {
     listingsEnd,
     sponsorsStart,
     sponsorsEnd,
-    grantsStart,
-    grantsEnd,
     talentStart,
     talentEnd,
     skillsStart,
     skillsEnd,
     categoriesStart,
     categoriesEnd,
-    regionsStart,
-    regionsEnd,
     opportunitiesStart,
     opportunitiesEnd,
   };
@@ -467,7 +379,7 @@ export default async function sitemap(props: {
   try {
     const now = new Date();
 
-    if (!isProductionEnv()) {
+    if (!isProduction()) {
       return [];
     }
 
@@ -552,38 +464,6 @@ export default async function sitemap(props: {
         lastModified: sponsor.updatedAt,
         changeFrequency: 'weekly',
         priority: 0.7,
-      }));
-    }
-
-    if (
-      sitemapId >= boundaries.grantsStart &&
-      sitemapId < boundaries.grantsEnd
-    ) {
-      const sitemapIndex = sitemapId - boundaries.grantsStart;
-      const offset = sitemapIndex * MAX_URLS_PER_SITEMAP;
-      const grants = await prisma.grants.findMany({
-        where: {
-          isPublished: true,
-          isActive: true,
-          isArchived: false,
-          isPrivate: false,
-        },
-        select: {
-          slug: true,
-          updatedAt: true,
-        },
-        skip: offset,
-        take: MAX_URLS_PER_SITEMAP,
-        orderBy: {
-          updatedAt: 'desc',
-        },
-      });
-
-      return grants.map((grant): MetadataRoute.Sitemap[number] => ({
-        url: `${baseUrl}/earn/grants/${grant.slug}/`,
-        lastModified: grant.updatedAt,
-        changeFrequency: 'monthly',
-        priority: 0.8,
       }));
     }
 
@@ -677,31 +557,6 @@ export default async function sitemap(props: {
 
       return categorySlugs.map((slug): MetadataRoute.Sitemap[number] => ({
         url: `${baseUrl}/earn/category/${slug}/`,
-        lastModified: now,
-        changeFrequency: 'weekly',
-        priority: 0.8,
-      }));
-    }
-
-    if (
-      sitemapId >= boundaries.regionsStart &&
-      sitemapId < boundaries.regionsEnd
-    ) {
-      const sitemapIndex = sitemapId - boundaries.regionsStart;
-      const offset = sitemapIndex * MAX_URLS_PER_SITEMAP;
-      const allRegionSlugs = await getRegionSlugsForSitemap();
-
-      if (allRegionSlugs.length === 0) {
-        return [];
-      }
-
-      const regionSlugs = allRegionSlugs.slice(
-        offset,
-        offset + MAX_URLS_PER_SITEMAP,
-      );
-
-      return regionSlugs.map((slug): MetadataRoute.Sitemap[number] => ({
-        url: `${baseUrl}/earn/regions/${slug}/`,
         lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.8,

@@ -1,9 +1,10 @@
 import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
@@ -30,10 +31,7 @@ async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.error(
       `Error occurred while fetching user ${userId}: ${error.message}`,
     );
-    return res.status(500).json({
-      error: error.message || 'Internal server error',
-      message: 'Error occurred while fetching user.',
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

@@ -1,8 +1,8 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
 import { EmptySection } from '@/components/shared/EmptySection';
 import { Separator } from '@/components/ui/separator';
@@ -10,8 +10,6 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { cn } from '@/utils/cn';
 
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
-import { HACKATHONS } from '@/features/hackathon/constants/hackathons';
 import { sponsorStageQuery } from '@/features/home/queries/sponsor-stage';
 import { SponsorStage } from '@/features/home/types/sponsor-stage';
 import { getRegionSlug } from '@/features/listings/utils/region';
@@ -23,15 +21,14 @@ import {
 
 const SKELETON_COUNT = 6;
 const skeletonArray = Array.from({ length: SKELETON_COUNT }, (_, i) => i);
-
-import {
-  type ListingCategory,
-  type ListingContext,
-  type ListingSortOption,
-  type ListingStatus,
-  type ListingTab,
-  useListings,
+import type {
+  ListingCategory,
+  ListingContext,
+  ListingSortOption,
+  ListingStatus,
+  ListingTab,
 } from '../hooks/useListings';
+import { useListings } from '../hooks/useListings';
 import { useListingsFilterCount } from '../hooks/useListingsFilterCount';
 import { useListingState } from '../hooks/useListingState';
 import type { ListingTabsProps } from '../types';
@@ -186,7 +183,8 @@ function homeStatusPill(status: string) {
 
 function homeCloses(b: ReturnType<typeof toLiveBounty>) {
   if (b.status === 'Completed') return { label: 'paid', cls: 'text-[#6F845F]' };
-  if (b.status === 'In review') return { label: 'closed', cls: 'text-[#5C5147]' };
+  if (b.status === 'In review')
+    return { label: 'closed', cls: 'text-[#5C5147]' };
   if (b.daysLeft != null)
     return {
       label: `in ${b.daysLeft}d`,
@@ -275,10 +273,7 @@ function HomeListSkeleton() {
     <section className="overflow-hidden rounded-[18px] border border-[#E6DCC9] bg-[#FFFDF8]">
       <div className="divide-y divide-[#E6DCC9]">
         {skeletonArray.map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between px-6 py-6"
-          >
+          <div key={i} className="flex items-center justify-between px-6 py-6">
             <div className="space-y-2">
               <div className="h-5 w-64 animate-pulse rounded bg-[#E9E0CD]" />
               <div className="h-3 w-40 animate-pulse rounded bg-[#E9E0CD]" />
@@ -333,15 +328,13 @@ export const ListingsSection = ({
   const isProContext = type === 'pro';
   const isAgentContext = type === 'agents';
 
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const supportsForYou = FOR_YOU_SUPPORTED_TYPES.includes(type);
 
   const { data: sponsorStageData } = useQuery({
     ...sponsorStageQuery,
     enabled: false,
   });
-  const { data: chapters = [] } = useQuery(chaptersQuery);
-
   const isDaybreak = browseVariant === 'daybreak';
 
   const shouldShowAddListingCard = useMemo(() => {
@@ -442,14 +435,11 @@ export const ListingsSection = ({
   });
 
   const viewAllLink = () => {
-    if (HACKATHONS.some((hackathon) => hackathon.slug === activeTab)) {
-      return `/earn/hackathon/${activeTab}`;
-    }
     let basePath: string;
     if (type === 'home') {
       basePath = '/earn/all';
     } else if (type === 'region') {
-      basePath = `/earn/regions/${getRegionSlug(region || '', chapters)}/all`;
+      basePath = `/earn/opportunities/${getRegionSlug(region || '')}`;
     } else if (type === 'skill' && skill) {
       basePath = `/earn/skill/${skill}/all`;
     } else {
@@ -746,7 +736,6 @@ export const ListingsSection = ({
                   <Separator orientation="vertical" className="mx-3 h-6" />
                   <ListingTabs
                     isPro={isProContext}
-                    type={type}
                     activeTab={activeTab}
                     handleTabChange={handleTabChange}
                   />
@@ -766,7 +755,6 @@ export const ListingsSection = ({
           </div>
           <div className="mt-2 mb-1 md:hidden">
             <ListingTabs
-              type={type}
               activeTab={activeTab}
               handleTabChange={handleTabChange}
             />

@@ -7,10 +7,6 @@ interface ExtensionWithParent<TValue> {
   readonly parent?: () => TValue;
 }
 
-type ParentLinkOptions = Record<string, unknown> & {
-  readonly HTMLAttributes: Record<string, unknown>;
-};
-
 const getParent = <TValue>(
   extension: ExtensionWithParent<TValue>,
 ): TValue | undefined => {
@@ -46,10 +42,10 @@ export const Link = TiptapLink.extend({
   },
 
   addOptions() {
-    const parentOptions =
-      getParent<ParentLinkOptions>(
-        this as unknown as ExtensionWithParent<ParentLinkOptions>,
-      ) ?? (this.options as unknown as ParentLinkOptions);
+    const parentOptions = this.parent?.();
+    if (!parentOptions) {
+      throw new Error('Link parent options are missing');
+    }
 
     return {
       ...parentOptions,

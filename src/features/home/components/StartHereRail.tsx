@@ -7,16 +7,13 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
+import type { ScorableBounty } from '@/features/listings/utils/bountyMatch';
 import {
   goodFirstBounties,
   parseSkills,
-  type ScorableBounty,
 } from '@/features/listings/utils/bountyMatch';
-import {
-  DaybreakBountyCard,
-  type LiveBounty,
-} from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
+import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 
 type Listing = {
   title: string;
@@ -50,7 +47,10 @@ function toCard(l: Listing): LiveBounty {
   const reward = l.rewardAmount ?? l.usdValue ?? null;
   const now = Date.now();
   const daysLeft = l.deadline
-    ? Math.max(1, Math.ceil((new Date(l.deadline).getTime() - now) / 86_400_000))
+    ? Math.max(
+        1,
+        Math.ceil((new Date(l.deadline).getTime() - now) / 86_400_000),
+      )
     : null;
   return {
     title: l.title,
@@ -83,14 +83,16 @@ export function StartHereRail() {
 
   const picks = useMemo(() => {
     const skills = parseSkills(user?.skills);
-    const scorable: (ScorableBounty & { _l: Listing })[] = listings.map((l) => ({
-      skills: l.skills,
-      type: l.type,
-      rewardAmount: l.rewardAmount,
-      usdValue: l.usdValue,
-      submissionCount: l._count?.Submission ?? 0,
-      _l: l,
-    }));
+    const scorable: (ScorableBounty & { _l: Listing })[] = listings.map(
+      (l) => ({
+        skills: l.skills,
+        type: l.type,
+        rewardAmount: l.rewardAmount,
+        usdValue: l.usdValue,
+        submissionCount: l._count?.Submission ?? 0,
+        _l: l,
+      }),
+    );
     return goodFirstBounties(scorable, skills, 3).map((x) => x._l);
   }, [listings, user?.skills]);
 
@@ -114,7 +116,8 @@ export function StartHereRail() {
             New here? Start here
           </span>
           <h2 className="mt-3 font-serif text-[clamp(24px,3vw,32px)] leading-tight font-normal tracking-[-0.01em] text-[#221A14]">
-            Good first bounties — <span className="text-[#C4502E] italic">better odds</span>.
+            Good first bounties —{' '}
+            <span className="text-[#C4502E] italic">better odds</span>.
           </h2>
         </div>
         <Link

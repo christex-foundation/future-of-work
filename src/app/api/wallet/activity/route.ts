@@ -1,11 +1,13 @@
 import { address } from '@solana/kit';
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { type TokenActivity } from '@/features/wallet/types/TokenActivity';
+import type { TokenActivity } from '@/features/wallet/types/TokenActivity';
 import { fetchWalletActivity } from '@/features/wallet/utils/fetchWalletActivity';
 import { getRpc } from '@/features/wallet/utils/getConnection';
 
@@ -13,7 +15,7 @@ interface ErrorResponse {
   error: string;
 }
 
-export async function GET(
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
   _request: NextRequest,
 ): Promise<NextResponse<TokenActivity[] | ErrorResponse>> {
   try {
@@ -45,7 +47,7 @@ export async function GET(
     );
     return NextResponse.json(activities);
   } catch (error) {
-    console.error('Error fetching activity:', error);
+    logger.error('Error fetching activity:', error);
     return NextResponse.json(
       { error: 'Failed to fetch activity' },
       { status: 500 },

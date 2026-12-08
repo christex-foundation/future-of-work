@@ -1,14 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type EnumBountyTypeFilter } from '@/prisma/commonInputTypes';
-import { type BountyType } from '@/prisma/enums';
-import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
-import { getChapterRegions } from '@/utils/chapterRegion';
-
+import type { BountiesFindManyArgs } from '@/prisma/models/Bounties';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
+import { liveListingType } from '@/features/listings/utils/listing-type-filter';
 import {
   filterRegionCountry,
   getCombinedRegion,
@@ -21,7 +19,7 @@ export default async function listings(
 ) {
   const params = req.query;
 
-  const type = params.type as EnumBountyTypeFilter | BountyType | undefined;
+  const type = liveListingType(params.type);
   const take = params.take ? parseInt(params.take as string, 10) : 10;
   const deadline = params.deadline as string;
   const exclusiveSponsorId = params.exclusiveSponsorId as string | undefined;
@@ -34,7 +32,6 @@ export default async function listings(
   let userRegion;
   let userLocation;
   if (privyDid) {
-    const chapterRegions = await getChapterRegions();
     const user = await prisma.user.findFirst({
       where: { privyDid },
       select: { id: true, location: true, isBlocked: true },
@@ -45,9 +42,7 @@ export default async function listings(
       return res.status(403).json({ error: 'User is blocked' });
     }
 
-    userRegion = user?.location
-      ? getCombinedRegion(user?.location, true, chapterRegions)
-      : undefined;
+    userRegion = user?.location ? getCombinedRegion(user.location) : undefined;
     userLocation = user?.location;
   }
 
@@ -63,14 +58,14 @@ export default async function listings(
       agentAccess: { not: 'AGENT_ONLY' },
       status: 'OPEN',
       deadline: { gte: deadline },
-      type: type || { in: ['bounty', 'project'] },
+      type,
       region: {
         in: userRegion?.name
           ? [
               'Global',
               userRegion.name,
-              ...(filterRegionCountry(userRegion, userLocation || '').country ||
-                []),
+              ...(filterRegionCountry(userRegion, userLocation || '')
+                ?.country || []),
               ...(getParentRegions(userRegion) || []),
             ]
           : ['Global'],
@@ -84,7 +79,7 @@ export default async function listings(
 
   try {
     const listings = await prisma.bounties.findMany(listingQueryOptions);
-    res.status(200).json(listings);
+    res.status(200).json(await attachCommentCounts(listings));
   } catch (error) {
     logger.error(error);
 

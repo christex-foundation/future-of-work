@@ -1,12 +1,12 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import React, { useState } from 'react';
+import posthog from '@/lib/analytics';
+import type React from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -18,7 +18,6 @@ import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
-import { chaptersQuery } from '@/features/chapters/queries/chapters';
 import { Nudge } from '@/features/credits/components/Nudge';
 import { ReferralModal } from '@/features/credits/components/ReferralModal';
 import { CreditIcon } from '@/features/credits/icon/credit';
@@ -26,7 +25,7 @@ import { SurveyModal } from '@/features/listings/components/Submission/Survey';
 import { ProBadge } from '@/features/pro/components/ProBadge';
 
 import { userSubmissionQuery } from '../../queries/user-submission-status';
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { isDeadlineOver } from '../../utils/deadline';
 import {
   getLocationCooldown,
@@ -38,7 +37,6 @@ import {
 } from '../../utils/region';
 import { getListingDraftStatus } from '../../utils/status';
 import { EasterEgg } from './EasterEgg';
-import { KYCModal } from './KYCModal';
 import { SubmissionDrawer } from './SubmissionDrawer';
 
 interface Props {
@@ -49,9 +47,7 @@ interface Props {
 const InfoWrapper = ({
   children,
   isUserEligibleByRegion,
-  hasHackathonStarted,
   regionTooltipLabel,
-  hackathonStartDate,
   pastDeadline,
   creditBalance,
   isProject,
@@ -64,9 +60,7 @@ const InfoWrapper = ({
 }: {
   children: React.ReactNode;
   isUserEligibleByRegion: boolean;
-  hasHackathonStarted: boolean;
   regionTooltipLabel: string;
-  hackathonStartDate: dayjs.Dayjs | null;
   pastDeadline: boolean;
   creditBalance: number;
   isProject: boolean;
@@ -84,7 +78,6 @@ const InfoWrapper = ({
         !isAuthenticated ||
         (isAuthenticated && user?.id && !user?.isTalentFilled) ||
         (!isLocationCooldown &&
-          hasHackathonStarted &&
           (isUserEligibleByRegion || pastDeadline) &&
           !(
             creditBalance === 0 &&
@@ -99,12 +92,10 @@ const InfoWrapper = ({
           ? regionTooltipLabel
           : isLocationCooldown
             ? locationCooldownLabel
-            : !hasHackathonStarted
-              ? `This track will open for submissions on ${hackathonStartDate?.format('DD MMMM, YYYY')}`
-              : creditBalance === 0 && (isProject || isBounty) && !isPro
-                ? "You don't have enough credits to" +
-                  (isProject ? ' apply' : ' submit')
-                : null
+            : creditBalance === 0 && (isProject || isBounty) && !isPro
+              ? "You don't have enough credits to" +
+                (isProject ? ' apply' : ' submit')
+              : null
       }
       contentProps={{ className: 'rounded-md z-50' }}
       triggerClassName="w-full"
@@ -126,20 +117,16 @@ export const SubmissionActionButton = ({
     region,
     type,
     isWinnersAnnounced,
-    isFndnPaying,
-    Hackathon,
     isPro,
   } = listing;
 
   const [isEasterEggOpen, setEasterEggOpen] = useState(false);
   const [isNudgeOpen, setNudgeOpen] = useState(false);
-  const [isKYCModalOpen, setIsKYCModalOpen] = useState(false);
 
   const { user } = useUser();
   const { creditBalance } = useCreditBalance();
-  const { data: chapters = [] } = useQuery(chaptersQuery);
 
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   const isAuthenticated = authenticated;
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -147,14 +134,12 @@ export const SubmissionActionButton = ({
   const isUserEligibleByRegion = userRegionEligibilty({
     region,
     userLocation: user?.location,
-    chapters,
   });
 
   const locationCooldown = getLocationCooldown({
     locationUpdatedAt: user?.locationUpdatedAt ?? null,
     listingRegion: region,
     userLocation: user?.location,
-    chapters,
   });
   const isLocationCooldown = locationCooldown.inCooldown;
   const locationCooldownLabel = isLocationCooldown
@@ -176,7 +161,7 @@ export const SubmissionActionButton = ({
 
   const { serverTime, manualSync } = useServerTimeSync();
 
-  const regionTooltipLabel = getRegionTooltipLabel(region, false, chapters);
+  const regionTooltipLabel = getRegionTooltipLabel(region);
 
   const bountyDraftStatus = getListingDraftStatus(status, isPublished);
 
@@ -188,25 +173,13 @@ export const SubmissionActionButton = ({
 
   const handleSubmit = () => {
     void manualSync();
-    if (buttonState === 'kyc') {
-      setIsKYCModalOpen(true);
-    } else {
-      onOpen();
-      if (buttonState === 'submit') {
-        posthog.capture('start_submission');
-      } else if (isEditMode) {
-        posthog.capture('edit_submission');
-      }
+    onOpen();
+    if (buttonState === 'submit') {
+      posthog.capture('start_submission');
+    } else if (isEditMode) {
+      posthog.capture('edit_submission');
     }
   };
-
-  const hackathonStartDate = Hackathon?.startDate
-    ? dayjs(Hackathon?.startDate)
-    : null;
-
-  const hasHackathonStarted = hackathonStartDate
-    ? dayjs(serverTime()).isAfter(hackathonStartDate)
-    : true;
 
   const {
     isOpen: isReferralOpen,
@@ -221,7 +194,6 @@ export const SubmissionActionButton = ({
 
   const isProject = type === 'project';
   const isBounty = type === 'bounty';
-  const isHackathon = type === 'hackathon';
 
   const isUserPro = user?.isPro;
 
@@ -235,22 +207,8 @@ export const SubmissionActionButton = ({
   let isSubmitDisabled = false;
 
   function getButtonState() {
-    const isWinnerKycFlow =
-      isWinnersAnnounced &&
-      isFndnPaying &&
-      submission?.isWinner &&
-      dayjs(listing.winnersAnnouncedAt).isAfter(dayjs.utc('2025-08-06'));
-
-    if (isWinnerKycFlow) {
-      if (!submission?.isKYCVerified) {
-        return 'kyc';
-      }
-      if (submission?.isKYCVerified && !submission.isPaid) {
-        return 'kyc_done';
-      }
-      if (submission?.isKYCVerified && submission.isPaid) {
-        return 'paid';
-      }
+    if (isWinnersAnnounced && submission?.isWinner && submission.isPaid) {
+      return 'paid';
     }
 
     if (listing.agentAccess === 'AGENT_ONLY') {
@@ -290,20 +248,6 @@ export const SubmissionActionButton = ({
       buttonText = isProject
         ? 'Applied Successfully'
         : 'Submitted Successfully';
-      buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
-      isBtnDisabled = true;
-      btnLoadingText = null;
-      break;
-
-    case 'kyc':
-      buttonText = 'Submit KYC';
-      buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
-      isBtnDisabled = false;
-      btnLoadingText = null;
-      break;
-
-    case 'kyc_done':
-      buttonText = 'Processing Payment';
       buttonBG = 'bg-[#C4502E] text-white hover:bg-[#A83F22]';
       isBtnDisabled = true;
       btnLoadingText = null;
@@ -350,25 +294,20 @@ export const SubmissionActionButton = ({
         }
         isBtnDisabled = Boolean(
           pastDeadline ||
-          (user?.id &&
-            user?.isTalentFilled &&
-            (!hasHackathonStarted || !isUserEligibleByRegion)) ||
-          (!isAuthenticated ? false : !hasHackathonStarted) ||
-          (isAuthenticated &&
-            user?.id &&
-            user?.isTalentFilled &&
-            creditBalance === 0 &&
-            (isProject || isBounty) &&
-            !isPro) ||
-          (isNotPublished && !isListingSponsor),
+            (user?.id && user?.isTalentFilled && !isUserEligibleByRegion) ||
+            (isAuthenticated &&
+              user?.id &&
+              user?.isTalentFilled &&
+              creditBalance === 0 &&
+              (isProject || isBounty) &&
+              !isPro) ||
+            (isNotPublished && !isListingSponsor),
         );
         isSubmitDisabled = Boolean(
           pastDeadline ||
-          (user?.id &&
-            user?.isTalentFilled &&
-            (isNotPublished ||
-              !hasHackathonStarted ||
-              !isUserEligibleByRegion)),
+            (user?.id &&
+              user?.isTalentFilled &&
+              (isNotPublished || !isUserEligibleByRegion)),
         );
         btnLoadingText = 'Checking Submission..';
       }
@@ -392,11 +331,7 @@ export const SubmissionActionButton = ({
   ) {
     buttonText = 'Submissions in Review';
     buttonBG = 'bg-gray-500';
-  } else if (
-    !isNotEligible &&
-    isWinnersAnnounced &&
-    !['kyc', 'kyc_done', 'paid'].includes(buttonState)
-  ) {
+  } else if (!isNotEligible && isWinnersAnnounced && buttonState !== 'paid') {
     buttonText = 'Winners Announced';
     buttonBG = 'bg-gray-500';
   }
@@ -407,10 +342,7 @@ export const SubmissionActionButton = ({
     onClose: onSurveyClose,
   } = useDisclosure();
 
-  const surveyId =
-    process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-      ? '018c6743-c893-0000-a90e-f35d31c16692'
-      : '';
+  const surveyId = '';
 
   const requiresCredits =
     (isProject || isBounty) &&
@@ -420,14 +352,6 @@ export const SubmissionActionButton = ({
     !pastDeadline &&
     isAuthenticated &&
     !isPro;
-
-  const hackathonCreditConditions =
-    isHackathon &&
-    user &&
-    !isEditMode &&
-    !isUserSubmissionLoading &&
-    !pastDeadline &&
-    isAuthenticated;
 
   return (
     <>
@@ -499,22 +423,11 @@ export const SubmissionActionButton = ({
           </DrawerContent>
         </Drawer>
       )}
-      {isKYCModalOpen && submission?.id && (
-        <KYCModal
-          isOpen={isKYCModalOpen}
-          listingId={id!}
-          onClose={() => setIsKYCModalOpen(false)}
-          submissionId={submission.id}
-        />
-      )}
-
       <div className="ph-no-capture w-full">
         <div className="flex items-center gap-2">
           <InfoWrapper
             isUserEligibleByRegion={isUserEligibleByRegion}
-            hasHackathonStarted={hasHackathonStarted}
             regionTooltipLabel={regionTooltipLabel}
-            hackathonStartDate={hackathonStartDate}
             pastDeadline={pastDeadline!}
             creditBalance={creditBalance}
             isProject={isProject}
@@ -628,13 +541,6 @@ export const SubmissionActionButton = ({
                 </Button>
               </div>
             )}
-          </div>
-        )}
-        {hackathonCreditConditions && (
-          <div className="mt-1 md:my-1.5 md:flex">
-            <p className="mx-auto w-full rounded-md bg-[#62F6FF10] py-0.5 text-center text-xs font-medium text-[#1A7F86] md:text-xs">
-              Hackathon tracks do not require credits
-            </p>
           </div>
         )}
       </div>

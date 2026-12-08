@@ -5,7 +5,7 @@ import FaCopy from '@/components/icons/FaCopy';
 import FaTelegram from '@/components/icons/FaTelegram';
 import FaWhatsapp from '@/components/icons/FaWhatsapp';
 import FaXTwitter from '@/components/icons/FaXTwitter';
-import { type IconType } from '@/components/icons/helpers/GenIcon';
+import type { IconType } from '@/components/icons/helpers/GenIcon';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useUser } from '@/store/user';
@@ -43,8 +43,8 @@ export const ShareProfile = ({ isOpen, onClose, username, id }: Props) => {
 
   const shareMessage =
     id === user?.id
-      ? 'Check out my profile on Superteam Earn!'
-      : 'Check out this profile on Superteam Earn!';
+      ? 'Check out my profile on Future of Work!'
+      : 'Check out this profile on Future of Work!';
 
   const socialPlatforms: SocialPlatform[] = [
     {

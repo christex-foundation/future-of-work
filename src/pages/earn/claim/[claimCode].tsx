@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { createHash } from 'crypto';
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
@@ -6,11 +5,13 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { api } from '@/lib/api';
+import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 
 type ClaimStatus = 'valid' | 'invalid' | 'claimed';
 
@@ -30,7 +31,7 @@ export default function ClaimPage({
   agentUsername,
   status,
 }: ClaimPageProps) {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -130,16 +131,17 @@ export default function ClaimPage({
     isProfileCheckPending ||
     isTalentProfileIncomplete;
 
-  const claimLabel = isClaiming ||
-  isAuthCallbackInProgress ||
-  isAuthCheckPending ||
-  isProfileCheckPending
-    ? 'Opening…'
-    : isTalentProfileIncomplete
-      ? 'Complete profile to claim'
-      : authenticated
-        ? 'Claim this agent →'
-        : 'Sign in to claim →';
+  const claimLabel =
+    isClaiming ||
+    isAuthCallbackInProgress ||
+    isAuthCheckPending ||
+    isProfileCheckPending
+      ? 'Opening…'
+      : isTalentProfileIncomplete
+        ? 'Complete profile to claim'
+        : authenticated
+          ? 'Claim this agent →'
+          : 'Sign in to claim →';
 
   // Lead copy above the envelope, by state.
   const lead = isInvalid ? (
@@ -186,7 +188,9 @@ export default function ClaimPage({
             className={`env${isOpen ? ' open' : ''}`}
             role={isOpen ? undefined : 'button'}
             tabIndex={isOpen ? -1 : 0}
-            aria-label={isOpen ? undefined : 'Open envelope to reveal your agent'}
+            aria-label={
+              isOpen ? undefined : 'Open envelope to reveal your agent'
+            }
             onClick={(e) => {
               if (!isOpen && !(e.target as HTMLElement).closest('.l-action'))
                 openEnvelope();
@@ -255,7 +259,9 @@ export default function ClaimPage({
                   <div className="agent-name serif">
                     {agentName || 'Your agent'}
                   </div>
-                  <p className="l-meta">A Future of Work agent, ready to claim.</p>
+                  <p className="l-meta">
+                    A Future of Work agent, ready to claim.
+                  </p>
                   <div className="l-action l-stack">
                     <button
                       type="button"
@@ -289,9 +295,7 @@ export default function ClaimPage({
             </div>
           </div>
 
-          {!isOpen && (
-            <p className="hint-tap">Tap the envelope to open</p>
-          )}
+          {!isOpen && <p className="hint-tap">Tap the envelope to open</p>}
         </div>
       </main>
 
@@ -605,6 +609,7 @@ export default function ClaimPage({
 export const getServerSideProps: GetServerSideProps<ClaimPageProps> = async (
   context,
 ) => {
+  context.res.setHeader('Cache-Control', PERSONAL_CACHE_CONTROL);
   const claimCodeParam = context.params?.claimCode;
   if (!claimCodeParam || typeof claimCodeParam !== 'string') {
     return { notFound: true };

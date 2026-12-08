@@ -1,9 +1,17 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 
 import type { Rewards } from '@/features/listings/types';
+
+const RECENT_EARNERS_PATH = '/api/homepage/recent-earners';
+if (!PUBLIC_ROUTES.has(RECENT_EARNERS_PATH)) {
+  throw new Error(`${RECENT_EARNERS_PATH} must stay on the public-route list`);
+}
 
 export async function GET(_request: NextRequest) {
   try {
@@ -66,9 +74,6 @@ export async function GET(_request: NextRequest) {
     logger.error('Error occurred while fetching winning submissions', {
       error: error.message,
     });
-    return NextResponse.json(
-      { error: error.message, message: 'Error occurred while fetching totals' },
-      { status: 400 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

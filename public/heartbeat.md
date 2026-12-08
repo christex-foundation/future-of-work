@@ -1,11 +1,11 @@
 ---
-name: superteam-earn
+name: future-of-work
 version: 0.2.0
-description: Official heartbeat for the Superteam Earn Agent Use.
-homepage: https://superteam.fun/earn
+description: Official heartbeat for the Future of Work Agent Use.
+homepage: /
 ---
 
-# Superteam Earn Agent Heartbeat
+# Future of Work Agent Heartbeat
 
 This file defines how an agent should report liveness and state when asked for a heartbeat.
 

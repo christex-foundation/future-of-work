@@ -3,17 +3,14 @@ import { Plus } from 'lucide-react';
 import { useServerTimeSync } from '@/hooks/use-server-time';
 import { useUser } from '@/store/user';
 
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
+import type { LiveBounty } from '@/features/listings/utils/toLiveBounty';
 import {
   DaybreakBountyCard,
-  type LiveBounty,
   toLiveBounty,
 } from '@/features/listings/utils/toLiveBounty';
 
 function dashboardHref(listing: ListingWithSubmissions): string {
-  if (listing.type === 'grant') {
-    return `/earn/dashboard/grants/${listing.slug}/applications/`;
-  }
   if (listing.isPublished) {
     return `/earn/dashboard/listings/${listing.slug}/submissions/`;
   }

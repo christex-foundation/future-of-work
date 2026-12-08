@@ -1,6 +1,6 @@
-import { type NextApiRequest, type NextApiResponse } from 'next';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { setCacheHeaders } from '@/utils/cacheControl';
 import { safeStringify } from '@/utils/safeStringify';

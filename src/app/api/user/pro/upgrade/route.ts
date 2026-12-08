@@ -1,15 +1,14 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { isEligiblePeopleType } from '@/features/membership/utils/peopleEligibility';
 
-export async function POST() {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -32,12 +31,6 @@ export async function POST() {
       where: { id: userId },
       select: {
         isPro: true,
-        peopleId: true,
-        people: {
-          select: {
-            type: true,
-          },
-        },
       },
     });
 
@@ -52,34 +45,22 @@ export async function POST() {
 
     const stats = await prisma.$queryRaw<
       Array<{
-        listingWinnings: number;
-        grantWinnings: number;
         totalWinnings: number;
       }>
     >`
-      SELECT 
-        COALESCE(submission_stats.listing_winnings, 0) as listingWinnings,
-        COALESCE(grant_stats.grant_winnings, 0) as grantWinnings,
-        COALESCE(submission_stats.listing_winnings, 0) + COALESCE(grant_stats.grant_winnings, 0) as totalWinnings
-      FROM User u
+      SELECT
+        COALESCE(submission_stats.listing_winnings, 0)::float8 as "totalWinnings"
+      FROM "user" u
       LEFT JOIN (
-        SELECT 
-          s.userId,
-          COALESCE(SUM(CASE WHEN s.isWinner = true AND l.isWinnersAnnounced = true THEN s.rewardInUSD ELSE 0 END), 0) as listing_winnings
-        FROM Submission s
-        INNER JOIN Bounties l ON s.listingId = l.id
-        WHERE s.userId = ${userId}
-        GROUP BY s.userId
-      ) submission_stats ON u.id = submission_stats.userId
-      LEFT JOIN (
-        SELECT 
-          ga.userId,
-          COALESCE(SUM(CASE WHEN ga.applicationStatus IN ('Approved', 'Completed') THEN ga.approvedAmountInUSD ELSE 0 END), 0) as grant_winnings
-        FROM GrantApplication ga
-        WHERE ga.userId = ${userId}
-        GROUP BY ga.userId
-      ) grant_stats ON u.id = grant_stats.userId
-      WHERE u.id = ${userId}
+        SELECT
+          s."user_id",
+          COALESCE(SUM(CASE WHEN s."is_winner" = true AND l."is_winners_announced" = true THEN s."reward_in_usd" ELSE 0 END), 0)::float8 as listing_winnings
+        FROM "submission" s
+        INNER JOIN "bounties" l ON s."listing_id" = l."id"
+        WHERE s."user_id" = ${userId}::text
+        GROUP BY s."user_id"
+      ) submission_stats ON u."id" = submission_stats."user_id"
+      WHERE u."id" = ${userId}::text
     `;
 
     if (!stats || stats.length === 0 || !stats[0]) {
@@ -88,11 +69,8 @@ export async function POST() {
     }
 
     const totalWinnings = stats[0].totalWinnings;
-    const hasEligibleMembership = isEligiblePeopleType(
-      existingUser?.people?.type,
-    );
 
-    if (totalWinnings < 1000 && !hasEligibleMembership) {
+    if (totalWinnings < 1000) {
       logger.warn(
         `User ${userId} attempted to upgrade to pro but only earned $${totalWinnings}`,
       );

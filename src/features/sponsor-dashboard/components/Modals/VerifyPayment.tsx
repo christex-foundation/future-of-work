@@ -17,9 +17,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { JTTG } from '@/constants/Telegram';
-import { type Token, useTokenList } from '@/constants/tokenList';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { Token } from '@/constants/tokenList';
+import { useTokenList } from '@/constants/tokenList';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -29,27 +29,24 @@ import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
 import { calculateTotalPrizes } from '@/features/listing-builder/utils/rewards';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import { submissionsQuery } from '@/features/sponsor-dashboard/queries/submissions';
-
-import {
-  type ValidatePaymentResult,
-  type VerifyPaymentsFormData,
-  verifyPaymentsSchema,
+import type {
+  ValidatePaymentResult,
+  VerifyPaymentsFormData,
 } from '../../types';
+import { verifyPaymentsSchema } from '../../types';
 
 interface VerifyPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   listing: ListingWithSubmissions | undefined;
-  isHackathonPage?: boolean;
 }
 
 export const VerifyPaymentModal = ({
   listing,
   isOpen,
   onClose,
-  isHackathonPage = false,
 }: VerifyPaymentModalProps) => {
   const { user } = useUser();
   const tokens = useTokenList();
@@ -59,7 +56,7 @@ export const VerifyPaymentModal = ({
   const [showMultiplePayments, setShowMultiplePayments] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
-    ...submissionsQuery(listing?.slug ?? '', isHackathonPage),
+    ...submissionsQuery(listing?.slug ?? ''),
     enabled: isOpen && !!listing?.slug,
   });
   const selectedToken: Token | undefined = tokens.find(
@@ -331,7 +328,9 @@ export const VerifyPaymentModal = ({
                 />
               </div>
               <div className="mx-auto flex max-w-[20rem] flex-col items-center gap-2">
-                <p className="font-serif font-medium text-[#221A14]">Verifying Payment</p>
+                <p className="font-serif font-medium text-[#221A14]">
+                  Verifying Payment
+                </p>
                 <p className="text-center text-sm text-[#5C5147]">
                   {`We're`} verifying all your links, hang tight! <br /> This
                   should take less than a minute
@@ -361,7 +360,10 @@ export const VerifyPaymentModal = ({
               <div className="flex items-center justify-center">
                 <div className="flex items-center justify-center rounded-full bg-[#F2EAD9] p-6">
                   <div className="rounded-full bg-[#2C3A2E] p-3">
-                    <Check className="h-10 w-10 text-[#FBF7EF]" strokeWidth={3} />
+                    <Check
+                      className="h-10 w-10 text-[#FBF7EF]"
+                      strokeWidth={3}
+                    />
                   </div>
                 </div>
               </div>
@@ -428,23 +430,6 @@ export const VerifyPaymentModal = ({
                 Try Again
               </Button>
             </div>
-            <div className="mx-auto mt-2 -mb-4 flex flex-col items-center gap-2">
-              <a
-                href={JTTG}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-center"
-              >
-                <Button
-                  className="bg-none text-sm font-normal text-[#5C5147]"
-                  variant="link"
-                  type="button"
-                >
-                  Think We Made A Mistake?{' '}
-                  <span className="text-[#221A14] underline">Text Us</span>
-                </Button>
-              </a>
-            </div>
           </div>
         );
       default:
@@ -461,8 +446,7 @@ export const VerifyPaymentModal = ({
               </div>
 
               <div className="my-6 flex flex-col gap-6">
-                {(listing?.type === 'bounty' ||
-                  listing?.type === 'hackathon') &&
+                {listing?.type === 'bounty' &&
                   data
                     ?.filter((sub) => sub.winnerPosition !== null)
                     .sort(
@@ -855,25 +839,6 @@ export const VerifyPaymentModal = ({
                 </Button>
               </div>
 
-              {status === 'retry' && (
-                <div className="mt-4 text-center">
-                  <a
-                    href={JTTG}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-center"
-                  >
-                    <Button
-                      className="bg-none text-sm font-normal text-[#5C5147]"
-                      variant="link"
-                      type="button"
-                    >
-                      Think We Made A Mistake?{' '}
-                      <span className="text-[#221A14] underline">Text Us</span>
-                    </Button>
-                  </a>
-                </div>
-              )}
               <div className="mt-4">
                 <p className="text-sm text-[#5C5147]">
                   *To verify, ensure the amount, token, and wallet address in

@@ -1,15 +1,15 @@
 'use client';
 
-import { usePrivy } from '@privy-io/react-auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect } from 'react';
 import { getCookie, removeCookie, setCookie } from 'typescript-cookie';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { useForcedProfileRedirect } from '@/hooks/use-forced-profile-redirect';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 import { api } from '@/lib/api';
 
 const USER_ID_COOKIE_NAME = 'user-id-hint';
@@ -21,7 +21,7 @@ const COOKIE_OPTIONS = {
 } as const;
 
 export const useUser = () => {
-  const { authenticated, ready, logout } = usePrivy();
+  const { authenticated, ready, logout } = useAuth();
   const router = useRouter();
 
   const {
@@ -129,7 +129,7 @@ export const useUpdateUser = () => {
 };
 
 export const useLogout = () => {
-  const { logout } = usePrivy();
+  const { logout } = useAuth();
   const queryClient = useQueryClient();
 
   return async () => {

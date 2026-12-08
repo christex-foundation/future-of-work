@@ -1,7 +1,9 @@
 # Final data model for the March 2027 beta
 
+**Live schema (PR 7a):** `prisma/schema.prisma` is the kept Earn models plus `Report`, with real foreign keys and snake_case maps ([ADR-0032](adr/0032-baseline-schema-rules.md)). `Payment` lands as an additive migration in PR 7b. Learning tables and the inclusion view land in PR 7c. The 19-table field list below stays as the planned learning design until then.
+
 Status: **approved by the CTO with changes** (27 Nov 2026); the changes are applied here. C4 (data-model trims) is **closed**.
-Implements: ADR-0005 (MariaDB, migrations only, real foreign keys). Relations are drawn in [data-flow](architecture/data-flow.md).
+Implements: ADR-0005 (migrations only, real foreign keys; engine superseded by [ADR-0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md)). Relations are drawn in [data-flow](architecture/data-flow.md). The runtime engine is Postgres 17. The table list below is still the planned beta model for PR 7.
 Machine-checked on 27 Nov 2026:
 - `data/schema.prisma` (the same schema as §4) passes `prisma validate` with the fork's Prisma 7.4.2 after the CTO's changes.
 - `prisma migrate diff --from-empty` produces **19 `CREATE TABLE` and 31 `FOREIGN KEY`** statements.
@@ -10,7 +12,7 @@ Machine-checked on 27 Nov 2026:
 
 ## 1. Summary
 
-**19 tables**, against 42 in `prisma/schema.prisma` on integration and about 30 in the CTO's sketch. The earlier "17" counted the boxes in an earlier relation sketch, which left out `Hub` and `CourseSkill`. Both were always in the model.
+**19 tables**, against 42 in `prisma/schema.prisma` on `develop` and about 30 in the CTO's sketch. The earlier "17" counted the boxes in an earlier relation sketch, which left out `Hub` and `CourseSkill`. Both were always in the model.
 
 | Area | Tables | Count |
 | --- | --- | --- |

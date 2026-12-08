@@ -1,11 +1,11 @@
 import type { NextApiResponse } from 'next';
 
-import earncognitoClient from '@/lib/earncognitoClient';
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithUser } from '@/features/auth/types';
+import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { sponsorVerificationSchema } from '@/features/sponsor/utils/sponsorVerificationSchema';
@@ -76,59 +76,13 @@ async function verification(req: NextApiRequestWithUser, res: NextApiResponse) {
       },
     });
 
-    logger.info('Sending Telegram vouch request to Superteam Lead', {
-      listingId: validationResult.data.listingId,
-      superteamName: validationResult.data.superteamName,
-      superteamLead: validationResult.data.superteamLead,
-    });
-    try {
-      if (!process.env.EARNCOGNITO_URL) {
-        throw new Error('ENV EARNCOGNITO_URL not provided');
-      }
-      await earncognitoClient.post(`/telegram/verify-listing/dm-st`, {
-        listingId: validationResult.data.listingId,
-        superteamName: validationResult.data.superteamName,
-        superteamLead: validationResult.data.superteamLead,
-      });
-      logger.info('Sent Telegram vouch request to Superteam Lead', {
-        listingId: validationResult.data.listingId,
-        superteamName: validationResult.data.superteamName,
-        superteamLead: validationResult.data.superteamLead,
-      });
-    } catch (err) {
-      logger.error(
-        'Failed to send Telegram vouch request to Superteam Lead',
-        err,
-      );
-    }
-
-    logger.info('Sending Discord Verification message', {
-      listingId: validationResult.data.listingId,
-    });
-    try {
-      if (!process.env.EARNCOGNITO_URL) {
-        throw new Error('ENV EARNCOGNITO_URL not provided');
-      }
-      await earncognitoClient.post(`/telegram/verify-listing`, {
-        listingId: validationResult.data.listingId,
-      });
-      logger.info('Sent Discord Verification message', {
-        listingId: validationResult.data.listingId,
-      });
-    } catch (err) {
-      logger.error('Failed to send Verification Message to discord', err);
-    }
-
     return res.status(200).json(sponsor);
   } catch (error: any) {
     logger.error(
       `User ${userId} unable to update verification: ${safeStringify(error)}`,
     );
 
-    return res.status(500).json({
-      error: error.message,
-      message: `User ${userId} unable to update verification: ${error.message}`,
-    });
+    return res.status(500).json(internalErrorBody(error));
   }
 }
 

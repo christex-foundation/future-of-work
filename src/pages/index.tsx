@@ -5,9 +5,8 @@ import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
-import DaybreakLanding, {
-  type LiveBounty,
-} from '@/features/stfun/components/daybreak/DaybreakLanding';
+import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
+import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
 
 interface HomeProps {
   bounties: LiveBounty[];
@@ -83,7 +82,8 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
       sponsor: b.sponsor?.name ?? 'Sponsor',
       cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Bounty'),
       reward,
-      prizeLabel: reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,
+      prizeLabel:
+        reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,
       token: b.token ?? 'USDC',
       tags,
       daysLeft,

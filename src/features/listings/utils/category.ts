@@ -14,25 +14,25 @@ const CATEGORY_DATA: Record<CategoryType, Omit<CategoryInfo, 'name'>> = {
     slug: 'content',
     color: '#8B5CF6', // Purple
     description:
-      'Explore content creation opportunities on Superteam Earn. Find bounties and projects for writers, storytellers, and content creators in the crypto space.',
+      'Explore content creation opportunities on Future of Work. Find bounties and projects for writers, storytellers, and content creators in the crypto space.',
   },
   Design: {
     slug: 'design',
     color: '#EC4899', // Pink
     description:
-      'Discover design opportunities on Superteam Earn. Find bounties and projects for UI/UX designers, graphic designers, and creative professionals in web3.',
+      'Discover design opportunities on Future of Work. Find bounties and projects for UI/UX designers, graphic designers, and creative professionals in web3.',
   },
   Development: {
     slug: 'development',
     color: '#3B82F6', // Blue
     description:
-      'Find development opportunities on Superteam Earn. Explore bounties and projects for developers, engineers, and technical builders in the crypto ecosystem.',
+      'Find development opportunities on Future of Work. Explore bounties and projects for developers, engineers, and technical builders in the crypto ecosystem.',
   },
   Other: {
     slug: 'other',
     color: '#10B981', // Green
     description:
-      'Browse other opportunities on Superteam Earn. Find diverse bounties and projects across various specializations in the web3 space.',
+      'Browse other opportunities on Future of Work. Find diverse bounties and projects across various specializations in the web3 space.',
   },
 };
 

@@ -1,9 +1,12 @@
-import { type NextApiHandler, type NextApiResponse } from 'next';
+import type { NextApiHandler, NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { setPersonalCacheControl } from '@/lib/cache-control';
+import { enterRequestId } from '@/lib/request-context';
+import { requestIdFromNodeHeader } from '@/lib/request-id';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
-import { type NextApiRequestWithSponsor } from '../types';
+import type { NextApiRequestWithSponsor } from '../types';
 import { getPrivyToken } from './getPrivyToken';
 
 type Handler = (
@@ -13,6 +16,8 @@ type Handler = (
 
 export const withSponsorAuth = (handler: Handler): NextApiHandler => {
   return async (req: NextApiRequestWithSponsor, res: NextApiResponse) => {
+    enterRequestId(requestIdFromNodeHeader(req.headers['x-request-id']));
+    setPersonalCacheControl(res);
     const privyDid = await getPrivyToken(req);
 
     if (!privyDid) {
@@ -27,7 +32,6 @@ export const withSponsorAuth = (handler: Handler): NextApiHandler => {
         select: {
           currentSponsorId: true,
           role: true,
-          hackathonId: true,
           id: true,
           isBlocked: true,
         },
@@ -48,7 +52,6 @@ export const withSponsorAuth = (handler: Handler): NextApiHandler => {
       req.userId = user.id;
       req.userSponsorId = user.currentSponsorId;
       req.role = user.role;
-      req.hackathonId = user.hackathonId || undefined;
 
       return handler(req, res);
     } catch (error) {

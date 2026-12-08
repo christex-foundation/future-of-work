@@ -1,21 +1,26 @@
-import { type NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 
-import logger from '@/lib/logger';
+import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithSponsor } from '@/features/auth/types';
+import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { checkListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
-import {
-  type ValidatePaymentResult,
-  type VerifyPaymentsFormData,
+import type {
+  ValidatePaymentResult,
+  VerifyPaymentsFormData,
 } from '@/features/sponsor-dashboard/types';
+import type { PaymentDetailEntry } from '@/features/sponsor-dashboard/utils/paymentRecord';
 import {
-  validatePayment,
-  type ValidationResult,
-} from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
+  appendPaymentDetail,
+  maxPaymentTranche,
+  totalLatestPaymentAmount,
+} from '@/features/sponsor-dashboard/utils/paymentRecord';
+import type { ValidationResult } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
+import { validatePayment } from '@/features/sponsor-dashboard/utils/paymentRPCValidation';
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
 
 async function wait(ms: number) {
@@ -30,6 +35,7 @@ export const config = {
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userSponsorId = req.userSponsorId;
+  const recordedBy = req.userId ?? '';
 
   try {
     logger.debug(`Request body: ${safeStringify(req.body)}`);
@@ -46,7 +52,8 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     const { error } = await checkListingSponsorAuth(userSponsorId, listingId);
     if (error) {
-      return res.status(error.status).json({ error: error.message });
+      const { status, message } = error;
+      return res.status(status).json({ error: message });
     }
 
     const listing = await prisma.bounties.findUnique({
@@ -103,18 +110,17 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     // transaction replay attacks where a txId from a paid submission is reused
     // for a different winner.
     if (txIds.length === 0) {
-      return res.status(400).json({ error: 'No valid transaction IDs provided' });
+      return res
+        .status(400)
+        .json({ error: 'No valid transaction IDs provided' });
     }
 
+    const matchingPaymentIds = await submissionIdsWithPaymentTx(txIds);
     const submissionsUsingTxIds: Array<{
       id: string;
       paymentDetails: unknown;
     }> = await prisma.submission.findMany({
-      where: {
-        OR: txIds.map((txId) => ({
-          paymentDetails: { string_contains: txId },
-        })),
-      },
+      where: { id: { in: matchingPaymentIds } },
       select: { id: true, paymentDetails: true },
     });
 
@@ -122,9 +128,9 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       ...new Set(
         submissionsUsingTxIds
           .flatMap((sub): (string | undefined)[] =>
-            (
-              (sub.paymentDetails as Array<{ txId?: string }> | null) ?? []
-            ).map((p) => p.txId),
+            ((sub.paymentDetails as Array<{ txId?: string }> | null) ?? []).map(
+              (p) => p.txId,
+            ),
           )
           .filter((txId): txId is string => !!txId && txIds.includes(txId)),
       ),
@@ -242,7 +248,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           submissionId: paymentLink.submissionId,
           txId: paymentLink.txId || '',
           status: 'FAIL',
-          message: error.message,
+          message: 'Verification failed',
         });
         await wait(5000);
         logger.warn(
@@ -279,27 +285,26 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       ] as number;
 
       const isProject = listing.type === 'project';
-      const existingPayments = (submission.paymentDetails as any[]) || [];
-
-      const newPayments = results
-        .filter(
-          (
-            result,
-          ): result is ValidatePaymentResult & { actualAmount: number } =>
-            typeof result.actualAmount === 'number' && result.actualAmount > 0,
-        )
-        .map((result, i) => ({
-          txId: result.txId,
-          amount: result.actualAmount,
-          tranche: isProject ? existingPayments.length + 1 + i : 1,
-        }));
-
-      const allPayments = [...existingPayments, ...newPayments];
-
-      const totalPaidAmount = allPayments.reduce(
-        (sum, payment) => sum + payment.amount,
-        0,
+      const newPayments = results.filter(
+        (result): result is ValidatePaymentResult & { actualAmount: number } =>
+          typeof result.actualAmount === 'number' && result.actualAmount > 0,
       );
+      if (newPayments.length === 0) continue;
+
+      let rolling: unknown = submission.paymentDetails;
+      for (const result of newPayments) {
+        rolling = appendPaymentDetail(
+          rolling,
+          {
+            txId: result.txId,
+            amount: result.actualAmount,
+            tranche: isProject ? maxPaymentTranche(rolling) + 1 : 1,
+          },
+          recordedBy,
+        );
+      }
+      const allPayments = rolling as PaymentDetailEntry[];
+      const totalPaidAmount = totalLatestPaymentAmount(allPayments);
       const isFullyPaid = totalPaidAmount >= winnerReward;
 
       await prisma.submission.update({

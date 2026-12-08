@@ -1,14 +1,14 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
+@import "tailwindcss";
+@import "tw-animate-css";
 
-@plugin 'tailwind-scrollbar';
-@plugin '@tailwindcss/typography';
+@plugin "tailwind-scrollbar";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role="button"]:not(:disabled) {
     cursor: pointer;
   }
 }
@@ -525,7 +525,7 @@ h3.tiptap-heading + h2.tiptap-heading {
 }
 
 /* hide metamask */
-.wallet-adapter-button:has(img[alt='MetaMask icon']) {
+.wallet-adapter-button:has(img[alt="MetaMask icon"]) {
   display: none !important;
 }
 
@@ -584,10 +584,10 @@ h3.tiptap-heading + h2.tiptap-heading {
   cursor: zoom-out;
   z-index: 1;
 }
-[data-rmiz-content='found'] img,
-[data-rmiz-content='found'] svg,
-[data-rmiz-content='found'] [role='img'],
-[data-rmiz-content='found'] [data-zoom] {
+[data-rmiz-content="found"] img,
+[data-rmiz-content="found"] svg,
+[data-rmiz-content="found"] [role="img"],
+[data-rmiz-content="found"] [data-zoom] {
   cursor: inherit;
 }
 [data-rmiz-modal]::backdrop {
@@ -612,10 +612,10 @@ h3.tiptap-heading + h2.tiptap-heading {
   inset: 0;
   transition: background-color 0.3s;
 }
-[data-rmiz-modal-overlay='hidden'] {
+[data-rmiz-modal-overlay="hidden"] {
   background-color: rgba(255, 255, 255, 0);
 }
-[data-rmiz-modal-overlay='visible'] {
+[data-rmiz-modal-overlay="visible"] {
   background-color: rgba(255, 255, 255, 1);
 }
 [data-rmiz-modal-content] {
@@ -638,7 +638,7 @@ h3.tiptap-heading + h2.tiptap-heading {
 }
 
 /* ── Dossier edit form: scoped retro theming for all field widgets ── */
-.dossier-form [data-slot='form-label'] {
+.dossier-form [data-slot="form-label"] {
   font-family: var(--font-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -646,14 +646,14 @@ h3.tiptap-heading + h2.tiptap-heading {
   font-weight: 700;
   color: #6b5e50;
 }
-.dossier-form [data-slot='form-description'] {
+.dossier-form [data-slot="form-description"] {
   color: #9a8b78;
   font-size: 12px;
 }
 .dossier-form input,
 .dossier-form textarea,
-.dossier-form [data-slot='select-trigger'],
-.dossier-form [role='combobox'] {
+.dossier-form [data-slot="select-trigger"],
+.dossier-form [role="combobox"] {
   background-color: #fbf7ee;
   border-color: rgba(29, 24, 21, 0.22);
   border-radius: 8px;
@@ -665,14 +665,14 @@ h3.tiptap-heading + h2.tiptap-heading {
 }
 .dossier-form input:hover,
 .dossier-form textarea:hover,
-.dossier-form [data-slot='select-trigger']:hover,
-.dossier-form [role='combobox']:hover {
+.dossier-form [data-slot="select-trigger"]:hover,
+.dossier-form [role="combobox"]:hover {
   border-color: rgba(29, 24, 21, 0.45);
 }
 .dossier-form input:focus-visible,
 .dossier-form textarea:focus-visible,
-.dossier-form [data-slot='select-trigger']:focus-visible,
-.dossier-form [role='combobox']:focus-visible {
+.dossier-form [data-slot="select-trigger"]:focus-visible,
+.dossier-form [role="combobox"]:focus-visible {
   border-color: #ce4a2b;
   box-shadow: 0 0 0 1px #ce4a2b;
   outline: none;

@@ -1,14 +1,12 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-import logger from '@/lib/logger';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
-
-import {
-  type ListingWithSponsor,
-  validateListingSponsorAuth,
-} from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import { buildListingContext } from '@/features/listing-builder/utils/contextBuilder';
 import { transformToPrismaData } from '@/features/listing-builder/utils/listingTransformationPipe';
@@ -31,7 +29,7 @@ function publishPermissionsCheck(
   return null;
 }
 
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -69,17 +67,15 @@ export async function POST(
       return publishNotAllowed;
     }
 
-    const { hackathon, sponsor, user } = await buildListingContext({
+    const { sponsor, user } = await buildListingContext({
       listing,
       userId,
-      hackathonId: body.hackathonId,
     });
 
     const validatedData = await validateListing({
       listing,
       sponsor,
       user,
-      hackathon,
       isEditing: false,
       formData: body,
     });
@@ -88,7 +84,6 @@ export async function POST(
       sponsor,
       listing,
       user,
-      validatedListing: validatedData,
     });
 
     logger.info(
@@ -154,16 +149,10 @@ export async function POST(
       { status: 200 },
     );
   } catch (error: any) {
-    console.log('error', error);
+    logger.info('error', error);
     logger.error(
       `User ${typeof error?.userId !== 'undefined' ? error.userId : ''} unable to publish a listing: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        error: error.message,
-        message: 'Error occurred while publishing a Listing.',
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }

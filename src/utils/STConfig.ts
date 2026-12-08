@@ -1,8 +1,7 @@
 export const STConfig = {
-  site_name: 'Superteam',
-  title: 'Superteam',
+  site_name: 'Future of Work',
+  title: 'Future of Work',
   description:
-    'Superteam is a community of the best talent learning, earning and building in crypto.',
+    "Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation.",
   locale: 'en',
-  twitter_handle: '@Superteam',
 };

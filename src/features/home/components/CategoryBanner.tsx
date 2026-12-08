@@ -1,9 +1,10 @@
 import Image from 'next/image';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useMemo } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 import { useUser } from '@/store/user';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
@@ -69,7 +70,10 @@ export function CategoryBanner({ category }: { category: CategoryTypes }) {
   return (
     <div className="relative flex h-52 w-full flex-col items-center md:h-72">
       <Image
-        src={banner.img}
+        src={cloudinaryDeliveryUrl(banner.img, {
+          saveData: false,
+          extra: ['w_1440'],
+        })}
         alt={banner.type}
         width={1440}
         height={290}

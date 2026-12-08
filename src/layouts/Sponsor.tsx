@@ -1,16 +1,14 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { useSetAtom } from 'jotai';
 import { Lock, Pencil, PencilLine, Plus, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import posthog from '@/lib/analytics';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import GoHome from '@/components/icons/GoHome';
-import { type IconType } from '@/components/icons/helpers/GenIcon';
-import MdList from '@/components/icons/MdList';
+import type { IconType } from '@/components/icons/helpers/GenIcon';
 import MdOutlineChatBubbleOutline from '@/components/icons/MdOutlineChatBubbleOutline';
 import RiUserSettingsLine from '@/components/icons/RiUserSettingsLine';
 import { EntityNameModal } from '@/components/modals/EntityNameModal';
@@ -21,8 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip } from '@/components/ui/tooltip';
-import { JTTG } from '@/constants/Telegram';
-import { SolanaWalletProvider } from '@/context/SolanaWallet';
+import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
@@ -34,7 +31,6 @@ import { cn } from '@/utils/cn';
 import { isAutoGenerateOpenAtom } from '@/features/listing-builder/atoms';
 import { isCreateListingAllowedQuery } from '@/features/listing-builder/queries/is-create-allowed';
 import { NavItem } from '@/features/sponsor-dashboard/components/NavItems';
-import { activeHackathonsQuery } from '@/features/sponsor-dashboard/queries/active-hackathons';
 
 const Login = dynamic(
   () => import('@/features/auth/components/Login').then((m) => m.Login),
@@ -81,7 +77,7 @@ export function SponsorLayout({
   isCollapsible?: boolean;
 }) {
   const { user, isLoading: isUserLoading } = useUser();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
@@ -141,28 +137,7 @@ export function SponsorLayout({
     }
   }, [user, authenticated, ready, isUserLoading]);
 
-  const { data: hackathons } = useQuery({
-    ...activeHackathonsQuery(),
-    enabled: !!user,
-  });
-
-  const isHackathonRoute = useMemo(
-    () => router.asPath.startsWith('/earn/dashboard/hackathon'),
-    [router.asPath],
-  );
-
-  const isLocalProfileVisible = useMemo(() => {
-    const sponsorChapterId = user?.currentSponsor?.chapter?.id;
-    if (!sponsorChapterId) return false;
-    if (user?.role === 'GOD') return true;
-    const isCoreMember = user?.people?.type?.toUpperCase() === 'CORE';
-    return isCoreMember && user?.people?.chapterId === sponsorChapterId;
-  }, [
-    user?.currentSponsor?.chapter?.id,
-    user?.people?.chapterId,
-    user?.people?.type,
-    user?.role,
-  ]);
+  const isLocalProfileVisible = Boolean(user?.currentSponsorId);
 
   if (ready && !authenticated) {
     return <Login isOpen={true} onClose={() => {}} />;
@@ -170,56 +145,40 @@ export function SponsorLayout({
 
   const isLoading = !ready || (authenticated && isUserLoading);
 
-  const LinkItems: Array<LinkItemProps> = isHackathonRoute
-    ? [
-        {
-          name: 'All Tracks',
-          link: `/hackathon`,
-          icon: MdList,
-        },
-        {
-          name: 'Get Help',
-          link: JTTG,
-          icon: MdOutlineChatBubbleOutline,
-          posthog: 'get help_sponsor',
-        },
-      ]
-    : [
-        {
-          name: 'Dashboard',
-          link: '/listings',
-          icon: GoHome,
-        },
-        {
-          name: 'Team Settings',
-          link: '/team-settings',
-          icon: RiUserSettingsLine,
-        },
-        ...(isLocalProfileVisible
-          ? [
-              {
-                name: 'Local Profiles',
-                link: '/local-profiles',
-                icon: Users,
-              },
-            ]
-          : []),
-        {
-          name: 'Edit Profile',
-          link: '/sponsor/edit',
-          icon: Pencil,
-        },
-        {
-          name: 'FAQ',
-          link: '/faq',
-          icon: MdOutlineChatBubbleOutline,
-          posthog: 'faq_sponsor',
-        },
-      ];
+  const LinkItems: Array<LinkItemProps> = [
+    {
+      name: 'Dashboard',
+      link: '/listings',
+      icon: GoHome,
+    },
+    {
+      name: 'Team Settings',
+      link: '/team-settings',
+      icon: RiUserSettingsLine,
+    },
+    ...(isLocalProfileVisible
+      ? [
+          {
+            name: 'Local Profiles',
+            link: '/local-profiles',
+            icon: Users,
+          },
+        ]
+      : []),
+    {
+      name: 'Edit Profile',
+      link: '/sponsor/edit',
+      icon: Pencil,
+    },
+    {
+      name: 'FAQ',
+      link: '/faq',
+      icon: MdOutlineChatBubbleOutline,
+      posthog: 'faq_sponsor',
+    },
+  ];
 
-  const showContent = isHackathonRoute
-    ? user?.hackathonId || user?.role === 'GOD'
-    : user?.currentSponsor?.id;
+  const showContent = user?.currentSponsor?.id;
 
   const isCreateLocked =
     isCreateListingAllowed !== undefined &&
@@ -227,165 +186,143 @@ export function SponsorLayout({
     user?.role !== 'GOD';
 
   return (
-    <SolanaWalletProvider>
-      <Default
-        className="bg-[#FBF7EF]"
-        meta={
-          <Meta
-            title="Superteam Earn | Work to Earn in Crypto"
-            description="Explore the latest bounties on Superteam Earn, offering opportunities in the crypto space across Design, Development, and Content."
-            noIndex
-          />
-        }
-      >
-        <SponsorInfoModal
-          onClose={onSponsorInfoModalClose}
-          isOpen={isSponsorInfoModalOpen}
+    <Default
+      className="bg-[#FBF7EF]"
+      meta={
+        <Meta
+          title="Future of Work | Sierra Leone's Digital Marketplace for Work"
+          description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
+          noIndex
         />
+      }
+    >
+      <SponsorInfoModal
+        onClose={onSponsorInfoModalClose}
+        isOpen={isSponsorInfoModalOpen}
+      />
 
-        {/* {router.pathname === '/dashboard/listings' && (
+      {/* {router.pathname === '/dashboard/listings' && (
           <SponsorAnnouncements isAnyModalOpen={isAnyModalOpen} />
         )} */}
 
-        {/* Pro Listings announcement popup removed for now (pending Daybreak redesign) */}
+      {/* Pro Listings announcement popup removed for now (pending Daybreak redesign) */}
 
-        <EntityNameModal
-          isOpen={isEntityModalOpen}
-          onClose={handleEntityClose}
-        />
+      <EntityNameModal isOpen={isEntityModalOpen} onClose={handleEntityClose} />
 
-        <div className="flex min-h-[80vh] px-3 md:hidden">
-          <p className="pt-20 text-center text-xl font-medium text-[#5C5147]">
-            The Sponsor Dashboard on Earn is not optimized for mobile yet.
-            Please use a desktop to check out the Sponsor Dashboard
-          </p>
-        </div>
-        <div className="hidden min-h-[max(100vh,1000px)] justify-start md:flex">
-          {/* slim icon rail */}
-          <aside
+      <div className="flex min-h-[80vh] px-3 md:hidden">
+        <p className="pt-20 text-center text-xl font-medium text-[#5C5147]">
+          The Sponsor Dashboard on Earn is not optimized for mobile yet. Please
+          use a desktop to check out the Sponsor Dashboard
+        </p>
+      </div>
+      <div className="hidden min-h-[max(100vh,1000px)] justify-start md:flex">
+        {/* slim icon rail */}
+        <aside
+          className={cn(
+            'fixed top-0 bottom-0 left-0 z-30 flex w-[84px] max-w-[84px] min-w-[84px] flex-col items-center border-r border-[#E6DCC9] bg-[#FBF7EF] py-5',
+            isCollapsible && 'top-12',
+          )}
+        >
+          {/* nav icons */}
+          <nav className="flex flex-col items-center gap-1.5">
+            {LinkItems.map((link) => (
+              <NavItem
+                onClick={() => {
+                  if (link.posthog) posthog.capture(link.posthog);
+                }}
+                className="ph-no-capture"
+                key={link.name}
+                link={link.link}
+                icon={link.icon}
+              >
+                {link.name}
+              </NavItem>
+            ))}
+          </nav>
+
+          {/* create */}
+          <div className="mt-2.5">
+            <DropdownMenu>
+              <Tooltip
+                content="Creating a new listing has been temporarily locked for you since you have 5 listings which are 'In Review'. Please announce the winners for such listings to create new listings."
+                disabled={!isCreateLocked}
+                contentProps={{ side: 'right' }}
+              >
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Create new listing"
+                    className={cn(
+                      'ph-no-capture grid size-[46px] place-items-center rounded-[14px] border border-[#2C3A2E] bg-[#2C3A2E] text-[#FBF7EF] shadow-[0_12px_26px_-18px_rgba(44,58,46,0.7)] transition-all duration-200 hover:bg-[#3C4D3D]',
+                      'disabled:cursor-not-allowed disabled:opacity-50',
+                    )}
+                    disabled={isCreateLocked}
+                  >
+                    {isCreateLocked ? (
+                      <Lock className="size-4" />
+                    ) : (
+                      <Plus className="size-5" />
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="min-w-[200px] border-[#E6DCC9] bg-[#FFFDF8] font-medium text-[#5C5147]"
+                  align="start"
+                  side="right"
+                >
+                  <DropdownMenuItem
+                    className="flex items-center justify-between rounded-md focus:bg-[#F2EAD9]"
+                    onClick={() => {
+                      posthog.capture('new generate with ai_sponsor');
+                      setAutoGenerateOpen(true);
+                    }}
+                  >
+                    <span className="flex items-center gap-2 text-sm">
+                      <Sparkle className="h-4 w-4" />
+                      Generate with AI
+                    </span>
+                    <span>
+                      <span className="rounded-full bg-[#E5E8DD] px-1.5 py-0.5 text-[0.65rem] text-[#2C3A2E]">
+                        2m
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="flex items-center justify-between rounded-md focus:bg-[#F2EAD9]"
+                    onClick={() => {
+                      posthog.capture('new start from scratch_sponsor');
+                      onOpen();
+                    }}
+                  >
+                    <span className="flex items-center gap-2 text-sm">
+                      <PencilLine className="h-4 w-4" />
+                      Start from Scratch
+                    </span>
+                    <span>
+                      <span className="rounded-full bg-[#F2EAD9] px-1.5 py-0.5 text-[0.65rem] text-[#5C5147]">
+                        10m
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </Tooltip>
+            </DropdownMenu>
+          </div>
+
+          <CreateListingModal isOpen={isOpen} onClose={onClose} />
+          <AutoGenerateDialog />
+        </aside>
+
+        {(showContent || isLoading) && (
+          <div
             className={cn(
-              'fixed top-0 bottom-0 left-0 z-30 flex w-[84px] max-w-[84px] min-w-[84px] flex-col items-center border-r border-[#E6DCC9] bg-[#FBF7EF] py-5',
-              isCollapsible && 'top-12',
+              'ml-[84px] w-full flex-1 overflow-x-auto bg-[#FBF7EF] py-5 pr-8 pl-4',
             )}
           >
-            {/* nav icons */}
-            <nav className="flex flex-col items-center gap-1.5">
-              {LinkItems.map((link) => (
-                <NavItem
-                  onClick={() => {
-                    if (link.posthog) posthog.capture(link.posthog);
-                  }}
-                  className="ph-no-capture"
-                  key={link.name}
-                  link={link.link}
-                  icon={link.icon}
-                >
-                  {link.name}
-                </NavItem>
-              ))}
-            </nav>
-
-            {/* create */}
-            <div className="mt-2.5">
-              {!isHackathonRoute ? (
-                <DropdownMenu>
-                  <Tooltip
-                    content="Creating a new listing has been temporarily locked for you since you have 5 listings which are 'In Review'. Please announce the winners for such listings to create new listings."
-                    disabled={!isCreateLocked}
-                    contentProps={{ side: 'right' }}
-                  >
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="Create new listing"
-                        className={cn(
-                          'ph-no-capture grid size-[46px] place-items-center rounded-[14px] border border-[#2C3A2E] bg-[#2C3A2E] text-[#FBF7EF] shadow-[0_12px_26px_-18px_rgba(44,58,46,0.7)] transition-all duration-200 hover:bg-[#3C4D3D]',
-                          'disabled:cursor-not-allowed disabled:opacity-50',
-                        )}
-                        disabled={isCreateLocked}
-                      >
-                        {isCreateLocked ? (
-                          <Lock className="size-4" />
-                        ) : (
-                          <Plus className="size-5" />
-                        )}
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      className="min-w-[200px] border-[#E6DCC9] bg-[#FFFDF8] font-medium text-[#5C5147]"
-                      align="start"
-                      side="right"
-                    >
-                      <DropdownMenuItem
-                        className="flex items-center justify-between rounded-md focus:bg-[#F2EAD9]"
-                        onClick={() => {
-                          posthog.capture('new generate with ai_sponsor');
-                          setAutoGenerateOpen(true);
-                        }}
-                      >
-                        <span className="flex items-center gap-2 text-sm">
-                          <Sparkle className="h-4 w-4" />
-                          Generate with AI
-                        </span>
-                        <span>
-                          <span className="rounded-full bg-[#E5E8DD] px-1.5 py-0.5 text-[0.65rem] text-[#2C3A2E]">
-                            2m
-                          </span>
-                        </span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="flex items-center justify-between rounded-md focus:bg-[#F2EAD9]"
-                        onClick={() => {
-                          posthog.capture('new start from scratch_sponsor');
-                          onOpen();
-                        }}
-                      >
-                        <span className="flex items-center gap-2 text-sm">
-                          <PencilLine className="h-4 w-4" />
-                          Start from Scratch
-                        </span>
-                        <span>
-                          <span className="rounded-full bg-[#F2EAD9] px-1.5 py-0.5 text-[0.65rem] text-[#5C5147]">
-                            10m
-                          </span>
-                        </span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </Tooltip>
-                </DropdownMenu>
-              ) : (
-                <Link
-                  href="/earn/dashboard/new/?type=hackathon"
-                  aria-label="Create new track"
-                  className="group relative grid size-[46px] place-items-center rounded-[14px] border border-[#2C3A2E] bg-[#2C3A2E] text-[#FBF7EF] shadow-[0_12px_26px_-18px_rgba(44,58,46,0.7)] transition-all duration-200 hover:bg-[#3C4D3D]"
-                >
-                  <Plus className="size-5" />
-                  <span className="font-secondary pointer-events-none absolute left-full z-40 ml-3 origin-left scale-90 rounded-lg border border-[#E6DCC9]/20 bg-[#2C3A2E] px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.04em] whitespace-nowrap text-[#FBF7EF] uppercase opacity-0 shadow-[0_8px_24px_-8px_rgba(44,58,46,0.45)] transition-all duration-150 group-hover:scale-100 group-hover:opacity-100">
-                    Create new track
-                  </span>
-                </Link>
-              )}
-            </div>
-
-            <CreateListingModal
-              isOpen={isOpen}
-              onClose={onClose}
-              hackathons={hackathons}
-            />
-            <AutoGenerateDialog hackathons={hackathons} />
-          </aside>
-
-          {(showContent || isLoading) && (
-            <div
-              className={cn(
-                'ml-[84px] w-full flex-1 overflow-x-auto bg-[#FBF7EF] py-5 pr-8 pl-4',
-              )}
-            >
-              {isLoading ? <SponsorContentSkeleton /> : children}
-            </div>
-          )}
-        </div>
-      </Default>
-    </SolanaWalletProvider>
+            {isLoading ? <SponsorContentSkeleton /> : children}
+          </div>
+        )}
+      </div>
+    </Default>
   );
 }

@@ -1,6 +1,83 @@
-import { type NextConfig } from 'next';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withAxiom } = require('next-axiom');
+import type { NextConfig } from 'next';
+
+import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
+import { baselineSecurityHeaders } from './src/lib/security-headers';
+import vercelConfig from './vercel.json';
+
+type CacheClassHeaderRule = {
+  source: string;
+  headers: { key: string; value: string }[];
+};
+
+/**
+ * Vercel and Next treat `/earn/dashboard` and `/earn/dashboard/` as
+ * distinct when `skipTrailingSlashRedirect` is on. Twin the exact
+ * sources so both forms get the same Cache-Control.
+ */
+const withTrailingSlashTwin = (source: string): readonly string[] => {
+  if (source === '/' || source.endsWith('/') || source.includes('*')) {
+    return [source];
+  }
+  return [source, `${source}/`];
+};
+
+/**
+ * Cache-class header rules from vercel.json so the standalone server
+ * sends the same Cache-Control as Vercel. Callers skip this list in
+ * development so unhashed `/_next/static` and `/assets` URLs revalidate.
+ */
+const cacheClassHeaderRules = (): CacheClassHeaderRule[] =>
+  vercelConfig.headers.flatMap((rule) =>
+    withTrailingSlashTwin(rule.source).map((source) => ({
+      source,
+      headers: rule.headers.map((header) => ({
+        key: header.key,
+        value: header.value,
+      })),
+    })),
+  );
+
+const APP_ENV_VALUES = [
+  'development',
+  'test',
+  'staging',
+  'preview',
+  'production',
+] as const;
+
+function readBuildAppEnv(): (typeof APP_ENV_VALUES)[number] {
+  const value = process.env.APP_ENV?.trim();
+  if (!value || !(APP_ENV_VALUES as readonly string[]).includes(value)) {
+    throw new Error(
+      value
+        ? `APP_ENV must be one of: ${APP_ENV_VALUES.join(', ')}. Received "${value}".`
+        : `Missing required environment variable APP_ENV. Expected one of: ${APP_ENV_VALUES.join(', ')}.`,
+    );
+  }
+  return value as (typeof APP_ENV_VALUES)[number];
+}
+
+function resolveBuildSiteUrl(appEnv: (typeof APP_ENV_VALUES)[number]): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    const withProtocol = /^https?:\/\//i.test(configured)
+      ? configured
+      : `https://${configured}`;
+    return withProtocol.replace(/\/+$/, '');
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (appEnv !== 'production' && vercelUrl) {
+    return `https://${vercelUrl}`.replace(/\/+$/, '');
+  }
+  throw new Error(
+    'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
+  );
+}
+
+const buildAppEnv = readBuildAppEnv();
+resolveAgentEmailDomain(buildAppEnv, process.env.AGENT_EMAIL_DOMAIN);
+const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
+process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const withPWA = require('next-pwa')({
   dest: 'public',
@@ -21,28 +98,15 @@ const withPWA = require('next-pwa')({
   ],
 });
 
-const baseCsp = `
-  default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://us-assets.i.posthog.com https://www.google-analytics.com https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://us.posthog.com;
-  img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com https://googletagmanager.com https://dl.airtable.com https://*.airtableusercontent.com;
-  connect-src 'self' blob:  https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://internal-j.posthog.com https://us.posthog.com https://*.helius-rpc.com wss://mainnet.helius-rpc.com https://ipapi.co wss://earn-vibe-production.up.railway.app https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com https://www.google-analytics.com https://privy.earn.superteam.fun;
-  media-src 'self' blob: data: https://res.cloudinary.com;
-  font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com;
-  object-src 'none';
-  base-uri 'self';
-  form-action 'self';
-  child-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://privy.earn.superteam.fun https://loom.com https://www.loom.com;
-  frame-src 'self' https://auth.privy.io https://*.sumsub.com https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube.com https://challenges.cloudflare.com https://privy.earn.superteam.fun https://res.cloudinary.com https://airtable.com https://*.airtable.com https://loom.com https://www.loom.com;
-  frame-ancestors 'self' https://*.sumsub.com;
-  worker-src 'self';
-  manifest-src 'self';
-  ${process.env.NODE_ENV === 'production' ? 'upgrade-insecure-requests;' : ''}
-`;
-
-const csp = baseCsp.replace(/\s{2,}/g, ' ').trim();
-
 const nextConfig: NextConfig = {
+  output: 'standalone',
+  env: {
+    NEXT_PUBLIC_SITE_URL: buildSiteUrl,
+    GIT_SHA:
+      process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
+      process.env.GIT_SHA?.trim() ||
+      '',
+  },
   turbopack: {
     resolveAlias: {
       '@walletconnect/logger': './src/shims/walletconnect-logger.ts',
@@ -72,8 +136,6 @@ const nextConfig: NextConfig = {
   experimental: {
     // turbopackFileSystemCacheForDev: true,
     optimizePackageImports: [
-      '@privy-io/react-auth',
-      '@privy-io/node',
       '@radix-ui/react-*',
       '@solana/*',
       '@tanstack/react-query',
@@ -105,21 +167,20 @@ const nextConfig: NextConfig = {
 
     headers.push({
       source: '/:path*',
-      headers: [
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Content-Security-Policy', value: csp },
-      ],
+      headers: [...baselineSecurityHeaders(process.env.NODE_ENV ?? '')],
     });
 
-    const isPreviewEnv =
-      process.env.VERCEL_ENV === 'preview' ||
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview';
-
-    if (isPreviewEnv) {
+    if (buildAppEnv !== 'production') {
       headers.push({
         source: '/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       });
+    }
+
+    if (process.env.NODE_ENV !== 'development') {
+      for (const rule of cacheClassHeaderRules()) {
+        headers.push(rule);
+      }
     }
 
     headers.push({
@@ -165,6 +226,16 @@ const nextConfig: NextConfig = {
       {
         source: '/earn/api/email/unsubscribe/:path*',
         destination: '/api/email/unsubscribe/:path*',
+        permanent: true,
+      },
+      {
+        source: '/earn/regions/:slug/all',
+        destination: '/earn/opportunities/:slug',
+        permanent: true,
+      },
+      {
+        source: '/earn/regions/:slug',
+        destination: '/earn/opportunities/:slug',
         permanent: true,
       },
     ];
@@ -224,11 +295,10 @@ const nextConfig: NextConfig = {
   },
   skipTrailingSlashRedirect: true,
   logging: {
-    // @ts-ignore — valid option, missing from Next.js type definitions
     browserToTerminal: true,
   },
 };
 
-const combinedConfig = withAxiom(withPWA(nextConfig));
+const combinedConfig = withPWA(nextConfig);
 
 module.exports = combinedConfig;

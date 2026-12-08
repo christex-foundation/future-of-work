@@ -1,0 +1,869 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  assertScanDatabaseUrl,
+  clampRemoteText,
+  diffEnvMatrix,
+  envRowsForSlot,
+  evaluateBurst,
+  evaluateEnvExample,
+  evaluateHeaders,
+  evaluateNoindexGate,
+  evaluateScan,
+  evaluateSmoke,
+  exitCodeFor,
+  formatCheckReport,
+  formatEnvMatrix,
+  inventoryNames,
+  isAllowedProtectionBypassHost,
+  joinOriginPath,
+  parseEnvExampleNames,
+  parseNameList,
+  parseStagingOrigin,
+  redactText,
+} from '../../scripts/staging-checks.mjs';
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
+const script = path.join(repoRoot, 'scripts/staging-checks.mjs');
+const examplePath = path.join(repoRoot, '.env.example');
+
+interface CliResult {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+type EnvOverlay = Readonly<Record<string, string | undefined>>;
+
+const requestHeader = (
+  value: string | readonly string[] | undefined,
+): string | undefined => (typeof value === 'string' ? value : undefined);
+
+const temps: string[] = [];
+
+afterEach(() => {
+  for (const dir of temps.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const runCli = (args: readonly string[], env: EnvOverlay = {}): CliResult => {
+  const result = spawnSync(process.execPath, [script, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  });
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+};
+
+const runCliAsync = (
+  args: readonly string[],
+  env: EnvOverlay = {},
+): Promise<CliResult> =>
+  new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [script, ...args], {
+      env: { ...process.env, ...env },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+    });
+    child.on('error', reject);
+    child.on('close', (status) => {
+      resolve({ status: status ?? 1, stdout, stderr });
+    });
+  });
+
+const sample = (
+  status: number,
+  headers: Record<string, string>,
+  text: string,
+) => ({
+  status,
+  headers: new Headers(headers),
+  text,
+});
+
+describe('redactText', () => {
+  it('strips database URLs and userinfo', () => {
+    const text = redactText(
+      'postgresql://qa:supersecret@db.internal:5432/app?sslmode=require',
+    );
+    expect(text).toBe('[redacted]');
+    expect(text).not.toContain('supersecret');
+    expect(text).not.toContain('db.internal');
+  });
+
+  it('strips https origins from a mixed sentence', () => {
+    const text = redactText(
+      'fetch https://staging.example.invalid/healthz failed',
+    );
+    expect(text).toBe('fetch [redacted] failed');
+    expect(text).not.toContain('staging.example.invalid');
+  });
+});
+
+describe('clampRemoteText', () => {
+  it('strips control characters and truncates', () => {
+    expect(clampRemoteText('ok\n::warning::pwned')).toBe('ok::warning::pwned');
+    expect(clampRemoteText('a'.repeat(120))).toHaveLength(80);
+  });
+});
+
+describe('assertScanDatabaseUrl', () => {
+  it('allows local hosts without a staging prefix', () => {
+    expect(
+      assertScanDatabaseUrl('postgresql://127.0.0.1:5432/app', undefined).ok,
+    ).toBe(true);
+    expect(assertScanDatabaseUrl('postgresql://localhost/app', '').ok).toBe(
+      true,
+    );
+    expect(assertScanDatabaseUrl('postgresql://[::1]/app', undefined).ok).toBe(
+      true,
+    );
+  });
+
+  it('rejects a remote host without printing secrets', () => {
+    const result = assertScanDatabaseUrl(
+      'postgresql://qa:supersecret@ep-prod.example.invalid/app',
+      undefined,
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected fail');
+    expect(result.reason).toBe('empty-prefix');
+    expect(JSON.stringify(result)).not.toContain('supersecret');
+    expect(JSON.stringify(result)).not.toContain('ep-prod');
+  });
+
+  it('rejects a local authority with a remote host query', () => {
+    const result = assertScanDatabaseUrl(
+      'postgresql://127.0.0.1/app?host=ep-prod.example.invalid',
+      'ep-staging',
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected fail');
+    expect(result.reason).toBe('host-mismatch');
+  });
+
+  it('accepts a host that matches the staging prefix', () => {
+    expect(
+      assertScanDatabaseUrl(
+        'postgresql://ep-staging.example.invalid/app',
+        'ep-staging',
+      ).ok,
+    ).toBe(true);
+  });
+});
+
+describe('parseStagingOrigin', () => {
+  it('accepts https without a path', () => {
+    expect(parseStagingOrigin('https://app.example.invalid')).toEqual({
+      ok: true,
+      origin: 'https://app.example.invalid',
+    });
+  });
+
+  it('accepts local http', () => {
+    expect(parseStagingOrigin('http://127.0.0.1:3000')).toEqual({
+      ok: true,
+      origin: 'http://127.0.0.1:3000',
+    });
+  });
+
+  it('rejects userinfo, query, path, and plain http', () => {
+    expect(parseStagingOrigin(undefined).ok).toBe(false);
+    expect(parseStagingOrigin('https://user:pw@app.example.invalid').ok).toBe(
+      false,
+    );
+    expect(parseStagingOrigin('https://app.example.invalid/app').ok).toBe(
+      false,
+    );
+    expect(parseStagingOrigin('https://app.example.invalid?x=1').ok).toBe(
+      false,
+    );
+    expect(parseStagingOrigin('http://app.example.invalid').ok).toBe(false);
+    expect(parseStagingOrigin('http://preview.vercel.app').ok).toBe(false);
+  });
+});
+
+describe('isAllowedProtectionBypassHost', () => {
+  it('allows a vercel.app preview host and refuses production, lookalikes, and http hosts', () => {
+    expect(isAllowedProtectionBypassHost('preview.vercel.app', [], [])).toBe(
+      true,
+    );
+    expect(
+      isAllowedProtectionBypassHost(
+        'git-branch-team.vercel.app',
+        ['app.vercel.app'],
+        [],
+      ),
+    ).toBe(true);
+    expect(isAllowedProtectionBypassHost('app.vercel.app', [], [])).toBe(true);
+    expect(
+      isAllowedProtectionBypassHost('app.vercel.app', ['app.vercel.app'], []),
+    ).toBe(false);
+    expect(
+      isAllowedProtectionBypassHost('x.vercel.app.attacker.example', [], []),
+    ).toBe(false);
+    expect(isAllowedProtectionBypassHost('127.0.0.1', [], ['127.0.0.1'])).toBe(
+      true,
+    );
+    expect(isAllowedProtectionBypassHost('127.0.0.1', [], [])).toBe(false);
+    expect(isAllowedProtectionBypassHost('vercel.app', [], [])).toBe(false);
+  });
+});
+
+describe('joinOriginPath', () => {
+  it('joins an origin and an absolute path', () => {
+    expect(joinOriginPath('https://app.example.invalid/', '/healthz')).toBe(
+      'https://app.example.invalid/healthz',
+    );
+  });
+});
+
+describe('env matrix', () => {
+  it('parses assigned and commented names from .env.example', () => {
+    const names = parseEnvExampleNames(`
+DATABASE_URL='x'
+# UPSTASH_REDIS_REST_URL=
+PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
+# note
+-----END PUBLIC KEY-----"
+`);
+    expect(names).toEqual([
+      'DATABASE_URL',
+      'PRIVY_VERIFICATION_KEY',
+      'UPSTASH_REDIS_REST_URL',
+    ]);
+  });
+
+  it('lists every .env.example name in the inventory', () => {
+    const example = readFileSync(examplePath, 'utf8');
+    expect(evaluateEnvExample(example).status).toBe('pass');
+    const fromFile = parseEnvExampleNames(example);
+    const known = new Set(inventoryNames());
+    expect(fromFile.every((name) => known.has(name))).toBe(true);
+  });
+
+  it('fails when .env.example grows a name the inventory lacks', () => {
+    const result = evaluateEnvExample('NEW_SECRET_NAME=x\n');
+    expect(result.status).toBe('fail');
+    expect(result.detail).toContain('NEW_SECRET_NAME');
+  });
+
+  it('reports missing required and present forbidden names', () => {
+    const diff = diffEnvMatrix(envRowsForSlot('staging'), [
+      'APP_ENV',
+      'IS_LOCAL',
+    ]);
+    expect(diff.missing).toContain('DATABASE_URL');
+    expect(diff.missing).toContain('UPSTASH_REDIS_REST_URL');
+    expect(diff.forbidden).toEqual(['IS_LOCAL']);
+  });
+
+  it('forbids production URL, seed subjects, and feepayer on staging', () => {
+    const need = (slot: 'staging' | 'preview' | 'development', name: string) =>
+      envRowsForSlot(slot).find((row) => row.name === name)?.need;
+    expect(need('staging', 'PRODUCTION_DATABASE_URL')).toBe('forbidden');
+    expect(need('staging', 'SEED_TALENT_SUBJECT')).toBe('forbidden');
+    expect(need('staging', 'SEED_SPONSOR_SUBJECT')).toBe('forbidden');
+    expect(need('staging', 'SEED_ADMIN_SUBJECT')).toBe('forbidden');
+    expect(need('staging', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
+    expect(need('preview', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
+    expect(need('development', 'FEEPAYER_PRIVATE_KEY')).toBe('optional');
+    const diff = diffEnvMatrix(envRowsForSlot('staging'), [
+      'PRODUCTION_DATABASE_URL',
+      'SEED_TALENT_SUBJECT',
+      'FEEPAYER_PRIVATE_KEY',
+    ]);
+    expect(diff.forbidden).toEqual([
+      'FEEPAYER_PRIVATE_KEY',
+      'SEED_TALENT_SUBJECT',
+      'PRODUCTION_DATABASE_URL',
+    ]);
+    expect(JSON.stringify(diff)).not.toMatch(/=/);
+  });
+
+  it('requires RESEND_API_KEY only in production and forbids it elsewhere', () => {
+    const need = (slot: 'development' | 'staging' | 'preview' | 'production') =>
+      envRowsForSlot(slot).find((row) => row.name === 'RESEND_API_KEY')?.need;
+    expect(need('development')).toBe('forbidden');
+    expect(need('staging')).toBe('forbidden');
+    expect(need('preview')).toBe('forbidden');
+    expect(need('production')).toBe('required');
+  });
+
+  it('passes staging and preview without RESEND_API_KEY', () => {
+    for (const slot of ['staging', 'preview'] as const) {
+      const rows = envRowsForSlot(slot);
+      const required = rows
+        .filter((row) => row.need === 'required')
+        .map((row) => row.name);
+      expect(required).not.toContain('RESEND_API_KEY');
+      const diff = diffEnvMatrix(rows, required);
+      expect(diff.missing).toEqual([]);
+      expect(diff.forbidden).toEqual([]);
+    }
+  });
+
+  it('fails staging when RESEND_API_KEY is present', () => {
+    const rows = envRowsForSlot('staging');
+    const required = rows
+      .filter((row) => row.need === 'required')
+      .map((row) => row.name);
+    const diff = diffEnvMatrix(rows, [...required, 'RESEND_API_KEY']);
+    expect(diff.forbidden).toEqual(['RESEND_API_KEY']);
+    expect(diff.missing).toEqual([]);
+  });
+
+  it('lists NEXT_PUBLIC_RPC_URL so staging does not flag it extra', () => {
+    const rows = envRowsForSlot('staging');
+    expect(rows.find((row) => row.name === 'NEXT_PUBLIC_RPC_URL')?.need).toBe(
+      'required',
+    );
+    const required = rows
+      .filter((row) => row.need === 'required')
+      .map((row) => row.name);
+    const diff = diffEnvMatrix(rows, required);
+    expect(diff.extra).not.toContain('NEXT_PUBLIC_RPC_URL');
+  });
+
+  it('prints names and classes, never values', () => {
+    const text = formatEnvMatrix('staging', 'vercel', [
+      'APP_ENV',
+      'IS_LOCAL',
+      'VERCEL_OIDC_TOKEN',
+    ]);
+    expect(text).toContain('APP_ENV public');
+    expect(text).toContain('DATABASE_URL secret');
+    expect(text).toContain('missing');
+    expect(text).toContain('IS_LOCAL');
+    expect(text).toContain('VERCEL_OIDC_TOKEN');
+    expect(text).not.toContain('=');
+    expect(text).not.toMatch(/postgresql:/);
+  });
+});
+
+describe('evaluateSmoke', () => {
+  it('passes healthz, home, and robots', () => {
+    const results = evaluateSmoke({
+      '/healthz': sample(
+        200,
+        { 'cache-control': 'no-store' },
+        '{"status":"ok","version":"abc"}',
+      ),
+      '/': sample(200, {}, '<html></html>'),
+      '/robots.txt': sample(200, {}, 'User-agent: *\nDisallow: /'),
+    });
+    expect(results.every((row) => row.status === 'pass')).toBe(true);
+  });
+
+  it('fails a cached or non-ok healthz', () => {
+    const results = evaluateSmoke({
+      '/healthz': sample(200, { 'cache-control': 'public' }, '{"status":"ok"}'),
+      '/': sample(200, {}, ''),
+      '/robots.txt': sample(200, {}, 'Disallow: /'),
+    });
+    const healthz = results.find((row) => row.name === 'healthz');
+    expect(healthz?.status).toBe('fail');
+  });
+});
+
+describe('evaluateHeaders', () => {
+  it('checks security, noindex, healthz no-store, and immutable assets', () => {
+    const results = evaluateHeaders({
+      '/': sample(
+        200,
+        {
+          'strict-transport-security': 'max-age=31536000; includeSubDomains',
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'strict-origin-when-cross-origin',
+          'x-frame-options': 'SAMEORIGIN',
+          'content-security-policy': "default-src 'self'",
+          'x-robots-tag': 'noindex',
+        },
+        '',
+      ),
+      '/healthz': sample(200, { 'cache-control': 'no-store' }, ''),
+      '/assets/banner/banner.avif': sample(
+        200,
+        { 'cache-control': 'public, max-age=31536000, immutable' },
+        '',
+      ),
+    });
+    expect(results.every((row) => row.status === 'pass')).toBe(true);
+  });
+
+  it('fails when noindex is missing', () => {
+    const results = evaluateHeaders({
+      '/': sample(200, {}, ''),
+      '/healthz': sample(200, {}, ''),
+      '/assets/banner/banner.avif': sample(200, {}, ''),
+    });
+    expect(results.some((row) => row.status === 'fail')).toBe(true);
+  });
+});
+
+describe('evaluateNoindexGate', () => {
+  it('passes noindex and fails an indexable origin without echoing the header', () => {
+    expect(
+      evaluateNoindexGate(sample(200, { 'x-robots-tag': 'noindex' }, '')),
+    ).toMatchObject({ status: 'pass', detail: 'noindex' });
+    const listed = evaluateNoindexGate(
+      sample(200, { 'x-robots-tag': 'all' }, ''),
+    );
+    expect(listed.status).toBe('fail');
+    expect(listed.detail).toBe('indexable');
+    expect(listed.detail).not.toContain('all');
+    expect(evaluateNoindexGate(sample(200, {}, '')).detail).toBe('unset');
+  });
+});
+
+describe('evaluateBurst', () => {
+  it('passes when unique forged addresses still share a 429', () => {
+    const statuses = Array.from({ length: 61 }, (_, i) => (i < 60 ? 400 : 429));
+    expect(evaluateBurst(statuses).status).toBe('pass');
+  });
+
+  it('fails when forged addresses mint extra buckets', () => {
+    expect(evaluateBurst(Array(61).fill(400)).status).toBe('fail');
+    expect(evaluateBurst(Array(61).fill(400)).detail).toBe('no-429');
+  });
+});
+
+describe('evaluateScan', () => {
+  it('fails an unseeded database without printing row values', () => {
+    const result = evaluateScan([
+      { table: 'user', kind: 'present', count: 0 },
+      { table: 'user', kind: 'violation', count: 0 },
+    ]);
+    expect(result.status).toBe('fail');
+    expect(result.detail).toBe('unseeded user');
+  });
+
+  it('reports violation counts by table', () => {
+    const result = evaluateScan([
+      { table: 'user', kind: 'present', count: 6 },
+      { table: 'user', kind: 'violation', count: 2 },
+      { table: 'sponsors', kind: 'violation', count: 1 },
+    ]);
+    expect(result.status).toBe('fail');
+    expect(result.detail).toBe('user:2 sponsors:1');
+    expect(result.detail).not.toMatch(/@/);
+  });
+
+  it('passes a seeded synthetic-only database', () => {
+    expect(
+      evaluateScan([
+        { table: 'user', kind: 'present', count: 6 },
+        { table: 'user', kind: 'violation', count: 0 },
+      ]).status,
+    ).toBe('pass');
+  });
+});
+
+describe('formatCheckReport', () => {
+  it('redacts secrets in detail lines', () => {
+    const text = formatCheckReport([
+      {
+        name: 'fetch',
+        status: 'fail',
+        detail: 'postgresql://u:secretpass@host.internal/db',
+      },
+    ]);
+    expect(text).toBe('fail fetch [redacted]\n');
+    expect(text).not.toContain('secretpass');
+    expect(text).not.toContain('host.internal');
+  });
+
+  it('collapses remote newlines before echoing', () => {
+    const text = formatCheckReport([
+      {
+        name: 'healthz',
+        status: 'fail',
+        detail: 'cache no-store\n::warning::pwned',
+      },
+    ]);
+    expect(text).toBe('fail healthz cache no-store::warning::pwned\n');
+    expect(text.split('\n')).toHaveLength(2);
+  });
+
+  it('is zero when every row is skip or pass', () => {
+    expect(
+      exitCodeFor([
+        { name: 'a', status: 'skip', detail: 'STAGING_BASE_URL unset' },
+        { name: 'b', status: 'pass', detail: 'ok' },
+      ]),
+    ).toBe(0);
+    expect(exitCodeFor([{ name: 'a', status: 'fail', detail: 'no-429' }])).toBe(
+      1,
+    );
+  });
+});
+
+describe('staging-checks cli', () => {
+  it('skips live checks when STAGING_BASE_URL is unset', () => {
+    const result = runCli(['smoke'], { STAGING_BASE_URL: '' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('skip staging STAGING_BASE_URL unset');
+  });
+
+  it('skips the scan when DATABASE_URL is unset', () => {
+    const result = runCli(['scan'], { DATABASE_URL: '' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('skip synthetic-scan DATABASE_URL unset');
+  });
+
+  it('does not print a database URL when the scan cannot connect', () => {
+    const result = runCli(['scan'], {
+      DATABASE_URL: 'postgresql://qa:supersecret@127.0.0.1:1/app',
+      STAGING_NEON_ENDPOINT: '',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('fail synthetic-scan database-error\n');
+    expect(result.stdout).not.toContain('supersecret');
+    expect(result.stderr).not.toContain('supersecret');
+    expect(result.stderr).not.toContain('127.0.0.1');
+  });
+
+  it('refuses a remote scan URL before connecting', () => {
+    const result = runCli(['scan'], {
+      DATABASE_URL: 'postgresql://qa:supersecret@ep-prod.example.invalid/app',
+      STAGING_NEON_ENDPOINT: '',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('fail synthetic-scan empty-prefix\n');
+    expect(result.stdout).not.toContain('supersecret');
+    expect(result.stdout).not.toContain('ep-prod');
+    expect(result.stderr).not.toContain('supersecret');
+  });
+
+  it('aborts live HTTP when / is indexable', async () => {
+    let hits = 0;
+    const server = createServer((_req, res) => {
+      hits += 1;
+      res.setHeader('x-robots-tag', 'all');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const origin = `http://127.0.0.1:${addr.port}`;
+      const burst = await runCliAsync(['rate-limit'], {
+        STAGING_BASE_URL: origin,
+      });
+      expect(burst.status).toBe(1);
+      expect(burst.stdout).toBe('fail noindex-gate indexable\n');
+      expect(hits).toBe(1);
+      const smoke = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: origin,
+      });
+      expect(smoke.status).toBe(1);
+      expect(smoke.stdout).toContain('fail noindex-gate indexable');
+      expect(hits).toBe(2);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('runs smoke after / returns noindex', async () => {
+    const paths: string[] = [];
+    const server = createServer((req, res) => {
+      paths.push(req.url ?? '');
+      res.setHeader('x-robots-tag', 'noindex');
+      res.setHeader('cache-control', 'no-store');
+      if (req.url === '/healthz') {
+        res.end('{"status":"ok"}');
+        return;
+      }
+      if (req.url === '/robots.txt') {
+        res.end('User-agent: *\nDisallow: /');
+        return;
+      }
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const result = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
+      });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('pass healthz');
+      expect(paths.filter((item) => item === '/').length).toBe(1);
+      expect(paths).toContain('/healthz');
+      expect(paths).toContain('/robots.txt');
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('skips live commands in all when staging env is unset', () => {
+    const result = runCli(['all'], {
+      STAGING_BASE_URL: '',
+      DATABASE_URL: '',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('skip staging STAGING_BASE_URL unset');
+    expect(result.stdout).toContain('skip synthetic-scan DATABASE_URL unset');
+    expect(result.stdout).not.toMatch(/postgresql:/);
+    expect(result.stdout).not.toMatch(/=/);
+  });
+
+  it('accepts the repo .env.example inventory', () => {
+    const result = runCli(['env-matrix', '--check-example']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^pass env-example names \d+\n$/);
+  });
+
+  it('passes staging and preview name lists without RESEND_API_KEY', () => {
+    for (const slot of ['staging', 'preview'] as const) {
+      const dir = mkdtempSync(path.join(tmpdir(), 'env-names-'));
+      temps.push(dir);
+      const file = path.join(dir, 'names.txt');
+      const required = envRowsForSlot(slot)
+        .filter((row) => row.need === 'required')
+        .map((row) => row.name);
+      writeFileSync(file, `${required.join('\n')}\n`);
+      const result = runCli([
+        'env-matrix',
+        '--slot',
+        slot,
+        '--names-file',
+        file,
+      ]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('pass env-matrix names-match');
+      expect(result.stdout).toContain('missing none');
+      expect(result.stdout).toContain('forbidden-present none');
+    }
+  });
+
+  it('compares a names file without printing values', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'env-names-'));
+    temps.push(dir);
+    const file = path.join(dir, 'names.txt');
+    writeFileSync(file, ['APP_ENV', 'IS_LOCAL'].join('\n'));
+    const result = runCli([
+      'env-matrix',
+      '--slot',
+      'staging',
+      '--names-file',
+      file,
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('IS_LOCAL');
+    expect(result.stdout).toContain('missing');
+    expect(result.stdout).not.toMatch(/=/);
+  });
+
+  it('rejects a names file line that is not a name, and does not echo it', () => {
+    expect(parseNameList('APP_ENV\npostgresql://u:secret@host/db\n').ok).toBe(
+      false,
+    );
+    const dir = mkdtempSync(path.join(tmpdir(), 'env-names-'));
+    temps.push(dir);
+    const file = path.join(dir, 'names.txt');
+    writeFileSync(file, 'postgresql://u:secret@host/db\n');
+    const result = runCli(['env-matrix', '--names-file', file]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('names-file has a non-name line');
+    expect(result.stdout).not.toContain('secret');
+    expect(result.stdout).not.toContain('postgresql://');
+  });
+
+  it('sends x-vercel-protection-bypass only when VERCEL_AUTOMATION_BYPASS_SECRET is set', async () => {
+    const token = 'unit-test-bypass-token';
+    const bypass: Array<string | undefined> = [];
+    const cookie: Array<string | undefined> = [];
+    const server = createServer((req, res) => {
+      bypass.push(requestHeader(req.headers['x-vercel-protection-bypass']));
+      cookie.push(requestHeader(req.headers['x-vercel-set-bypass-cookie']));
+      res.setHeader('x-robots-tag', 'noindex');
+      res.setHeader('cache-control', 'no-store');
+      if (req.url === '/healthz') {
+        res.end('{"status":"ok"}');
+        return;
+      }
+      if (req.url === '/robots.txt') {
+        res.end('User-agent: *\nDisallow: /');
+        return;
+      }
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const origin = `http://127.0.0.1:${addr.port}`;
+      const unset = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: origin,
+        VERCEL_AUTOMATION_BYPASS_SECRET: undefined,
+      });
+      expect(unset.status).toBe(0);
+      const unsetCount = bypass.length;
+      expect(unsetCount).toBeGreaterThan(0);
+      expect(bypass.every((value) => value === undefined)).toBe(true);
+      expect(cookie.every((value) => value === undefined)).toBe(true);
+      const set = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: origin,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        STAGING_ALLOWED_HOSTS: '127.0.0.1',
+      });
+      expect(set.status).toBe(0);
+      expect(bypass.length).toBeGreaterThan(unsetCount);
+      expect(bypass.slice(unsetCount).every((value) => value === token)).toBe(
+        true,
+      );
+      expect(cookie.every((value) => value === undefined)).toBe(true);
+      expect(`${unset.stdout}${unset.stderr}`).not.toContain(token);
+      expect(`${set.stdout}${set.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('keeps rate-limit forged addresses when the bypass secret is set', async () => {
+    const token = 'unit-test-bypass-token';
+    const og: Array<{
+      readonly bypass: string | undefined;
+      readonly forwarded: string | undefined;
+    }> = [];
+    const server = createServer((req, res) => {
+      if (req.url === '/api/og/get') {
+        og.push({
+          bypass: requestHeader(req.headers['x-vercel-protection-bypass']),
+          forwarded: requestHeader(req.headers['x-forwarded-for']),
+        });
+        res.statusCode = 429;
+        res.end('limited');
+        return;
+      }
+      res.setHeader('x-robots-tag', 'noindex');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const result = await runCliAsync(['rate-limit'], {
+        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        STAGING_ALLOWED_HOSTS: '127.0.0.1',
+      });
+      expect(result.status).toBe(0);
+      expect(og).toHaveLength(61);
+      expect(og.every((row) => row.bypass === token)).toBe(true);
+      expect(new Set(og.map((row) => row.forwarded)).size).toBe(61);
+      expect(`${result.stdout}${result.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('does not print VERCEL_AUTOMATION_BYPASS_SECRET when a live fetch fails', async () => {
+    const token = 'unit-test-bypass-token';
+    const result = await runCliAsync(['smoke'], {
+      STAGING_BASE_URL: 'http://127.0.0.1:1',
+      VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      STAGING_ALLOWED_HOSTS: '127.0.0.1',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('fail fetch fetch-failed\n');
+    expect(result.stdout).not.toContain(token);
+    expect(result.stderr).not.toContain(token);
+    expect(result.stderr).not.toContain('x-vercel-protection-bypass');
+  });
+
+  it('refuses the bypass secret for production, lookalike, and http hosts before any request', async () => {
+    const token = 'unit-test-bypass-token';
+    const hits: string[] = [];
+    const server = createServer((_req, res) => {
+      hits.push('hit');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const local = `http://127.0.0.1:${addr.port}`;
+      const production = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'https://app.vercel.app',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+        PRODUCTION_HOST: 'app.vercel.app',
+      });
+      expect(production.status).toBe(1);
+      expect(production.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(`${production.stdout}${production.stderr}`).not.toContain(token);
+
+      const lookalike = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'https://x.vercel.app.attacker.example',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(lookalike.status).toBe(1);
+      expect(lookalike.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(`${lookalike.stdout}${lookalike.stderr}`).not.toContain(token);
+
+      const remoteHttp = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: 'http://preview.vercel.app',
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(remoteHttp.status).toBe(0);
+      expect(remoteHttp.stdout).toContain('STAGING_BASE_URL must be https');
+      expect(`${remoteHttp.stdout}${remoteHttp.stderr}`).not.toContain(token);
+
+      const localDenied = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: local,
+        VERCEL_AUTOMATION_BYPASS_SECRET: token,
+      });
+      expect(localDenied.status).toBe(1);
+      expect(localDenied.stdout).toBe(
+        'fail staging STAGING_BASE_URL host is not allowed\n',
+      );
+      expect(hits).toHaveLength(0);
+      expect(`${localDenied.stdout}${localDenied.stderr}`).not.toContain(token);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+});

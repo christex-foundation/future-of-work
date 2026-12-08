@@ -1,6 +1,6 @@
 import { AlertCircle, ChevronDown, Loader2, Pin, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
@@ -24,8 +24,8 @@ import {
 import { URL_REGEX } from '@/constants/URL_REGEX';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { type Comment as IComment } from '@/interface/comments';
-import { type User } from '@/interface/user';
+import type { Comment as IComment } from '@/interface/comments';
+import type { User } from '@/interface/user';
 import { api } from '@/lib/api';
 import { CommentRefType } from '@/prisma/enums';
 import { useUser } from '@/store/user';

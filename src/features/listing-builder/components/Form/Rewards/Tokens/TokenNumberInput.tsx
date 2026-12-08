@@ -1,14 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils/cn';
 
 import { TokenLabel } from './TokenLabel';
 
-interface TokenNumberInputProps extends Omit<
-  React.ComponentProps<typeof Input>,
-  'onChange' | 'value'
-> {
+interface TokenNumberInputProps
+  extends Omit<React.ComponentProps<typeof Input>, 'onChange' | 'value'> {
   value?: number | null;
   min?: number;
   max?: number;

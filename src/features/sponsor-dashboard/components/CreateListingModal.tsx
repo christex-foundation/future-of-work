@@ -1,28 +1,22 @@
 import { Cross2Icon } from '@radix-ui/react-icons';
 import { motion } from 'motion/react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { type HackathonModel } from '@/prisma/models/Hackathon';
 import { BountyIcon } from '@/svg/bounty-icon';
 import { ProjectIcon } from '@/svg/project-icon';
-
-import { getVisibleHackathons } from '@/features/hackathon/utils/getVisibleHackathons';
-import { getListingIcon } from '@/features/listings/utils/getListingIcon';
 
 export const CreateListingModal = ({
   isOpen = false,
   onClose,
-  hackathons,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  hackathons?: HackathonModel[];
 }) => {
   const router = useRouter();
 
@@ -41,13 +35,6 @@ export const CreateListingModal = ({
     posthog.capture('create new project_sponsor');
     router.push('/earn/dashboard/new?type=project');
   };
-
-  const handleCreateHackathon = (hackathon: string) => {
-    posthog.capture('create new hackathon_sponsor');
-    router.push(`/earn/dashboard/new?type=hackathon&hackathon=${hackathon}`);
-  };
-
-  const visibleHackathons = getVisibleHackathons(hackathons);
 
   const isMD = useMediaQuery('(min-width: 768px)');
 
@@ -142,27 +129,6 @@ export const CreateListingModal = ({
                     </p>
                   </span>
                 </Button>
-                {visibleHackathons.map((hackathon) => (
-                  <Button
-                    key={hackathon.id}
-                    className="col-span-2 flex h-48 flex-col gap-4 rounded-[18px] border border-[#E6DCC9] bg-[#FFFDF8] whitespace-normal text-[#5C5147] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d9ccb2] hover:bg-[#FFFDF8] hover:text-[#5C5147]"
-                    variant="outline"
-                    onClick={() => {
-                      handleCreateHackathon(hackathon.slug);
-                    }}
-                  >
-                    {getListingIcon('hackathon', 'size-12 fill-[#221A14]')}
-                    <span className="flex max-w-6/12 flex-col gap-1">
-                      <h3 className="font-serif text-base font-semibold text-[#221A14]">
-                        {hackathon.name} Track
-                      </h3>
-                      <p className="text-sm font-normal text-[#5C5147]">
-                        Get developers participating in {hackathon.name} to
-                        build on top of your project
-                      </p>
-                    </span>
-                  </Button>
-                ))}
               </div>
             </div>
           </motion.div>

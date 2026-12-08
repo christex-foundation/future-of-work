@@ -1,0 +1,63 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# ADR-0038: Weight budget and load on intent
+
+- Status: Accepted
+- Date: 2026-12-07
+- Deciders: CTO (Exit Bar P1, P2, P3, D1)
+- Relates to: [ADR-0014](0014-pages-router-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [deployment](../architecture/deployment.md)
+
+## Context and problem statement
+
+Public and learner pages ship too much JavaScript on a first visit. Auth, wallet, animation, and editor libraries sit in `_app` and load before the page can be read. Later diet PRs need a measured baseline, and new routes must not skip the limit.
+
+## Decision drivers
+
+- CTO D1. "First load" is eager JavaScript, the files the HTML starts before the page is readable
+- 200 KiB eager gzip (warn at 170 KiB) and 500 KiB total gzip (eager plus deferred) on every public and learner route
+- Signed-out default. Auth and wallet code load on intent, behind an auth facade
+- No new npm dependency for the check
+
+## Considered options
+
+1. Parse `next build` stdout "First Load JS" only
+2. Gzip the files in `.next/build-manifest.json` (and per-route `client-build-manifest.json`) after `next build` (chosen)
+3. Add webpack-bundle-analyzer or a similar package
+
+Option 1 drifts when Next changes its table. Option 3 needs `deps-approved`. Option 2 matches what the browser downloads.
+
+## Decision outcome
+
+Option 2.
+
+**Eager JS** is the unique `.js` files in `rootMainFiles`, `pages["/_app"]`, and `pages[route]` from `.next/build-manifest.json`, plus that route's `client-build-manifest.json` and `app-build-manifest.json` entries. `lowPriorityFiles` and nomodule `polyfillFiles` are out. **Deferred JS** is further `.js` files those eager files name under `static/`. Each file is gzipped once. The route total is eager plus deferred.
+
+Limits live in `budgets.json`: `eagerBytes` 204800, `eagerWarnBytes` 174080, `totalBytes` 512000. A route with no key fails in `report` and in `enforce`, so a new page cannot skip the budget. `mode` starts as `report` (print, exit 0 unless a route is missing). PR 13 switches it to `enforce`.
+
+Public-route eager chunks must not contain Privy, Solana kit, Solana wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. `scripts/check-bundle-budget.mjs` scans the eager bytes for those strings. Size and forbidden hits fail only in `enforce`. CI runs the check after one `next build` in the `bundle` job.
+
+Auth and wallet code load on intent. The signed-out tree does not mount Privy or wallet adapters. An auth facade owns the dynamic import. Sign-in is the intent that loads that chunk.
+
+### Load on intent (Exit Bar P1, P2)
+
+`AuthFacadeProvider` is the owner. The first paint does not import `@privy-io/react-auth` or `@solana/kit`. Until the after-load session check, `ready` is false so a returning user does not flash as signed-out. After load with no session, the facade is signed-out (`ready: true`, `authenticated: false`). `requestAuth()` is the sign-in intent and mounts the Privy tree. A returning browser with a `privy-token` cookie, a `user-id-hint` cookie, or Privy's `privy:token` storage key mounts that tree after load, with no extra click. Server-side session checks (`getPrivyToken`, `withAuth`, `getUserSession`) are unchanged. Solana wallet adapters mount only around the payout section, not the sponsor shell. The wallet drawer is two hops from `Header`, so Privy stays out of listing-page total JS.
+
+Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Keep a static `Providers` import. Privy still loads through `import('./privy-tree')` inside the facade. Do not list `@privy-io/react-auth` or `@privy-io/node` in `optimizePackageImports`: Vercel Turbopack hung at `Creating an optimized production build` (`BUILD_EXCEEDED_MAXIMUM_TIME`) when those barrels were optimized and only reached through that dynamic import. GitHub Actions compiles the same graph in about a minute with `NODE_OPTIONS=--max-old-space-size=4096`; the `build` script sets that heap so Vercel matches.
+
+### Consequences
+
+- Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI even in report mode.
+- Bad: report mode still exits 0 while today's first load is over the limit. Enforce waits for the diet.
+
+### Confirmation
+
+`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, and a missing route. The `bundle` job is in the aggregate `ci` job.
+
+### Amendment (Exit Bar P2)
+
+PostHog, gsap, and public-route motion are no longer eager.
+
+Callers keep `capture`, `identify`, `reset`, `getActiveMatchingSurveys`, `_isIdentified`, and `get_distinct_id` on the object exported from `src/lib/analytics.ts`. Calls before `window` `load` go on a queue. `src/instrumentation-client.ts` starts that queue. After `load`, `src/lib/analytics-client.ts` loads `posthog-js` and flushes. Init options are unchanged. `_isIdentified` and `get_distinct_id` are not queued as PostHog calls. Until the client exists they reflect queued `identify` and `reset`, so `src/store/user.ts` still resets on logout.
+
+gsap is removed. The ST header slide uses CSS in `src/styles/st-globals.css`. The ST image-load observer in `_app` no longer loads gsap. The `until-public-launch` gsap row is gone from `scripts/ci/license-exceptions.txt`.
+
+Public listing, search, leaderboard, and home sidebar animations use CSS height and opacity instead of `motion/react`. Listing-builder and sponsor-dashboard still import `motion/react`. `ProUpgradeOverlay` stays behind `next/dynamic` on `Default`.

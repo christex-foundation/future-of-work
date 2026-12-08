@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { prisma } from '@/prisma';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
 
 interface ProSharePageProps {
@@ -44,10 +45,10 @@ export default function ProSharePage({
 
   const title =
     talent?.firstName && talent?.lastName
-      ? `${talent.firstName} ${talent.lastName} | Superteam Earn Pro`
-      : 'Superteam Earn Pro';
+      ? `${talent.firstName} ${talent.lastName} | Future of Work Pro`
+      : 'Future of Work Pro';
 
-  const description = `Check out ${talent?.firstName || talent?.username || 'this'}'s Pro profile on Superteam Earn`;
+  const description = `Check out ${talent?.firstName || talent?.username || 'this'}'s Pro profile on Future of Work`;
 
   return (
     <Head>
@@ -90,7 +91,7 @@ export const getServerSideProps: GetServerSideProps<ProSharePageProps> = async (
       's-maxage=60, stale-while-revalidate=600',
     );
 
-    const username = Array.isArray(slug) ? slug[0] : (slug as string);
+    const username = lower(String(Array.isArray(slug) ? slug[0] : slug));
 
     const talent = await prisma.user.findUnique({
       where: { username },

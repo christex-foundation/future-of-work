@@ -1,10 +1,10 @@
-import { type BountyType } from '@/prisma/enums';
+import type { BountyType } from '@/prisma/enums';
 
 export function generateListingQuestionsPrompt(
   description: string,
   type: BountyType,
 ): string {
-  let prompt = `Analyze the following listing description for a '${type}' on platform Superteam Earn. Your goal is to generate relevant custom questions for the application/submission form, following the specific rules for the listing type.
+  let prompt = `Analyze the following listing description for a '${type}' on platform Future of Work. Your goal is to generate relevant custom questions for the application/submission form, following the specific rules for the listing type.
 
 <listing-description>
 ${description}
@@ -22,7 +22,7 @@ General Rules for Generated Questions:
 - Keeping the core of the question, keep the question to minimum characters 
 `;
 
-  if (type === 'bounty' || type === 'hackathon') {
+  if (type === 'bounty') {
     prompt += `
 ${type}-Specific Rules:
 - Bounty submissions already have a required 'Submission Link' field and an optional 'Tweet Link' field.

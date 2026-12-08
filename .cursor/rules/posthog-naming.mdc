@@ -4,6 +4,8 @@ alwaysApply: false
 ---
 # PostHog Event Naming Convention
 
+Do not add new PostHog coupling. This rule is only for events in code that already calls PostHog.
+
 When adding PostHog analytics events, follow the naming convention: `'action_location'`
 
 ## Format

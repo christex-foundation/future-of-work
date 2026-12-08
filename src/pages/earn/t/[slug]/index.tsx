@@ -4,14 +4,8 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import {
-  type JSX,
-  memo,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import type { JSX, ReactNode } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 
 import { EmptySection } from '@/components/shared/EmptySection';
 import { JsonLd } from '@/components/shared/JsonLd';
@@ -21,6 +15,11 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { User } from '@/interface/user';
 import { Default } from '@/layouts/Default';
+import posthog from '@/lib/analytics';
+import {
+  monthlyWinningsForUser,
+  submissionStatsForUsername,
+} from '@/lib/server/data/earn-profile';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -28,6 +27,7 @@ import {
   generateBreadcrumbListSchema,
   generatePersonSchema,
 } from '@/utils/json-ld';
+import { lower } from '@/utils/normalize';
 import { getURL } from '@/utils/validUrl';
 
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
@@ -249,7 +249,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
           <p className="text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
             Project
           </p>
-          <h3 className="font-serif mt-1 truncate text-[20px] leading-tight text-[#221A14]">
+          <h3 className="mt-1 truncate font-serif text-[20px] leading-tight text-[#221A14]">
             {item.title}
           </h3>
           <p className="mt-0.5 text-[13.5px] text-[#5C5147]">Self-published</p>
@@ -281,7 +281,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
         <p className="text-[11px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
           {item.type} · {won ? 'Winner' : 'Submitted'}
         </p>
-        <h3 className="font-serif mt-1 truncate text-[20px] leading-tight text-[#221A14]">
+        <h3 className="mt-1 truncate font-serif text-[20px] leading-tight text-[#221A14]">
           {item.title}
         </h3>
         {item.sponsorName && (
@@ -302,7 +302,7 @@ function WorkRow({ item, index }: { item: WorkItem; index: number }) {
           {resultText}
         </span>
         {won && (item.rewardInUSD ?? 0) > 0 && (
-          <span className="font-serif mt-2 block text-[22px] text-[#C4502E]">
+          <span className="mt-2 block font-serif text-[22px] text-[#C4502E]">
             $
             {new Intl.NumberFormat('en-US', {
               maximumFractionDigits: 0,
@@ -335,15 +335,9 @@ function TalentProfile({
   const { user } = useUser();
 
   useEffect(() => {
-    let ignore = false;
     if (user?.id && talent?.id && user.id !== talent?.id) {
-      import('posthog-js').then(({ default: posthog }) => {
-        if (!ignore) posthog.capture('clicked profile_talent');
-      });
+      posthog.capture('clicked profile_talent');
     }
-    return () => {
-      ignore = true;
-    };
   }, [talent?.id, user?.id]);
 
   const {
@@ -423,11 +417,11 @@ function TalentProfile({
 
     const statsStr = `$${Math.round(
       stats?.totalWinnings || 0,
-    ).toLocaleString()} earned, ${stats?.wins || 0} wins on Superteam Earn.`;
+    ).toLocaleString()} earned, ${stats?.wins || 0} wins on Future of Work.`;
 
     return parts.length > 0
       ? `${parts.join(' | ')}. ${statsStr}`
-      : `Talent profile on Superteam Earn. ${statsStr}`;
+      : `Talent profile on Future of Work. ${statsStr}`;
   }, [talent, workPreferenceText, stats, isPublicProfile]);
 
   const ogImage = useMemo(() => {
@@ -462,8 +456,8 @@ function TalentProfile({
 
   const title =
     talent?.firstName && talent?.lastName
-      ? `${talent?.firstName} ${talent?.lastName} | Superteam Earn Talent`
-      : 'Superteam Earn';
+      ? `${talent?.firstName} ${talent?.lastName} | Future of Work Talent`
+      : 'Future of Work';
 
   // Generate JSON-LD schemas for public profiles only
   const personSchema = isPublicProfile
@@ -513,8 +507,8 @@ function TalentProfile({
               property="og:image:alt"
               content={
                 isPublicProfile
-                  ? `${talent?.firstName} ${talent?.lastName} - Talent profile on Superteam Earn`
-                  : 'Talent on Superteam'
+                  ? `${talent?.firstName} ${talent?.lastName} - Talent profile on Future of Work`
+                  : 'Talent on Future of Work'
               }
             />
             <meta property="og:type" content="profile" />
@@ -537,7 +531,7 @@ function TalentProfile({
                 <meta name="twitter:description" content={description} />
                 <link
                   rel="canonical"
-                  href={`https://superteam.fun/earn/t/${talent?.username}/`}
+                  href={`${getURL()}earn/t/${talent?.username}/`}
                 />
               </>
             )}
@@ -640,8 +634,7 @@ function TalentProfile({
                     @
                     {isMD
                       ? talent?.username
-                      : talent?.username?.length &&
-                          talent?.username.length > 24
+                      : talent?.username?.length && talent?.username.length > 24
                         ? `${talent?.username.slice(0, 24)}...`
                         : talent?.username}
                     {talent?.location && (
@@ -654,7 +647,7 @@ function TalentProfile({
                     )}
                   </p>
                   {workPreferenceText && (
-                    <p className="font-serif mt-2 text-[16px] leading-snug text-[#C4502E] italic">
+                    <p className="mt-2 font-serif text-[16px] leading-snug text-[#C4502E] italic">
                       Looking for {workPreferenceText}
                     </p>
                   )}
@@ -705,7 +698,7 @@ function TalentProfile({
                     <p className="text-[12px] font-semibold tracking-[0.14em] text-[#5C5147] uppercase">
                       Total earned
                     </p>
-                    <p className="font-serif mt-2 text-[48px] leading-none text-[#C4502E]">
+                    <p className="mt-2 font-serif text-[48px] leading-none text-[#C4502E]">
                       ${earnedStr}
                     </p>
                   </div>
@@ -825,7 +818,7 @@ function TalentProfile({
                       >
                         <span
                           className={cn(
-                            'font-serif grid size-[26px] shrink-0 place-items-center rounded-full text-[13px]',
+                            'grid size-[26px] shrink-0 place-items-center rounded-full font-serif text-[13px]',
                             r.isMe
                               ? 'bg-[#C4502E] text-white'
                               : 'bg-[#F2EAD9] text-[#2C3A2E]',
@@ -867,7 +860,7 @@ function TalentProfile({
               {/* MAIN COLUMN */}
               <main className="min-w-0">
                 {/* Editorial intro */}
-                <p className="font-serif mb-12 text-[22px] leading-[1.45] text-[#332b23] [&::first-letter]:float-left [&::first-letter]:pt-1.5 [&::first-letter]:pr-3 [&::first-letter]:font-medium [&::first-letter]:text-[58px] [&::first-letter]:leading-[0.78] [&::first-letter]:text-[#C4502E]">
+                <p className="mb-12 font-serif text-[22px] leading-[1.45] text-[#332b23] [&::first-letter]:float-left [&::first-letter]:pt-1.5 [&::first-letter]:pr-3 [&::first-letter]:text-[58px] [&::first-letter]:leading-[0.78] [&::first-letter]:font-medium [&::first-letter]:text-[#C4502E]">
                   {introText}
                 </p>
 
@@ -896,12 +889,6 @@ function TalentProfile({
                         <WorkRow key={item.id} item={item} index={i} />
                       ))}
                     </div>
-                    <Link
-                      href="/earn/feed"
-                      className="mt-6 inline-flex text-[14px] font-semibold text-[#C4502E] hover:text-[#A83F22]"
-                    >
-                      View full activity →
-                    </Link>
                   </>
                 ) : (
                   <div className="rounded-2xl border border-[#E6DCC9] bg-white px-6 py-14 text-center">
@@ -910,7 +897,7 @@ function TalentProfile({
                       alt={'talent empty'}
                       src={'/bg/talent-empty.svg'}
                     />
-                    <p className="font-serif mx-auto mt-5 w-64 text-[16px] text-[#5C5147] italic">
+                    <p className="mx-auto mt-5 w-64 font-serif text-[16px] text-[#5C5147] italic">
                       {isOwner
                         ? 'Add some proof of work to build your profile'
                         : 'Nothing to see here yet …'}
@@ -949,7 +936,9 @@ function TalentProfile({
                         {isOwner ? (
                           <>
                             Share your profile to get{' '}
-                            <em className="text-[#8FA37E] not-italic">hired.</em>
+                            <em className="text-[#8FA37E] not-italic">
+                              hired.
+                            </em>
                           </>
                         ) : (
                           <>
@@ -1031,16 +1020,6 @@ const hashStringToInt = (input: string): number => {
   return Math.abs(hash);
 };
 
-interface SubmissionStats {
-  participations: bigint;
-  wins: bigint;
-  listingWinnings: number | null;
-}
-
-interface GrantStats {
-  grantWinnings: number | null;
-}
-
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
   try {
@@ -1049,12 +1028,16 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       's-maxage=60, stale-while-revalidate=600',
     );
 
-    const username = Array.isArray(slug) ? slug[0] : (slug as string);
+    const rawSlug = Array.isArray(slug) ? slug[0] : slug;
+    if (typeof rawSlug !== 'string') {
+      return { notFound: true };
+    }
+    const username = lower(rawSlug);
 
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
-    const [talent, submissionStats, grantStats] = await Promise.all([
+    const [talent, submissionStats] = await Promise.all([
       prisma.user.findUnique({
         where: { username },
         select: {
@@ -1076,43 +1059,16 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
           isAgent: true,
         },
       }),
-      prisma.$queryRaw<SubmissionStats[]>`
-        SELECT
-          COUNT(*) as participations,
-          SUM(CASE WHEN s.isWinner = 1 AND b.isWinnersAnnounced = 1 THEN 1 ELSE 0 END) as wins,
-          COALESCE(SUM(CASE WHEN s.isWinner = 1 AND b.isWinnersAnnounced = 1 THEN s.rewardInUSD ELSE 0 END), 0) as listingWinnings
-        FROM Submission s
-        LEFT JOIN Bounties b ON s.listingId = b.id
-        INNER JOIN User u ON u.username = ${username}
-        LEFT JOIN Agent a ON a.userId = u.id
-        WHERE s.userId = u.id
-          OR (a.id IS NOT NULL AND s.agentId = a.id)
-      `,
-      prisma.$queryRaw<GrantStats[]>`
-        SELECT COALESCE(SUM(ga.approvedAmountInUSD), 0) as grantWinnings
-        FROM GrantApplication ga
-        INNER JOIN User u ON ga.userId = u.id
-        WHERE u.username = ${username}
-          AND ga.applicationStatus IN ('Approved', 'Completed')
-      `,
+      submissionStatsForUsername(username),
     ]);
 
     if (!talent) {
-      return { props: { talent: null } };
+      return { notFound: true };
     }
 
-    const subStats = submissionStats[0] || {
-      participations: 0n,
-      wins: 0n,
-      listingWinnings: 0,
-    };
-    const gStats = grantStats[0] || { grantWinnings: 0 };
-
-    const participations = Number(subStats.participations);
-    const wins = Number(subStats.wins);
-    const listingWinnings = subStats.listingWinnings || 0;
-    const grantWinnings = gStats.grantWinnings || 0;
-    const totalWinnings = listingWinnings + grantWinnings;
+    const participations = Number(submissionStats.participations);
+    const wins = Number(submissionStats.wins);
+    const totalWinnings = submissionStats.listingWinnings || 0;
 
     const stats = { participations, wins, totalWinnings };
 
@@ -1150,16 +1106,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
         take: 6,
         select: { id: true, title: true, link: true, createdAt: true },
       }),
-      prisma.$queryRaw<{ ym: string; amt: number }[]>`
-        SELECT DATE_FORMAT(s.createdAt, '%Y-%m') as ym,
-               COALESCE(SUM(s.rewardInUSD), 0) as amt
-        FROM Submission s
-        INNER JOIN Bounties b ON s.listingId = b.id
-        WHERE s.userId = ${talent.id}
-          AND s.isWinner = 1 AND b.isWinnersAnnounced = 1
-        GROUP BY ym
-        ORDER BY ym ASC
-      `,
+      monthlyWinningsForUser(talent.id),
       prisma.talentRankings.findFirst({
         where: {
           userId: talent.id,
@@ -1242,22 +1189,13 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     const isOnLeaderboard = totalWinnings > 0;
     const hasRecentActivity = isOnLeaderboard
       ? false
-      : await Promise.all([
-          prisma.submission.findFirst({
-            where: {
-              userId: talent.id,
-              createdAt: { gte: threeMonthsAgo },
-            },
-            select: { id: true },
-          }),
-          prisma.grantApplication.findFirst({
-            where: {
-              userId: talent.id,
-              createdAt: { gte: threeMonthsAgo },
-            },
-            select: { id: true },
-          }),
-        ]).then(([submission, grantApp]) => !!submission || !!grantApp);
+      : !!(await prisma.submission.findFirst({
+          where: {
+            userId: talent.id,
+            createdAt: { gte: threeMonthsAgo },
+          },
+          select: { id: true },
+        }));
     const shouldNoIndex = !isOnLeaderboard && !hasRecentActivity;
 
     const bgIndex = talent?.id ? hashStringToInt(talent.id) % 5 : 0;

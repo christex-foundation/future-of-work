@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import { URL_REGEX } from '@/constants/URL_REGEX';
-
-import { socials, type SocialType } from './constants';
+import type { SocialType } from './constants';
+import { socials } from './constants';
 
 function invalidCharacterMessage(_: string, allowed: string) {
   return `Invalid username. Only ${allowed} allowed.`;

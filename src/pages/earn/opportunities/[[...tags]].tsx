@@ -1,14 +1,13 @@
-import { type GetServerSideProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 
 import { JsonLd } from '@/components/shared/JsonLd';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
-import { getChapterRegions } from '@/utils/chapterRegion';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
+import { getURL } from '@/utils/validUrl';
 
-import { GrantsSection } from '@/features/grants/components/GrantsSection';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import {
   generateCanonicalSlug,
@@ -27,7 +26,7 @@ interface OpportunitiesPageProps {
     readonly region?: string;
     readonly skill?: string;
     readonly category?: string;
-    readonly type?: 'bounties' | 'projects' | 'grants';
+    readonly type?: 'bounties' | 'projects';
   };
 }
 
@@ -35,7 +34,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
   const displayName = getOpportunityDisplayName(parsedTags);
   const description = getOpportunityDescription(parsedTags);
   const canonicalSlug = generateCanonicalSlug(parsedTags);
-  const canonical = `https://superteam.fun/earn/opportunities/${canonicalSlug}/`;
+  const canonical = `${getURL()}earn/opportunities/${canonicalSlug}/`;
   const ogImage = `${ASSET_URL}/og/og.png`;
 
   const breadcrumbSchema = generateBreadcrumbListSchema([
@@ -55,7 +54,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
       meta={
         <>
           <Meta
-            title={`${displayName} | Superteam Earn`}
+            title={`${displayName} | Future of Work`}
             description={description}
             canonical={canonical}
             og={ogImage}
@@ -66,7 +65,7 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`${displayName} on Superteam Earn`}
+              content={`${displayName} on Future of Work`}
             />
             <meta name="twitter:card" content="summary_large_image" />
           </Head>
@@ -75,23 +74,12 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
       }
     >
       <div className="w-full">
-        {parsedTags.type !== 'grants' && (
-          <ListingsSection
-            type="opportunity"
-            region={regionName}
-            skill={skillName}
-            category={categoryName}
-          />
-        )}
-        {(!parsedTags.type || parsedTags.type === 'grants') && (
-          <GrantsSection
-            type="opportunity"
-            region={regionName}
-            skill={skillName}
-            category={categoryName}
-            hideWhenEmpty
-          />
-        )}
+        <ListingsSection
+          type="opportunity"
+          region={regionName}
+          skill={skillName}
+          category={categoryName}
+        />
       </div>
     </Home>
   );
@@ -107,8 +95,7 @@ export const getServerSideProps: GetServerSideProps<
   const tagsArray =
     typeof tags === 'string' ? [tags] : Array.isArray(tags) ? tags : [];
 
-  const chapterRegions = await getChapterRegions();
-  const regionSlugs = getAllRegionSlugs(chapterRegions);
+  const regionSlugs = getAllRegionSlugs();
 
   if (!validateOpportunityTags(tagsArray, regionSlugs)) {
     return {

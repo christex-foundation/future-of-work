@@ -1,19 +1,21 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
-import logger from '@/lib/logger';
 import { privy } from '@/lib/privy';
+import { internalErrorBody } from '@/lib/server/api-error';
+import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
+import { lower } from '@/utils/normalize';
 import { generateUniqueReferralCode } from '@/utils/referralCodeGenerator';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-import { refreshUserMembershipLevel } from '@/features/membership/utils/refreshUserMembershipLevel';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import {
   profileSchema,
@@ -78,7 +80,9 @@ function normalizeLinkedSocialInput(
   return extractSocialUsername(platform, normalizedValue) || normalizedValue;
 }
 
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   const sessionResponse = await getUserSession(await headers());
 
   if (sessionResponse.status !== 200 || !sessionResponse.data) {
@@ -112,10 +116,7 @@ export async function POST(request: NextRequest) {
 
     const filteredData = filterAllowedFields(body, allowedFields);
 
-    const referralCodeRaw = (body?.referralCode || '')
-      .toString()
-      .trim()
-      .toUpperCase();
+    const referralCodeRaw = lower((body?.referralCode || '').toString().trim());
 
     const referredByUpdate: { referredById?: string } = {};
     if (referralCodeRaw && !user.referredById) {
@@ -186,7 +187,7 @@ export async function POST(request: NextRequest) {
         await usernameSuperRefine(data, ctx, user.id, {
           isUsernameAvailable: async (username, currentUserId) => {
             const existingUser = await prisma.user.findUnique({
-              where: { username },
+              where: { username: lower(username) },
               select: { id: true },
             });
             return !existingUser || existingUser.id === currentUserId;
@@ -274,12 +275,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    await refreshUserMembershipLevel({
-      userId,
-      email: user.email,
-      currentPeopleId: user.peopleId ?? null,
-    });
-
     const result = await prisma.user.findUnique({
       where: { id: userId },
       select: userSelectOptions,
@@ -304,11 +299,6 @@ export async function POST(request: NextRequest) {
     logger.error(
       `Error occurred while onboarding user ${userId}: ${safeStringify(error)}`,
     );
-    return NextResponse.json(
-      {
-        message: `Error occurred while updating user ${userId}: ${error.message}`,
-      },
-      { status: 500 },
-    );
+    return NextResponse.json(internalErrorBody(error), { status: 500 });
   }
 }
