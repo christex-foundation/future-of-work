@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { CLIENT_ERROR_PATH } from './client-error-report';
+import { installClientErrorBeacon } from './client-error-beacon';
+
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
+
+type Listener = (event: unknown) => void;
+
+describe('installClientErrorBeacon', () => {
+  const listeners = new Map<string, Listener>();
+  const sendBeacon = vi.fn();
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    listeners.clear();
+    sendBeacon.mockReset();
+    fetchMock.mockReset();
+    sendBeacon.mockReturnValue(true);
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    Reflect.deleteProperty(globalThis, '__fowClientErrorBeacon');
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, listener: Listener) => {
+        listeners.set(type, listener);
+      },
+    });
+    vi.stubGlobal('navigator', { sendBeacon });
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(globalThis, '__fowClientErrorBeacon');
+  });
+
+  it('does not import a vendor SDK', () => {
+    const source = readFileSync(
+      path.join(root, 'src/lib/client-error-beacon.ts'),
+      'utf8',
+    );
+    expect(source).not.toMatch(/sentry|posthog|privy|upstash/i);
+  });
+
+  it('beacons an uncaught error', async () => {
+    installClientErrorBeacon();
+    listeners.get('error')?.({ error: new Error('boom') });
+
+    expect(sendBeacon).toHaveBeenCalledOnce();
+    const [url, blob] = sendBeacon.mock.calls[0] as [string, Blob];
+    expect(url).toBe(CLIENT_ERROR_PATH);
+    expect(blob.type).toBe('application/json');
+    expect(JSON.parse(await blob.text())).toMatchObject({
+      kind: 'error',
+      name: 'Error',
+      message: 'boom',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to fetch keepalive when sendBeacon returns false', () => {
+    sendBeacon.mockReturnValue(false);
+    installClientErrorBeacon();
+    listeners.get('unhandledrejection')?.({ reason: 'nope' });
+
+    expect(sendBeacon).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.keepalive).toBe(true);
+    expect(init.method).toBe('POST');
+  });
+
+  it('installs once', () => {
+    installClientErrorBeacon();
+    installClientErrorBeacon();
+    expect(listeners.size).toBe(2);
+  });
+});

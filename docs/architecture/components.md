@@ -10,6 +10,7 @@ flowchart TB
     ui["Pages Router UI<br>src/pages, 91 files"]
     prov["Providers<br>QueryClient and auth facade"]
     apiclient["src/lib/api.ts<br>axios plus Privy bearer on mount"]
+    beacon["client error beacon<br>sendBeacon to /api/client-error"]
   end
   subgraph server ["Next.js server"]
     papi["Pages API<br>src/pages/api, 117 files"]
@@ -20,8 +21,10 @@ flowchart TB
   db[("Postgres 17<br>42 models, relationMode prisma")]
   ui --> prov
   ui --> apiclient
+  ui --> beacon
   apiclient --> papi
   apiclient --> aapi
+  beacon --> aapi
   papi --> authz
   aapi --> authz
   papi --> prisma

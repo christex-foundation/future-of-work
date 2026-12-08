@@ -58,7 +58,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted. Engine superseded by ADR-0031 |
 | [0025](adr/0025-postgres-tls-verify.md) | Postgres TLS is verified in the pool config | Accepted |
 | [0026](adr/0026-json-logs-and-request-ids.md) | JSON logs and request ids | Accepted |
-| [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted |
+| [0027](adr/0027-sentry-eu-server.md) | Sentry on the EU ingest, server only | Accepted. Amended for the client error beacon and PLT-25 scrubber |
 | [0028](adr/0028-data-access-layer.md) | All database access goes through `src/lib/server/data` | Proposed |
 | [0029](adr/0029-keep-list-cleanup-replaces-allowlist-strip.md) | Keep-list cleanup replaces the allowlist strip | Accepted |
 | [0030](adr/0030-payment-recording-in-our-database.md) | Payment recording in our own database | Accepted. A Payment table is an additive migration after this baseline |
