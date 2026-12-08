@@ -35,7 +35,7 @@ The KISS simplifications (C2), and the rule that dependency advisories are alway
 ### Consequences
 
 - Good: no merge conflicts in dead code; fixes in kept code still arrive.
-- Bad: triage costs time every week (proposed 1 hour a week after the strip) for few relevant changes.
+- Bad: triage costs time every week after the strip, for few relevant changes.
 
 ### Confirmation
 

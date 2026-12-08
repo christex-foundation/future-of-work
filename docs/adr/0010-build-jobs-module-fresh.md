@@ -7,12 +7,12 @@
 
 ## Context and problem statement
 
-The plan adapts `Bounties` into Opportunity, `Submission` into Application, and the listing builder and sponsor dashboard into employer screens (OPP-01 to OPP-07, 160 hours). Those three features are 44,000 lines with about 2,700 references to tokens, rewards, winners, payments, hackathons, credits or agents, and `Bounties` has 62 columns and 30 indexes. The bid needs: searchable job directory with entry-level tag; employer post with draft/preview, moderation and expiry; company pages; apply with cover letter and optional CV; ATS with status flow, notes and skill badges; contact details masked until interview; explainable recommendations.
+The plan adapts `Bounties` into Opportunity, `Submission` into Application, and the listing builder and sponsor dashboard into employer screens (OPP-01 to OPP-07). Those three features are 44,000 lines with about 2,700 references to tokens, rewards, winners, payments, hackathons, credits or agents, and `Bounties` has 62 columns and 30 indexes. The bid needs: searchable job directory with entry-level tag; employer post with draft/preview, moderation and expiry; company pages; apply with cover letter and optional CV; ATS with status flow, notes and skill badges; contact details masked until interview; explainable recommendations.
 
 ## Decision drivers
 
 - Meet the bid rows exactly, nothing more
-- Same 160-hour budget
+- Stay within the original jobs scope
 - Code a MoCTI developer can read
 
 ## Considered options
@@ -27,7 +27,7 @@ Option 2. Tables: `Employer`, `Opportunity`, `OpportunitySkill`, `Application` (
 ### Consequences
 
 - Good: no crypto semantics to unpick; the schema says what the product does; matching is testable in isolation.
-- Bad: we give up Earn's polished listing builder UX; risk of the 160 hours growing by about 16 if the employer UI is gold-plated.
+- Bad: we give up Earn's polished listing builder UX; risk of the work growing if the employer UI is gold-plated.
 
 ### Confirmation
 

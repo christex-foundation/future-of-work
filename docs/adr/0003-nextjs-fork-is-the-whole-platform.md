@@ -18,7 +18,7 @@ The bid offered Moodle 4.5 LTS (the financial proposal says 4.3) plus an S2J Mat
 
 ## Considered options
 
-1. Moodle 4.5 + fork as matching service over LTI 1.3 (CTO's first plan, about 1,600 hours)
+1. Moodle 4.5 + fork as matching service over LTI 1.3 (CTO's first plan, a much larger programme)
 2. Fork as the whole platform, LMS built in (chosen)
 3. Second OSS LMS (Frappe LMS, Open edX) beside the fork
 
@@ -31,7 +31,7 @@ Be honest in the change notice: after the strip (ADR-0007) we keep the Earn desi
 ### Consequences
 
 - Good: one codebase, one user table, direct skills-to-jobs link; no PHP stack at the data centre.
-- Bad: SCORM, xAPI, H5P, gradebook and forums, which Moodle gives for free, become known gaps or future builds; if MoCTI refuses, about 360 hours of learning work is exposed.
+- Bad: SCORM, xAPI, H5P, gradebook and forums, which Moodle gives for free, become known gaps or future builds; if MoCTI refuses, a large amount of learning work is exposed.
 
 ### Confirmation
 
