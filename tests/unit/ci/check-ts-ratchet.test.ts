@@ -146,10 +146,32 @@ describe('check-ts-ratchet', () => {
     expect(result.stdout).toContain('ts-ignore src/bad.ts:1');
   });
 
+  it('bans JSDoc ts-ignore that tsc honors', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({}),
+      'src/bad.ts': `/** ${tsIgnore} */\nexport const n = 1;\n`,
+    });
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('ts-ignore src/bad.ts:1');
+  });
+
   it('requires a reason on ts-expect-error', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
       'src/bad.ts': `// ${tsExpect}\nexport const n = 1;\n`,
+    });
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('ts-expect-error-no-reason src/bad.ts:1');
+  });
+
+  it('rejects a star-only ts-expect-error reason', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({}),
+      'src/bad.ts': `// ${tsExpect} *\nexport const n = 1;\n`,
     });
     const result = runChecker(root);
 

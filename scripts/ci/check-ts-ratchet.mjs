@@ -16,7 +16,7 @@ const SKIP_DIR = new Set(['.git', '.next', 'coverage', 'node_modules', 'out']);
 const ANY_SKIP_PREFIX = ['src/sldtp/', 'tests/', 'src/generated/'];
 
 const TYPE_ANY = /(?:[:<,&|(=]\s*|\bas\s+)any\b|\bany(?=\s*[[|&>,);])/g;
-const DIRECTIVE = /(?:\/\/|\/\*)\s*@ts-(expect-error|ignore|nocheck)\b(.*)$/;
+const DIRECTIVE = /(?:\/\/|\/\*)\*?\s*@ts-(expect-error|ignore|nocheck)\b(.*)$/;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -135,7 +135,7 @@ const scanDirectives = (file, text) => {
       problems.push(`ts-nocheck ${loc}`);
       continue;
     }
-    if (!rest) {
+    if (!/[A-Za-z0-9]/.test(rest)) {
       problems.push(`ts-expect-error-no-reason ${loc}`);
       continue;
     }
