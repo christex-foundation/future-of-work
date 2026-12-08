@@ -14,6 +14,10 @@ vi.hoisted(() => {
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
+const mocks = vi.hoisted(() => ({
+  safeFetch: vi.fn(),
+}));
+
 vi.mock('@/lib/server/log', () => ({
   default: {
     debug: vi.fn(),
@@ -23,7 +27,12 @@ vi.mock('@/lib/server/log', () => ({
   },
 }));
 
+vi.mock('@/lib/server/safe-fetch', () => ({
+  safeFetch: (...args: unknown[]) => mocks.safeFetch(...args),
+}));
+
 import { GET } from '@/app/api/wallet/price/route';
+import { RATE_LIMIT_UNAVAILABLE } from '@/lib/rate-limit-unavailable';
 import { walletPriceRateLimiter } from '@/lib/ratelimit';
 import { isPublicRoute } from '@/lib/server/public-routes';
 
@@ -51,6 +60,7 @@ describe('GET /api/wallet/price', () => {
   });
 
   beforeEach(() => {
+    mocks.safeFetch.mockReset();
     vi.spyOn(walletPriceRateLimiter, 'limit').mockResolvedValue(allowedLimit);
   });
 
@@ -60,17 +70,13 @@ describe('GET /api/wallet/price', () => {
   });
 
   it('rejects a non-base58 mint with 400 and does not fetch', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('{}'));
-
     const response = await GET(priceRequest('not-a-mint!'));
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       error: 'Invalid mint address',
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.safeFetch).not.toHaveBeenCalled();
   });
 
   it('rate-limits by client IP before fetching', async () => {
@@ -86,9 +92,6 @@ describe('GET /api/wallet/price', () => {
         };
       },
     );
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('{}'));
 
     process.env.VERCEL = '1';
     const response = await GET(
@@ -97,29 +100,43 @@ describe('GET /api/wallet/price', () => {
 
     expect(response.status).toBe(429);
     expect(identifiers).toEqual(['203.0.113.50']);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.safeFetch).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 and does not call Jupiter when the limiter is unavailable', async () => {
+    vi.spyOn(walletPriceRateLimiter, 'limit').mockRejectedValue(
+      new TypeError('fetch failed'),
+    );
+
+    const response = await GET(priceRequest(USDC));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual(RATE_LIMIT_UNAVAILABLE);
+    expect(mocks.safeFetch).not.toHaveBeenCalled();
   });
 
   it('encodes the mint and fetches only api.jup.ag', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const mint = 'So11111111111111111111111111111111111111112';
+    mocks.safeFetch.mockResolvedValue(
       new Response(
         JSON.stringify({
-          So11111111111111111111111111111111111111112: { usdPrice: 150 },
+          [mint]: { usdPrice: 150 },
         }),
         { status: 200 },
       ),
     );
-    const mint = 'So11111111111111111111111111111111111111112';
     const response = await GET(priceRequest(mint));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ price: 150 });
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [calledUrl, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
-    expect(String(calledUrl)).toBe(
+    expect(mocks.safeFetch).toHaveBeenCalledOnce();
+    const [calledUrl, init] = mocks.safeFetch.mock.calls[0] as [
+      string,
+      { readonly allowHosts: readonly string[] },
+    ];
+    expect(calledUrl).toBe(
       `https://api.jup.ag/price/v3?ids=${encodeURIComponent(mint)}`,
     );
-    expect(new URL(String(calledUrl)).hostname).toBe('api.jup.ag');
-    expect(init.redirect).toBe('error');
+    expect(init.allowHosts).toEqual(['api.jup.ag']);
   });
 });

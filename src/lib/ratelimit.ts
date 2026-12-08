@@ -41,7 +41,7 @@ export const walletPriceRateLimiter = createRateLimiter({
   tokens: 60,
   window: '1 m',
   prefix: 'ratelimit:wallet_price',
-  onUnavailable: 'allow',
+  onUnavailable: 'deny',
 });
 
 export const supportEmailRateLimiter = createRateLimiter({

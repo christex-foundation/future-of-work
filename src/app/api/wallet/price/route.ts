@@ -83,7 +83,6 @@ export async function GET(request: NextRequest) {
       {
         allowHosts: ['api.jup.ag'],
         headers: { 'x-api-key': apiKey },
-        next: { revalidate: 60 },
       },
     );
 
