@@ -305,14 +305,15 @@ jobs:
             --metrics=off
 
   # Christex engineering-standards reusable ruleset (SCS v1.2).
-  # Pin is a commit SHA, never @main. Public callee: no STANDARDS_READ_TOKEN.
+  # Pin is a commit SHA, never @main. Public callee: STANDARDS_READ_TOKEN is
+  # deprecated and ignored; this caller passes no secret (no secrets: block).
   # Semgrep: PRs stay diff-aware; pushes fail only on new findings
   # (--baseline-commit from event.before, then merge-base). schedule and
   # release/* are a full-tree report-only scan (exit 0, does not turn ci red).
   # Callee checkout is fetch-depth: 0. upload-artifact uses the runner token,
   # so this caller does not grant actions: write.
   ruleset:
-    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@9bb29859a9526f8e668b8810b86b4fe60b69a438
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@e6e3097f44b5f8b9b2985c139b8ca5e4104df7c3
     with:
       migrations-path: prisma/migrations
       # migrate-command omitted on purpose: the catalog job has no Node/Prisma.
