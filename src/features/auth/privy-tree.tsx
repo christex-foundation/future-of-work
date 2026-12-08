@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Christex Foundation
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect } from 'react';
 
 import { setPrivyClientFlags } from './auth-facade';
 import type { AuthFacadeSession } from './use-auth';

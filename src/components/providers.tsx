@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
 
 import { ExternalLinkDialogProvider } from '@/components/shared/ExternalLinkDialogProvider';
 import { AuthFacadeProvider } from '@/features/auth/auth-facade-provider';

@@ -1,24 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentType,
-  type ReactNode,
-} from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   decideAuthMount,
   hasReturningSession,
   setPrivyClientFlags,
 } from './auth-facade';
-import {
-  AuthFacadeContext,
-  SIGNED_OUT_AUTH,
-  type AuthFacadeSession,
-} from './use-auth';
+import type { AuthFacadeSession } from './use-auth';
+import { AuthFacadeContext, SIGNED_OUT_AUTH } from './use-auth';
 
 type PrivyTreeComponent = ComponentType<{
   readonly children: ReactNode;
