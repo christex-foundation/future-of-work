@@ -33,7 +33,7 @@ const readPaths = () => {
 const docsOnly = (files) => files.length > 0 && files.every(isDocsPath);
 
 const allowedMainHead = (head) =>
-  head === 'develop' || /^hotfix\/.+$/.test(head) || /^ops\/.+$/.test(head);
+  /^release\/.+$/.test(head) || /^hotfix\/.+$/.test(head);
 
 const directNames = (pkg) => {
   const names = new Set();

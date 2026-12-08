@@ -193,7 +193,8 @@ The first diagram is the branch and remote model. Upstream is fetch-only. There 
 | `main` | The only long-lived branch. It is the Daybreak line (`97bfeeb8e`, formerly `redesign`). **Protection is not on.** The rule to set: PR required, 1 approving review (2 for `prisma/`, auth, `next.config.ts`, `.sldtp/`), required checks green once CI exists, no force-push, no deletion. Squash is the default. D1 does not add a merge commit |
 | `feature/<id>-…`, `strip/A-…`, `strip/B-…`, `strip/C-…` | Short-lived PR branches, one backlog ID each |
 | `port/upstream-<sha9>` | One upstream change ported per PR. The PR body links the upstream commit or PR and its triage class |
-| `release/<tag>` | Only if a hotfix is needed on what is deployed while `main` has moved on. Branch from the tag, fix, tag `…-1`, merge back to `main` |
+| `release/x.y` | Normal path into `main`. Cut at the candidate tag on `develop`, then open the release PR from this branch ([ADR-0045](adr/0045-main-merges-from-release-or-hotfix.md)) |
+| `hotfix/<name>` | Production fix while `main` has moved on. Branch from the production tag, merge into `main`, merge back into `develop` |
 | Tags `sldtp/rc-N`, `sldtp/beta-1`, `sldtp/vX.Y` | Annotated and immutable. **Production is only ever installed from a tag.** The footer Source link points at that tag. There is no `sldtp/sync-0` |
 | `.sldtp/upstream-baseline` | Full SHA of the last upstream commit we triaged. D1 sets it to the fork point `4b9492b9d`, because nothing upstream has been triaged. The weekly triage PR advances it |
 | [`docs/archive/strip/deleted-paths`](archive/strip/deleted-paths) | Deletion ledger (section 7.3). Updated (ADR-0029): moved out of `.sldtp/`. |
@@ -370,7 +371,7 @@ Today the repo has no tests. Ports are only safe with three minimum layers, whic
 
 ## 8. CI and automation (FND-02, FND-11)
 
-Updated (FND-11): `.github/workflows/ci.yml` is the only required-check workflow. The aggregate job `ci` needs every gate, including Gitleaks and Semgrep. There is no `security.yml`. Docs-only changes skip the heavy gates. A pull request into `main` must come from `develop`, `hotfix/<name>`, or `ops/<name>`. Branch protection should require only `ci`. It is not turned on here.
+Updated (FND-11, H7): `.github/workflows/ci.yml` is the only required-check workflow. The aggregate job `ci` needs every gate, including Gitleaks and Semgrep. There is no `security.yml`. Docs-only changes skip the heavy gates. A pull request into `main` must come from `release/<name>` or `hotfix/<name>` ([ADR-0045](adr/0045-main-merges-from-release-or-hotfix.md)). Branch protection should require only `ci`. It is not turned on here.
 
 `.github/workflows/ci.yml` installs with `pnpm install --frozen-lockfile`, runs `tsc --noEmit`, and runs the ledger import check. A loose install resolves past the lockfile and is what produces the extra typecheck errors. The same workflow runs `audit` (`pnpm audit --audit-level=high` and `osv-scanner --lockfile pnpm-lock.yaml`) and does not fail `audit` on osv-scanner findings. The other jobs below are still the FND-02 shape. The regenerated triage sample is [triage-4b9492b-6544345.md](triage-4b9492b-6544345.md).
 

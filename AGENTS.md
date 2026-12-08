@@ -54,6 +54,16 @@ Import another module only through its `index.ts`. Import none of `src/pages` fr
 4. **Logging.** `import logger from '@/lib/server/log'`. Do not `console.log` on the server. Do not log email, phone, NIN, gender, disability, date of birth, or address.
 5. **Bundle size.** Do not add Privy, Solana, gsap, motion, tiptap, or PostHog to first paint. Flagged-off code must not land in other routes.
 
+## Release
+
+`develop` is the next release. Production is `main`.
+
+1. Tag `vX.Y.Z-rc.N` on `develop`.
+2. Cut `release/x.y` at that tag.
+3. Open the release PR from `release/x.y` into `main`. The hygiene gate rejects any other head, including `develop`. `hotfix/<name>` is the exception for a production fix.
+
+See [spec §12](docs/spec.md) and [deployment](docs/architecture/deployment.md).
+
 ## Never do
 
 - Import another `src/sldtp` module through a nested path.

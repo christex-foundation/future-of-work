@@ -75,7 +75,7 @@
 - Open the pull request against `develop`.
 - Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
 - Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
-- A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
+- A pull request into `main` must come from `release/<name>` or `hotfix/<name>`. Do not open a release PR from `develop`.
 - A pull request that adds a package to `dependencies` or `devDependencies` needs the `deps-approved` label.
 - Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
 - If the pull request refers to or fixes an issue, add `refs #XXX` or `fixes #XXX` to the body. See [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
