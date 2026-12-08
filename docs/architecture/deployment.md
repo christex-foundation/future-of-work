@@ -40,13 +40,13 @@ flowchart LR
 
 `AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 
-Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
+Redis is optional in development, test, and preview. With neither Upstash variable set, cache and rate limits stay in memory for that one process. Staging and production require both Upstash variables ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 
 ### Rate limit client address
 
 `clientIp` in `src/lib/client-ip.ts` is the rate-limit key. The decision is [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
 
-On Vercel, set nothing else. `VERCEL=1` uses the rightmost `x-vercel-forwarded-for` hop, then `x-real-ip`.
+On Vercel, set nothing else. `VERCEL=1` uses the first `x-vercel-forwarded-for` hop. It ignores `x-real-ip` and `x-forwarded-for`. A missing or unusable header uses the `unknown` bucket.
 
 Off Vercel, set `TRUSTED_PROXY_IPS` to the addresses of the reverse proxy, separated by commas. Use the address the app socket reports for that proxy. Leave `TRUSTED_PROXY_HEADER` unset so the app reads `x-real-ip`. Set it to `x-forwarded-for` only when the proxy writes that header instead.
 
