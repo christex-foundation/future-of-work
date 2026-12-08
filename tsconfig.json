@@ -50,7 +50,8 @@
     "./utils/functions.ts",
     "./src/generated/**/*",
     "./semgrep-rules/**/*",
-    ".next/types/validator.ts"
+    ".next/types/validator.ts",
+    "./public/sw.js"
   ],
   "include": [
     "**/*.ts",

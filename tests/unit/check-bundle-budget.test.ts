@@ -326,4 +326,42 @@ describe('check-bundle-budget', () => {
     expect(result.stdout).toContain('Unused exceptions:');
     expect(result.stdout).toContain('/earn');
   });
+
+  it('[AC:P14][AC:OFL-01b] fails when precacheGzipBytes is set and sw.js is missing', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 307200 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+    });
+    const result = runCli(root, ['--mode', 'report']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing public/sw.js');
+  });
+
+  it('[AC:P14][AC:OFL-01b] passes when sw.js precaches the offline shell under the gzip cap', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 307200 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+      'public/sw.js':
+        'self.__SW_MANIFEST=[{url:"/offline.html",revision:"1"}];',
+      'public/offline.html': '<html></html>',
+    });
+    const result = runCli(root, ['--mode', 'report']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('precache gzip');
+    expect(result.stdout).toContain('\nOK\n');
+  });
 });

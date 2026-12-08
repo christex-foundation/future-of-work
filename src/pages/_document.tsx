@@ -8,6 +8,9 @@ export default function Document() {
         <link rel="preconnect" href="https://us.i.posthog.com" />
         <link rel="dns-prefetch" href="https://auth.privy.io" />
         <link rel="manifest" href="/site.webmanifest" />
+        {process.env.NODE_ENV === 'production' ? (
+          <script defer src="/register-sw.js" />
+        ) : null}
       </Head>
       <body>
         <Main />

@@ -17,6 +17,6 @@ Facts under **Current** were checked against `develop` at `b6c208cf6` on 27 Nov 
 
 [ADR-0028](../adr/0028-data-access-layer.md) is the proposed move of database access into `src/lib/server/data/`. The inventory is the file list for that move. The component diagram's planned section shows the new boundary.
 
-The project stack is [ADR-0019](../adr/0019-future-of-work-project-stack.md). Server logs are JSON lines on stdout and stderr ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)).
+The project stack is [ADR-0019](../adr/0019-future-of-work-project-stack.md). Server logs are JSON lines on stdout and stderr ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)). The R0 service worker is Serwist configurator mode ([ADR-0045](../adr/0045-serwist-r0-shell.md)).
 
 The earlier `current-state.md` and `target-state.md` drafts are folded into the four documents above.

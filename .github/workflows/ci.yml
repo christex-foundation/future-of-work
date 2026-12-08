@@ -405,7 +405,7 @@ jobs:
       - name: Fixture enforce fails
         run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts
       - name: Build
-        run: pnpm exec next build
+        run: pnpm exec next build && pnpm exec serwist build serwist.config.mjs
       - name: Bundle budget
         run: node scripts/check-bundle-budget.mjs
 

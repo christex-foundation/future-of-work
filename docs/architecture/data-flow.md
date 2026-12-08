@@ -75,6 +75,10 @@ sequenceDiagram
 
 The step-up cookie is `HttpOnly`, bound to `privyDid` and `sid`, for 8 hours, or 15 minutes for role changes and exports. Logout clears it. Hub CSV import pre-creates the Privy user by email, then the `User` row.
 
+## Current offline shell
+
+[ADR-0045](../adr/0045-serwist-r0-shell.md). `next build` then `serwist build` writes `public/sw.js`. The worker precaches `/offline.html` and uses network-only navigations with that fallback. It does not cache `/api/*`. Lesson download and outbox flush stay planned.
+
 ## Planned offline learning
 
 [ADR-0011](../adr/0011-offline-learning-service-worker.md). Apply, employer, hub, and admin screens stay online.
