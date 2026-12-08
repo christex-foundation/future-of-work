@@ -23,7 +23,7 @@ import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import styles from '@/styles/rich-editor.module.css';
 
-interface RichEditorProps {
+export interface RichEditorProps {
   id: string;
   value: string;
   onChange: (value: string) => void;

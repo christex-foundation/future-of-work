@@ -18,11 +18,18 @@ import {
   generateJobPostingSchema,
 } from '@/utils/json-ld';
 
-import { ListingPop } from '@/features/conversion-popups/components/ListingPop';
 import { DescriptionUI } from '@/features/listings/components/ListingPage/DescriptionUI';
 import { listingWinnersQuery } from '@/features/listings/queries/listing-winners';
 import { submissionCountQuery } from '@/features/listings/queries/submission-count';
 import type { Listing } from '@/features/listings/types';
+
+const ListingPop = dynamic(
+  () =>
+    import('@/features/conversion-popups/components/ListingPop').then(
+      (m) => m.ListingPop,
+    ),
+  { ssr: false },
+);
 
 const ListingWinners = dynamic(
   () =>

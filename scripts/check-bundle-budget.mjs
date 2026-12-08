@@ -82,7 +82,55 @@ const parseBudgets = (raw) => {
     if (!route) fail('budgets.json routes has an empty key');
     routes[route] = value && typeof value === 'object' ? value : {};
   }
-  return { ...raw, mode, routes };
+  const exceptions = [];
+  const exceptionSeen = new Set();
+  if (raw.exceptions !== undefined && !Array.isArray(raw.exceptions)) {
+    fail('budgets.json exceptions must be an array');
+  }
+  for (const item of raw.exceptions ?? []) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      fail('budgets.json exceptions entries must be objects');
+    }
+    const route = normRoute(item.route);
+    if (!route) fail('budgets.json exceptions entry needs a route');
+    if (exceptionSeen.has(route)) {
+      fail(`budgets.json exceptions duplicate route ${route}`);
+    }
+    exceptionSeen.add(route);
+    if (!routes[route]) {
+      fail(`budgets.json exceptions ${route} is not in routes`);
+    }
+    if (!Number.isInteger(item.eagerBytes) || item.eagerBytes <= 0) {
+      fail(
+        `budgets.json exceptions ${route} eagerBytes must be a positive integer`,
+      );
+    }
+    if (!Number.isInteger(item.totalBytes) || item.totalBytes <= 0) {
+      fail(
+        `budgets.json exceptions ${route} totalBytes must be a positive integer`,
+      );
+    }
+    if (typeof item.reason !== 'string' || !item.reason.trim()) {
+      fail(
+        `budgets.json exceptions ${route} reason must be a non-empty string`,
+      );
+    }
+    if (
+      item.eagerBytes <= raw.eagerBytes &&
+      item.totalBytes <= raw.totalBytes
+    ) {
+      fail(
+        `budgets.json exceptions ${route} meets the global budget; remove it`,
+      );
+    }
+    exceptions.push({
+      route,
+      eagerBytes: item.eagerBytes,
+      totalBytes: item.totalBytes,
+      reason: item.reason.trim(),
+    });
+  }
+  return { ...raw, mode, routes, exceptions };
 };
 
 if (!exists(budgetsPath)) fail(`missing ${path.relative(root, budgetsPath)}`);
@@ -201,6 +249,13 @@ const hitsIn = (files, needles) => {
   return needles.filter((needle) => text.includes(needle));
 };
 
+const exceptionByRoute = new Map(
+  budgets.exceptions.map((item) => [item.route, item]),
+);
+const unusedExceptions = budgets.exceptions
+  .map((item) => item.route)
+  .filter((route) => !routeSet.has(route));
+
 const rows = [];
 const missing = [];
 for (const route of [...routeSet].sort()) {
@@ -221,10 +276,23 @@ for (const route of [...routeSet].sort()) {
   const totalLimit = Number.isInteger(rule.totalBytes)
     ? rule.totalBytes
     : budgets.totalBytes;
+  const exception = exceptionByRoute.get(route);
   const issues = [];
-  if (eagerBytes > eagerLimit) issues.push('over-eager');
-  else if (eagerBytes > eagerWarn) issues.push('warn-eager');
-  if (totalBytes > totalLimit) issues.push('over-total');
+  if (exception) {
+    if (eagerBytes <= eagerLimit && totalBytes <= totalLimit) {
+      issues.push('stale-exception');
+    } else {
+      if (eagerBytes > exception.eagerBytes) issues.push('over-eager-cap');
+      else if (eagerBytes > eagerLimit) issues.push('excepted-eager');
+      else if (eagerBytes > eagerWarn) issues.push('warn-eager');
+      if (totalBytes > exception.totalBytes) issues.push('over-total-cap');
+      else if (totalBytes > totalLimit) issues.push('excepted-total');
+    }
+  } else {
+    if (eagerBytes > eagerLimit) issues.push('over-eager');
+    else if (eagerBytes > eagerWarn) issues.push('warn-eager');
+    if (totalBytes > totalLimit) issues.push('over-total');
+  }
   if (isPublic(route, rule)) {
     for (const hit of hitsIn(eagerFiles, budgets.forbiddenModules)) {
       issues.push(`forbidden:${hit}`);
@@ -233,17 +301,22 @@ for (const route of [...routeSet].sort()) {
   rows.push({ route, eagerBytes, totalBytes, issues });
 }
 
+const failSize = (issue) =>
+  issue === 'over-eager' ||
+  issue === 'over-total' ||
+  issue === 'over-eager-cap' ||
+  issue === 'over-total-cap' ||
+  issue === 'stale-exception';
+
+const failForbidden = rows.some((row) =>
+  row.issues.some((issue) => issue.startsWith('forbidden:')),
+);
+
 const failRun =
   missing.length > 0 ||
-  (budgets.mode === 'enforce' &&
-    rows.some((row) =>
-      row.issues.some(
-        (issue) =>
-          issue === 'over-eager' ||
-          issue === 'over-total' ||
-          issue.startsWith('forbidden:'),
-      ),
-    ));
+  unusedExceptions.length > 0 ||
+  failForbidden ||
+  (budgets.mode === 'enforce' && rows.some((row) => row.issues.some(failSize)));
 
 const fmt = (n) => `${(n / 1024).toFixed(1)} KiB`;
 const issueText = (issues) => (issues.length ? issues.join(',') : 'ok');
@@ -261,6 +334,30 @@ const table = [
 if (missing.length) {
   table.push('', 'Missing budget entries:');
   for (const route of missing) table.push(`- ${route}`);
+}
+if (unusedExceptions.length) {
+  table.push('', 'Unused exceptions:');
+  for (const route of unusedExceptions) table.push(`- ${route}`);
+}
+const exceptedRows = rows.filter((row) =>
+  row.issues.some(
+    (issue) =>
+      issue === 'excepted-eager' ||
+      issue === 'excepted-total' ||
+      issue === 'over-eager-cap' ||
+      issue === 'over-total-cap' ||
+      issue === 'stale-exception',
+  ),
+);
+if (exceptedRows.length) {
+  table.push('', 'Routes still over budget:');
+  for (const row of exceptedRows) {
+    const exception = exceptionByRoute.get(row.route);
+    const reason = exception?.reason ?? '';
+    table.push(
+      `- ${row.route}: eager ${fmt(row.eagerBytes)} (cap ${fmt(exception?.eagerBytes ?? 0)}), total ${fmt(row.totalBytes)} (cap ${fmt(exception?.totalBytes ?? 0)}). ${reason}`,
+    );
+  }
 }
 
 const body = [

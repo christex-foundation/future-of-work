@@ -375,7 +375,7 @@ jobs:
       - name: README headings
         run: node scripts/ci/check-readme-headings.mjs
 
-  # Gzip JS budget after one next build. Report mode until PR 13. See ADR-0038.
+  # Gzip JS budget after one next build. Enforce mode. See ADR-0038.
   bundle:
     needs: changes
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}

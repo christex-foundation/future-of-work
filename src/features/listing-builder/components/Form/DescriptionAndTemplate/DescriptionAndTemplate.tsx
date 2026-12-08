@@ -1,9 +1,9 @@
 import { useAtom, useAtomValue } from 'jotai';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useEffect, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { MinimalTiptapEditor } from '@/components/tiptap';
 import {
   FormControl,
   FormField,
@@ -23,6 +23,11 @@ import { BriefExample } from './BriefExample';
 import { Templates } from './Templates';
 
 import styles from '@/styles/listing-description.module.css';
+
+const MinimalTiptapEditor = dynamic(
+  () => import('@/components/tiptap').then((mod) => mod.MinimalTiptapEditor),
+  { ssr: false },
+);
 
 export function DescriptionAndTemplate() {
   const form = useListingForm();

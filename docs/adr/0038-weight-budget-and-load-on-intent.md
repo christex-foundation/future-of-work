@@ -31,9 +31,9 @@ Option 2.
 
 **Eager JS** is the unique `.js` files in `rootMainFiles`, `pages["/_app"]`, and `pages[route]` from `.next/build-manifest.json`, plus that route's `client-build-manifest.json` and `app-build-manifest.json` entries. `lowPriorityFiles` and nomodule `polyfillFiles` are out. **Deferred JS** is further `.js` files those eager files name under `static/`. Each file is gzipped once. The route total is eager plus deferred.
 
-Limits live in `budgets.json`: `eagerBytes` 204800, `eagerWarnBytes` 174080, `totalBytes` 512000. A route with no key fails in `report` and in `enforce`, so a new page cannot skip the budget. `mode` starts as `report` (print, exit 0 unless a route is missing). PR 13 switches it to `enforce`.
+Limits live in `budgets.json`: `eagerBytes` 204800, `eagerWarnBytes` 174080, `totalBytes` 512000. Those numbers do not rise. A route with no key fails in `report` and in `enforce`, so a new page cannot skip the budget. `mode` is `enforce`.
 
-Public-route eager chunks must not contain Privy, Solana kit, Solana wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. `scripts/check-bundle-budget.mjs` scans the eager bytes for those strings. Size and forbidden hits fail only in `enforce`. CI runs the check after one `next build` in the `bundle` job.
+Public-route eager chunks must not contain Privy, Solana kit, Solana wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. `scripts/check-bundle-budget.mjs` scans the eager bytes for those strings. A forbidden hit fails in `report` and in `enforce`. Size over the global limit fails in `enforce` unless the route is on the named `exceptions` list. CI runs the check after one `next build` in the `bundle` job.
 
 Auth and wallet code load on intent. The signed-out tree does not mount Privy or wallet adapters. An auth facade owns the dynamic import. Sign-in is the intent that loads that chunk.
 
@@ -45,12 +45,12 @@ Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Keep a
 
 ### Consequences
 
-- Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI even in report mode.
-- Bad: report mode still exits 0 while today's first load is over the limit. Enforce waits for the diet.
+- Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI. Forbidden packages in eager chunks fail CI. Size over 200 KiB eager or 500 KiB total fails CI unless the route is a named exception.
+- Bad: named exceptions still miss P3. They are listed, capped, and can only shrink. They are not a raised budget.
 
 ### Confirmation
 
-`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, and a missing route. The `bundle` job is in the aggregate `ci` job.
+`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, a missing route, an exception under its cap, an exception over its cap, a stale exception, a forbidden hit on an excepted route, and an unused exception. The `bundle` job is in the aggregate `ci` job.
 
 ### Amendment (Exit Bar P2)
 
@@ -61,3 +61,11 @@ Callers keep `capture`, `identify`, `reset`, `getActiveMatchingSurveys`, `_isIde
 gsap is removed. The ST header slide uses CSS in `src/styles/st-globals.css`. The ST image-load observer in `_app` no longer loads gsap. The `until-public-launch` gsap row is gone from `scripts/ci/license-exceptions.txt`.
 
 Public listing, search, leaderboard, and home sidebar animations use CSS height and opacity instead of `motion/react`. Listing-builder and sponsor-dashboard still import `motion/react`. `ProUpgradeOverlay` stays behind `next/dynamic` on `Default`.
+
+### Amendment (Exit Bar P2 TipTap, P3)
+
+TipTap and the AI SDK client load on intent. They are not in `_app`. The listing submission drawer is two hops from `SubmissionActionButton`, the same pattern as the wallet drawer, so TipTap stays out of listing-page total JS. `FormFieldWrapper` two-hops `RichEditor` so pages that use the wrapper for plain fields do not pay TipTap in total. Listing-builder `DescriptionAndTemplate` and sponsor `Notes` load their editors with one `next/dynamic`. The AI generate dialog is two hops from `SponsorLayout`. `next.config.ts` `optimizePackageImports` does not list `@tiptap/*`, `ai`, or `lowlight`.
+
+`budgets.json` `mode` is `enforce`. Global limits stay 204800 eager and 512000 total. A named `exceptions` array holds routes that still miss those limits after the diet: `route`, measured `eagerBytes`, measured `totalBytes`, and `reason`. The check fails if measured size exceeds that cap, if the route now meets the global budget (the row must go), or if the exception names a route the build does not emit. Caps and the list may only shrink. Forbidden modules still fail on excepted routes.
+
+Do not raise `eagerBytes` or `totalBytes` to hide a miss. Take remaining named exceptions to the CTO.
