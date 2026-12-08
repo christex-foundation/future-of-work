@@ -1,6 +1,6 @@
 # Final data model for the March 2027 beta
 
-**Live schema (PR 7a):** `prisma/schema.prisma` is the kept Earn models plus `Report`, with real foreign keys and snake_case maps ([ADR-0032](adr/0032-baseline-schema-rules.md)). `Payment` lands as an additive migration in PR 7b. Learning tables and the inclusion view land in PR 7c. The 19-table field list below stays as the planned learning design until then.
+**Live schema (PR 7a):** `prisma/schema.prisma` is the kept Earn models plus `Report`, with real foreign keys and snake_case maps ([ADR-0032](adr/0032-baseline-schema-rules.md)). `Payment` is not in the PR 7 baseline and lands in R1 via the additive migration R1-DB-01 (CTO ruling, 8 Dec 2026). Learning tables and the inclusion view land in PR 7c. The 19-table field list below stays as the planned learning design until then.
 
 Status: **approved by the CTO with changes** (27 Nov 2026); the changes are applied here. C4 (data-model trims) is **closed**.
 Implements: ADR-0005 (migrations only, real foreign keys; engine superseded by [ADR-0031](adr/0031-neon-postgres-with-prisma-adapter-pg.md)). Relations are drawn in [data-flow](architecture/data-flow.md). The runtime engine is Postgres 17. The table list below is still the planned beta model for PR 7.
