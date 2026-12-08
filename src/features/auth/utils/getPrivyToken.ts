@@ -2,8 +2,8 @@ import type { IncomingMessage } from 'http';
 import type { NextApiRequest } from 'next';
 import type { NextApiRequestCookies } from 'next/dist/server/api-utils';
 
+import { getPrivy } from '@/lib/privy';
 import logger from '@/lib/server/log';
-import { privy } from '@/lib/privy';
 
 export async function getPrivyToken(
   req:
@@ -34,7 +34,7 @@ export async function getPrivyToken(
       return null;
     }
 
-    const verifiedClaims = await privy
+    const verifiedClaims = await getPrivy()
       .utils()
       .auth()
       .verifyAuthToken(accessToken);
