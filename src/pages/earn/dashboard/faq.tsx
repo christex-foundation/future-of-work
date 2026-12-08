@@ -24,7 +24,7 @@ const faqSections: readonly FAQSection[] = [
         answer: `Future of Work is a platform to get work done from crypto-native talent. This can be in the form of bounties (get the same work done by many people) or hiring freelancers in the form of Project listings. Earn can be used to get any small to medium-scale task done, including but not limited to development, writing, design, research, and product feedback.
 <br />
 <br />
-<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank">Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
+<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
       },
       {
         question: 'Are there any hidden charges to publish a listing?',
@@ -125,7 +125,7 @@ After publishing your listing, you'll be prompted to fill out a short verificati
         question: 'What happens if I mark a submission as "Spam"?',
         answer: `Marking a submission as spam deducts one submission credit from the applicant's total credits and flags it in our system.
 <br />
-Read more about Submission Credits <a style="color: blue" href="https://superteamdao.notion.site/submission-credits" target="_blank">here</a>.`,
+Read more about Submission Credits <a style="color: blue" href="https://superteamdao.notion.site/submission-credits" target="_blank" rel="noopener noreferrer">here</a>.`,
       },
     ],
   },
@@ -187,11 +187,11 @@ To verify the transaction, the wallet address must match the winner's, and the t
     subsections: [
       {
         question: "I can't connect my wallet. What should I do?",
-        answer: `Ensure your wallet is supported and unlocked. Try refreshing the page or reconnecting. If the issue persists, contact <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank">eng@christex.foundation</a>`,
+        answer: `Ensure your wallet is supported and unlocked. Try refreshing the page or reconnecting. If the issue persists, contact <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank" rel="noopener noreferrer">eng@christex.foundation</a>`,
       },
       {
         question: 'I need help with my listing. How can I get in touch?',
-        answer: `Email us at <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank">eng@christex.foundation</a> and we'll get back to you ASAP.`,
+        answer: `Email us at <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank" rel="noopener noreferrer">eng@christex.foundation</a> and we'll get back to you ASAP.`,
       },
     ],
   },
@@ -245,6 +245,7 @@ export default function FAQ() {
                       </AccordionTrigger>
                       <AccordionContent className="fow-faq-answer border-t border-[#E6DCC9] px-5 pt-4 pb-5 text-[14px] leading-relaxed text-[#332B23]">
                         <div
+                          // biome-ignore lint/security/noDangerouslySetInnerHtml: static FAQ HTML authored in this file
                           dangerouslySetInnerHTML={{
                             __html: themeAnswer(faq.answer),
                           }}

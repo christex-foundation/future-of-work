@@ -136,7 +136,7 @@ vi.mock('node:http', () => ({
   ) => fakeClientRequest(options, callback),
 }));
 
-import { safeFetch } from '.';
+import { isPrivateIp, safeFetch } from '.';
 
 const JUPITER = { allowHosts: ['api.jup.ag'] } as const;
 
@@ -237,6 +237,81 @@ describe('safeFetch', () => {
     expect(sockets.requests).toHaveLength(1);
     expect(sockets.requests[0]?.host).toBe('1.1.1.1');
     expect(sockets.requests[0]?.servername).toBe('api.jup.ag');
+  });
+
+  it('rejects CGNAT 100.64.0.1', async () => {
+    dns.answers = [[{ address: '100.64.0.1', family: 4 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects metadata 169.254.169.254', async () => {
+    dns.answers = [[{ address: '169.254.169.254', family: 4 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects an http URL', async () => {
+    await expect(
+      safeFetch('http://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('https only');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects an allowHosts suffix bypass', async () => {
+    await expect(
+      safeFetch('https://evil.api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('host is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects IPv4-compatible loopback [::127.0.0.1]', async () => {
+    dns.answers = [[{ address: '::127.0.0.1', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects IPv4-compatible loopback [::7f00:1]', async () => {
+    dns.answers = [[{ address: '::7f00:1', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects NAT64 loopback [64:ff9b::7f00:1]', async () => {
+    dns.answers = [[{ address: '64:ff9b::7f00:1', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects NAT64 metadata [64:ff9b::a9fe:a9fe]', async () => {
+    dns.answers = [[{ address: '64:ff9b::a9fe:a9fe', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects 6to4 loopback [2002:7f00:1::]', async () => {
+    dns.answers = [[{ address: '2002:7f00:1::', family: 6 }]];
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', JUPITER),
+    ).rejects.toThrow('URL is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('does not classify a public NAT64 embedding as private', () => {
+    expect(isPrivateIp('64:ff9b::808:808')).toBe(false);
+    expect(isPrivateIp('[64:ff9b::808:808]')).toBe(false);
   });
 
   it('does not forward a Cookie header by default', async () => {

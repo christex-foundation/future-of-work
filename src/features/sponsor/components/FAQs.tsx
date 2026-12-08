@@ -33,11 +33,11 @@ const faqs = [
 <br />
 Future of Work can be used to get any small to medium scale task done, including but not limited to development, writing, design, research, and product feedback.
 <br />
-<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank" >Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
+<a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" >Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
   },
   {
     question: 'I need help with my listing. How can I get in touch?',
-    answer: `You can get in touch with us at <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank">eng@christex.foundation</a> and we will get back to you ASAP.`,
+    answer: `You can get in touch with us at <a style="color: blue" href="mailto:eng@christex.foundation" target="_blank" rel="noopener noreferrer">eng@christex.foundation</a> and we will get back to you ASAP.`,
   },
 ];
 export function FAQs() {
@@ -82,6 +82,7 @@ export function FAQs() {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pt-2 pb-5 text-base text-slate-700 [&_a]:text-blue-700 [&_a]:underline">
                   <div
+                    // biome-ignore lint/security/noDangerouslySetInnerHtml: static FAQ HTML run through DOMPurify
                     dangerouslySetInnerHTML={{
                       __html: domPurify(faq.answer),
                     }}

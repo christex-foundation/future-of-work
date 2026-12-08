@@ -20,6 +20,7 @@ export function JsonLd({ data }: JsonLdProps) {
         <script
           key={`json-ld-${index}`}
           type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD text with < escaped
           dangerouslySetInnerHTML={{
             __html: serializeJsonLd(schema),
           }}

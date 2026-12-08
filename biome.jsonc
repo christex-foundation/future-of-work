@@ -97,8 +97,8 @@
         "noImgElement": "off"
       },
       "security": {
-        "noBlankTarget": "off",
-        "noDangerouslySetInnerHtml": "off"
+        "noBlankTarget": "error",
+        "noDangerouslySetInnerHtml": "error"
       },
       "style": {
         "useImportType": "off"

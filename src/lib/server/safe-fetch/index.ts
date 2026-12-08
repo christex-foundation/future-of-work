@@ -92,8 +92,26 @@ const parseIpv4 = (address: string): number | null => {
   }, 0);
 };
 
+const replaceDottedIpv4Tail = (address: string): string | null => {
+  const lastColon = address.lastIndexOf(':');
+  if (lastColon < 0) return address;
+
+  const tail = address.slice(lastColon + 1);
+  if (!tail.includes('.')) return address;
+
+  const ipv4 = parseIpv4(tail);
+  if (ipv4 === null) return null;
+
+  const high = ((ipv4 >>> 16) & 0xffff).toString(16);
+  const low = (ipv4 & 0xffff).toString(16);
+  return `${address.slice(0, lastColon + 1)}${high}:${low}`;
+};
+
 const parseIpv6 = (address: string): bigint | null => {
-  const compressedParts = address.split('::');
+  const normalized = replaceDottedIpv4Tail(address);
+  if (normalized === null) return null;
+
+  const compressedParts = normalized.split('::');
   if (compressedParts.length > 2) return null;
 
   const [head = '', tail = ''] = compressedParts;
@@ -101,7 +119,7 @@ const parseIpv6 = (address: string): bigint | null => {
   const tailParts = tail ? tail.split(':') : [];
   const missingParts = 8 - headParts.length - tailParts.length;
 
-  if (missingParts < 0 || (!address.includes('::') && missingParts !== 0)) {
+  if (missingParts < 0 || (!normalized.includes('::') && missingParts !== 0)) {
     return null;
   }
 
@@ -136,12 +154,40 @@ const isIpv6InRange = (
   return (address & mask) === (range & mask);
 };
 
+const isBlockedIpv4 = (ipv4: number): boolean =>
+  IPV4_BLOCKED_RANGES.some((range) => isIpv4InRange(ipv4, range));
+
+const trailingIpv4 = (address: bigint): number => Number(address & 0xffffffffn);
+
 const getIpv4FromMappedIpv6 = (address: bigint): number | null => {
   const ipv4MappedPrefix = 0xffffn;
   if (address >> 32n !== ipv4MappedPrefix) return null;
 
-  return Number(address & 0xffffffffn);
+  return trailingIpv4(address);
 };
+
+const getIpv4FromCompatibleIpv6 = (address: bigint): number | null => {
+  if (address >> 32n !== 0n) return null;
+  return trailingIpv4(address);
+};
+
+const NAT64_96_PREFIX = 0x64ff9bn << 64n;
+
+const getIpv4FromNat64 = (address: bigint): number | null => {
+  if (address >> 32n !== NAT64_96_PREFIX) return null;
+  return trailingIpv4(address);
+};
+
+const getIpv4From6to4 = (address: bigint): number | null => {
+  if (address >> 112n !== 0x2002n) return null;
+  return Number((address >> 80n) & 0xffffffffn);
+};
+
+const embeddedIpv4 = (address: bigint): number | null =>
+  getIpv4FromMappedIpv6(address) ??
+  getIpv4FromCompatibleIpv6(address) ??
+  getIpv4FromNat64(address) ??
+  getIpv4From6to4(address);
 
 export const isPrivateIp = (hostname: string): boolean => {
   const address = stripIpv6Brackets(hostname);
@@ -149,10 +195,7 @@ export const isPrivateIp = (hostname: string): boolean => {
 
   if (ipVersion === 4) {
     const ipv4 = parseIpv4(address);
-    return (
-      ipv4 !== null &&
-      IPV4_BLOCKED_RANGES.some((range) => isIpv4InRange(ipv4, range))
-    );
+    return ipv4 !== null && isBlockedIpv4(ipv4);
   }
 
   if (ipVersion === 6) {
@@ -164,11 +207,8 @@ export const isPrivateIp = (hostname: string): boolean => {
     const ipv6 = parseIpv6(address);
     if (ipv6 === null) return false;
 
-    const mappedIpv4 = getIpv4FromMappedIpv6(ipv6);
-    if (
-      mappedIpv4 !== null &&
-      IPV4_BLOCKED_RANGES.some((range) => isIpv4InRange(mappedIpv4, range))
-    ) {
+    const ipv4 = embeddedIpv4(ipv6);
+    if (ipv4 !== null && isBlockedIpv4(ipv4)) {
       return true;
     }
 

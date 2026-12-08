@@ -198,6 +198,7 @@ export default function AgentsPage({
                   <div className="mt-5 max-h-80 overflow-auto rounded-xl border border-slate-200 bg-slate-50/80 p-4">
                     <div
                       className="prose prose-sm prose-headings:text-slate-900 prose-a:text-[var(--agent-accent)] max-w-none text-slate-700"
+                      // biome-ignore lint/security/noDangerouslySetInnerHtml: DOMPurify-sanitised markdown from repo files
                       dangerouslySetInnerHTML={{ __html: doc.html }}
                     />
                   </div>

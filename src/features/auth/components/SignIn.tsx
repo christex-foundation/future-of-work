@@ -82,6 +82,7 @@ export const SignIn = ({
             href="mailto:eng@christex.foundation"
             className="font-semibold text-[#C4502E] hover:underline hover:underline-offset-2"
             target="_blank"
+            rel="noopener noreferrer"
           >
             eng@christex.foundation
           </a>

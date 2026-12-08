@@ -281,6 +281,7 @@ export function WalletDrawer({
                   href="mailto:eng@christex.foundation"
                   className="text-[#C4502E] underline hover:text-[#C4502E]/80"
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   eng@christex.foundation
                 </a>
