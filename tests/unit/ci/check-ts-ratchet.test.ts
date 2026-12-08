@@ -97,6 +97,32 @@ describe('check-ts-ratchet', () => {
     expect(result.status).toBe(0);
   });
 
+  it('counts type-position any that Biome warns on', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({ any: 4 }),
+      'src/forms.ts':
+        'export type T<X> = X extends any ? X : never;\n' +
+        'export const isAny = (x: unknown): x is any => true;\n' +
+        'export const assertsAny = (x: unknown): asserts x is any => {};\n' +
+        'export type Pair = [any?, string];\n',
+    });
+    const result = runChecker(root);
+
+    expect(result.stdout).toBe('OK any=4 suppressions=0\n');
+    expect(result.status).toBe(0);
+  });
+
+  it('counts any inside template interpolations', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({ any: 1 }),
+      'src/copy.ts': 'export const s = `v:${' + '1 as any}`;' + '\n',
+    });
+    const result = runChecker(root);
+
+    expect(result.stdout).toBe('OK any=1 suppressions=0\n');
+    expect(result.status).toBe(0);
+  });
+
   it('does not count any inside strings or comments', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
@@ -152,6 +178,17 @@ describe('check-ts-ratchet', () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('ts-ignore src/bad.ts:1');
+  });
+
+  it('bans last-line block ts-ignore that tsc honors', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({}),
+      'src/bad.ts': '/*\n@ts-ignore */\nexport const n = 1;\n',
+    });
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('ts-ignore src/bad.ts:2');
   });
 
   it('bans JSDoc ts-ignore that tsc honors', () => {

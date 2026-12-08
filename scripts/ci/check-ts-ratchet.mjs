@@ -15,8 +15,9 @@ const EXT = new Set(['.ts', '.tsx', '.mts', '.cts']);
 const SKIP_DIR = new Set(['.git', '.next', 'coverage', 'node_modules', 'out']);
 const ANY_SKIP_PREFIX = ['src/sldtp/', 'tests/', 'src/generated/'];
 
-const TYPE_ANY = /(?:[:<,&|(=]\s*|\bas\s+)any\b|\bany(?=\s*[[|&>,);])/g;
-const DIRECTIVE = /(?:\/\/|\/\*)\*?\s*@ts-(expect-error|ignore|nocheck)\b(.*)$/;
+const TYPE_ANY =
+  /(?:[:<,&|(=]\s*|\bas\s+|\bextends\s+|\bis\s+)any\b|\bany\??(?=\s*[[|&>,);]|\?)/g;
+const DIRECTIVE = /@ts-(expect-error|ignore|nocheck)\b(.*)$/;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -58,59 +59,119 @@ const walk = (dir, out) => {
   }
 };
 
-const mask = (src, maskComments) => {
+const maskCommentsFrom = (src, i, out) => {
+  const n = src.length;
+  if (src[i] === '/' && src[i + 1] === '/') {
+    out.push('  ');
+    i += 2;
+    while (i < n && src[i] !== '\n') {
+      out.push(' ');
+      i += 1;
+    }
+    return i;
+  }
+  if (src[i] === '/' && src[i + 1] === '*') {
+    out.push('  ');
+    i += 2;
+    while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+      out.push(src[i] === '\n' ? '\n' : ' ');
+      i += 1;
+    }
+    if (i < n) {
+      out.push('  ');
+      i += 2;
+    }
+    return i;
+  }
+  return i;
+};
+
+const maskString = (src, i, maskComments) => {
+  const q = src[i];
+  const n = src.length;
+  const out = [' '];
+  i += 1;
+  while (i < n) {
+    if (src[i] === '\\') {
+      out.push('  ');
+      i += 2;
+      continue;
+    }
+    if (q === '`' && src[i] === '$' && src[i + 1] === '{') {
+      out.push('  ');
+      i += 2;
+      let depth = 1;
+      while (i < n && depth > 0) {
+        if (maskComments) {
+          const next = maskCommentsFrom(src, i, out);
+          if (next !== i) {
+            i = next;
+            continue;
+          }
+        }
+        if (src[i] === '"' || src[i] === "'" || src[i] === '`') {
+          const inner = maskString(src, i, maskComments);
+          out.push(inner.out);
+          i = inner.i;
+          continue;
+        }
+        if (src[i] === '{') depth += 1;
+        else if (src[i] === '}') {
+          depth -= 1;
+          if (depth === 0) {
+            out.push(' ');
+            i += 1;
+            break;
+          }
+        }
+        out.push(src[i]);
+        i += 1;
+      }
+      continue;
+    }
+    if (src[i] === q) {
+      out.push(' ');
+      i += 1;
+      break;
+    }
+    out.push(src[i] === '\n' ? '\n' : ' ');
+    i += 1;
+  }
+  return { out: out.join(''), i };
+};
+
+const mask = (src, hideComments) => {
   let out = '';
   let i = 0;
   const n = src.length;
   while (i < n) {
-    const c = src[i];
-    const n1 = src[i + 1];
-    if (maskComments && c === '/' && n1 === '/') {
-      out += '  ';
-      i += 2;
-      while (i < n && src[i] !== '\n') {
-        out += ' ';
-        i += 1;
+    if (hideComments) {
+      const parts = [];
+      const next = maskCommentsFrom(src, i, parts);
+      if (next !== i) {
+        out += parts.join('');
+        i = next;
+        continue;
       }
+    }
+    if (src[i] === '"' || src[i] === "'" || src[i] === '`') {
+      const inner = maskString(src, i, hideComments);
+      out += inner.out;
+      i = inner.i;
       continue;
     }
-    if (maskComments && c === '/' && n1 === '*') {
-      out += '  ';
-      i += 2;
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
-        out += src[i] === '\n' ? '\n' : ' ';
-        i += 1;
-      }
-      if (i < n) {
-        out += '  ';
-        i += 2;
-      }
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') {
-      const q = c;
-      out += ' ';
-      i += 1;
-      while (i < n) {
-        if (src[i] === '\\') {
-          out += '  ';
-          i += 2;
-          continue;
-        }
-        if (src[i] === q) {
-          out += ' ';
-          i += 1;
-          break;
-        }
-        out += src[i] === '\n' ? '\n' : ' ';
-        i += 1;
-      }
-      continue;
-    }
-    out += c;
+    out += src[i];
     i += 1;
   }
   return out;
+};
+
+const lineNumber = (src, idx) => {
+  let line = 1;
+  for (let k = 0; k < idx; k += 1) {
+    if (src[k] === '\n') line += 1;
+  }
+  return line;
 };
 
 const countAny = (text) => {
@@ -118,28 +179,65 @@ const countAny = (text) => {
   return matches ? matches.length : 0;
 };
 
+const recordDirective = (file, line, kind, rest) => {
+  const loc = `${file}:${line}`;
+  if (kind === 'ignore') {
+    problems.push(`ts-ignore ${loc}`);
+    return 0;
+  }
+  if (kind === 'nocheck') {
+    problems.push(`ts-nocheck ${loc}`);
+    return 0;
+  }
+  if (!/[A-Za-z0-9]/.test(rest)) {
+    problems.push(`ts-expect-error-no-reason ${loc}`);
+    return 0;
+  }
+  return 1;
+};
+
 const scanDirectives = (file, text) => {
+  const src = mask(text, false);
   let expectError = 0;
-  const lines = mask(text, false).split(/\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const match = (lines[i] ?? '').match(DIRECTIVE);
-    if (!match) continue;
-    const kind = match[1];
-    const rest = (match[2] ?? '').replace(/\*\/.*$/, '').trim();
-    const loc = `${file}:${i + 1}`;
-    if (kind === 'ignore') {
-      problems.push(`ts-ignore ${loc}`);
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    if (src[i] === '/' && src[i + 1] === '/') {
+      const start = i;
+      while (i < n && src[i] !== '\n') i += 1;
+      const match = src.slice(start, i).match(DIRECTIVE);
+      if (match) {
+        const rest = (match[2] ?? '').replace(/\*\/.*$/, '').trim();
+        expectError += recordDirective(
+          file,
+          lineNumber(src, start),
+          match[1],
+          rest,
+        );
+      }
       continue;
     }
-    if (kind === 'nocheck') {
-      problems.push(`ts-nocheck ${loc}`);
+    if (src[i] === '/' && src[i + 1] === '*') {
+      const start = i;
+      i += 2;
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+      if (i < n) i += 2;
+      const block = src.slice(start, i);
+      const nl = block.lastIndexOf('\n');
+      const lastStart = start + nl + 1;
+      const match = (nl === -1 ? block : block.slice(nl + 1)).match(DIRECTIVE);
+      if (match) {
+        const rest = (match[2] ?? '').replace(/\*\/.*$/, '').trim();
+        expectError += recordDirective(
+          file,
+          lineNumber(src, lastStart),
+          match[1],
+          rest,
+        );
+      }
       continue;
     }
-    if (!/[A-Za-z0-9]/.test(rest)) {
-      problems.push(`ts-expect-error-no-reason ${loc}`);
-      continue;
-    }
-    expectError += 1;
+    i += 1;
   }
   return expectError;
 };
@@ -225,9 +323,7 @@ let anyCount = 0;
 let suppressions = 0;
 for (const file of files) {
   const abs = path.join(root, file);
-  const buf = fs.readFileSync(abs);
-  if (buf.includes(0)) continue;
-  const text = buf.toString('utf8');
+  const text = fs.readFileSync(abs, 'utf8');
   suppressions += scanDirectives(file, text);
   if (!skipAny(file)) anyCount += countAny(text);
 }
