@@ -135,6 +135,18 @@
       "notes": ["agent wrapper"]
     },
     {
+      "path": "/api/client-error",
+      "file": "src/app/api/client-error/route.ts",
+      "router": "app",
+      "kind": "api",
+      "methods": ["POST"],
+      "auth": "public",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["no session guard"]
+    },
+    {
       "path": "/api/comment/[id]",
       "file": "src/pages/api/comment/[id]/index.ts",
       "router": "pages",

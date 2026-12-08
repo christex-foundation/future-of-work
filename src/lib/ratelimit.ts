@@ -56,6 +56,12 @@ export const reportListingRateLimiter = createRateLimiter({
   prefix: 'ratelimit:report_listing',
 });
 
+export const clientErrorRateLimiter = createRateLimiter({
+  tokens: 20,
+  window: '1 m',
+  prefix: 'ratelimit:client_error',
+});
+
 export const inviteVerifyRateLimiter = createRateLimiter({
   tokens: 20,
   window: '10 m',

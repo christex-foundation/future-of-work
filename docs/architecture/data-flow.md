@@ -23,6 +23,8 @@ sequenceDiagram
 
 `getPrivyToken` reads `Authorization` first and the `privy-token` cookie second, then calls `privy.utils().auth().verifyAuthToken`. The client is the module-level `PrivyClient` in `src/lib/privy.ts`. First login today is `POST /api/user/create`, which creates the `User` row from `privyDid`.
 
+Uncaught browser errors and unhandled rejections go to public `POST /api/client-error`. The handler is unauthenticated, size-capped, and rate-limited. It returns 204 and writes one JSON log line. It does not write a database row. Server errors still go to Sentry when the EU DSN is set ([ADR-0027](../adr/0027-sentry-eu-server.md)).
+
 `User.role` is a free string. The super-admin check is `role === 'GOD'`. Employer membership is `UserSponsors` plus `User.currentSponsorId`. The inherited `Account`, `Session` and `People` models are gone from this baseline.
 
 ## Current data

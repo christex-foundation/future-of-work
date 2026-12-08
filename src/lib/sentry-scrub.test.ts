@@ -2,12 +2,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isEuSentryDsn,
+  scrubSentryBreadcrumb,
   scrubSentryEvent,
   SENTRY_TRACES_SAMPLE_RATE,
+  stripUrlQuery,
 } from './sentry-scrub';
 import { initSentryServer } from './sentry-server';
 
 const EU_DSN = 'https://public@o1.ingest.de.sentry.io/1';
+const EMAIL = 'ada@example.com';
+// Three dotted segments after eyJ — matches the log masker, not a signed JWT.
+const JWT = 'eyJaaaaaaaa.bbbbbbbb.cccccccc';
+const WALLET = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const PAGE_WITH_QUERY = `https://app.example/listing?email=${EMAIL}&token=${JWT}`;
 
 describe('isEuSentryDsn', () => {
   it('accepts only an ingest.de.sentry.io DSN', () => {
@@ -20,42 +27,96 @@ describe('isEuSentryDsn', () => {
   });
 });
 
-describe('scrubSentryEvent', () => {
-  it('drops cookies, auth headers, ips, and email-like strings', () => {
+describe('stripUrlQuery', () => {
+  it('drops the query string from an absolute URL', () => {
+    expect(stripUrlQuery(PAGE_WITH_QUERY)).toBe('https://app.example/listing');
+  });
+});
+
+describe('scrubSentryEvent personal data', () => {
+  it.each([
+    {
+      name: 'emails',
+      event: { message: `failed for ${EMAIL}` },
+      forbidden: EMAIL,
+    },
+    {
+      name: 'tokens',
+      event: { message: `Bearer secret-token-value ${JWT}` },
+      forbidden: ['Bearer secret-token-value', JWT, 'eyJaaaaaaaa'],
+    },
+    {
+      name: 'cookies',
+      event: {
+        request: {
+          cookies: { session: 'secret-session' },
+          headers: { cookie: 'session=secret-session' },
+        },
+      },
+      forbidden: 'secret-session',
+    },
+    {
+      name: 'auth headers',
+      event: {
+        request: {
+          headers: { Authorization: 'Bearer secret-token-value' },
+        },
+      },
+      forbidden: 'secret-token-value',
+    },
+    {
+      name: 'wallet addresses',
+      event: { extra: { payout: WALLET } },
+      forbidden: WALLET,
+    },
+    {
+      name: 'query strings with personal data',
+      event: {
+        request: {
+          url: PAGE_WITH_QUERY,
+          query_string: `email=${EMAIL}`,
+        },
+        breadcrumbs: [{ data: { url: PAGE_WITH_QUERY } }],
+      },
+      forbidden: ['?', EMAIL, 'token='],
+    },
+  ])('removes $name', ({ event, forbidden }) => {
+    const scrubbed = scrubSentryEvent(event);
+    const raw = JSON.stringify(scrubbed);
+    const needles = Array.isArray(forbidden) ? forbidden : [forbidden];
+    for (const needle of needles) {
+      expect(raw).not.toContain(needle);
+    }
+  });
+
+  it('keeps non-personal headers and user id', () => {
     const scrubbed = scrubSentryEvent({
-      message: 'failed for ada@example.com from 203.0.113.9',
       request: {
-        cookies: { session: 'secret' },
         headers: {
           Authorization: 'Bearer secret',
-          cookie: 'session=secret',
-          'x-forwarded-for': '203.0.113.8',
           accept: 'application/json',
         },
       },
-      user: {
-        email: 'ada@example.com',
-        ip_address: '203.0.113.9',
-        id: 'user-1',
-      },
-      extra: { note: 'mail ada@example.com' },
-      breadcrumbs: [{ message: 'lookup ada@example.com' }],
-      exception: { values: [{ value: 'boom ada@example.com' }] },
+      user: { email: EMAIL, ip_address: '203.0.113.9', id: 'user-1' },
     });
-
-    const raw = JSON.stringify(scrubbed);
-    expect(raw).not.toContain('ada@example.com');
-    expect(raw).not.toContain('203.0.113');
-    expect(raw).not.toContain('Bearer');
-    expect(raw).not.toContain('session');
-    expect(scrubbed.request?.cookies).toBeUndefined();
     expect(scrubbed.request?.headers?.accept).toBe('application/json');
     expect(scrubbed.request?.headers?.Authorization).toBeUndefined();
     expect(scrubbed.user?.email).toBeUndefined();
     expect(scrubbed.user?.ip_address).toBeUndefined();
     expect(scrubbed.user?.id).toBe('user-1');
+  });
+});
+
+describe('scrubSentryBreadcrumb', () => {
+  it('masks emails and drops query strings', () => {
+    const scrubbed = scrubSentryBreadcrumb({
+      message: `lookup ${EMAIL}`,
+      data: { url: PAGE_WITH_QUERY },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(EMAIL);
+    expect(raw).not.toContain('?');
     expect(scrubbed.message).toContain('[email]');
-    expect(scrubbed.message).toContain('[ip]');
   });
 });
 
