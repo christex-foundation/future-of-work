@@ -120,7 +120,8 @@ export default function NewProfilePage({
               Who <em className="text-[#C4502E] italic">are</em> you?
             </h1>
             <p className="mx-auto mt-4 max-w-[46ch] text-[18px] leading-[1.55] text-[#5C5147]">
-              Good morning. Pick the side you&apos;re on — you can do both later.
+              Good morning. Pick the side you&apos;re on — you can do both
+              later.
             </p>
           </div>
 
@@ -142,7 +143,10 @@ export default function NewProfilePage({
                   'Get paid for your work',
                 ]}
               >
-                <AuthWrapper className="mt-auto block w-full" onClick={checkTalent}>
+                <AuthWrapper
+                  className="mt-auto block w-full"
+                  onClick={checkTalent}
+                >
                   <TalentButton
                     showMessage={false}
                     isLoading={isTalentLoading}
@@ -163,7 +167,10 @@ export default function NewProfilePage({
                 '100% free to post',
               ]}
             >
-              <AuthWrapper className="mt-auto block w-full" onClick={checkSponsor}>
+              <AuthWrapper
+                className="mt-auto block w-full"
+                onClick={checkSponsor}
+              >
                 <SponsorButton
                   showMessage={false}
                   isLoading={isSponsorLoading}

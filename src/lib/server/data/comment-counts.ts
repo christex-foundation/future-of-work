@@ -14,7 +14,10 @@ type ListingWithCount<T> = T & {
 export async function attachCommentCounts<
   T extends {
     readonly id: string;
-    readonly _count?: { readonly Submission?: number; readonly Comments?: number };
+    readonly _count?: {
+      readonly Submission?: number;
+      readonly Comments?: number;
+    };
   },
 >(listings: T[]): Promise<Array<ListingWithCount<T>>> {
   if (listings.length === 0) {

@@ -51,7 +51,7 @@ The kept asset is small and self-contained: `components/ui` imports only `utils/
 | `src/hooks/{use-breakpoint,use-clipboard,use-disclosure,use-media-query,use-timeout}.ts` | |
 | `src/constants/country.ts` | Sierra Leone districts will be a new constant |
 | `src/pages/_document.tsx` (trimmed), a new minimal `_app.tsx` | `_app` keeps the adapted PrivyProvider; drops Solana, TokenList, GA, GSAP |
-| Repo root: `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `.husky/`, `lint-staged.config.js`, `postcss.config.js`, `components.json`, `prisma.config.ts`, `LICENSE`, `.gitignore` | `next.config.ts` rewritten (see §4) |
+| Repo root: `tsconfig.json`, lint/format config, `.husky/`, `lint-staged.config.js`, `postcss.config.js`, `components.json`, `prisma.config.ts`, `LICENSE`, `.gitignore` | `next.config.ts` rewritten (see §4) |
 | `public/` favicons, `site.webmanifest`, fonts | Drop `earn-brand-assets.zip`, `skill.md`, `heartbeat.md`, `assets/` Superteam images |
 | Job-board comments, kept for per-course Q&A (spec v0.2 §20.6 lane G, ADR-0007 amendment 2026-12-01) | `src/features/comments/**`, `src/interface/comments.ts`, `src/pages/api/comment/**` (get, create, pin, delete; reply is `create.ts`). Not `src/pages/api/agents/comments/**`. `~` files import deleted modules and are rewritten in the strip PR. The schema stub keeps `Comment`, `CommentRefType` and `CommentType` |
 

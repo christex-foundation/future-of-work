@@ -4,7 +4,8 @@
  */
 
 module.exports = {
-  '*.{js,jsx,ts,tsx}': ['oxlint --fix --quiet', 'oxfmt --write'],
+  '*.{js,jsx,ts,tsx,json,jsonc,css}': [
+    'biome check --write --no-errors-on-unmatched --files-ignore-unknown=true',
+  ],
   '**/*.ts?(x)': () => 'pnpm check-types',
-  '*.json': ['oxfmt --write'],
 };

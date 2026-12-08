@@ -159,7 +159,9 @@ export function WalletDrawer({
             <div className={cn('pb-1', padding)}>
               <div
                 className="relative overflow-hidden rounded-[18px] p-6 text-[#FBF7EF]"
-                style={{ background: 'linear-gradient(160deg, #34433a, #2C3A2E)' }}
+                style={{
+                  background: 'linear-gradient(160deg, #34433a, #2C3A2E)',
+                }}
               >
                 <div
                   className="pointer-events-none absolute inset-0 opacity-[0.16]"

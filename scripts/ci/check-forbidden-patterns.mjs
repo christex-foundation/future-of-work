@@ -39,7 +39,11 @@ const SKIP_DIR = new Set([
 
 // prefix, pattern (null = every dead-integration needle), reason
 const ALLOW = [
-  ['docs/', null, 'historical ADRs, cleanup notes, and the target March schema'],
+  [
+    'docs/',
+    null,
+    'historical ADRs, cleanup notes, and the target March schema',
+  ],
   [
     'pnpm-lock.yaml',
     null,
@@ -87,7 +91,8 @@ const rel = (abs) => path.relative(root, abs).split(path.sep).join('/');
 const skipRel = (file) => {
   const parts = file.split('/');
   if (parts.includes('node_modules') || parts.includes('.git')) return true;
-  if (file === 'src/generated' || file.startsWith('src/generated/')) return true;
+  if (file === 'src/generated' || file.startsWith('src/generated/'))
+    return true;
   return SKIP_DIR.has(parts[0]);
 };
 

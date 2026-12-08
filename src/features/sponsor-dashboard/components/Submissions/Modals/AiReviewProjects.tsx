@@ -466,7 +466,9 @@ export default function AiReviewProjectApplicationsModal({
                     </div>
 
                     <div className="space-y-2">
-                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">Review Failed</h2>
+                      <h2 className="font-serif text-xl font-semibold text-[#1d1815]">
+                        Review Failed
+                      </h2>
                       <p className="mx-auto w-4/5 text-sm text-[#6b5e50]">
                         Something went wrong while reviewing the applications.
                         Please try again.

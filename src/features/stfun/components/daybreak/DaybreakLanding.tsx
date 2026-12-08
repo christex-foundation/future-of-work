@@ -61,7 +61,9 @@ export default function DaybreakLanding({
       },
       { threshold: 0.14 },
     );
-    document.querySelectorAll('.daybreak .reveal').forEach((el) => io.observe(el));
+    document
+      .querySelectorAll('.daybreak .reveal')
+      .forEach((el) => io.observe(el));
 
     function animateCount(el: HTMLElement) {
       const target = parseFloat(el.dataset.count || '0');
@@ -74,9 +76,7 @@ export default function DaybreakLanding({
         let p = Math.min((now - start) / dur, 1);
         p = 1 - Math.pow(1 - p, 3);
         const val = target * p;
-        const out = isFloat
-          ? val.toFixed(1)
-          : Math.round(val).toLocaleString();
+        const out = isFloat ? val.toFixed(1) : Math.round(val).toLocaleString();
         el.textContent = prefix + out + suffix;
         if (p < 1) requestAnimationFrame(tick);
       }
@@ -100,7 +100,8 @@ export default function DaybreakLanding({
     const plate = document.querySelector<HTMLElement>('.daybreak .plate');
     const onScroll = () => {
       const y = window.scrollY;
-      if (plate && y < 700) plate.style.transform = `translateY(${y * 0.035}px)`;
+      if (plate && y < 700)
+        plate.style.transform = `translateY(${y * 0.035}px)`;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -160,8 +161,8 @@ export default function DaybreakLanding({
                 every <span className="leaf">morning.</span>
               </h1>
               <p className="lead">
-                Sierra Leone&apos;s open marketplace — connecting local companies
-                who need work done with talent who want to earn. Fast,
+                Sierra Leone&apos;s open marketplace — connecting local
+                companies who need work done with talent who want to earn. Fast,
                 transparent, paid in USDC.
               </p>
               <div className="hero-actions">
@@ -179,8 +180,8 @@ export default function DaybreakLanding({
                   <span>PN</span>
                 </span>
                 <span>
-                  <b>$2.4M+</b> paid to <b>14,200</b> builders — you only pay for
-                  results.
+                  <b>$2.4M+</b> paid to <b>14,200</b> builders — you only pay
+                  for results.
                 </span>
               </p>
             </div>
@@ -256,11 +257,34 @@ export default function DaybreakLanding({
                     strokeLinecap="round"
                     strokeDasharray="1.5 7"
                   />
-                  <circle cx="52" cy="41" r="2" fill="#FBF7EF" fillOpacity=".7" />
-                  <circle cx="80" cy="33" r="2" fill="#FBF7EF" fillOpacity=".7" />
-                  <circle cx="108" cy="41" r="2" fill="#FBF7EF" fillOpacity=".7" />
+                  <circle
+                    cx="52"
+                    cy="41"
+                    r="2"
+                    fill="#FBF7EF"
+                    fillOpacity=".7"
+                  />
+                  <circle
+                    cx="80"
+                    cy="33"
+                    r="2"
+                    fill="#FBF7EF"
+                    fillOpacity=".7"
+                  />
+                  <circle
+                    cx="108"
+                    cy="41"
+                    r="2"
+                    fill="#FBF7EF"
+                    fillOpacity=".7"
+                  />
                   {/* rays */}
-                  <g stroke="#FBF7EF" strokeWidth="2.4" strokeLinecap="round" strokeOpacity=".85">
+                  <g
+                    stroke="#FBF7EF"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeOpacity=".85"
+                  >
                     <line x1="80" y1="56" x2="80" y2="46" />
                     <line x1="56" y1="62" x2="50" y2="53" />
                     <line x1="104" y1="62" x2="110" y2="53" />
@@ -329,7 +353,9 @@ export default function DaybreakLanding({
       {/* LOGO STRIP */}
       <section className="logos reveal">
         <div className="wrap">
-          <div className="eyebrow">Trusted by Sierra Leone&apos;s boldest teams</div>
+          <div className="eyebrow">
+            Trusted by Sierra Leone&apos;s boldest teams
+          </div>
           <div className="marks">
             <span>Lion Mountain</span>
             <span>Rokel Pay</span>
@@ -351,7 +377,9 @@ export default function DaybreakLanding({
               <br />
               or to <em>hire</em>.
             </h2>
-            <p>Same marketplace, written for you. Pick the side you&apos;re on.</p>
+            <p>
+              Same marketplace, written for you. Pick the side you&apos;re on.
+            </p>
           </div>
           <div className="spreads reveal">
             <div className="spread builders">
@@ -362,8 +390,8 @@ export default function DaybreakLanding({
                 build a <em>reputation</em>.
               </h3>
               <p className="body">
-                Browse paid bounties from vetted companies. Submit your best work,
-                win the prize, and watch your name climb the leaderboard.
+                Browse paid bounties from vetted companies. Submit your best
+                work, win the prize, and watch your name climb the leaderboard.
               </p>
               <ul>
                 <li>
@@ -371,8 +399,8 @@ export default function DaybreakLanding({
                   Real payouts in USDC — no invoices, no chasing.
                 </li>
                 <li>
-                  <span className="dot" />A public profile that proves what you can
-                  do.
+                  <span className="dot" />A public profile that proves what you
+                  can do.
                 </li>
                 <li>
                   <span className="dot" />
@@ -448,8 +476,8 @@ export default function DaybreakLanding({
             <div className="cs-quote">
               <blockquote className="serif">
                 We got our landing page redesigned in{' '}
-                <em>six days for $5,000</em>. A Freetown agency quoted us $40,000
-                and eight weeks.
+                <em>six days for $5,000</em>. A Freetown agency quoted us
+                $40,000 and eight weeks.
               </blockquote>
               <div className="who">
                 <div className="avatar serif">AK</div>
@@ -563,10 +591,26 @@ export default function DaybreakLanding({
           </div>
           <div className="steps reveal">
             {[
-              ['1', 'Post the brief', 'Describe the work, set the prize. Ten minutes.'],
-              ['2', 'Receive real work', 'Dozens of finished submissions arrive, not résumés.'],
-              ['3', 'Pick the winners', 'Shortlist and choose what fits. We help you compare.'],
-              ['4', 'Pay only for results', 'USDC & escrow handled for you. IP transfers on payout.'],
+              [
+                '1',
+                'Post the brief',
+                'Describe the work, set the prize. Ten minutes.',
+              ],
+              [
+                '2',
+                'Receive real work',
+                'Dozens of finished submissions arrive, not résumés.',
+              ],
+              [
+                '3',
+                'Pick the winners',
+                'Shortlist and choose what fits. We help you compare.',
+              ],
+              [
+                '4',
+                'Pay only for results',
+                'USDC & escrow handled for you. IP transfers on payout.',
+              ],
             ].map(([no, st, sb]) => (
               <div className="step" key={no}>
                 <div className="no serif">{no}</div>
@@ -592,7 +636,10 @@ export default function DaybreakLanding({
           <div className="trust reveal">
             {[
               ['IP is yours', 'Full rights transfer the moment you pay.'],
-              ['No wallet needed', 'We handle USDC, escrow and payouts for you.'],
+              [
+                'No wallet needed',
+                'We handle USDC, escrow and payouts for you.',
+              ],
               ['Vetted talent', 'Every sponsor and winner is verified.'],
               ['Zero downside', "If nothing meets the brief, you don't pay."],
             ].map(([tt, tb]) => (
@@ -655,8 +702,7 @@ export default function DaybreakLanding({
                 <div
                   className="avatar"
                   style={{
-                    background:
-                      'linear-gradient(135deg,var(--terra),#E8B48E)',
+                    background: 'linear-gradient(135deg,var(--terra),#E8B48E)',
                   }}
                 >
                   AM

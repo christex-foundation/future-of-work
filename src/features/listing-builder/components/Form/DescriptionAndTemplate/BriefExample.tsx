@@ -30,9 +30,7 @@ export function BriefExample() {
           <span>See an example</span>
         </Button>
       </DialogTrigger>
-      <DialogContent
-        className="w-[min(720px,calc(100vw-4rem))] max-w-none rounded-lg border-[#E6DCC9] bg-[#FFFDF8] p-0 text-[#221A14] shadow-[0_28px_80px_rgba(34,26,20,0.22)]"
-      >
+      <DialogContent className="w-[min(720px,calc(100vw-4rem))] max-w-none rounded-lg border-[#E6DCC9] bg-[#FFFDF8] p-0 text-[#221A14] shadow-[0_28px_80px_rgba(34,26,20,0.22)]">
         <div className="border-b border-[#E6DCC9] bg-[#FBF7EF] px-7 py-6">
           <DialogHeader className="space-y-2">
             <p className="text-xs font-bold tracking-[0.18em] text-[#C4502E] uppercase">
@@ -71,8 +69,8 @@ export function BriefExample() {
                 Requirements
               </h3>
               <p className="text-[#5C5147]">
-                What is required of participants for a submission to be valid and
-                eligible for rewards:
+                What is required of participants for a submission to be valid
+                and eligible for rewards:
               </p>
               <ul className="list-disc space-y-1 pl-5 text-[#5C5147]">
                 <li>
@@ -92,10 +90,12 @@ export function BriefExample() {
                   <span className="font-medium text-[#3A322A]">
                     Cross-platform linking:
                   </span>{' '}
-                  include your IG &amp; TikTok links in the second or third tweet
-                  of your X submission, kept together in one thread.
+                  include your IG &amp; TikTok links in the second or third
+                  tweet of your X submission, kept together in one thread.
                 </li>
-                <li>Keep content practical, engaging, and easy to understand.</li>
+                <li>
+                  Keep content practical, engaging, and easy to understand.
+                </li>
                 <li>
                   <span className="font-medium text-[#3A322A]">Language:</span>{' '}
                   English.
@@ -128,7 +128,9 @@ export function BriefExample() {
                   does it cover all the required points?
                 </li>
                 <li>
-                  <span className="font-medium text-[#3A322A]">Engagement:</span>{' '}
+                  <span className="font-medium text-[#3A322A]">
+                    Engagement:
+                  </span>{' '}
                   does it capture attention and keep people interested?
                 </li>
                 <li>

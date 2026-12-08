@@ -52,9 +52,7 @@ export function ListingWinners({ bounty }: Props) {
 
   const openWinnerLink = () => {
     return tweetEmbedLink(
-      tweetTemplate(
-        `${getURL()}earn/listing/` + bounty?.slug + '/winner',
-      ),
+      tweetTemplate(`${getURL()}earn/listing/` + bounty?.slug + '/winner'),
     );
   };
 

@@ -197,7 +197,7 @@ describe('deps-approved', () => {
   it('passes when a new direct dependency has the label', () => {
     const head = writeJson('head.json', {
       dependencies: { next: '16.4.6' },
-      devDependencies: { vitest: '4.0.0', oxlint: '1.0.0' },
+      devDependencies: { vitest: '4.0.0', biome: '1.0.0' },
     });
     const result = runCli(['deps-approved', base, head], {
       PR_LABELS: 'ready,deps-approved',

@@ -150,10 +150,7 @@ export const DesktopNavbar = ({
             </p>
           )}
 
-          <Separator
-            orientation="vertical"
-            className="h-6 bg-[#221A14]/12"
-          />
+          <Separator orientation="vertical" className="h-6 bg-[#221A14]/12" />
 
           {!router.pathname.startsWith('/earn/new/') && !isDashboardRoute && (
             <>

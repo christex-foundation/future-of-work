@@ -36,7 +36,9 @@ function invoke(
 
 describe('search listings', () => {
   it('finds a listing by ILIKE title and skill filter', async () => {
-    const sponsor = await createSponsor({ name: `Acme Search Co ${dbId().slice(0, 8)}` });
+    const sponsor = await createSponsor({
+      name: `Acme Search Co ${dbId().slice(0, 8)}`,
+    });
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
       sponsorId: sponsor.id,

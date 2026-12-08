@@ -79,9 +79,7 @@ export const ListingFilters = ({
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="z-[60]">
-        <DropdownMenuLabel>
-          Filter By
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>Filter By</DropdownMenuLabel>
         {filterOptions.map((option) => (
           <DropdownMenuItem
             key={option.label}
@@ -106,9 +104,7 @@ export const ListingFilters = ({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>
-          Sort By
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>Sort By</DropdownMenuLabel>
         {sortOptions.map((option) => (
           <DropdownMenuItem
             key={option.label}

@@ -23,22 +23,27 @@ export async function resetDb(): Promise<void> {
 
 export const dbId = (): string => randomUUID();
 
-export async function createUser(overrides: {
-  readonly email?: string;
-  readonly username?: string | null;
-  readonly firstName?: string | null;
-  readonly location?: string | null;
-  readonly skills?: unknown;
-  readonly role?: string;
-  readonly currentSponsorId?: string | null;
-  readonly isTalentFilled?: boolean;
-} = {}) {
+export async function createUser(
+  overrides: {
+    readonly email?: string;
+    readonly username?: string | null;
+    readonly firstName?: string | null;
+    readonly location?: string | null;
+    readonly skills?: unknown;
+    readonly role?: string;
+    readonly currentSponsorId?: string | null;
+    readonly isTalentFilled?: boolean;
+  } = {},
+) {
   const id = dbId();
   return prisma.user.create({
     data: {
       id,
       email: lower(overrides.email ?? `user-${id}@example.com`),
-      username: overrides.username === undefined ? `user-${id.slice(0, 8)}` : overrides.username,
+      username:
+        overrides.username === undefined
+          ? `user-${id.slice(0, 8)}`
+          : overrides.username,
       firstName: overrides.firstName ?? 'Ada',
       lastName: 'Lovelace',
       privyDid: `privy:${id}`,
@@ -51,10 +56,9 @@ export async function createUser(overrides: {
   });
 }
 
-export async function createSponsor(overrides: {
-  readonly name?: string;
-  readonly slug?: string;
-} = {}) {
+export async function createSponsor(
+  overrides: { readonly name?: string; readonly slug?: string } = {},
+) {
   const id = dbId();
   return prisma.sponsors.create({
     data: {
@@ -90,7 +94,9 @@ export async function createListing(input: {
       slug: lower(input.slug ?? `listing-${id.slice(0, 8)}`),
       sponsorId: input.sponsorId,
       pocId: input.pocId,
-      skills: input.skills ?? [{ skills: 'Design', subskills: ['Graphic Design'] }],
+      skills: input.skills ?? [
+        { skills: 'Design', subskills: ['Graphic Design'] },
+      ],
       isPublished: input.isPublished ?? true,
       isPrivate: false,
       isActive: true,
@@ -99,7 +105,8 @@ export async function createListing(input: {
       status: 'OPEN',
       type: input.type ?? 'bounty',
       region: input.region ?? 'Global',
-      deadline: input.deadline ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      deadline:
+        input.deadline ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       token: 'USDC',
       rewardAmount: rewards['1'] ?? 100,
       usdValue: rewards['1'] ?? 100,

@@ -58,11 +58,9 @@ describe('POST /api/spam-dispute', () => {
       id: 'user-1',
       email: 'ada@example.com',
     });
-    mocks.creditFindFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        createdAt: new Date(),
-      });
+    mocks.creditFindFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      createdAt: new Date(),
+    });
     mocks.submissionFindFirst.mockResolvedValue({
       listing: { title: 'A listing', slug: 'a-listing' },
     });

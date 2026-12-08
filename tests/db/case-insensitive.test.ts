@@ -5,12 +5,7 @@ import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
 import userSearch from '@/pages/api/user/search';
 
-import {
-  createSponsor,
-  createUser,
-  dbId,
-  pagesResponse,
-} from './helpers';
+import { createSponsor, createUser, dbId, pagesResponse } from './helpers';
 
 describe('case-insensitive unique keys', () => {
   it('rejects a second email that differs only in case after lower()', async () => {

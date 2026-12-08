@@ -85,7 +85,10 @@ export function goodFirstBounties<T extends ScorableBounty>(
   bounties: T[],
   userSkills: Set<string>,
   take = 4,
-  { maxSubmissions = 8, maxReward = 4000 }: { maxSubmissions?: number; maxReward?: number } = {},
+  {
+    maxSubmissions = 8,
+    maxReward = 4000,
+  }: { maxSubmissions?: number; maxReward?: number } = {},
 ): T[] {
   const hasSkills = userSkills.size > 0;
   return bounties

@@ -101,11 +101,7 @@ export default function SignupPage() {
   if (!hasInvite) {
     if (ready && authenticated) return null;
     return (
-      <Login
-        isOpen
-        onClose={() => router.push('/earn')}
-        redirectTo="/earn"
-      />
+      <Login isOpen onClose={() => router.push('/earn')} redirectTo="/earn" />
     );
   }
 

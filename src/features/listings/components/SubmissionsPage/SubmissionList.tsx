@@ -12,11 +12,7 @@ interface Props {
   readonly submissions: SubmissionWithUser[];
   readonly endTime: string;
 }
-export const SubmissionList = ({
-  bounty,
-  submissions,
-  endTime,
-}: Props) => {
+export const SubmissionList = ({ bounty, submissions, endTime }: Props) => {
   const [isEndTimePassed, setIsEndTimePassed] = useState(false);
 
   useEffect(() => {

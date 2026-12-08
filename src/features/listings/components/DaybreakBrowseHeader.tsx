@@ -135,7 +135,10 @@ export const DaybreakBrowseHeader = ({
             <button
               key={cat.value}
               onClick={() =>
-                onCategoryChange(cat.value, `${cat.label.toLowerCase()}_navpill`)
+                onCategoryChange(
+                  cat.value,
+                  `${cat.label.toLowerCase()}_navpill`,
+                )
               }
               className={cn(
                 'rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors',

@@ -25,7 +25,14 @@ export const BRIEF_SECTIONS: BriefSection[] = [
   {
     key: 'overview',
     label: 'Overview',
-    keywords: ['overview', 'about', 'mission', 'scope', 'summary', 'background'],
+    keywords: [
+      'overview',
+      'about',
+      'mission',
+      'scope',
+      'summary',
+      'background',
+    ],
   },
   {
     key: 'requirements',
@@ -115,11 +122,14 @@ const analyzeBriefFallback = (
 ): BriefAnalysis => {
   const text = html.replace(/<[^>]*>/g, ' ').toLowerCase();
   const hasBody = text.replace(/\s+/g, ' ').trim().length > 0;
-  return BRIEF_SECTIONS.reduce((acc, section) => {
-    const headingPresent = section.keywords.some((k) => text.includes(k));
-    acc[section.key] = headingPresent && hasBody;
-    return acc;
-  }, { ...empty });
+  return BRIEF_SECTIONS.reduce(
+    (acc, section) => {
+      const headingPresent = section.keywords.some((k) => text.includes(k));
+      acc[section.key] = headingPresent && hasBody;
+      return acc;
+    },
+    { ...empty },
+  );
 };
 
 export const missingBriefSections = (analysis: BriefAnalysis) =>

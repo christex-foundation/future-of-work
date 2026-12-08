@@ -5,9 +5,11 @@ const state = vi.hoisted(() => ({
   privyDid: 'did:test' as string | null,
   sponsorId: 'sponsor-a',
   listingSponsorId: 'sponsor-a',
-  paymentDetails: [
-    { txId: 'old-tx', amount: 4, tranche: 1 },
-  ] as Array<{ txId: string; amount: number; tranche: number }>,
+  paymentDetails: [{ txId: 'old-tx', amount: 4, tranche: 1 }] as Array<{
+    txId: string;
+    amount: number;
+    tranche: number;
+  }>,
   listingType: 'bounty' as 'bounty' | 'project',
   updatedPayment: null as unknown,
 }));

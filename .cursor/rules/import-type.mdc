@@ -1,12 +1,12 @@
 ---
-description: Type-only imports follow oxlint inline-type-imports
+description: Type-only imports use top-level import type
 alwaysApply: true
 ---
 
-Use type-only imports. This repo's oxlint config prefers inline `import { type X }` until Biome replaces it.
+Use type-only imports. Prefer top-level `import type` over inline `import { type ... }`.
 
 ```ts
-import { type User } from "./user";
+import type { User } from "./user";
 ```
 
-Top-level `import type { User }` is also type-only and is fine where oxlint does not rewrite it.
+Inline `import { type User }` is also type-only. Biome does not rewrite either form.

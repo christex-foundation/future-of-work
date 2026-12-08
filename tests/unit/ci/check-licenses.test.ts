@@ -368,7 +368,9 @@ describe('check-licenses', () => {
     ]);
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('no-licence text-encoding-utf-8@1.0.3 Unknown');
+    expect(result.stdout).toContain(
+      'no-licence text-encoding-utf-8@1.0.3 Unknown',
+    );
   });
 
   it('does not let a scope glob waive an unlisted sibling package', () => {

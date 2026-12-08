@@ -61,7 +61,8 @@ export function ListingHeader({
   const isProject = type === 'project';
   const isSubmissionPage = router.pathname.endsWith('/submission');
 
-  const regionLabel = !region || region === 'Global' ? 'Global, remote' : region;
+  const regionLabel =
+    !region || region === 'Global' ? 'Global, remote' : region;
   const postedAgo = publishedAt
     ? timeAgoShort(publishedAt, serverTime())
     : undefined;
