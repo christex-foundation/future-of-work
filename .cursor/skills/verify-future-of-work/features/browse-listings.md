@@ -24,9 +24,9 @@ Preconditions:
 - Doctor reports `database=up` and `slug=qa-open-bounty rows=1`.
 - `auth=blocked reason=placeholder` is allowed for this feature. The placeholder app id lets the page render. It does not sign anyone in.
 
-- **Open the full board.** Go to `/earn/all`. Wait for `getByRole('heading', { name: /own cover/ })`. The seeded card is `getByRole('link', { name: /QA open bounty/ })`. `getByRole('link', { name: /QA bounty with winners announced/ })` has count 0.
+- **Open the full board.** Go to `/earn/all`. Wait for `getByRole('heading', { name: /own cover/ })`. The seeded card is the link whose `href` is `/earn/listing/qa-open-bounty`. A name regex of `QA open bounty` also matches `QA open bounty beta`. `getByRole('link', { name: 'QA bounty with winners announced', exact: true })` has count 0.
 - **Filter by craft.** Click `getByRole('button', { name: 'Development', exact: true })`. The open listing link is still visible. The seed skills JSON is `Frontend`, which this category includes.
-- **Open the listing.** Click that link. The URL is `/earn/listing/qa-open-bounty`. Wait for `getByRole('heading', { level: 1, name: 'QA open bounty' })`.
+- **Open the listing.** Click that link. The URL is `/earn/listing/qa-open-bounty`. Wait for `getByRole('heading', { level: 1, name: 'QA open bounty', exact: true })`.
 - **Confirm the row.** `GET /api/listings?context=all&tab=all&category=Development&status=open&sortBy=Date&order=asc` contains slug `qa-open-bounty`. `scripts/db.mjs row qa-open-bounty` returns status `OPEN`, `isPublished` true, and type `bounty`.
 - **Run the scripted drive.** `bash .cursor/skills/verify-future-of-work/scripts/drive-browse.sh`.
 

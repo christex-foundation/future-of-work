@@ -54,10 +54,10 @@ try {
   await boardHeading.waitFor();
   record(`action=open-board heading=${await boardHeading.innerText()}`);
 
-  const listingLink = page.getByRole('link', { name: new RegExp(title) }).first();
+  const listingLink = page.locator(`a[href="/earn/listing/${slug}"]`).first();
   await listingLink.waitFor();
   const hiddenCount = await page
-    .getByRole('link', { name: new RegExp(hiddenTitle) })
+    .getByRole('link', { name: hiddenTitle, exact: true })
     .count();
   record(`action=see-seeded-listing name=${title} hiddenCompleted=${hiddenCount}`);
 
@@ -72,10 +72,17 @@ try {
   record('action=filter-category name=Development result=link-still-visible');
 
   await listingLink.click();
-  const listingHeading = page.getByRole('heading', { level: 1, name: title });
+  const listingHeading = page.getByRole('heading', {
+    level: 1,
+    name: title,
+    exact: true,
+  });
   await listingHeading.waitFor();
   record(`action=open-listing heading=${await listingHeading.innerText()}`);
   record(`result-url=${page.url()}`);
+  if (!page.url().includes(`/earn/listing/${slug}`)) {
+    throw new Error(`opened ${page.url()}, expected /earn/listing/${slug}`);
+  }
 
   await page.screenshot({ path: path.join(evidenceDir, 'listing.png') });
   await writeFile(
