@@ -30,7 +30,9 @@ test.describe('J5 browse and search', () => {
     request,
   }) => {
     const bounties = (await (
-      await request.get(`${LIST}&type=bounty`)
+      await request.get(
+        '/api/listings?context=all&tab=bounties&category=All&status=open&sortBy=Date&order=asc',
+      )
     ).json()) as Listing[];
     expect(bounties.length).toBeGreaterThan(0);
     expect(bounties.every((item) => item.type === 'bounty')).toBe(true);

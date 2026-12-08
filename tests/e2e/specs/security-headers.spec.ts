@@ -88,14 +88,19 @@ test('security, cache and identity headers on a page, an API route and a static 
     .soft(header(api, 'cache-control'), 'api cache not public')
     .not.toMatch(/\bpublic\b/);
 
-  // G2: the function region in x-vercel-id is fra1.
-  const region = header(api, 'x-vercel-id').split('::')[1] ?? '';
+  // G2: the function region is the first colon-delimited field of
+  // x-vercel-id, matching geolocation() in @vercel/functions.
+  const region = header(api, 'x-vercel-id').split(':')[0] ?? '';
   expect.soft(region, 'function region').toBe('fra1');
 
-  // G7: a non-production target is not indexable.
-  if (baseURL?.includes('cf-future-of-work')) {
-    expect
-      .soft(header(page, 'x-robots-tag'), 'staging noindex')
-      .toContain('noindex');
+  // G7: the develop host is not indexable. Match the hostname, not a
+  // substring, so a lookalike host does not take this branch.
+  if (baseURL !== undefined) {
+    const host = new URL(baseURL).hostname.toLowerCase();
+    if (host === 'cf-future-of-work.vercel.app') {
+      expect
+        .soft(header(page, 'x-robots-tag'), 'staging noindex')
+        .toContain('noindex');
+    }
   }
 });

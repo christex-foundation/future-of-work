@@ -10,8 +10,37 @@ import { accountFor, authIsRequired } from './env';
 const AUTH_DIR = path.join(process.cwd(), 'tests/e2e/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
 
-export function authFile(role: Role): string {
-  return path.join(AUTH_DIR, `${role}.json`);
+interface StoredCookie {
+  readonly name: string | undefined;
+  readonly value: string | undefined;
+  readonly expires: number | undefined;
+}
+
+export function authFile(role: Role, baseURL: string): string {
+  const host = new URL(baseURL).hostname.toLowerCase();
+  return path.join(AUTH_DIR, `${role}-${host}.json`);
+}
+
+function hasUsablePrivyToken(file: string): boolean {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      cookies?: StoredCookie[];
+    };
+    const token = parsed.cookies?.find(
+      (cookie) =>
+        cookie.name === 'privy-token' && (cookie.value ?? '').length > 0,
+    );
+    if (token === undefined) {
+      return false;
+    }
+    // Playwright: -1 is a session cookie. A positive expires is unix seconds.
+    if (typeof token.expires === 'number' && token.expires > 0) {
+      return token.expires * 1000 > Date.now();
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -52,9 +81,13 @@ export async function submitWrongCode(
   await expect(page.getByText('Invalid code. Please try again.')).toBeVisible();
 }
 
-function freshSessionExists(role: Role): boolean {
+function freshSessionExists(role: Role, baseURL: string): boolean {
+  const file = authFile(role, baseURL);
   try {
-    return Date.now() - fs.statSync(authFile(role)).mtimeMs < MAX_AGE_MS;
+    if (Date.now() - fs.statSync(file).mtimeMs >= MAX_AGE_MS) {
+      return false;
+    }
+    return hasUsablePrivyToken(file);
   } catch {
     return false;
   }
@@ -62,9 +95,10 @@ function freshSessionExists(role: Role): boolean {
 
 /**
  * A browser context signed in as the role. Signs in once per role and
- * reuses the saved state for 25 minutes. Returns undefined when the
- * role's variables are unset and E2E_REQUIRE_AUTH is not 1. Throws when
- * they are unset and E2E_REQUIRE_AUTH is 1.
+ * host and reuses the saved state for 25 minutes when it still holds a
+ * usable privy-token. Returns undefined when the role's variables are
+ * unset and E2E_REQUIRE_AUTH is not 1. Throws when they are unset and
+ * E2E_REQUIRE_AUTH is 1.
  */
 export async function contextFor(
   browser: Browser,
@@ -78,13 +112,14 @@ export async function contextFor(
     }
     return undefined;
   }
-  if (!freshSessionExists(role)) {
+  const file = authFile(role, baseURL);
+  if (!freshSessionExists(role, baseURL)) {
     const seedContext = await browser.newContext({ baseURL });
     const page = await seedContext.newPage();
     await signInWithEmailCode(page, account);
     fs.mkdirSync(AUTH_DIR, { recursive: true });
-    await seedContext.storageState({ path: authFile(role) });
+    await seedContext.storageState({ path: file });
     await seedContext.close();
   }
-  return browser.newContext({ baseURL, storageState: authFile(role) });
+  return browser.newContext({ baseURL, storageState: file });
 }

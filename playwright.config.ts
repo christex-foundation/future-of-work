@@ -25,11 +25,13 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    extraHTTPHeaders: process.env.VERCEL_AUTOMATION_BYPASS_SECRET
-      ? {
-          'x-vercel-protection-bypass':
-            process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
-        }
-      : {},
+    extraHTTPHeaders:
+      process.env.VERCEL_AUTOMATION_BYPASS_SECRET &&
+      new URL(baseURL).protocol === 'https:'
+        ? {
+            'x-vercel-protection-bypass':
+              process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+          }
+        : {},
   },
 });

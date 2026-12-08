@@ -14,26 +14,42 @@ const ROLE_EMAIL_VAR: Record<Role, string> = {
 
 const OTP_VAR = 'PRIVY_TEST_OTP';
 
-// Hosts these tests may write to. Production is not on this list. Add a
-// preview host for one run with E2E_ALLOW_HOSTS=host1,host2.
+// Hosts these tests may write to. Production is not on this list. A host
+// in PRODUCTION_HOST is refused even if it is listed here. Add a preview
+// host for one run with E2E_ALLOW_HOSTS=host1,host2.
 const BUILT_IN_HOSTS = [
   'cf-future-of-work.vercel.app',
   'localhost',
   '127.0.0.1',
 ];
 
+const splitHostList = (raw: string | undefined): string[] =>
+  (raw ?? '')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter((host) => host.length > 0);
+
 export function targetBaseUrl(): string {
   return process.env.E2E_BASE_URL?.trim() || DEFAULT_BASE_URL;
 }
 
 export function assertAllowedHost(baseUrl: string): void {
-  const { hostname } = new URL(baseUrl);
-  const extra = (process.env.E2E_ALLOW_HOSTS ?? '')
-    .split(',')
-    .map((host) => host.trim().toLowerCase())
-    .filter((host) => host.length > 0);
+  const url = new URL(baseUrl);
+  const hostname = url.hostname.toLowerCase();
+  const loopback = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (url.protocol !== 'https:' && !loopback) {
+    throw new Error(
+      `Refusing to run against ${url.origin}. These journeys use https, or http on localhost.`,
+    );
+  }
+  if (splitHostList(process.env.PRODUCTION_HOST).includes(hostname)) {
+    throw new Error(
+      `Refusing to run against ${hostname}. PRODUCTION_HOST names this host as production.`,
+    );
+  }
+  const extra = splitHostList(process.env.E2E_ALLOW_HOSTS);
   const allowed = new Set([...BUILT_IN_HOSTS, ...extra]);
-  if (!allowed.has(hostname.toLowerCase())) {
+  if (!allowed.has(hostname)) {
     throw new Error(
       `Refusing to run against ${hostname}. These journeys write synthetic data and run on develop or a preview only. Set E2E_ALLOW_HOSTS to add a non-production host.`,
     );

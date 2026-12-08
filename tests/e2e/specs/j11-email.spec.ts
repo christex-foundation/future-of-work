@@ -23,9 +23,9 @@ test.describe('J11 emails and unsubscribe', () => {
   }) => {
     const response = await talentPage.request.post(
       '/api/user/update-email-settings',
-      { data: { category: 'productAndFeatureUpdates', active: true } },
+      { data: { categories: ['productAndNewsletter'] } },
     );
-    expect([200, 400]).toContain(response.status());
+    expect(response.status()).toBe(200);
   });
 
   // Outside production the app captures mail and logs only the template

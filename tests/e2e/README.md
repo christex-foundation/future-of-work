@@ -12,7 +12,7 @@ pnpm e2e -g @public               # no Privy login needed
 pnpm e2e tests/e2e/specs/security-headers.spec.ts
 ```
 
-`E2E_BASE_URL` points the run at another host. The run refuses any host that is not on the list in `tests/e2e/support/env.ts`. Add a preview host for one run with `E2E_ALLOW_HOSTS`.
+`E2E_BASE_URL` points the run at another host. The run refuses any host that is not on the list in `tests/e2e/support/env.ts`, any host listed in `PRODUCTION_HOST`, and any non-https origin that is not localhost. Add a preview host for one run with `E2E_ALLOW_HOSTS`. The protection-bypass header is sent only over https.
 
 ## Environment variables
 
@@ -21,7 +21,8 @@ Names only. Never commit values.
 | Name | Used for |
 | --- | --- |
 | `E2E_BASE_URL` | Target. Defaults to the develop URL above. |
-| `E2E_ALLOW_HOSTS` | Extra non-production hosts, comma separated. |
+| `E2E_ALLOW_HOSTS` | Extra non-production hosts, comma separated. A host listed in `PRODUCTION_HOST` is refused even if it appears here or on the built-in list. |
+| `PRODUCTION_HOST` | Production hostnames, comma separated. The run refuses these. |
 | `E2E_REQUIRE_AUTH` | `1` makes a missing Privy login fail the test instead of skipping it with a `blocked:` reason. |
 | `PRIVY_TEST_OTP` | The fixed code of the Privy test accounts. |
 | `PRIVY_TEST_TALENT_EMAIL` | Talent login. Must be linked to `qa-talent-1` in the seed. |
@@ -35,7 +36,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 
 - `specs/jNN-*.spec.ts` is one journey. A test tagged `@public` needs no login.
 - `specs/security-headers.spec.ts` is the single header check: security headers, CSP, CORS, cache classes, function region and staging identity on a page, an API route and a static asset.
-- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and reuses the state for 25 minutes. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs.
+- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs.
 - `test.fixme` marks a criterion that has no fixture or no route yet. The reason is in the comment above it.
 
 ## What the tests write

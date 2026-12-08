@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // J1 Sign in by emailed code and complete the talent profile.
 // F-01, F-03, F-13.
-import { accountFor } from '../support/env';
+import { accountFor, authIsRequired } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { submitWrongCode } from '../support/session';
 
@@ -26,11 +26,14 @@ test.describe('J1 sign in and profile', () => {
 
   test('a wrong code is refused with a plain message', async ({ page }) => {
     const account = accountFor('talent');
-    test.skip(
-      account === undefined,
-      'blocked: set PRIVY_TEST_TALENT_EMAIL and PRIVY_TEST_OTP',
-    );
     if (account === undefined) {
+      if (authIsRequired()) {
+        throw new Error('Privy test login for talent is not configured');
+      }
+      test.skip(
+        true,
+        'blocked: set PRIVY_TEST_TALENT_EMAIL and PRIVY_TEST_OTP',
+      );
       return;
     }
     await submitWrongCode(page, account);
