@@ -24,7 +24,7 @@ Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/futu
 | [runbooks/restore-staging.md](runbooks/restore-staging.md) | Restore the staging database |
 | [runbooks/portability-staging.md](runbooks/portability-staging.md) | Dump staging and restore it onto local Postgres 17 |
 | [runbooks/rollback-staging.md](runbooks/rollback-staging.md) | Roll back a staging deployment |
-| [yagni-cuts.md](yagni-cuts.md) | Agreed hour cuts. ToR and bid requirements stay. |
+| [yagni-cuts.md](yagni-cuts.md) | Agreed YAGNI cuts. ToR and bid requirements stay. |
 | [adr/](adr/) | Architecture decision records |
 | [fork-and-upstream-sync.md](fork-and-upstream-sync.md) | Fork strategy from ADR-0002 |
 

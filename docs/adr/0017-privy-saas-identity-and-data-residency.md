@@ -18,7 +18,7 @@ ADR-0006 keeps Privy. Privy is a hosted service run by a US-based company. Every
 ## Considered options
 
 1. Accept Privy, disclose it in the change notice, minimise data sent, get MoCTI's written risk acceptance (recommended)
-2. Replace Privy with self-hosted auth now (about 130 hours of auth work plus tests; rejected by David for now)
+2. Replace Privy with self-hosted auth now (a large auth rewrite plus tests; rejected by David for now)
 3. Accept Privy for the beta only, with a committed exit plan before week-30 acceptance
 
 ## Decision outcome

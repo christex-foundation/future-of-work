@@ -34,8 +34,6 @@ Option 2.
 - **No-PII rule**: only public course content goes to the CDN bucket. CVs, certificates, logos and every database row stay on MoCTI infrastructure; the standby copies are encrypted and the key is held by MoCTI outside the cloud account. Provider and region are agreed with MoCTI in writing.
 - Rejected: active-active / live replication (two writable sites, conflict handling and network dependencies far beyond a 300-user beta); Kubernetes; Docker in production (Compose stays for local dev).
 
-Hours (provisional, on top of OPS-03): CDN and object storage 8, content pipeline upload 6, offline download test against the CDN 6, warm standby 10, restore drill and failover runbook 10. **Total 40 hours.**
-
 ### Consequences
 
 - Good: a real recovery path; hubs pull media from a CDN edge instead of the DC uplink; still simple (no replication, no orchestration).
