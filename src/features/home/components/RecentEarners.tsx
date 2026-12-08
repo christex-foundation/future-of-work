@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import MdArrowForward from '@/components/icons/MdArrowForward';
 import { TokenIcon } from '@/components/ui/token-icon';
-import { type User } from '@/interface/user';
+import type { User } from '@/interface/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { getURL } from '@/utils/validUrl';
 

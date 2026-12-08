@@ -1,7 +1,7 @@
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { cn } from '@/utils/cn';
 
-import { type ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
+import type { ProUpgradeFlowSource } from '@/features/pro/state/pro-upgrade-flow';
 
 import { RandomArrow } from './RandomArrow';
 

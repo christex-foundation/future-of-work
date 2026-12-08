@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
+import type { BountiesFindManyArgs } from '@/prisma/models/Bounties';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';

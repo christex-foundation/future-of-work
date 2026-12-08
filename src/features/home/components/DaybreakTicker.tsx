@@ -1,4 +1,4 @@
-import { type EarnBounty } from '@/features/home/types/earn-board';
+import type { EarnBounty } from '@/features/home/types/earn-board';
 
 /**
  * "Live now" activity ticker band for the /earn board.

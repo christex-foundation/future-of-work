@@ -13,13 +13,8 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { cn } from '@/utils/cn';
 
 import { CategoryPill } from '@/features/listings/components/CategoryPill';
-
-import {
-  type SearchSkills,
-  type SearchStatus,
-  skillsData,
-  statusData,
-} from '../constants/schema';
+import type { SearchSkills, SearchStatus } from '../constants/schema';
+import { skillsData, statusData } from '../constants/schema';
 
 interface DropdownFilterProps {
   activeStatus: SearchStatus[];

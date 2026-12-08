@@ -17,8 +17,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { type Token, useTokenList } from '@/constants/tokenList';
-import { type SubmissionWithUser } from '@/interface/submission';
+import type { Token } from '@/constants/tokenList';
+import { useTokenList } from '@/constants/tokenList';
+import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -28,14 +29,13 @@ import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
 import { BONUS_REWARD_POSITION } from '@/features/listing-builder/constants';
 import { calculateTotalPrizes } from '@/features/listing-builder/utils/rewards';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import { submissionsQuery } from '@/features/sponsor-dashboard/queries/submissions';
-
-import {
-  type ValidatePaymentResult,
-  type VerifyPaymentsFormData,
-  verifyPaymentsSchema,
+import type {
+  ValidatePaymentResult,
+  VerifyPaymentsFormData,
 } from '../../types';
+import { verifyPaymentsSchema } from '../../types';
 
 interface VerifyPaymentModalProps {
   isOpen: boolean;

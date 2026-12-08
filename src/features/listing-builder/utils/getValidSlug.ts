@@ -5,7 +5,7 @@ import slugify from 'slugify';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
-import { type BountiesGetPayload } from '@/prisma/models/Bounties';
+import type { BountiesGetPayload } from '@/prisma/models/Bounties';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { fetchSlugCheck } from '../queries/slug-check';

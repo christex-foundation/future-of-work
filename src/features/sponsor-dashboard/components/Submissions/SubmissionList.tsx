@@ -1,21 +1,22 @@
 import { useAtom } from 'jotai';
 import debounce from 'lodash.debounce';
 import { Search } from 'lucide-react';
-import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/status-pill';
 import type { SubmissionWithUser } from '@/interface/submission';
-import { type SubmissionLabels } from '@/prisma/enums';
+import type { SubmissionLabels } from '@/prisma/enums';
 import { cn } from '@/utils/cn';
 import { dayjs } from '@/utils/dayjs';
 import { getRankLabels } from '@/utils/rank';
 
-import {
-  type BountySubmissionAi,
-  type Listing,
-  type ProjectApplicationAi,
+import type {
+  BountySubmissionAi,
+  Listing,
+  ProjectApplicationAi,
 } from '@/features/listings/types';
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 

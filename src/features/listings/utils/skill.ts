@@ -1,8 +1,5 @@
-import {
-  type ParentSkills,
-  skillSubSkillMap,
-  type SubSkillsType,
-} from '@/interface/skills';
+import type { ParentSkills, SubSkillsType } from '@/interface/skills';
+import { skillSubSkillMap } from '@/interface/skills';
 
 /**
  * Generates a URL-friendly slug from a skill name

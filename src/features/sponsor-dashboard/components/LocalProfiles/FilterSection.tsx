@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { ChevronDown, Download, Search } from 'lucide-react';
-import React from 'react';
+import type React from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';

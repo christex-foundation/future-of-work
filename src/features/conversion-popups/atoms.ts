@@ -1,6 +1,6 @@
 import { atom } from 'jotai';
 
-import { type TimeoutHandle } from '@/hooks/use-timeout';
+import type { TimeoutHandle } from '@/hooks/use-timeout';
 
 // Master switch for the auto-opening conversion/login popups shown to
 // signed-out visitors. Disabled for now so the app can be browsed without

@@ -4,16 +4,13 @@ import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type InputJsonValue } from '@/prisma/internal/prismaNamespace';
-import { type BountiesUncheckedCreateInput } from '@/prisma/models/Bounties';
+import type { InputJsonValue } from '@/prisma/internal/prismaNamespace';
+import type { BountiesUncheckedCreateInput } from '@/prisma/models/Bounties';
 import { canonicalizeRegionValue } from '@/utils/canonicalRegion';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { safeStringify } from '@/utils/safeStringify';
-
-import {
-  type ListingWithSponsor,
-  validateListingSponsorAuth,
-} from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
 import { validateSession } from '@/features/auth/utils/getSponsorSession';
 import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';

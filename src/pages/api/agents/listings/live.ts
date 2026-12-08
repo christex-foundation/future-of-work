@@ -2,9 +2,9 @@ import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
+import type { BountiesFindManyArgs } from '@/prisma/models/Bounties';
 
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';

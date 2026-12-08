@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * Hand-drawn SVG illustrations for the "Browse Templates" picker, keyed by the

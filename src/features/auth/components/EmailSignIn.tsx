@@ -2,7 +2,8 @@ import { useLoginWithEmail } from '@privy-io/react-auth';
 import { useSetAtom } from 'jotai';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

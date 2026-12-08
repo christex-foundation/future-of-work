@@ -4,7 +4,8 @@ import { Cross2Icon } from '@radix-ui/react-icons';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import localFont from 'next/font/local';
-import { type CSSProperties, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 
 import FaCheck from '@/components/icons/FaCheck';
 import FaXTwitter from '@/components/icons/FaXTwitter';

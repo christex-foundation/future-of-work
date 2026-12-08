@@ -9,13 +9,12 @@ import type { User } from '@/interface/user';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-
-import {
-  type ProUpgradeFlowSource,
-  type ProUpgradeOriginRect,
-  type ProUpgradeViewport,
-  useProUpgradeFlow,
+import type {
+  ProUpgradeFlowSource,
+  ProUpgradeOriginRect,
+  ProUpgradeViewport,
 } from '@/features/pro/state/pro-upgrade-flow';
+import { useProUpgradeFlow } from '@/features/pro/state/pro-upgrade-flow';
 
 interface ProUpgradeButtonProps {
   readonly origin: ProUpgradeFlowSource;

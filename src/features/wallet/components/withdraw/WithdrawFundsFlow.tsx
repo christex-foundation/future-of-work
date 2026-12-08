@@ -8,7 +8,8 @@ import {
   TOKEN_PROGRAM_ADDRESS,
 } from '@solana-program/token';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
-import { address, type Signature } from '@solana/kit';
+import type { Signature } from '@solana/kit';
+import { address } from '@solana/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import bs58 from 'bs58';
@@ -22,15 +23,13 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { classifySolanaError } from '@/utils/solanaTransactionHelpers';
 
-import { type TokenAsset } from '../../types/TokenAsset';
-import { type TxData } from '../../types/TxData';
-import { type DrawerView } from '../../types/WalletTypes';
+import type { TokenAsset } from '../../types/TokenAsset';
+import type { TxData } from '../../types/TxData';
+import type { DrawerView } from '../../types/WalletTypes';
 import { fetchTokenUSDValue } from '../../utils/fetchTokenUSDValue';
 import { getRpc } from '../../utils/getConnection';
-import {
-  type WithdrawFormData,
-  withdrawFormSchema,
-} from '../../utils/withdrawFormSchema';
+import type { WithdrawFormData } from '../../utils/withdrawFormSchema';
+import { withdrawFormSchema } from '../../utils/withdrawFormSchema';
 import { ATAConfirmation } from './ATAConfirmation';
 import { TransactionDetails } from './TransactionDetails';
 import { WithdrawForm } from './WithdrawForm';

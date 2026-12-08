@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { type unfurl } from 'unfurl.js';
+import type { unfurl } from 'unfurl.js';
 
 import { api } from '@/lib/api';
 

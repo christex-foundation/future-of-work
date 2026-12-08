@@ -1,10 +1,6 @@
-import { type z } from 'zod';
-
-import {
-  type ParentSkills,
-  type skillsArraySchema,
-  skillSubSkillMap,
-} from '@/interface/skills';
+import type { z } from 'zod';
+import type { ParentSkills, skillsArraySchema } from '@/interface/skills';
+import { skillSubSkillMap } from '@/interface/skills';
 import {
   userIdsWithParentSkills,
   userIdsWithSubskills,

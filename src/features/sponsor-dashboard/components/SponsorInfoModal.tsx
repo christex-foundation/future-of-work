@@ -15,10 +15,8 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
 import { SocialInput } from '@/features/social/components/SocialInput';
-import {
-  type UserSponsorDetails,
-  userSponsorDetailsSchema,
-} from '@/features/sponsor/utils/sponsorFormSchema';
+import type { UserSponsorDetails } from '@/features/sponsor/utils/sponsorFormSchema';
+import { userSponsorDetailsSchema } from '@/features/sponsor/utils/sponsorFormSchema';
 import { useUsernameValidation } from '@/features/talent/utils/useUsernameValidation';
 
 export const SponsorInfoModal = ({

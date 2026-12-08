@@ -1,7 +1,7 @@
-import { type ClassValue } from 'clsx';
+import type { ClassValue } from 'clsx';
 import { useWatch } from 'react-hook-form';
-
-import { type Token, useToken } from '@/constants/tokenList';
+import type { Token } from '@/constants/tokenList';
+import { useToken } from '@/constants/tokenList';
 import { cn } from '@/utils/cn';
 
 import { useListingForm } from '../../../../hooks';

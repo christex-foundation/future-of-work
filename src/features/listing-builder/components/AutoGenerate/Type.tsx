@@ -19,7 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from '@/components/ui/select';
-import { type BountyType } from '@/generated/prisma/enums';
+import type { BountyType } from '@/generated/prisma/enums';
 import { BountyIcon } from '@/svg/bounty-icon';
 import { ProjectIcon } from '@/svg/project-icon';
 

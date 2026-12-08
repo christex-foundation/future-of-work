@@ -13,7 +13,7 @@ import {
   getCombinedRegion,
   getParentRegions,
 } from '@/features/listings/utils/region';
-import { type ListingSearch } from '@/features/search/types';
+import type { ListingSearch } from '@/features/search/types';
 
 // GOTTA SAVE FROM SQL INJECTION
 function checkInvalidItems(obj: object, arr: string[]): boolean {

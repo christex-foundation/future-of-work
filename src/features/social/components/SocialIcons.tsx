@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import React from 'react';
+import type React from 'react';
 
 import FaGithub from '@/components/icons/FaGithub';
 import FaGlobe from '@/components/icons/FaGlobe';
 import FaLinkedin from '@/components/icons/FaLinkedin';
 import FaTelegram from '@/components/icons/FaTelegram';
 import FaXTwitter from '@/components/icons/FaXTwitter';
-import { type IconType } from '@/components/icons/helpers/GenIcon';
+import type { IconType } from '@/components/icons/helpers/GenIcon';
 import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 

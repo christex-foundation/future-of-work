@@ -23,7 +23,7 @@ import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
-import { type RowType, type SKILL } from '../types';
+import type { RowType, SKILL } from '../types';
 import { getSubskills, skillCategories } from '../utils';
 
 const headCls =

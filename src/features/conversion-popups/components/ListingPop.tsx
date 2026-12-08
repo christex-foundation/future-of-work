@@ -25,7 +25,7 @@ import { useServerTimeSync } from '@/hooks/use-server-time';
 import { useTimeout } from '@/hooks/use-timeout';
 import { roundToNearestTenth } from '@/utils/number';
 
-import { type Listing } from '@/features/listings/types';
+import type { Listing } from '@/features/listings/types';
 import { isDeadlineOver } from '@/features/listings/utils/deadline';
 import { bountySnackbarAtom } from '@/features/navbar/components/BountySnackbar';
 

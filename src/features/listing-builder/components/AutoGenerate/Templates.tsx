@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type BountyType } from '@/generated/prisma/enums';
+import type { BountyType } from '@/generated/prisma/enums';
 
 import { BountyTemplates, ProjectTemplates } from './template-prompts';
 

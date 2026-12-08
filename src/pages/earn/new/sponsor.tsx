@@ -5,7 +5,8 @@ import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -19,10 +20,10 @@ import { cn } from '@/utils/cn';
 import { SignIn } from '@/features/auth/components/SignIn';
 import { useSlugValidation } from '@/features/sponsor/hooks/useSlugValidation';
 import { useSponsorNameValidation } from '@/features/sponsor/hooks/useSponsorNameValidation';
+import type { SponsorFormValues } from '@/features/sponsor/utils/sponsorFormSchema';
 import {
   shouldUpdateUser,
   sponsorFormSchema,
-  type SponsorFormValues,
   transformFormToApiData,
 } from '@/features/sponsor/utils/sponsorFormSchema';
 import { SLIndustryList, ONBOARDING_KEY } from '@/features/talent/constants';

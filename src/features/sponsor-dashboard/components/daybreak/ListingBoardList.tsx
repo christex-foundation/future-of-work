@@ -26,7 +26,7 @@ import { dayjs } from '@/utils/dayjs';
 import { getURL } from '@/utils/validUrl';
 
 import { isListingEditable } from '@/features/listing-builder/utils/isListingEditable';
-import { type ListingWithSubmissions } from '@/features/listings/types';
+import type { ListingWithSubmissions } from '@/features/listings/types';
 import {
   getListingStatus,
   getListingTypeLabel,

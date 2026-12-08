@@ -5,10 +5,11 @@ import { Lock, Pencil, PencilLine, Plus, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import GoHome from '@/components/icons/GoHome';
-import { type IconType } from '@/components/icons/helpers/GenIcon';
+import type { IconType } from '@/components/icons/helpers/GenIcon';
 import MdOutlineChatBubbleOutline from '@/components/icons/MdOutlineChatBubbleOutline';
 import RiUserSettingsLine from '@/components/icons/RiUserSettingsLine';
 import { EntityNameModal } from '@/components/modals/EntityNameModal';

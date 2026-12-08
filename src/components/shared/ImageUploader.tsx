@@ -1,13 +1,8 @@
 'use client';
 
 import { ImagePlus, Loader2, X } from 'lucide-react';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import RxUpload from '@/components/icons/RxUpload';
@@ -28,11 +23,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { useImageUpload } from '@/hooks/use-image-upload';
-import {
-  type ImageSource,
-  MAX_FILE_SIZE,
-  type UploadResult,
-} from '@/lib/image-upload/client';
+import type { ImageSource, UploadResult } from '@/lib/image-upload/client';
+import { MAX_FILE_SIZE } from '@/lib/image-upload/client';
 import { cn } from '@/utils/cn';
 
 type ImageUploaderVariant = 'default' | 'avatar' | 'banner';

@@ -4,7 +4,7 @@ import { resolveAgentCommentTargetByRefId } from '@/lib/server/data/agent-commen
 import logger from '@/lib/server/log';
 import { safeStringify } from '@/utils/safeStringify';
 
-import { type NextApiRequestWithAgent } from '@/features/auth/types';
+import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
 import { fetchComments } from '@/features/comments/utils/fetchComments';
 

@@ -1,10 +1,10 @@
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { type SponsorsModel } from '@/prisma/models/Sponsors';
-import { type UserModel } from '@/prisma/models/User';
+import type { SponsorsModel } from '@/prisma/models/Sponsors';
+import type { UserModel } from '@/prisma/models/User';
 import { dayjs } from '@/utils/dayjs';
 
-import { type ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
+import type { ListingWithSponsor } from '@/features/auth/utils/checkListingSponsorAuth';
 
 interface SponsorVerificationResult {
   isVerifying: boolean;

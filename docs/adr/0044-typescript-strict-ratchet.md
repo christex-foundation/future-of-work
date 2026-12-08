@@ -30,7 +30,7 @@ Option 1 does not fit for `exactOptionalPropertyTypes` (323 errors on `develop` 
 
 Option 2.
 
-`noImplicitOverride` and `verbatimModuleSyntax` are on. Measured error count for both was 0. Inline `import { type T }` already satisfies `verbatimModuleSyntax`, so this PR does not rewrite imports to top-level `import type`.
+`noImplicitOverride` and `verbatimModuleSyntax` are on. Measured `tsc` error count for both was 0. Vitest still evaluates `import { type T }` as a runtime import when `verbatimModuleSyntax` is on, which pulls modules that test mocks do not construct. Biome `useImportType` is an error with `style: separatedType`. `biome check --write --only=lint/style/useImportType` rewrites those imports to `import type { T }`, which is erased.
 
 `exactOptionalPropertyTypes` stays off. Measured error count: **323**. The same ratchet tracks that count by running `tsc --noEmit --pretty false --exactOptionalPropertyTypes`. Enable the flag in a later PR when the count is 0.
 

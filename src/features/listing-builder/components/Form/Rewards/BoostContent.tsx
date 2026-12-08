@@ -26,8 +26,8 @@ import {
   featuredAvailabilityQuery,
   tokenUsdValueQuery,
 } from '../Boost/queries';
+import type { BoostStep } from '../Boost/utils';
 import {
-  type BoostStep,
   buildAnchorMap,
   computeEstimatedUsdValue,
   getDollarAmountForStep,

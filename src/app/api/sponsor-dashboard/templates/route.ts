@@ -1,11 +1,12 @@
 import { headers } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import type { BountyType } from '@/prisma/enums';
-import { type BountiesTemplatesGetPayload } from '@/prisma/models';
+import type { BountiesTemplatesGetPayload } from '@/prisma/models';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { validateSession } from '@/features/auth/utils/getSponsorSession';

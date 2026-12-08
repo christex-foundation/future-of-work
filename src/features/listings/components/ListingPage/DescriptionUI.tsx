@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import parse, {
-  domToReact,
-  type HTMLReactParserOptions,
-} from 'html-react-parser';
+import parse from 'html-react-parser';
+import type { HTMLReactParserOptions } from 'html-react-parser';
+import { domToReact } from 'html-react-parser';
 import { ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -10,7 +9,7 @@ import SuperteamIcon from '@/components/icons/SuperteamIcon';
 import { useExternalLinkDialog } from '@/components/shared/ExternalLinkDialogProvider';
 import { Button } from '@/components/ui/button';
 import { CircularProgress } from '@/components/ui/progress';
-import { type BountyType } from '@/generated/prisma/enums';
+import type { BountyType } from '@/generated/prisma/enums';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { domPurify } from '@/lib/domPurify';
 import { useUser } from '@/store/user';

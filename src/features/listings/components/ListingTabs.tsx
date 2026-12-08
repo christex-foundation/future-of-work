@@ -1,6 +1,6 @@
 import { cn } from '@/utils/cn';
 
-import { type ListingTab } from '../hooks/useListings';
+import type { ListingTab } from '../hooks/useListings';
 
 const TABS = [
   { id: 'all', title: 'All', posthog: 'all_listings' },

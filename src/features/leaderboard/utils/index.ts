@@ -1,4 +1,4 @@
-import { type SKILL } from '../types';
+import type { SKILL } from '../types';
 
 export function getSubskills(
   skillsArray: { skills: string; subskills: string[] }[] | null,

@@ -1,5 +1,7 @@
 import { Check, ChevronsUpDown, Earth } from 'lucide-react';
-import React, { type JSX, useMemo } from 'react';
+import React from 'react';
+import type { JSX } from 'react';
+import { useMemo } from 'react';
 
 import { UserFlag } from '@/components/shared/UserFlag';
 import { Button } from '@/components/ui/button';

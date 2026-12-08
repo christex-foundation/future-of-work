@@ -21,9 +21,9 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { useUser } from '@/store/user';
 
 import { isCreateListingAllowedQuery } from '@/features/listing-builder/queries/is-create-allowed';
+import type { BriefSection } from '@/features/listing-builder/utils/brief';
 import {
   analyzeBrief,
-  type BriefSection,
   missingBriefSections,
 } from '@/features/listing-builder/utils/brief';
 

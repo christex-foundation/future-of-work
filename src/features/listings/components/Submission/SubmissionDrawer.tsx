@@ -4,16 +4,11 @@ import axios from 'axios';
 import { Loader2, Lock, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { type z } from 'zod';
+import type { z } from 'zod';
 
 import { RichEditor } from '@/components/shared/RichEditor';
 import { Button } from '@/components/ui/button';
@@ -37,7 +32,7 @@ import { SocialInput } from '@/features/social/components/SocialInput';
 
 import { submissionCountQuery } from '../../queries/submission-count';
 import { userSubmissionQuery } from '../../queries/user-submission-status';
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { submissionSchema } from '../../utils/submissionFormSchema';
 import { SubmissionTerms } from './SubmissionTerms';
 

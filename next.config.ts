@@ -1,4 +1,4 @@
-import { type NextConfig } from 'next';
+import type { NextConfig } from 'next';
 
 import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
 import { baselineSecurityHeaders } from './src/lib/security-headers';

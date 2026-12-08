@@ -28,7 +28,7 @@ import { X } from '@/svg/socials/x';
 import { cn } from '@/utils/cn';
 import { getURL } from '@/utils/validUrl';
 
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 
 export function ShareListing({
   listing,

@@ -21,13 +21,11 @@ import { cn } from '@/utils/cn';
 
 import { SignIn } from '@/features/auth/components/SignIn';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
-import { socials, type SocialType } from '@/features/social/utils/constants';
+import type { SocialType } from '@/features/social/utils/constants';
+import { socials } from '@/features/social/utils/constants';
 import { usernameRandomQuery } from '@/features/talent/queries/random-username';
-import {
-  type NewTalentFormData,
-  newTalentSchema,
-  socialSuperRefine,
-} from '@/features/talent/schema';
+import type { NewTalentFormData } from '@/features/talent/schema';
+import { newTalentSchema, socialSuperRefine } from '@/features/talent/schema';
 import { hasDevSkills } from '@/features/talent/utils/skills';
 import { useUsernameValidation } from '@/features/talent/utils/useUsernameValidation';
 

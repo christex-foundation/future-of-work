@@ -1,15 +1,15 @@
 import type { z } from 'zod';
 
-import { type JsonValue } from '@/prisma/internal/prismaNamespace';
-import {
-  type BountiesOrderByWithRelationInput,
-  type BountiesWhereInput,
+import type { JsonValue } from '@/prisma/internal/prismaNamespace';
+import type {
+  BountiesOrderByWithRelationInput,
+  BountiesWhereInput,
 } from '@/prisma/models/Bounties';
 
-import {
-  type ListingCategorySchema,
-  type ListingStatusSchema,
-  type QueryParamsSchema,
+import type {
+  ListingCategorySchema,
+  ListingStatusSchema,
+  QueryParamsSchema,
 } from '@/features/listings/constants/schema';
 
 import {

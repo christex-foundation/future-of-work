@@ -7,13 +7,13 @@ import { LocalImage } from '@/components/ui/local-image';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { useServerTimeSync } from '@/hooks/use-server-time';
-import { type SponsorType } from '@/interface/sponsor';
+import type { SponsorType } from '@/interface/sponsor';
 import { useUser } from '@/store/user';
 import { timeAgoShort } from '@/utils/timeAgo';
 
 import { BoostButton } from '@/features/listing-builder/components/Form/Boost/BoostButton';
 
-import { type Listing } from '../../types';
+import type { Listing } from '../../types';
 import { BookmarkListing } from './BookmarkListing';
 import { ListingTabLink } from './ListingTabLink';
 import { SecondaryOptions } from './SecondaryOptions';

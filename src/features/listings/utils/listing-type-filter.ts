@@ -1,4 +1,4 @@
-import { type BountyType } from '@/prisma/enums';
+import type { BountyType } from '@/prisma/enums';
 
 type LiveListingType = BountyType | { in: Array<'bounty' | 'project'> };
 

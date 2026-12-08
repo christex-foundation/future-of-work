@@ -1,4 +1,5 @@
-import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
+import type { RefObject } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 
 const DEFAULT_RECT: DOMRect = {
   top: 0,

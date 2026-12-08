@@ -1,5 +1,6 @@
 import { InfoCircledIcon, TrashIcon } from '@radix-ui/react-icons';
-import { type NodeViewProps, NodeViewWrapper } from '@tiptap/react';
+import type { NodeViewProps } from '@tiptap/react';
+import { NodeViewWrapper } from '@tiptap/react';
 import * as React from 'react';
 import { Controlled as ControlledZoom } from 'react-medium-image-zoom';
 
@@ -7,10 +8,8 @@ import { cn } from '@/utils/cn';
 
 import { Spinner } from '../../../components/spinner';
 import { blobUrlToBase64, randomId } from '../../../utils';
-import {
-  type ElementDimensions,
-  useDragResize,
-} from '../hooks/use-drag-resize';
+import type { ElementDimensions } from '../hooks/use-drag-resize';
+import { useDragResize } from '../hooks/use-drag-resize';
 import { useImageActions } from '../hooks/use-image-actions';
 import type { UploadReturnType } from '../image';
 import { ActionButton, ActionWrapper, ImageActions } from './image-actions';

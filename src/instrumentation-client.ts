@@ -1,4 +1,5 @@
-import posthog, { type PostHogInterface } from 'posthog-js';
+import posthog from 'posthog-js';
+import type { PostHogInterface } from 'posthog-js';
 
 import { getURL } from './utils/validUrl';
 

@@ -22,11 +22,8 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
-import {
-  type NewTalentFormData,
-  newTalentSchema,
-  socialSuperRefine,
-} from '@/features/talent/schema';
+import type { NewTalentFormData } from '@/features/talent/schema';
+import { newTalentSchema, socialSuperRefine } from '@/features/talent/schema';
 
 import { LocationField } from './fields/Location';
 import { SkillsField } from './fields/Skills';

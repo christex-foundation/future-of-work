@@ -4,14 +4,8 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import {
-  type JSX,
-  memo,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import type { JSX, ReactNode } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 
 import { EmptySection } from '@/components/shared/EmptySection';
 import { JsonLd } from '@/components/shared/JsonLd';
