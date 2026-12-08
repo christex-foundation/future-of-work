@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { findPublishedListingOg } from '@/lib/server/data/listing-og';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { getTokenIcon } from '@/server/tokenList';
@@ -12,6 +13,12 @@ import {
   ogFallbackImageResponse,
 } from '@/utils/ogHelpers';
 import { getURL } from '@/utils/validUrl';
+
+const QUERY_OG_CACHE = 'no-store';
+// Published listing share cards are user-agnostic: listing id in, PNG
+// out, no session. Query-param and fallback responses stay no-store.
+const PUBLISHED_LISTING_OG_CACHE =
+  'public, s-maxage=60, stale-while-revalidate=600';
 
 const DYNAMIC_OG_LISTING_PATH = '/api/dynamic-og/listing';
 if (!PUBLIC_ROUTES.has(DYNAMIC_OG_LISTING_PATH)) {
@@ -31,8 +38,18 @@ export async function GET(request: Request): Promise<Response> {
     const getParam = (name: any, processFn = (x: any) => x) =>
       searchParams.has(name) ? processFn(searchParams.get(name)) : null;
 
-    const title = getParam('title', (x) => formatString(x, 100));
-    const type = getParam('type');
+    const listingId = searchParams.get('id');
+    const published =
+      listingId === null ? null : await findPublishedListingOg(listingId);
+    if (listingId !== null && published === null) {
+      return ogFallbackImageResponse();
+    }
+
+    const title =
+      published !== null
+        ? formatString(published.title, 100)
+        : getParam('title', (x) => formatString(x, 100));
+    const type = published !== null ? published.type : getParam('type');
     const resolveAbsoluteUrl = (url: string | null): string | null => {
       if (!url) {
         return null;
@@ -50,16 +67,43 @@ export async function GET(request: Request): Promise<Response> {
     };
 
     const logo = resolveAbsoluteUrl(
-      getParam('logo', (x) => convertToJpegUrl(x)) ||
+      (published !== null
+        ? published.sponsor?.logo
+          ? convertToJpegUrl(published.sponsor.logo)
+          : null
+        : getParam('logo', (x) => convertToJpegUrl(x))) ||
         `${ASSET_URL}/logo/sponsor-logo.png`,
     );
-    const reward = getParam('reward', formatNumber);
-    const minRewardAsk = getParam('minRewardAsk', formatNumber);
-    const maxRewardAsk = getParam('maxRewardAsk', formatNumber);
-    const compensationType = getParam('compensationType', (x) => x) || 'fixed';
-    const sponsor = getParam('sponsor', (x) => formatString(x, 16));
-    const token = getParam('token', (x) => formatString(x, 100));
-    const isSponsorVerified = getParam('isSponsorVerified', (x) => x) || false;
+    const reward =
+      published !== null
+        ? formatNumber(String(published.rewardAmount ?? ''))
+        : getParam('reward', formatNumber);
+    const minRewardAsk =
+      published !== null
+        ? formatNumber(String(published.minRewardAsk ?? ''))
+        : getParam('minRewardAsk', formatNumber);
+    const maxRewardAsk =
+      published !== null
+        ? formatNumber(String(published.maxRewardAsk ?? ''))
+        : getParam('maxRewardAsk', formatNumber);
+    const compensationType =
+      (published !== null
+        ? published.compensationType
+        : getParam('compensationType', (x) => x)) || 'fixed';
+    const sponsor =
+      published !== null
+        ? formatString(published.sponsor?.name ?? '', 16)
+        : getParam('sponsor', (x) => formatString(x, 16));
+    const token =
+      published !== null
+        ? formatString(published.token ?? '', 100)
+        : getParam('token', (x) => formatString(x, 100));
+    const isSponsorVerified =
+      published !== null
+        ? published.sponsor?.isVerified === true
+          ? 'true'
+          : false
+        : getParam('isSponsorVerified', (x) => x) || false;
 
     const allText = `${title || ''}${type || ''}${sponsor || ''}${token || ''}${reward || ''}${minRewardAsk || ''}${maxRewardAsk || ''}`;
 
@@ -274,6 +318,10 @@ export async function GET(request: Request): Promise<Response> {
       {
         width: 1200,
         height: 630,
+        headers: {
+          'Cache-Control':
+            published !== null ? PUBLISHED_LISTING_OG_CACHE : QUERY_OG_CACHE,
+        },
         fonts: [
           { name: 'Medium', data: interMedium, style: 'normal' },
           { name: 'SemiBold', data: interSemiBold, style: 'normal' },

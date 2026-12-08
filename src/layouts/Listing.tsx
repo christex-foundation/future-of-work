@@ -115,34 +115,10 @@ export function ListingPageLayout({
     }
   }, [initialListing, submissionNumber, setBountySnackbar]);
 
-  const encodedTitle = encodeURIComponent(initialListing?.title || '');
   const ogImage = new URL(`${getURL()}api/dynamic-og/listing/`);
-
-  ogImage.searchParams.set('title', encodedTitle);
-  ogImage.searchParams.set(
-    'reward',
-    initialListing?.rewardAmount?.toString() || '',
-  );
-  ogImage.searchParams.set('token', initialListing?.token || '');
-  ogImage.searchParams.set('sponsor', initialListing?.sponsor?.name || '');
-  ogImage.searchParams.set('logo', initialListing?.sponsor?.logo || '');
-  ogImage.searchParams.set('type', initialListing?.type || '');
-  ogImage.searchParams.set(
-    'compensationType',
-    initialListing?.compensationType || '',
-  );
-  ogImage.searchParams.set(
-    'minRewardAsk',
-    initialListing?.minRewardAsk?.toString() || '',
-  );
-  ogImage.searchParams.set(
-    'maxRewardAsk',
-    initialListing?.maxRewardAsk?.toString() || '',
-  );
-  ogImage.searchParams.set(
-    'isSponsorVerified',
-    initialListing?.sponsor?.isVerified?.toString() || 'false',
-  );
+  if (initialListing?.id) {
+    ogImage.searchParams.set('id', initialListing.id);
+  }
 
   const router = useRouter();
   const isSubmissionPage = router.pathname.endsWith('/submission');

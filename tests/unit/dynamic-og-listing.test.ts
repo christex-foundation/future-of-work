@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -106,11 +109,7 @@ describe('GET /api/dynamic-og/listing', () => {
     listingOg.imageCalls = 0;
     prismaMocks.findFirst.mockReset();
     prismaMocks.findFirst.mockImplementation(
-      async ({
-        where,
-      }: {
-        where: { id: string; isPublished?: boolean };
-      }) => {
+      async ({ where }: { where: { id: string; isPublished?: boolean } }) => {
         if (where.id === PUBLISHED_ID && where.isPublished === true) {
           return {
             title: 'QA open bounty',
@@ -139,6 +138,19 @@ describe('GET /api/dynamic-og/listing', () => {
         return null;
       },
     );
+  });
+
+  it('[AC:J12] listing page og:image points at the share-card endpoint by id', () => {
+    const src = readFileSync(
+      path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '../../src/layouts/Listing.tsx',
+      ),
+      'utf8',
+    );
+    expect(src).toContain('api/dynamic-og/listing');
+    expect(src).toContain("searchParams.set('id'");
+    expect(src).not.toContain("searchParams.set('title'");
   });
 
   it('[AC:J12] returns an image for title and type', async () => {
