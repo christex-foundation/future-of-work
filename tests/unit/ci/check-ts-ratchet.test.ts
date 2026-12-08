@@ -60,9 +60,6 @@ const writeTree = (files: Readonly<Record<string, string>>): string => {
   return dir;
 };
 
-const tsIgnore = ['@ts', '-ignore'].join('');
-const tsExpect = ['@ts', '-expect-error'].join('');
-
 const baseline = (counts: Readonly<Record<string, number>>): string =>
   `${JSON.stringify(
     {
@@ -135,10 +132,21 @@ describe('check-ts-ratchet', () => {
     expect(result.stdout).toContain('OK any=1 suppressions=0');
   });
 
+  it('does not count ts-ignore inside strings', () => {
+    const root = writeTree({
+      'scripts/ci/ts-ratchet-baseline.json': baseline({}),
+      'src/copy.ts': 'export const s = "// @ts-ignore leftover";\n',
+    });
+    const result = runChecker(root);
+
+    expect(result.stdout).toBe('OK any=0 suppressions=0\n');
+    expect(result.status).toBe(0);
+  });
+
   it('bans ts-ignore', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
-      'src/bad.ts': `// ${tsIgnore} leftover\nexport const n = 1;\n`,
+      'src/bad.ts': '// @ts-ignore leftover\nexport const n = 1;\n',
     });
     const result = runChecker(root);
 
@@ -149,7 +157,7 @@ describe('check-ts-ratchet', () => {
   it('bans JSDoc ts-ignore that tsc honors', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
-      'src/bad.ts': `/** ${tsIgnore} */\nexport const n = 1;\n`,
+      'src/bad.ts': '/** @ts-ignore */\nexport const n = 1;\n',
     });
     const result = runChecker(root);
 
@@ -160,7 +168,7 @@ describe('check-ts-ratchet', () => {
   it('requires a reason on ts-expect-error', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
-      'src/bad.ts': `// ${tsExpect}\nexport const n = 1;\n`,
+      'src/bad.ts': '// @ts-expect-error\nexport const n = 1;\n',
     });
     const result = runChecker(root);
 
@@ -171,7 +179,7 @@ describe('check-ts-ratchet', () => {
   it('rejects a star-only ts-expect-error reason', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({}),
-      'src/bad.ts': `// ${tsExpect} *\nexport const n = 1;\n`,
+      'src/bad.ts': '// @ts-expect-error *\nexport const n = 1;\n',
     });
     const result = runChecker(root);
 
@@ -182,7 +190,8 @@ describe('check-ts-ratchet', () => {
   it('counts a reasoned ts-expect-error against suppressions', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({ suppressions: 1 }),
-      'src/ok.ts': `// ${tsExpect} Next.js types omit this option\nexport const n = 1;\n`,
+      'src/ok.ts':
+        '// @ts-expect-error Next.js types omit this option\nexport const n = 1;\n',
     });
     const result = runChecker(root);
 

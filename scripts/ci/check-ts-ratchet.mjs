@@ -58,14 +58,14 @@ const walk = (dir, out) => {
   }
 };
 
-const maskCommentsAndStrings = (src) => {
+const mask = (src, maskComments) => {
   let out = '';
   let i = 0;
   const n = src.length;
   while (i < n) {
     const c = src[i];
     const n1 = src[i + 1];
-    if (c === '/' && n1 === '/') {
+    if (maskComments && c === '/' && n1 === '/') {
       out += '  ';
       i += 2;
       while (i < n && src[i] !== '\n') {
@@ -74,7 +74,7 @@ const maskCommentsAndStrings = (src) => {
       }
       continue;
     }
-    if (c === '/' && n1 === '*') {
+    if (maskComments && c === '/' && n1 === '*') {
       out += '  ';
       i += 2;
       while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
@@ -114,13 +114,13 @@ const maskCommentsAndStrings = (src) => {
 };
 
 const countAny = (text) => {
-  const matches = maskCommentsAndStrings(text).match(TYPE_ANY);
+  const matches = mask(text, true).match(TYPE_ANY);
   return matches ? matches.length : 0;
 };
 
 const scanDirectives = (file, text) => {
   let expectError = 0;
-  const lines = text.split(/\n/);
+  const lines = mask(text, false).split(/\n/);
   for (let i = 0; i < lines.length; i += 1) {
     const match = (lines[i] ?? '').match(DIRECTIVE);
     if (!match) continue;
