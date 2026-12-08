@@ -34,6 +34,8 @@ const EVENT_ALLOWLIST = [
   'type',
 ] as const;
 
+const EXTRA_VALUE_ALLOWLIST = new Set<string>();
+
 export const SENTRY_TRACES_SAMPLE_RATE = 0.01;
 
 export type SentryHeaderMap = Record<string, string | undefined>;
@@ -111,6 +113,33 @@ function scrubValue(value: unknown, depth = 0): unknown {
   return scrubQueriesInValue(masked, depth);
 }
 
+function scrubExtra(
+  value: unknown,
+  depth = 0,
+  key: string | undefined = undefined,
+): unknown {
+  if (depth > 6) {
+    return '[truncated]';
+  }
+  if (key !== undefined && EXTRA_VALUE_ALLOWLIST.has(key)) {
+    return scrubValue(value, depth);
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubExtra(item, depth + 1, undefined));
+  }
+  if (value !== null && typeof value === 'object') {
+    const next: Record<string, unknown> = {};
+    for (const [nestedKey, nested] of Object.entries(value)) {
+      next[nestedKey] = scrubExtra(nested, depth + 1, nestedKey);
+    }
+    return next;
+  }
+  return '[redacted]';
+}
+
 function scrubQueriesInValue(value: unknown, depth: number): unknown {
   if (depth > 6) {
     return value;
@@ -158,9 +187,6 @@ function scrubRequest(request: SentryScrubRequest): Record<string, unknown> {
   if (request.headers !== undefined) {
     next.headers = scrubHeaders(request.headers);
   }
-  if (request.data !== undefined) {
-    next.data = scrubValue(request.data);
-  }
   return next;
 }
 
@@ -202,7 +228,7 @@ export function scrubSentryEvent<TEvent extends SentryScrubEvent>(
     next.message = stripUrlQuery(event.message);
   }
   if (event.extra !== undefined) {
-    next.extra = scrubValue(event.extra);
+    next.extra = scrubExtra(event.extra);
   }
   if (event.contexts !== undefined) {
     next.contexts = scrubValue(event.contexts);
