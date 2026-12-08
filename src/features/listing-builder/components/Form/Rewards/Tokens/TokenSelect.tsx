@@ -36,6 +36,7 @@ import {
 import { truncatePublicKey } from '@/utils/truncatePublicKey';
 
 import { useListingForm } from '../../../../hooks';
+import { omitUndefined } from '../../../../utils/omit-undefined';
 import { TokenLabel } from './TokenLabel';
 
 interface JupiterToken {
@@ -65,9 +66,9 @@ function TokenSearchLabel({
   symbol,
   mintAddress,
 }: {
-  icon?: string | null;
+  icon?: string | null | undefined;
   name: string;
-  symbol?: string | null;
+  symbol?: string | null | undefined;
   mintAddress: string;
 }) {
   return (
@@ -274,13 +275,15 @@ export function TokenSelect() {
       control={form?.control}
       render={({ field }) => {
         const localBestRank = filteredTokens[0]
-          ? getTokenSearchRank({
-              query: trimmedSearchValue,
-              name: filteredTokens[0].tokenName,
-              symbol: filteredTokens[0].tokenSymbol,
-              mintAddress: filteredTokens[0].mintAddress,
-              sortOrder: filteredTokens[0].sortOrder,
-            })
+          ? getTokenSearchRank(
+              omitUndefined({
+                query: trimmedSearchValue,
+                name: filteredTokens[0].tokenName,
+                symbol: filteredTokens[0].tokenSymbol,
+                mintAddress: filteredTokens[0].mintAddress,
+                sortOrder: filteredTokens[0].sortOrder,
+              }),
+            )
           : Number.POSITIVE_INFINITY;
         const jupiterBestRank = verifiedJupiterTokens[0]
           ? getTokenSearchRank({
