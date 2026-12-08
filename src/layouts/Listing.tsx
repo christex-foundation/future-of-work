@@ -143,8 +143,7 @@ export function ListingPageLayout({
 
   const isProject = initialListing?.type === 'project';
   const hasRewards =
-    !!initialListing?.rewards &&
-    Object.keys(initialListing.rewards).length > 0;
+    !!initialListing?.rewards && Object.keys(initialListing.rewards).length > 0;
   const showPrizeSplit =
     !isSubmissionPage &&
     !isProject &&
@@ -297,10 +296,13 @@ export function ListingPageLayout({
               <section className="border-t border-[#E6DCC9] py-16">
                 <RelatedListings
                   listingId={initialListing.id}
-                  excludeIds={initialListing.id ? [initialListing.id] : undefined}
+                  excludeIds={
+                    initialListing.id ? [initialListing.id] : undefined
+                  }
                   exclusiveSponsorId={
                     Object.values(exclusiveSponsorData).some(
-                      (sponsor) => sponsor.title === initialListing?.sponsor?.name,
+                      (sponsor) =>
+                        sponsor.title === initialListing?.sponsor?.name,
                     )
                       ? initialListing?.sponsorId
                       : undefined

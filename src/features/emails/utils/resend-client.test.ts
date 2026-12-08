@@ -149,8 +149,9 @@ describe('resend client', () => {
 
   it('returns the support send-error response when the key is unset', async () => {
     const supportAddress = 'person@superteam.fun';
-    const { default: handler } =
-      await import('@/pages/api/email/manual/support');
+    const { default: handler } = await import(
+      '@/pages/api/email/manual/support'
+    );
     const res = {
       statusCode: 0,
       payload: undefined as unknown,
@@ -190,8 +191,9 @@ describe('resend client', () => {
   });
 
   it('returns the welcome sponsor response when the key is unset', async () => {
-    const { default: handler } =
-      await import('@/pages/api/email/manual/welcome-sponsor');
+    const { default: handler } = await import(
+      '@/pages/api/email/manual/welcome-sponsor'
+    );
     const res = {
       statusCode: 0,
       payload: undefined as unknown,
@@ -247,8 +249,9 @@ describe('resend client', () => {
         };
       },
     );
-    const { default: handler } =
-      await import('@/pages/api/sponsor-dashboard/members/invite');
+    const { default: handler } = await import(
+      '@/pages/api/sponsor-dashboard/members/invite'
+    );
     const res = {
       statusCode: 0,
       payload: undefined as unknown,

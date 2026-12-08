@@ -59,8 +59,12 @@ describe('delete paths under real foreign keys', () => {
       response as unknown as NextApiResponse,
     );
     expect(response.statusCode || 200).toBe(200);
-    expect(await prisma.comment.findUnique({ where: { id: parent.id } })).toBeNull();
-    expect(await prisma.comment.findUnique({ where: { id: reply.id } })).toBeNull();
+    expect(
+      await prisma.comment.findUnique({ where: { id: parent.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.comment.findUnique({ where: { id: reply.id } }),
+    ).toBeNull();
   });
 
   it('deletes proof of work and leaves comments on that refId', async () => {
@@ -84,7 +88,9 @@ describe('delete paths under real foreign keys', () => {
       },
     });
     await prisma.poW.delete({ where: { id: pow.id } });
-    const leftover = await prisma.comment.findUnique({ where: { id: comment.id } });
+    const leftover = await prisma.comment.findUnique({
+      where: { id: comment.id },
+    });
     expect(leftover).toBeTruthy();
     expect(leftover?.refId).toBe(pow.id);
   });
@@ -108,7 +114,9 @@ describe('delete paths under real foreign keys', () => {
       },
     });
     await prisma.scouts.delete({ where: { id: scout.id } });
-    expect(await prisma.scouts.findUnique({ where: { id: scout.id } })).toBeNull();
+    expect(
+      await prisma.scouts.findUnique({ where: { id: scout.id } }),
+    ).toBeNull();
 
     const invite = await prisma.userInvites.create({
       data: {
@@ -121,18 +129,25 @@ describe('delete paths under real foreign keys', () => {
       },
     });
     await prisma.userInvites.delete({ where: { id: invite.id } });
-    expect(await prisma.userInvites.findUnique({ where: { id: invite.id } })).toBeNull();
+    expect(
+      await prisma.userInvites.findUnique({ where: { id: invite.id } }),
+    ).toBeNull();
 
     await prisma.emailSettings.create({
       data: { userId: talent.id, category: 'scoutInvite' },
     });
     await prisma.emailSettings.deleteMany({ where: { userId: talent.id } });
-    expect(await prisma.emailSettings.count({ where: { userId: talent.id } })).toBe(0);
+    expect(
+      await prisma.emailSettings.count({ where: { userId: talent.id } }),
+    ).toBe(0);
   });
 
   it('removes a business member', async () => {
     const sponsor = await createSponsor();
-    const admin = await createUser({ currentSponsorId: sponsor.id, role: 'GOD' });
+    const admin = await createUser({
+      currentSponsorId: sponsor.id,
+      role: 'GOD',
+    });
     const member = await createUser({ currentSponsorId: sponsor.id });
     await prisma.userSponsors.create({
       data: { userId: admin.id, sponsorId: sponsor.id, role: 'ADMIN' },
@@ -207,7 +222,9 @@ describe('delete paths under real foreign keys', () => {
       data: { userId: poc.id, bountyId: listing.id },
     });
     await prisma.bounties.delete({ where: { id: listing.id } });
-    expect(await prisma.bounties.findUnique({ where: { id: listing.id } })).toBeNull();
+    expect(
+      await prisma.bounties.findUnique({ where: { id: listing.id } }),
+    ).toBeNull();
     expect(
       await prisma.subscribeBounty.count({ where: { bountyId: listing.id } }),
     ).toBe(0);

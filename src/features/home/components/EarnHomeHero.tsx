@@ -58,8 +58,7 @@ export function EarnHomeHero({
   }, []);
 
   const hour = now?.getHours() ?? 9;
-  const timeOfDay =
-    hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const timeOfDay = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
   const firstName = authenticated ? user?.firstName : undefined;
 
   const openCount = totals?.openCount ?? totals?.count ?? 0;
@@ -107,7 +106,9 @@ export function EarnHomeHero({
           label="Builders earning"
         />
         <StatTile
-          value={totalSponsors != null ? formatNumberWithSuffix(totalSponsors) : '—'}
+          value={
+            totalSponsors != null ? formatNumberWithSuffix(totalSponsors) : '—'
+          }
           label="Companies hiring"
         />
       </div>

@@ -63,7 +63,9 @@ export function appendPaymentDetail(
 }
 
 /** Latest amount for each tranche. A correction replaces the earlier amount in the total only. */
-export function totalLatestPaymentAmount(entries: readonly PaymentDetailEntry[]): number {
+export function totalLatestPaymentAmount(
+  entries: readonly PaymentDetailEntry[],
+): number {
   const latest = new Map<number, number>();
   for (const entry of entries) {
     latest.set(entry.tranche, entry.amount);

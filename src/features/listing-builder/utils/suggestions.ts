@@ -61,10 +61,7 @@ function calculateSuggestions(suggestions: Suggestions[], input: string) {
     .flatMap((row) => row.suggestions);
 }
 
-export function getSuggestions(
-  input: string | undefined,
-  type: BountyType,
-) {
+export function getSuggestions(input: string | undefined, type: BountyType) {
   if (!input) return [];
   if (type === 'bounty') {
     return calculateSuggestions(bountySuggestions, input);

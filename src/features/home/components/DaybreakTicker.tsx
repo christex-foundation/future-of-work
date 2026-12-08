@@ -34,7 +34,9 @@ export function DaybreakTicker({ items }: { items: EarnBounty[] }) {
         >
           {loop.map((item, i) => (
             <div key={i} className="mx-5 flex items-center gap-3">
-              <span className="font-semibold text-[#2C3A2E]">{item.sponsor}</span>
+              <span className="font-semibold text-[#2C3A2E]">
+                {item.sponsor}
+              </span>
               <span className="text-[#5C5147]">· {item.title}</span>
               <span className="font-semibold text-[#C4502E]">
                 {item.prizeLabel}

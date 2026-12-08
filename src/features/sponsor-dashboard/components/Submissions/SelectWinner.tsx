@@ -115,9 +115,7 @@ export const SelectWinner = ({
                   <DropdownMenuTrigger asChild className="min-w-[180px]">
                     <Button
                       variant="outline"
-                      disabled={
-                        !!bounty?.isWinnersAnnounced || isMultiSelectOn
-                      }
+                      disabled={!!bounty?.isWinnersAnnounced || isMultiSelectOn}
                       className="w-full justify-between rounded-lg border border-[#123a33] bg-[#123a33]/10 py-4 text-[#123a33] transition-all duration-300 ease-out hover:bg-[#123a33]/20 hover:text-[#123a33] disabled:opacity-50 data-[state=open]:rounded-b-none data-[state=open]:border-[#1d1815]/12"
                     >
                       <div className="flex items-center">

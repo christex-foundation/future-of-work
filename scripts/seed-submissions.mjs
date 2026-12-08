@@ -28,14 +28,50 @@ const BONUS_REWARD_POSITION = 99;
 
 // Sample submission content — varied so grading feels real.
 const SAMPLES = [
-  { link: 'https://x.com/demo_amina/status/1790000000000000001', tweet: 'https://x.com/demo_amina/status/1790000000000000001', otherInfo: 'Posted across X, IG and TikTok. Kept it under 60s and focused on the core flow.' },
-  { link: 'https://www.behance.net/gallery/demo-kofi-submission', tweet: null, otherInfo: 'Full source files included in the link. Open to revisions on the colour palette.' },
-  { link: 'https://demo-fatima.substack.com/p/the-piece', tweet: 'https://x.com/demo_fatima/status/1790000000000000003', otherInfo: '1,050 words, all sources linked at the bottom.' },
-  { link: 'https://github.com/demo-musa/bounty-build', tweet: null, otherInfo: 'Deployed preview in the README. Tests cover the happy path + 3 failure cases.' },
-  { link: 'https://www.youtube.com/watch?v=demoSadia01', tweet: 'https://x.com/demo_sadia/status/1790000000000000005', otherInfo: 'Rough cut — happy to tighten the edit if shortlisted.' },
-  { link: 'https://drive.google.com/demo-ibrahim-submission', tweet: null, otherInfo: 'Includes both the print-ready and social versions plus the editable file.' },
-  { link: 'https://x.com/demo_grace/status/1790000000000000007', tweet: 'https://x.com/demo_grace/status/1790000000000000007', otherInfo: 'Thread of 7 tweets, visuals attached.' },
-  { link: 'https://demo-yusuf.framer.website', tweet: null, otherInfo: 'Mobile-first, optimised for slow connections.' },
+  {
+    link: 'https://x.com/demo_amina/status/1790000000000000001',
+    tweet: 'https://x.com/demo_amina/status/1790000000000000001',
+    otherInfo:
+      'Posted across X, IG and TikTok. Kept it under 60s and focused on the core flow.',
+  },
+  {
+    link: 'https://www.behance.net/gallery/demo-kofi-submission',
+    tweet: null,
+    otherInfo:
+      'Full source files included in the link. Open to revisions on the colour palette.',
+  },
+  {
+    link: 'https://demo-fatima.substack.com/p/the-piece',
+    tweet: 'https://x.com/demo_fatima/status/1790000000000000003',
+    otherInfo: '1,050 words, all sources linked at the bottom.',
+  },
+  {
+    link: 'https://github.com/demo-musa/bounty-build',
+    tweet: null,
+    otherInfo:
+      'Deployed preview in the README. Tests cover the happy path + 3 failure cases.',
+  },
+  {
+    link: 'https://www.youtube.com/watch?v=demoSadia01',
+    tweet: 'https://x.com/demo_sadia/status/1790000000000000005',
+    otherInfo: 'Rough cut — happy to tighten the edit if shortlisted.',
+  },
+  {
+    link: 'https://drive.google.com/demo-ibrahim-submission',
+    tweet: null,
+    otherInfo:
+      'Includes both the print-ready and social versions plus the editable file.',
+  },
+  {
+    link: 'https://x.com/demo_grace/status/1790000000000000007',
+    tweet: 'https://x.com/demo_grace/status/1790000000000000007',
+    otherInfo: 'Thread of 7 tweets, visuals attached.',
+  },
+  {
+    link: 'https://demo-yusuf.framer.website',
+    tweet: null,
+    otherInfo: 'Mobile-first, optimised for slow connections.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -69,9 +105,7 @@ if (process.env.LISTING_SLUG) {
       sponsor: { select: { name: true } },
     },
   });
-  listing = row
-    ? { ...row, sponsorName: row.sponsor.name }
-    : undefined;
+  listing = row ? { ...row, sponsorName: row.sponsor.name } : undefined;
   if (!listing) {
     console.error(`No bounty found with slug "${process.env.LISTING_SLUG}".`);
     await prisma.$disconnect();
@@ -102,9 +136,7 @@ if (process.env.LISTING_SLUG) {
       sponsor: { select: { name: true } },
     },
   });
-  listing = row
-    ? { ...row, sponsorName: row.sponsor.name }
-    : undefined;
+  listing = row ? { ...row, sponsorName: row.sponsor.name } : undefined;
   if (!listing) {
     console.error(
       'No OPEN, published, not-yet-announced bounty found. Publish one first, or pass LISTING_SLUG.',
@@ -122,7 +154,9 @@ const rewards = listing.rewards
 const podiumSpots = Object.keys(rewards).filter(
   (k) => Number(k) !== BONUS_REWARD_POSITION,
 ).length;
-const bonusSpots = rewards[BONUS_REWARD_POSITION] ? listing.maxBonusSpots || 0 : 0;
+const bonusSpots = rewards[BONUS_REWARD_POSITION]
+  ? listing.maxBonusSpots || 0
+  : 0;
 const totalWinners = podiumSpots + bonusSpots;
 
 console.log(
@@ -143,7 +177,9 @@ if (CLEAR) {
         otherInfo: { contains: SEED_MARKER },
       },
     });
-    console.log(`Would delete ${n} seeded submission(s) and reset announce state.`);
+    console.log(
+      `Would delete ${n} seeded submission(s) and reset announce state.`,
+    );
   } else {
     const res = await prisma.submission.deleteMany({
       where: {
@@ -201,7 +237,9 @@ if (users.length === 0) {
   process.exit(1);
 }
 if (users.length < COUNT) {
-  console.log(`Only ${users.length} eligible user(s) available (wanted ${COUNT}).`);
+  console.log(
+    `Only ${users.length} eligible user(s) available (wanted ${COUNT}).`,
+  );
 }
 
 // ---------------------------------------------------------------------------

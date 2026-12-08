@@ -212,7 +212,9 @@ export default function ReferralLandingPage({
                 <div className="live">
                   <span className="coin">$</span>
                   <div className="tx">
-                    <div className="big serif">${liveValue.toLocaleString()}</div>
+                    <div className="big serif">
+                      ${liveValue.toLocaleString()}
+                    </div>
                     <div className="sub">live opportunities right now</div>
                   </div>
                 </div>

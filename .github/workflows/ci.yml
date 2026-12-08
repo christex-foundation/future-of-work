@@ -114,6 +114,8 @@ jobs:
         run: node scripts/ci/check-licenses.mjs
       - name: Lint
         run: pnpm lint
+      - name: Format
+        run: pnpm exec biome format .
       - name: Typecheck
         run: pnpm check-types
       - name: Knip

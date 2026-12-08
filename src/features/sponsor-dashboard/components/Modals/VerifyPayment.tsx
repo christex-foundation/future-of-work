@@ -328,7 +328,9 @@ export const VerifyPaymentModal = ({
                 />
               </div>
               <div className="mx-auto flex max-w-[20rem] flex-col items-center gap-2">
-                <p className="font-serif font-medium text-[#221A14]">Verifying Payment</p>
+                <p className="font-serif font-medium text-[#221A14]">
+                  Verifying Payment
+                </p>
                 <p className="text-center text-sm text-[#5C5147]">
                   {`We're`} verifying all your links, hang tight! <br /> This
                   should take less than a minute
@@ -358,7 +360,10 @@ export const VerifyPaymentModal = ({
               <div className="flex items-center justify-center">
                 <div className="flex items-center justify-center rounded-full bg-[#F2EAD9] p-6">
                   <div className="rounded-full bg-[#2C3A2E] p-3">
-                    <Check className="h-10 w-10 text-[#FBF7EF]" strokeWidth={3} />
+                    <Check
+                      className="h-10 w-10 text-[#FBF7EF]"
+                      strokeWidth={3}
+                    />
                   </div>
                 </div>
               </div>

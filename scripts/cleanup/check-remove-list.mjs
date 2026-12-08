@@ -17,10 +17,19 @@ const arg = (flag, fallback) => {
 };
 
 const root = path.resolve(arg('--root', '.'));
-const listPath = path.resolve(root, arg('--list', 'docs/cleanup/remove-list.txt'));
-const guardPath = path.resolve(root, arg('--guard', 'docs/cleanup/keep-guard.txt'));
+const listPath = path.resolve(
+  root,
+  arg('--list', 'docs/cleanup/remove-list.txt'),
+);
+const guardPath = path.resolve(
+  root,
+  arg('--guard', 'docs/cleanup/keep-guard.txt'),
+);
 const markersDir = path.resolve(root, arg('--markers', 'docs/cleanup/removed'));
-const scriptRepo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const scriptRepo = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
 
 const DIRS = ['src', 'scripts', 'tests', 'public'];
 const ROOT_FILES = ['prisma.config.ts', 'next.config.ts', 'vitest.config.ts'];
@@ -84,8 +93,10 @@ const markerId = (feature) => feature.replaceAll('/', '_');
 const problems = [];
 const listLines = readLines(listPath);
 const guardLines = readLines(guardPath);
-if (!listLines) problems.push(`remove-list missing: ${path.relative(root, listPath)}`);
-if (!guardLines) problems.push(`keep-guard missing: ${path.relative(root, guardPath)}`);
+if (!listLines)
+  problems.push(`remove-list missing: ${path.relative(root, listPath)}`);
+if (!guardLines)
+  problems.push(`keep-guard missing: ${path.relative(root, guardPath)}`);
 
 const entries = [];
 for (const line of listLines ?? []) {
@@ -106,23 +117,33 @@ if (fs.existsSync(markersDir)) {
 }
 const featureOn = (feature) => enforced.has(markerId(feature));
 const featuresOf = (file) => [
-  ...new Set(entries.filter((entry) => entry.re.test(file)).map((entry) => entry.feature)),
+  ...new Set(
+    entries
+      .filter((entry) => entry.re.test(file))
+      .map((entry) => entry.feature),
+  ),
 ];
 const fileEnforced = (file) => featuresOf(file).some(featureOn);
 
 const files = [];
 for (const dir of DIRS) walk(path.join(root, dir), files);
-for (const file of ROOT_FILES) if (fs.existsSync(path.join(root, file))) files.push(file);
+for (const file of ROOT_FILES)
+  if (fs.existsSync(path.join(root, file))) files.push(file);
 
 for (const guard of guards) {
-  if (!files.some((file) => guard.re.test(file))) problems.push(`guarded path missing: ${guard.glob}`);
+  if (!files.some((file) => guard.re.test(file)))
+    problems.push(`guarded path missing: ${guard.glob}`);
 }
 for (const file of files) {
   if (!guards.some((guard) => guard.re.test(file))) continue;
-  if (featuresOf(file).length > 0) problems.push(`remove-list touches a guarded keep: ${file}`);
+  if (featuresOf(file).length > 0)
+    problems.push(`remove-list touches a guarded keep: ${file}`);
 }
 const sampleOf = (glob) =>
-  glob.replaceAll('**', '__probe__/x').replaceAll('*', '__probe__').replaceAll('?', 'a');
+  glob
+    .replaceAll('**', '__probe__/x')
+    .replaceAll('*', '__probe__')
+    .replaceAll('?', 'a');
 for (const entry of entries) {
   if (guards.some((guard) => guard.re.test(sampleOf(entry.glob)))) {
     problems.push(`remove-list touches a guarded keep: ${entry.glob}`);
@@ -132,7 +153,10 @@ for (const file of files) {
   if (fileEnforced(file)) problems.push(`removed path exists again: ${file}`);
 }
 
-const cfg = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
+const cfg = ts.readConfigFile(
+  path.join(root, 'tsconfig.json'),
+  ts.sys.readFile,
+);
 if (cfg.error) problems.push('unresolved import: tsconfig.json');
 else {
   const tsconfig = ts.parseJsonConfigFileContent(cfg.config, ts.sys, root);
@@ -140,7 +164,8 @@ else {
   const importers = new Map();
 
   const resolveSpec = (spec, fromFile) => {
-    if (!spec.startsWith('.') && !spec.startsWith('@/')) return { external: true };
+    if (!spec.startsWith('.') && !spec.startsWith('@/'))
+      return { external: true };
     const hit = ts.resolveModuleName(
       spec,
       path.join(root, fromFile),
@@ -148,7 +173,10 @@ else {
       host,
     ).resolvedModule;
     if (hit && !hit.isExternalLibraryImport) {
-      const rel = path.relative(root, hit.resolvedFileName).split(path.sep).join('/');
+      const rel = path
+        .relative(root, hit.resolvedFileName)
+        .split(path.sep)
+        .join('/');
       if (rel.startsWith('..')) return { external: true };
       return { file: rel };
     }
@@ -168,10 +196,14 @@ else {
 
   const specsOf = (text) => {
     const specs = new Set(
-      ts.preProcessFile(text, true, true).importedFiles.map((item) => item.fileName),
+      ts
+        .preProcessFile(text, true, true)
+        .importedFiles.map((item) => item.fileName),
     );
-    for (const match of text.matchAll(/require\(\s*['"`]([^'"`]+)['"`]\s*\)/g)) specs.add(match[1]);
-    for (const match of text.matchAll(/vi\.mock\(\s*['"`]([^'"`]+)['"`]/g)) specs.add(match[1]);
+    for (const match of text.matchAll(/require\(\s*['"`]([^'"`]+)['"`]\s*\)/g))
+      specs.add(match[1]);
+    for (const match of text.matchAll(/vi\.mock\(\s*['"`]([^'"`]+)['"`]/g))
+      specs.add(match[1]);
     return specs;
   };
 
@@ -191,17 +223,23 @@ else {
         if (own.has(feature)) continue;
         if (!importers.has(feature)) importers.set(feature, new Set());
         importers.get(feature).add(file);
-        if (featureOn(feature)) problems.push(`kept imports removed: ${file} -> ${resolved.file}`);
+        if (featureOn(feature))
+          problems.push(`kept imports removed: ${file} -> ${resolved.file}`);
       }
     }
     for (const match of text.matchAll(ASSET)) {
       const asset = `public${match[1]}`;
       for (const feature of featuresOf(asset)) {
-        if (featureOn(feature)) problems.push(`asset removed: ${file} -> ${asset}`);
+        if (featureOn(feature))
+          problems.push(`asset removed: ${file} -> ${asset}`);
       }
     }
     for (const entry of entries) {
-      if (!featureOn(entry.feature) || !entry.glob.startsWith('public/') || /[*?]/.test(entry.glob)) {
+      if (
+        !featureOn(entry.feature) ||
+        !entry.glob.startsWith('public/') ||
+        /[*?]/.test(entry.glob)
+      ) {
         continue;
       }
       const base = entry.glob.slice(entry.glob.lastIndexOf('/') + 1);
@@ -216,9 +254,13 @@ else {
   for (const entry of entries) {
     if (seen.has(entry.feature) || featureOn(entry.feature)) continue;
     seen.add(entry.feature);
-    const count = files.filter((file) => featuresOf(file).includes(entry.feature)).length;
+    const count = files.filter((file) =>
+      featuresOf(file).includes(entry.feature),
+    ).length;
     const importedBy = importers.get(entry.feature)?.size ?? 0;
-    console.log(`pending ${entry.feature}: ${count} files, ${importedBy} kept files import them`);
+    console.log(
+      `pending ${entry.feature}: ${count} files, ${importedBy} kept files import them`,
+    );
   }
 }
 

@@ -117,7 +117,9 @@ const TEMPLATES = [
     slug: 'template-project-brand-identity',
     emoji: '🎨',
     color: '#E7DFC9',
-    skills: [{ skills: 'Design', subskills: ['Graphic Design', 'Illustration'] }],
+    skills: [
+      { skills: 'Design', subskills: ['Graphic Design', 'Illustration'] },
+    ],
     compensationType: 'range',
     minRewardAsk: 800,
     maxRewardAsk: 2500,
@@ -280,7 +282,9 @@ const owner = await resolveSeedOwner(prisma);
 const sponsorId = owner.sponsorId;
 const pocId = owner.pocId;
 if (!sponsorId) {
-  console.error('No sponsor found. Create a sponsor first, or set SEED_SPONSOR_ID.');
+  console.error(
+    'No sponsor found. Create a sponsor first, or set SEED_SPONSOR_ID.',
+  );
   await prisma.$disconnect();
   process.exit(1);
 }

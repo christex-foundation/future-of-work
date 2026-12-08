@@ -10,8 +10,9 @@ export async function register(): Promise<void> {
 
 async function loadRequestLog(): Promise<void> {
   const { installNextRequestIdReader } = await import('./lib/request-context');
-  const { bindNextRequestIdReader } =
-    await import('./lib/request-context-next');
+  const { bindNextRequestIdReader } = await import(
+    './lib/request-context-next'
+  );
   await bindNextRequestIdReader(installNextRequestIdReader);
 }
 

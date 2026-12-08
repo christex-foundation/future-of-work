@@ -98,9 +98,7 @@ if (runs.length === 0) fail('no completed ci runs on develop');
 const med = median(runs.map((run) => run.ms));
 const lines = [
   `median ${fmt(med)} (${Math.round(med)}ms) cap ${fmt(maxMedianMs)} n=${runs.length}`,
-  ...runs.map(
-    (run) => `run ${run.id} ${run.conclusion} ${fmt(run.ms)}`,
-  ),
+  ...runs.map((run) => `run ${run.id} ${run.conclusion} ${fmt(run.ms)}`),
 ];
 
 const newest = runs[0];
@@ -116,7 +114,9 @@ if (jobsPayload && newest) {
     lines.push(`  ${job.name} ${fmt(jobMs)} ${job.conclusion ?? ''}`);
     for (const step of job.steps ?? []) {
       if (!step.startedAt || !step.completedAt) continue;
-      lines.push(`    ${step.name} ${fmt(durationMs(step.startedAt, step.completedAt))}`);
+      lines.push(
+        `    ${step.name} ${fmt(durationMs(step.startedAt, step.completedAt))}`,
+      );
     }
   }
 }
@@ -124,6 +124,7 @@ if (jobsPayload && newest) {
 const text = `${lines.join('\n')}\n`;
 process.stdout.write(text);
 const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary) fs.appendFileSync(summary, `## CI duration\n\n\`\`\`\n${text}\`\`\`\n`);
+if (summary)
+  fs.appendFileSync(summary, `## CI duration\n\n\`\`\`\n${text}\`\`\`\n`);
 
 if (med > maxMedianMs) fail(`median ${fmt(med)} exceeds ${fmt(maxMedianMs)}`);

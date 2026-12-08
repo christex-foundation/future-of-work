@@ -32,9 +32,7 @@ interface ListingQueryResult {
   readonly take?: number;
 }
 
-async function idsWhere(
-  ids: string[],
-): Promise<BountiesWhereInput | null> {
+async function idsWhere(ids: string[]): Promise<BountiesWhereInput | null> {
   if (ids.length === 0) {
     return { id: { in: [] } };
   }
@@ -64,9 +62,10 @@ async function getSkillFilter(
   return idsWhere(await listingIdsWithParentSkills(skillsToFilter));
 }
 
-async function skillOrSubskillWhere(
-  skillInfo: { readonly type: 'parent' | 'subskill'; readonly name: string },
-): Promise<BountiesWhereInput> {
+async function skillOrSubskillWhere(skillInfo: {
+  readonly type: 'parent' | 'subskill';
+  readonly name: string;
+}): Promise<BountiesWhereInput> {
   if (skillInfo.type === 'parent') {
     return (await idsWhere(
       await listingIdsWithParentSkills([skillInfo.name]),

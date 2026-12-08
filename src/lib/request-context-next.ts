@@ -16,8 +16,9 @@ export async function bindNextRequestIdReader(
     return;
   }
   try {
-    const { workUnitAsyncStorage } =
-      await import('next/dist/server/app-render/work-unit-async-storage.external');
+    const { workUnitAsyncStorage } = await import(
+      'next/dist/server/app-render/work-unit-async-storage.external'
+    );
     install(() => {
       const current = workUnitAsyncStorage.getStore();
       if (

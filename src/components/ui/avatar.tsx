@@ -66,8 +66,7 @@ const avatarBadgeVariants = cva(
 );
 
 export interface AvatarBadgeProps
-  extends
-    React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof avatarBadgeVariants> {
   children?:
     | React.ReactElement<any, string | React.JSXElementConstructor<any>>

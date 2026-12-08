@@ -162,7 +162,11 @@ export const EmailSignIn = ({ redirectTo, onSuccess }: LoginProps) => {
         disabled={isLoading}
         onClick={handleEmailSignIn}
       >
-        {isLoading ? <span>Loading&hellip;</span> : <span>Continue &rarr;</span>}
+        {isLoading ? (
+          <span>Loading&hellip;</span>
+        ) : (
+          <span>Continue &rarr;</span>
+        )}
       </Button>
       {emailError && (
         <p className="mt-2 text-center text-xs leading-[0.9rem] text-[#C4502E]">

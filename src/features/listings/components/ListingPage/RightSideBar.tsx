@@ -197,8 +197,7 @@ export function RightSideBar({
 
         {inReview && listing.commitmentDate && (
           <p className="mt-3 hidden text-center text-[13px] text-[#5C5147] lg:block">
-            Winner announcement by{' '}
-            {(() => {
+            Winner announcement by {(() => {
               const d = dayjs(listing.commitmentDate);
               const day = d.date();
               return (
@@ -216,7 +215,9 @@ export function RightSideBar({
 
         {listing.isWinnersAnnounced &&
           listing.isFndnPaying &&
-          dayjs(listing.winnersAnnouncedAt).isAfter(dayjs.utc('2025-08-06')) && (
+          dayjs(listing.winnersAnnouncedAt).isAfter(
+            dayjs.utc('2025-08-06'),
+          ) && (
             <div className="mt-4 w-full">
               <ApprovalStages listing={listing} />
             </div>

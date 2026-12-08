@@ -32,10 +32,7 @@ export function EarnSpotlight({ bounty }: { bounty: EarnBounty | null }) {
         <span className="hidden min-w-0 max-w-[24ch] truncate font-serif text-[18px] leading-tight font-normal sm:block">
           {bounty.title}
         </span>
-        <span
-          aria-hidden
-          className="h-6 w-px bg-[rgba(251,247,239,0.3)]"
-        />
+        <span aria-hidden className="h-6 w-px bg-[rgba(251,247,239,0.3)]" />
         <span className="font-serif text-[19px] leading-none whitespace-nowrap text-white">
           {bounty.prizeLabel}
         </span>

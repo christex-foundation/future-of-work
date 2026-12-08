@@ -131,16 +131,17 @@ export default function ClaimPage({
     isProfileCheckPending ||
     isTalentProfileIncomplete;
 
-  const claimLabel = isClaiming ||
-  isAuthCallbackInProgress ||
-  isAuthCheckPending ||
-  isProfileCheckPending
-    ? 'Opening…'
-    : isTalentProfileIncomplete
-      ? 'Complete profile to claim'
-      : authenticated
-        ? 'Claim this agent →'
-        : 'Sign in to claim →';
+  const claimLabel =
+    isClaiming ||
+    isAuthCallbackInProgress ||
+    isAuthCheckPending ||
+    isProfileCheckPending
+      ? 'Opening…'
+      : isTalentProfileIncomplete
+        ? 'Complete profile to claim'
+        : authenticated
+          ? 'Claim this agent →'
+          : 'Sign in to claim →';
 
   // Lead copy above the envelope, by state.
   const lead = isInvalid ? (
@@ -187,7 +188,9 @@ export default function ClaimPage({
             className={`env${isOpen ? ' open' : ''}`}
             role={isOpen ? undefined : 'button'}
             tabIndex={isOpen ? -1 : 0}
-            aria-label={isOpen ? undefined : 'Open envelope to reveal your agent'}
+            aria-label={
+              isOpen ? undefined : 'Open envelope to reveal your agent'
+            }
             onClick={(e) => {
               if (!isOpen && !(e.target as HTMLElement).closest('.l-action'))
                 openEnvelope();
@@ -256,7 +259,9 @@ export default function ClaimPage({
                   <div className="agent-name serif">
                     {agentName || 'Your agent'}
                   </div>
-                  <p className="l-meta">A Future of Work agent, ready to claim.</p>
+                  <p className="l-meta">
+                    A Future of Work agent, ready to claim.
+                  </p>
                   <div className="l-action l-stack">
                     <button
                       type="button"
@@ -290,9 +295,7 @@ export default function ClaimPage({
             </div>
           </div>
 
-          {!isOpen && (
-            <p className="hint-tap">Tap the envelope to open</p>
-          )}
+          {!isOpen && <p className="hint-tap">Tap the envelope to open</p>}
         </div>
       </main>
 

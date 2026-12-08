@@ -52,8 +52,8 @@ export default function Custom404() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-[46ch] text-[16.5px] leading-[1.55] text-[#5C5147]">
-            The link may be broken or the opportunity has moved on. No harm
-            done — let&apos;s point you back toward the work.
+            The link may be broken or the opportunity has moved on. No harm done
+            — let&apos;s point you back toward the work.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
