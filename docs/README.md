@@ -8,6 +8,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 
 | Document | What it answers |
 | --- | --- |
+| [spec.md](spec.md) | Product spec v0.13. How FoW is built. Internal planning details are removed from this public copy. |
 | [architecture/README.md](architecture/README.md) | Diagrams. Update them in the same PR as any architectural change. |
 | [architecture/learning/README.md](architecture/learning/README.md) | R1 learning design pack |
 | [architecture/system-context.md](architecture/system-context.md) | People and external systems, current and planned |
@@ -55,7 +56,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0019](adr/0019-future-of-work-project-stack.md) | Future of Work project stack | Accepted |
 | 0020 | Journey tests and thin Vitest | Skipped. Record lives on unmerged PR #8 and is not in this tree |
 | [0021](adr/0021-app-env-helper.md) | Read APP_ENV and the site URL once | Accepted |
-| [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted |
+| [0022](adr/0022-redis-optional-in-memory-fallback.md) | In-memory cache and rate limits when Upstash is unset | Accepted. Amended 8 Dec 2026: staging and production require Upstash. Vercel key is the first `x-vercel-forwarded-for` hop |
 | [0023](adr/0023-baseline-security-headers.md) | Baseline security headers | Accepted |
 | [0024](adr/0024-cloud-first-hosting-portable-docker.md) | Cloud-first hosting, portable to a self-hosted data centre | Accepted. Engine superseded by ADR-0031 |
 | [0025](adr/0025-postgres-tls-verify.md) | Postgres TLS is verified in the pool config | Accepted |
