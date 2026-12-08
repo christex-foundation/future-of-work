@@ -4,7 +4,7 @@
 
 Generated. Do not edit by hand. Owner is the role **FoW tech lead**. Expiry is the R1 release review date.
 
-Regenerate (ruleset pin `9bb29859a9526f8e668b8810b86b4fe60b69a438`, Semgrep CE packs + `semgrep.yml`):
+Regenerate (ruleset pin `e6e3097f44b5f8b9b2985c139b8ca5e4104df7c3`, Semgrep CE packs + `semgrep.yml`):
 
 ```bash
 semgrep scan \

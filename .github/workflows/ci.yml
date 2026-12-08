@@ -302,7 +302,7 @@ jobs:
   # Pin is a commit SHA, never @main. Public callee: no STANDARDS_READ_TOKEN.
   # Push scans baseline new findings against event.before (engineering-standards#3).
   ruleset:
-    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@9bb29859a9526f8e668b8810b86b4fe60b69a438
+    uses: christex-foundation/engineering-standards/.github/workflows/reusable-ruleset.yml@e6e3097f44b5f8b9b2985c139b8ca5e4104df7c3
     permissions:
       contents: read
     with:
