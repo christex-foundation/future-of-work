@@ -12,6 +12,7 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   '/api/dynamic-og/sponsor',
   '/api/dynamic-og/talent',
   '/api/dynamic-og/winners',
+  '/api/email/captured',
   '/api/homepage/recent-earners',
   '/api/homepage/sponsor-count',
   '/api/homepage/stats',

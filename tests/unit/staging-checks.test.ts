@@ -303,6 +303,17 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(JSON.stringify(diff)).not.toMatch(/=/);
   });
 
+  it('forbids MAIL_CAPTURE and MAIL_CAPTURE_SECRET in production', () => {
+    const need = (slot: 'staging' | 'preview' | 'production', name: string) =>
+      envRowsForSlot(slot).find((row) => row.name === name)?.need;
+    expect(need('staging', 'MAIL_CAPTURE')).toBe('optional');
+    expect(need('preview', 'MAIL_CAPTURE')).toBe('optional');
+    expect(need('production', 'MAIL_CAPTURE')).toBe('forbidden');
+    expect(need('staging', 'MAIL_CAPTURE_SECRET')).toBe('optional');
+    expect(need('preview', 'MAIL_CAPTURE_SECRET')).toBe('optional');
+    expect(need('production', 'MAIL_CAPTURE_SECRET')).toBe('forbidden');
+  });
+
   it('requires RESEND_API_KEY only in production and forbids it elsewhere', () => {
     const need = (slot: 'development' | 'staging' | 'preview' | 'production') =>
       envRowsForSlot(slot).find((row) => row.name === 'RESEND_API_KEY')?.need;

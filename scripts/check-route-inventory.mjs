@@ -244,6 +244,8 @@ function notesOf(entry, text, classified) {
     notes.push('provider signature, not a user session');
   if (/\bcreateHmac\s*\(/.test(text))
     notes.push('HMAC credential, not a user session');
+  if (/\bauthorizeMailCaptureRead\s*\(/.test(text))
+    notes.push('shared secret header, not a user session');
   if (
     entry.path.includes('/sponsor-dashboard/') &&
     classified.auth === 'public'

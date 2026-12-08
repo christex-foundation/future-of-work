@@ -77,7 +77,7 @@ flowchart TB
 
 Design rules for that beta:
 
-1. One Next.js app, one Postgres 17 database, one Node process per site. Redis is optional ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Without it, run one app container. Mail goes through Resend in production. Other environments capture and do not send.
+1. One Next.js app, one Postgres 17 database, one Node process per site. Redis is optional ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Without it, run one app container. Mail goes through Resend in production. Other environments capture and do not send. Staging persist of the body is [ADR-0045](../adr/0045-staging-mail-capture.md).
 2. Pages Router for pages and API routes ([ADR-0014](../adr/0014-pages-router-only.md)).
 3. Product code lives in `src/sldtp/`. Inherited code off the allowlist is deleted ([ADR-0007](../adr/0007-delete-not-flag-allowlist-strip.md)).
 4. Opportunity and Application are new tables ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).

@@ -6,6 +6,8 @@ const ENV_KEYS = [
   'SKIP_EMAIL_VALIDATION',
   'VERCEL_URL',
   'AGENT_EMAIL_DOMAIN',
+  'MAIL_CAPTURE',
+  'MAIL_CAPTURE_SECRET',
 ] as const;
 
 const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
@@ -14,6 +16,8 @@ const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   SKIP_EMAIL_VALIDATION: process.env.SKIP_EMAIL_VALIDATION,
   VERCEL_URL: process.env.VERCEL_URL,
   AGENT_EMAIL_DOMAIN: process.env.AGENT_EMAIL_DOMAIN,
+  MAIL_CAPTURE: process.env.MAIL_CAPTURE,
+  MAIL_CAPTURE_SECRET: process.env.MAIL_CAPTURE_SECRET,
 };
 
 function clearEnv(): void {
@@ -80,6 +84,34 @@ describe('env', () => {
     process.env.SKIP_EMAIL_VALIDATION = 'true';
 
     await expect(loadEnv()).rejects.toThrow(/SKIP_EMAIL_VALIDATION/);
+  });
+
+  it('throws when production sets MAIL_CAPTURE', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
+    process.env.MAIL_CAPTURE = 'true';
+    process.env.MAIL_CAPTURE_SECRET = 'unit-test-secret';
+
+    await expect(loadEnv()).rejects.toThrow(/MAIL_CAPTURE/);
+  });
+
+  it('throws when production sets MAIL_CAPTURE_SECRET', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
+    process.env.MAIL_CAPTURE_SECRET = 'unit-test-secret';
+
+    await expect(loadEnv()).rejects.toThrow(/MAIL_CAPTURE_SECRET/);
+  });
+
+  it('throws when MAIL_CAPTURE is true without MAIL_CAPTURE_SECRET', async () => {
+    process.env.APP_ENV = 'staging';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
+    process.env.MAIL_CAPTURE = 'true';
+
+    await expect(loadEnv()).rejects.toThrow(/MAIL_CAPTURE_SECRET/);
   });
 
   it('returns the site URL in the browser without APP_ENV', async () => {
