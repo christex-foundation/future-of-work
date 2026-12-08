@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { createHash } from 'crypto';
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
@@ -6,12 +5,13 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { api } from '@/lib/api';
 import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 
 type ClaimStatus = 'valid' | 'invalid' | 'claimed';
 
@@ -31,7 +31,7 @@ export default function ClaimPage({
   agentUsername,
   status,
 }: ClaimPageProps) {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
   const [isLoginOpen, setIsLoginOpen] = useState(false);

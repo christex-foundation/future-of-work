@@ -1,16 +1,16 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { api } from '@/lib/api';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import { liveOpportunitiesQuery } from '@/features/listings/queries/live-opportunities';
@@ -40,7 +40,7 @@ export default function ReferralLandingPage({
   redirectReason,
 }: ReferralLandingProps) {
   const router = useRouter();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const code = useMemo(() => {

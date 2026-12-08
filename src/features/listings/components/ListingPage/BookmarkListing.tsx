@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -6,6 +5,7 @@ import posthog from 'posthog-js';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ASSET_URL } from '@/constants/ASSET_URL';
@@ -81,7 +81,7 @@ const clearStoredBookmarkIntent = (listingId: string): void => {
 };
 
 export const BookmarkListing = ({ id, isTemplate = false }: Props) => {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { user, isLoading: isUserLoading } = useUser();
 
   const queryClient = useQueryClient();

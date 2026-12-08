@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { LocalImage } from '@/components/ui/local-image';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { popupTimeoutAtom } from '@/features/conversion-popups/atoms';
 
 import { SignIn } from './SignIn';
@@ -27,6 +28,13 @@ export const Login = ({
 }: Props) => {
   const [loginStep, setLoginStep] = useState(0);
   const popupTimeout = useAtomValue(popupTimeoutAtom);
+  const { requestAuth } = useAuth();
+
+  useEffect(() => {
+    if (isOpen) {
+      requestAuth();
+    }
+  }, [isOpen, requestAuth]);
 
   useEffect(() => {
     if (popupTimeout) {

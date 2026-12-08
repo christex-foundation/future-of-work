@@ -1,14 +1,14 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
 import posthog from 'posthog-js';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
 export function CallOut() {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { user } = useUser();
 
   function getStartedWhere(

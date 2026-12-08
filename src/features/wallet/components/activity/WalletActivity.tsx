@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import GrTransaction from '@/components/icons/GrTransaction';
 import { Button } from '@/components/ui/button';
 
@@ -19,7 +19,7 @@ export const WalletActivity = ({
   setTxData: (txData: TxData) => void;
 }) => {
   const [visibleCount, setVisibleCount] = useState(3);
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const {
     data: activities,
     isLoading,

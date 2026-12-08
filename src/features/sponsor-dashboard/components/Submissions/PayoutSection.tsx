@@ -2,6 +2,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import React, { useState } from 'react';
 
+import { SolanaWalletProvider } from '@/context/SolanaWallet';
 import { CopyButton } from '@/components/ui/copy-tooltip';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -91,6 +92,18 @@ const PaymentDetailsRow = ({
 };
 
 export const PayoutSection = ({
+  submissions,
+  bounty,
+}: {
+  submissions: SubmissionWithUser[];
+  bounty: Listing;
+}) => (
+  <SolanaWalletProvider>
+    <PayoutSectionBody submissions={submissions} bounty={bounty} />
+  </SolanaWalletProvider>
+);
+
+const PayoutSectionBody = ({
   submissions,
   bounty,
 }: {

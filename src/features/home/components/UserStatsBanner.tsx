@@ -1,6 +1,6 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser } from '@/store/user';
@@ -41,7 +41,7 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
 
 export const UserStatsBanner = () => {
   const { user, isLoading: isUserLoading } = useUser();
-  const { ready } = usePrivy();
+  const { ready } = useAuth();
   const { data: stats, isLoading } = useQuery(userStatsQuery);
 
   const isPro = user?.isPro;

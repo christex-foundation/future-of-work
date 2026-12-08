@@ -1,10 +1,10 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import posthog from 'posthog-js';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 
 import { tokenAssetsQuery } from '@/features/wallet/queries/fetch-assets';
@@ -29,8 +29,8 @@ const ReferralModal = dynamic(
 );
 const WalletDrawer = dynamic(
   () =>
-    import('@/features/wallet/components/WalletDrawer').then(
-      (mod) => mod.WalletDrawer,
+    import('@/features/wallet/components/wallet-drawer-lazy').then(
+      (mod) => mod.WalletDrawerLazy,
     ),
   { ssr: false },
 );
@@ -59,7 +59,7 @@ const MobileNavbar = dynamic(() =>
 );
 
 export const Header = () => {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready, requestAuth, mounted } = useAuth();
   const searchParams = useSearchParams();
 
   const {
@@ -91,6 +91,11 @@ export const Header = () => {
     onOpen: onReferralOpen,
     onClose: onReferralClose,
   } = useDisclosure();
+
+  const openLogin = useCallback(() => {
+    requestAuth();
+    onLoginOpen();
+  }, [onLoginOpen, requestAuth]);
 
   function searchOpenWithEvent() {
     posthog.capture('initiate_search');
@@ -125,12 +130,12 @@ export const Header = () => {
         ready &&
         !authenticated
       ) {
-        onLoginOpen();
+        openLogin();
       }
     };
 
     checkHashAndOpenModal();
-  }, [isLoginOpen, onLoginOpen, ready, authenticated, searchParams]);
+  }, [isLoginOpen, openLogin, ready, authenticated, searchParams]);
 
   useEffect(() => {
     const checkHashAndOpenModal = () => {
@@ -167,11 +172,13 @@ export const Header = () => {
 
   return (
     <>
-      <Login isOpen={isLoginOpen} onClose={onLoginClose} onOpen={onLoginOpen} />
+      {isLoginOpen && (
+        <Login isOpen={isLoginOpen} onClose={onLoginClose} onOpen={openLogin} />
+      )}
       <BountySnackbar />
       <div className="sticky top-0 z-40">
         <DesktopNavbar
-          onLoginOpen={onLoginOpen}
+          onLoginOpen={openLogin}
           onSearchOpen={searchOpenWithEvent}
           onWalletOpen={openWalletWithEvent}
           walletBalance={walletBalance || 0}
@@ -181,7 +188,7 @@ export const Header = () => {
         <SponsorStageSnackbar />
       </div>
       <MobileNavbar
-        onLoginOpen={onLoginOpen}
+        onLoginOpen={openLogin}
         onCreditOpen={openCreditWithEvent}
         onReferralOpen={openReferralWithEvent}
       />
@@ -193,13 +200,15 @@ export const Header = () => {
           walletBalance={walletBalance || 0}
         />
       </div>
-      <WalletDrawer
-        tokens={tokens || []}
-        isLoading={isLoading}
-        error={error}
-        isOpen={isWalletOpen}
-        onClose={onWalletClose}
-      />
+      {isWalletOpen && mounted && (
+        <WalletDrawer
+          tokens={tokens || []}
+          isLoading={isLoading}
+          error={error}
+          isOpen={isWalletOpen}
+          onClose={onWalletClose}
+        />
+      )}
       <ReferralModal isOpen={isReferralOpen} onClose={onReferralClose} />
       <CreditDrawer isOpen={isCreditOpen} onClose={onCreditClose} />
     </>

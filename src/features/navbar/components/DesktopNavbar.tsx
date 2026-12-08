@@ -1,10 +1,10 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
 import IoWalletOutline from '@/components/icons/IoWalletOutline';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,7 @@ export const DesktopNavbar = ({
   onReferralOpen,
   walletBalance,
 }: Props) => {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
 
   const { user, isLoading } = useUser();

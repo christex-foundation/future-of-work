@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { totalsQuery } from '@/features/home/queries/totals';
 import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
@@ -49,7 +49,7 @@ export function EarnHomeHero({
   totalSponsors?: number;
 }) {
   const { user } = useUser();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { data: totals } = useQuery(totalsQuery);
 
   const [now, setNow] = useState<Date | null>(null);

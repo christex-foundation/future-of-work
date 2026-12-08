@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useAtom, useSetAtom } from 'jotai';
 import posthog from 'posthog-js';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useAuth } from '@/features/auth/use-auth';
 import { LocalImage } from '@/components/ui/local-image';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useServerTimeSync } from '@/hooks/use-server-time';
@@ -57,7 +57,7 @@ const getVariantInfoMap = (
   return {
     0: {
       title: `Don’t miss out on this ${rewardLabel} ${type}`,
-      description: `Apply to ${sponsorName}’s ${type} and win from ${!!rewardLabel ? `a ${rewardLabel} pool` : 'an amazing pool'}. Takes 2 minutes to get started!`,
+      description: `Apply to ${sponsorName}’s ${type} and win from ${rewardLabel ? `a ${rewardLabel} pool` : 'an amazing pool'}. Takes 2 minutes to get started!`,
       sponsorName: listing?.sponsor?.name,
       sponsorLogo: listing?.sponsor?.logo,
     },
@@ -75,7 +75,7 @@ export const ListingPop = ({ listing }: { listing: Listing | null }) => {
   const setPopupTimeout = useSetAtom(popupTimeoutAtom);
 
   const [open, setOpen] = useAtom(popupOpenAtom);
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   const timeoutHandle = useTimeout(() => {
     setOpen(true);

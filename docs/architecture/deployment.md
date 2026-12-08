@@ -24,7 +24,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
-`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log the template name and do not call the provider. `NEXT_PUBLIC_RPC_URL` is required in every slot. The root Privy provider and wallet helpers still read it.
+`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log the template name and do not call the provider. `NEXT_PUBLIC_RPC_URL` is required in every slot. The Privy tree the auth facade mounts, and the payout wallet helpers, still read it.
 
 `AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 

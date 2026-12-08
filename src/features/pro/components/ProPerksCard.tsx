@@ -1,11 +1,11 @@
 'use client';
 
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import posthog from 'posthog-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/features/auth/use-auth';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -28,7 +28,7 @@ interface ProPerksCardsProps {
 
 const ProPerkCard = ({ perk }: ProPerkCardProps) => {
   const { user } = useUser();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const isPro = user?.isPro ?? false;
   const hasCtaLink = Boolean(perk.ctaLink);
   const shouldShowCta = authenticated && isPro && hasCtaLink;

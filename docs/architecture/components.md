@@ -8,8 +8,8 @@ Checked against `develop` at `b6c208cf6`. **Planned** sections are the beta. The
 flowchart TB
   subgraph browser ["Browser"]
     ui["Pages Router UI<br>src/pages, 91 files"]
-    prov["Providers<br>SessionProvider and PrivyProvider"]
-    apiclient["src/lib/api.ts<br>axios plus Privy bearer"]
+    prov["Providers<br>QueryClient and auth facade"]
+    apiclient["src/lib/api.ts<br>axios plus Privy bearer on mount"]
   end
   subgraph server ["Next.js server"]
     papi["Pages API<br>src/pages/api, 117 files"]
@@ -33,7 +33,7 @@ Counts are files on the head this section was checked against. Cleanup PR 3 remo
 
 `next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
 
-Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`.
+Two routers means two request types. Pages routes use wrappers such as `withAuth`. App Router handlers use `getUserSession`. Both call `getPrivyToken`. The client auth facade (`src/features/auth/auth-facade.ts`) keeps Privy and the Solana kit off the signed-out first paint. It mounts Privy on sign-in intent, or after load when a returning session cookie or Privy storage key is present. `getAccessToken` is imported only after that mount. Wallet adapters wrap the payout section only.
 
 Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)). Both Upstash REST variables select Upstash. Neither variable selects the in-memory cache and fixed-window limiter. The planned proxy `limit_req` stays in [ADR-0013](../adr/0013-no-queue-no-redis.md). `src/lib/server/log/` writes one JSON line per event. `src/proxy.ts` sets `x-request-id` ([ADR-0026](../adr/0026-json-logs-and-request-ids.md)) and the production Content Security Policy from the post-build hash manifest ([ADR-0039](../adr/0039-csp-method.md)).
 

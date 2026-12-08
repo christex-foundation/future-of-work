@@ -1,9 +1,9 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import posthog from 'posthog-js';
 import { useRef } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
 import { Separator } from '@/components/ui/separator';
@@ -113,7 +113,7 @@ export const MobileNavbar = () => {
     onClose: onDrawerClose,
   } = useDisclosure();
 
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const { user } = useUser();
 
   const btnRef = useRef<HTMLButtonElement>(null);

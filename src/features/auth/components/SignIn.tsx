@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -8,7 +9,10 @@ import { TERMS_OF_USE } from '@/constants/TERMS_OF_USE';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { getURL } from '@/utils/validUrl';
 
-import { EmailSignIn } from './EmailSignIn';
+const EmailSignIn = dynamic(
+  () => import('./EmailSignIn').then((mod) => mod.EmailSignIn),
+  { ssr: false },
+);
 
 interface SigninProps {
   loginStep: number;

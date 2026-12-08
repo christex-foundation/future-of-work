@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import localFont from 'next/font/local';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Button } from '@/components/ui/button';
 import { ExternalImage } from '@/components/ui/cloudinary-image';
@@ -137,7 +137,7 @@ export function ProBanner({ totalEarnings }: ProBannerProps) {
   const { user, isLoading: isUserLoading } = useUser();
   const { data: stats, isLoading: isStatsLoading } = useQuery(userStatsQuery);
   const isPro = user?.isPro ?? false;
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const isLoading = isUserLoading || isStatsLoading;
 
   const isUserEligibleForPro =

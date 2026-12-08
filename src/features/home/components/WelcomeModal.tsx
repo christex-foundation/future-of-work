@@ -1,8 +1,8 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { ArrowUpRight, Compass, FileCheck2, Wallet } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -38,7 +38,7 @@ const STEPS = [
 ];
 
 export const WelcomeModal = () => {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
