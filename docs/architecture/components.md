@@ -42,7 +42,7 @@ Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redi
 
 ## Planned containers
 
-[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
+[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts` (`analytics-client-lazy` then `analytics-client`). Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 ```mermaid
 flowchart LR
