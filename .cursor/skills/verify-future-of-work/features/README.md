@@ -1,14 +1,15 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Future of Work verification map
 
 This directory is the maintained source for user-facing checks. Read this index, then follow one feature file.
 
 ## Baseline preconditions
 
-- Launch with `bash .cursor/skills/verify-future-of-work/scripts/launch.sh`.
+- Follow the root README, then launch with `bash .cursor/skills/verify-future-of-work/scripts/launch.sh`.
 - The app is usable at `http://127.0.0.1:3000` unless `VERIFY_PORT` says otherwise.
-- The database is the one in `.run/env`. The default name is `fow_verify`.
-- The seed matches `tests/e2e/seed.ts` on pull request 8: sponsor `e2e-sponsor`, users `e2e-talent` and `e2e-employer`, open slug `e2e-submit-0`, review slug `e2e-review-0` with one `Pending` submission, and closed slug `e2e-completed`.
-- `bash .cursor/skills/verify-future-of-work/scripts/doctor.sh` shows `process=up`, `database=up`, and `redis=up`.
+- The database is the one in `.run/env`. Setup is Postgres 17 via `mise run setup`.
+- The seed is `prisma/seed.ts`: sponsor `qa-sponsor-alpha`, talent `qa-talent-1`, open slug `qa-open-bounty`, winners slug `qa-winners-bounty` with an `Approved` submission, draft slug `qa-draft-bounty`.
+- `bash .cursor/skills/verify-future-of-work/scripts/doctor.sh` shows `process=up`, `healthz=ok`, and `database=up`.
 - Drive only the server whose pid is in `.run/pid`.
 
 ## Driving conventions
@@ -30,7 +31,7 @@ This directory is the maintained source for user-facing checks. Read this index,
 ## Features
 
 - [Browse listings](browse-listings.md) is the public board. It does not need a Privy login.
-- [Talent profile](talent-profile.md) is the public page for the seeded user `e2e-talent`.
+- [Talent profile](talent-profile.md) is the public page for the seeded user `qa-talent-1`.
 - [Post a listing](post-a-listing.md) is the sponsor dashboard. It needs a Privy employer login.
 - [Submit work](submit-work.md) is the talent submission drawer. It needs a Privy talent login and a credit.
-- [Review a submission](review-a-submission.md) is the sponsor review of the seeded submission. It needs a Privy employer login.
+- [Review a submission](review-a-submission.md) is the sponsor review of a submission. It needs a Privy employer login.

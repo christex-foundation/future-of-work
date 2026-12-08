@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Drive the public listings board and write evidence. Does not sign in.
 set -euo pipefail
 
@@ -17,7 +18,12 @@ source "$RUN_DIR/env"
 VERIFY_PORT=$(<"$RUN_DIR/port")
 export VERIFY_PORT
 
-if node --input-type=module -e "import 'playwright'" >/dev/null 2>&1; then
+node_cmd=(node)
+if command -v mise >/dev/null 2>&1; then
+  node_cmd=(mise exec -- node)
+fi
+
+if "${node_cmd[@]}" --input-type=module -e "import 'playwright'" >/dev/null 2>&1; then
   pnpm exec playwright install chromium
 else
   dlx_bin=$(pnpm dlx --package "playwright@${PLAYWRIGHT_VERSION}" node -e 'process.stdout.write(process.env.PATH.split(":").find((entry) => entry.includes("/pnpm/dlx/")) || "")')
@@ -30,4 +36,4 @@ else
   "$dlx_bin/playwright" install chromium
 fi
 
-exec node "$SKILL_DIR/scripts/drive-browse.mjs"
+exec "${node_cmd[@]}" "$SKILL_DIR/scripts/drive-browse.mjs"

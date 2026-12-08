@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Stop the Next.js process this skill started. Leave evidence and the database.
 set -euo pipefail
 

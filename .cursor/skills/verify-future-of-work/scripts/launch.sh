@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Apply schema, seed listings, and start next dev. Prints ready only when browse works.
+# SPDX-License-Identifier: AGPL-3.0-only
+# Apply migrations via mise, seed, and start next dev. Prints ready only when browse works.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -8,18 +9,67 @@ ROOT=$(cd "$SKILL_DIR/../../.." && pwd)
 RUN_DIR="$SKILL_DIR/.run"
 
 PORT="${VERIFY_PORT:-3000}"
-export DATABASE_URL="${VERIFY_DATABASE_URL:-mysql://fow:fow@127.0.0.1:3306/fow_verify}"
-export REDIS_URL="${VERIFY_REDIS_URL:-redis://127.0.0.1:6379}"
-export AGENT_REDIS_URL="${AGENT_REDIS_URL:-$REDIS_URL}"
-export NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-http://127.0.0.1:${PORT}/}"
+export HUSKY=0
+
+if [[ ! -f "$ROOT/package.json" ]]; then
+  echo "Repo root was not found at $ROOT"
+  exit 1
+fi
+
+if ! command -v mise >/dev/null 2>&1; then
+  echo "Install mise. Setup is in README.md."
+  exit 1
+fi
+
+if [[ ! -f "$ROOT/.env" ]]; then
+  echo "Create .env from .env.example and set DATABASE_URL. See README.md."
+  exit 1
+fi
+
+env_get() {
+  mise exec -- node --env-file="$ROOT/.env" -e "process.stdout.write(process.env['$1'] || '')"
+}
+
+DATABASE_URL="${DATABASE_URL:-$(env_get DATABASE_URL)}"
+export DATABASE_URL
+if [[ -z "${DATABASE_URL}" ]]; then
+  echo "DATABASE_URL is missing in .env."
+  exit 1
+fi
+case "$DATABASE_URL" in
+  postgres://* | postgresql://*) ;;
+  *)
+    echo "DATABASE_URL must be a Postgres URL."
+    exit 1
+    ;;
+esac
+
+DATABASE_URL_UNPOOLED="${DATABASE_URL_UNPOOLED:-$(env_get DATABASE_URL_UNPOOLED)}"
+if [[ -z "${DATABASE_URL_UNPOOLED}" ]]; then
+  DATABASE_URL_UNPOOLED="$DATABASE_URL"
+fi
+export DATABASE_URL_UNPOOLED
+
+STAGING_NEON_ENDPOINT="${STAGING_NEON_ENDPOINT:-$(env_get STAGING_NEON_ENDPOINT)}"
+if [[ -z "${STAGING_NEON_ENDPOINT}" ]]; then
+  STAGING_NEON_ENDPOINT=$(mise exec -- node --env-file="$ROOT/.env" -p 'new URL(process.env.DATABASE_URL).hostname')
+fi
+export STAGING_NEON_ENDPOINT
+
+APP_ENV="${APP_ENV:-$(env_get APP_ENV)}"
+NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-$(env_get NEXT_PUBLIC_SITE_URL)}"
+NEXT_PUBLIC_RPC_URL="${NEXT_PUBLIC_RPC_URL:-$(env_get NEXT_PUBLIC_RPC_URL)}"
+NEXT_PUBLIC_RPC_WS_URL="${NEXT_PUBLIC_RPC_WS_URL:-$(env_get NEXT_PUBLIC_RPC_WS_URL)}"
+IS_LOCAL="${IS_LOCAL:-$(env_get IS_LOCAL)}"
+NEXT_PUBLIC_PRIVY_APP_ID="${NEXT_PUBLIC_PRIVY_APP_ID:-$(env_get NEXT_PUBLIC_PRIVY_APP_ID)}"
+PRIVY_APP_SECRET="${PRIVY_APP_SECRET:-$(env_get PRIVY_APP_SECRET)}"
+PRIVY_VERIFICATION_KEY="${PRIVY_VERIFICATION_KEY:-$(env_get PRIVY_VERIFICATION_KEY)}"
+
+export APP_ENV="${APP_ENV:-development}"
+export NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-http://127.0.0.1:${PORT}}"
 export NEXT_PUBLIC_RPC_URL="${NEXT_PUBLIC_RPC_URL:-example.invalid}"
 export NEXT_PUBLIC_RPC_WS_URL="${NEXT_PUBLIC_RPC_WS_URL:-wss://example.invalid}"
 export IS_LOCAL="${IS_LOCAL:-true}"
-export UPSTASH_REDIS_REST_URL="${UPSTASH_REDIS_REST_URL:-https://example.invalid}"
-export UPSTASH_REDIS_REST_TOKEN="${UPSTASH_REDIS_REST_TOKEN:-verify-unused}"
-export NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-verify-next-auth-unused}"
-export NEXTAUTH_URL="${NEXTAUTH_URL:-http://127.0.0.1:${PORT}}"
-export HUSKY=0
 
 if [[ -n "${PRIVY_TEST_APP_ID:-}" && -z "${NEXT_PUBLIC_PRIVY_APP_ID:-}" ]]; then
   export NEXT_PUBLIC_PRIVY_APP_ID="$PRIVY_TEST_APP_ID"
@@ -42,14 +92,9 @@ if [[ -z "${PRIVY_APP_SECRET:-}" ]]; then
 fi
 export VERIFY_PRIVY_PLACEHOLDER
 
-node_major=$(node -p "process.versions.node.split('.')[0]")
+node_major=$(mise exec -- node -p "process.versions.node.split('.')[0]")
 if [[ "$node_major" != "24" ]]; then
-  echo "Node 24 is required. This shell is $(node -v). package.json engines is >=24 <25."
-  exit 1
-fi
-
-if [[ ! -f "$ROOT/package.json" ]]; then
-  echo "Repo root was not found at $ROOT"
+  echo "Node 24 is required. mise exec -- node is v$(mise exec -- node -v)."
   exit 1
 fi
 
@@ -57,17 +102,16 @@ mkdir -p "$RUN_DIR"
 umask 077
 {
   printf 'export DATABASE_URL=%q\n' "$DATABASE_URL"
-  printf 'export REDIS_URL=%q\n' "$REDIS_URL"
-  printf 'export AGENT_REDIS_URL=%q\n' "$AGENT_REDIS_URL"
+  printf 'export DATABASE_URL_UNPOOLED=%q\n' "$DATABASE_URL_UNPOOLED"
+  printf 'export APP_ENV=%q\n' "$APP_ENV"
   printf 'export NEXT_PUBLIC_SITE_URL=%q\n' "$NEXT_PUBLIC_SITE_URL"
   printf 'export NEXT_PUBLIC_RPC_URL=%q\n' "$NEXT_PUBLIC_RPC_URL"
   printf 'export NEXT_PUBLIC_RPC_WS_URL=%q\n' "$NEXT_PUBLIC_RPC_WS_URL"
   printf 'export IS_LOCAL=%q\n' "$IS_LOCAL"
-  printf 'export UPSTASH_REDIS_REST_URL=%q\n' "$UPSTASH_REDIS_REST_URL"
-  printf 'export UPSTASH_REDIS_REST_TOKEN=%q\n' "$UPSTASH_REDIS_REST_TOKEN"
-  printf 'export NEXTAUTH_SECRET=%q\n' "$NEXTAUTH_SECRET"
-  printf 'export NEXTAUTH_URL=%q\n' "$NEXTAUTH_URL"
   printf 'export VERIFY_PRIVY_PLACEHOLDER=%q\n' "$VERIFY_PRIVY_PLACEHOLDER"
+  if [[ -n "${STAGING_NEON_ENDPOINT:-}" ]]; then
+    printf 'export STAGING_NEON_ENDPOINT=%q\n' "$STAGING_NEON_ENDPOINT"
+  fi
   if [[ -n "${NEXT_PUBLIC_PRIVY_APP_ID:-}" ]]; then
     printf 'export NEXT_PUBLIC_PRIVY_APP_ID=%q\n' "$NEXT_PUBLIC_PRIVY_APP_ID"
   fi
@@ -81,46 +125,9 @@ umask 077
 # shellcheck disable=SC1091
 source "$RUN_DIR/env"
 
-if ! redis-cli -u "$REDIS_URL" ping 2>/dev/null | grep -qx PONG; then
-  echo "Redis did not answer PING at $REDIS_URL"
-  exit 1
-fi
-
-if [[ ! -d "$ROOT/node_modules/next" ]]; then
-  echo "Installing repo dependencies."
-  (cd "$ROOT" && pnpm install --frozen-lockfile)
-fi
-
-db() {
-  node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$SKILL_DIR/scripts/db.mjs" "$@"
-}
-
-if [[ -f "$ROOT/tests/e2e/prepare.ts" ]]; then
-  echo "Seeding with tests/e2e/prepare.ts"
-  (cd "$ROOT" && pnpm exec tsx tests/e2e/prepare.ts)
-else
-  set +e
-  db status >/dev/null 2>&1
-  schema_code=$?
-  set -e
-  if [[ "$schema_code" -eq 3 ]]; then
-    echo "Applying the Prisma schema to the empty database."
-    (
-      cd "$ROOT"
-      if [[ -d prisma/migrations ]] && find prisma/migrations -mindepth 1 -maxdepth 1 -type d ! -name '.*' | grep -q .; then
-        pnpm exec prisma migrate deploy
-      else
-        pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script \
-          | pnpm exec prisma db execute --stdin
-      fi
-    )
-  elif [[ "$schema_code" -ne 0 ]]; then
-    echo "Database check failed."
-    db status
-    exit 1
-  fi
-  echo "Seeding the same rows as tests/e2e/seed.ts"
-  db seed
+if [[ "${VERIFY_SKIP_SETUP:-}" != "1" ]]; then
+  echo "Running mise run setup."
+  (cd "$ROOT" && mise run setup)
 fi
 
 base="http://127.0.0.1:${PORT}"
@@ -129,7 +136,7 @@ api="${base}/api/listings?context=all&tab=all&category=All&status=open&sortBy=Da
 if [[ -f "$RUN_DIR/port" && "$(<"$RUN_DIR/port")" != "$PORT" && -f "$RUN_DIR/pid" ]]; then
   old_pid=$(<"$RUN_DIR/pid")
   if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
-    echo "A server is already recorded on port $(<"$RUN_DIR/port"). Run cleanup.sh before VERIFY_PORT=$PORT."
+    echo "A server is already recorded on a different port. Run cleanup.sh before VERIFY_PORT=$PORT."
     exit 1
   fi
 fi
@@ -144,12 +151,31 @@ if [[ -f "$RUN_DIR/pid" ]]; then
 fi
 
 if [[ ! -f "$RUN_DIR/pid" ]]; then
-  if ss -ltn "sport = :$PORT" 2>/dev/null | awk 'NR>1 { found=1 } END { exit found ? 0 : 1 }'; then
+  port_busy=1
+  if command -v ss >/dev/null 2>&1; then
+    if ss -ltn "sport = :$PORT" 2>/dev/null | awk 'NR>1 { found=1 } END { exit found ? 0 : 1 }'; then
+      port_busy=0
+    fi
+  else
+    if mise exec -- node --input-type=module -e '
+      import net from "node:net";
+      const port = Number(process.argv[1]);
+      const server = net.createServer();
+      server.once("error", () => process.exit(0));
+      server.once("listening", () => {
+        server.close(() => process.exit(1));
+      });
+      server.listen({ host: "127.0.0.1", port });
+    ' "$PORT"; then
+      port_busy=0
+    fi
+  fi
+  if [[ "$port_busy" -eq 0 ]]; then
     echo "Port $PORT is already in use. Set VERIFY_PORT or stop that process yourself. Do not kill a process you did not start."
     exit 1
   fi
   echo "Starting pnpm dev on $base"
-  node --input-type=module -e '
+  mise exec -- node --input-type=module -e '
     import { spawn } from "node:child_process";
     import { openSync } from "node:fs";
     const log = openSync(process.argv[1], "w");
@@ -169,9 +195,10 @@ git -C "$ROOT" rev-parse HEAD >"$RUN_DIR/sha"
 
 ready=0
 for _ in $(seq 1 90); do
+  health=$(curl -fsS --max-time 30 "$base/healthz" 2>/dev/null || true)
   page=$(curl -fsS --max-time 30 "$base/earn/all" 2>/dev/null || true)
   body=$(curl -fsS --max-time 30 "$api" 2>/dev/null || true)
-  if [[ "$page" == *"own cover"* && "$body" == *"e2e-submit-0"* ]]; then
+  if [[ "$health" == *'"status":"ok"'* && "$page" == *"own cover"* && "$body" == *"qa-open-bounty"* ]]; then
     ready=1
     break
   fi

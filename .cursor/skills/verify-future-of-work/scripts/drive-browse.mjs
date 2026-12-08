@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,9 +22,9 @@ async function loadChromium() {
 const chromium = await loadChromium();
 const port = process.env.VERIFY_PORT || '3000';
 const base = `http://127.0.0.1:${port}`;
-const title = 'E2E Open Listing 0';
-const hiddenTitle = 'E2E Completed Listing';
-const slug = 'e2e-submit-0';
+const title = 'QA open bounty';
+const hiddenTitle = 'QA bounty with winners announced';
+const slug = 'qa-open-bounty';
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
 const evidenceDir = path.join(skillDir, 'evidence', 'browse-listings', stamp);
 
@@ -55,7 +56,9 @@ try {
 
   const listingLink = page.getByRole('link', { name: new RegExp(title) }).first();
   await listingLink.waitFor();
-  const hiddenCount = await page.getByRole('link', { name: new RegExp(hiddenTitle) }).count();
+  const hiddenCount = await page
+    .getByRole('link', { name: new RegExp(hiddenTitle) })
+    .count();
   record(`action=see-seeded-listing name=${title} hiddenCompleted=${hiddenCount}`);
 
   await page.screenshot({ path: path.join(evidenceDir, 'board.png') });

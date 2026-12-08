@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Read-only check. Exit 0 when this instance is worth driving.
 set -euo pipefail
 
@@ -51,7 +52,13 @@ fi
 
 listener=""
 if command -v ss >/dev/null 2>&1; then
-  listener=$(ss -ltnp "sport = :$port" 2>/dev/null | awk -F'pid=' 'NR>1 && /pid=/ { split($2, a, ","); print a[1]; exit }')
+  listener=$(ss -ltnp "sport = :$port" 2>/dev/null | awk -F'pid=' 'NR>1 && /pid=/ { split($2, a, ","); print a[1]; exit }' || true)
+fi
+if [[ -z "$listener" ]] && command -v lsof >/dev/null 2>&1; then
+  listener=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | awk 'NR==1 { print; exit }' || true)
+fi
+if [[ -z "$listener" ]] && command -v netstat >/dev/null 2>&1; then
+  listener=$(netstat -tlnp 2>/dev/null | awk -v p=":$port" '$4 ~ p"$" { split($7, a, "/"); print a[1]; exit }' || true)
 fi
 
 ours=0
@@ -72,27 +79,31 @@ else
   note_fail "port=$port owner=${listener:-unknown} launched=$pid"
 fi
 
-if ! status_json=$(node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$SKILL_DIR/scripts/db.mjs" status); then
+health=$(curl -fsS --max-time 10 "http://127.0.0.1:${port}/healthz" 2>/dev/null || true)
+if [[ "$health" == *'"status":"ok"'* ]]; then
+  say "healthz=ok"
+else
+  note_fail "healthz=fail"
+fi
+
+node_cmd=(node)
+if command -v mise >/dev/null 2>&1; then
+  node_cmd=(mise exec -- node)
+fi
+if ! status_json=$("${node_cmd[@]}" --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$SKILL_DIR/scripts/db.mjs" status); then
   note_fail "database=down"
 else
-  version=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.version ?? ""))' "$status_json")
-  count=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.rows ?? "0"))' "$status_json")
-  slug=$(node -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.slug ?? ""))' "$status_json")
-  if [[ "$version" == 10.11.* ]]; then
+  version=$("${node_cmd[@]}" -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.version ?? ""))' "$status_json")
+  count=$("${node_cmd[@]}" -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.rows ?? "0"))' "$status_json")
+  slug=$("${node_cmd[@]}" -e 'const row=JSON.parse(process.argv[1]); process.stdout.write(String(row.slug ?? ""))' "$status_json")
+  if [[ "$version" == PostgreSQL\ 17* ]]; then
     say "database=up version=$version slug=$slug rows=$count"
     if [[ "$count" == "0" ]]; then
       note_fail "database=missing-seed slug=$slug"
     fi
   else
-    note_fail "database=wrong-version version=$version expected=10.11"
+    note_fail "database=wrong-version version=$version expected=PostgreSQL 17"
   fi
-fi
-
-redis_target="${REDIS_URL:-redis://127.0.0.1:6379}"
-if redis-cli -u "$redis_target" ping 2>/dev/null | grep -qx PONG; then
-  say "redis=up url=$redis_target"
-else
-  note_fail "redis=down url=$redis_target"
 fi
 
 app_id="${NEXT_PUBLIC_PRIVY_APP_ID:-}"
