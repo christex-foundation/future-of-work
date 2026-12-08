@@ -260,7 +260,7 @@ describe('check-ts-ratchet', () => {
   it('passes this repository against the committed baseline', () => {
     const result = runChecker(repoRoot);
 
-    expect(result.stdout, result.stdout).toBe('OK any=304 suppressions=0\n');
+    expect(result.stdout, result.stdout).toBe('OK any=303 suppressions=0\n');
     expect(result.status).toBe(0);
   });
 });
