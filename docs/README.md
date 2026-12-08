@@ -2,6 +2,8 @@
 
 Skills-to-jobs platform for MoCTI Sierra Leone, on the `christex-foundation/future-of-work` Next.js fork (AGPL-3.0). Checked against `develop` at `b6c208cf6` on 27 Nov 2026.
 
+To launch the app and prove a user path, follow [verify-future-of-work](../.cursor/skills/verify-future-of-work/SKILL.md).
+
 ## Start here
 
 | Document | What it answers |
