@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+import { ac } from '../support/ac';
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../..',
+);
+
+const SLDTP_MODULES = [
+  'admin',
+  'auth',
+  'hubs',
+  'learning',
+  'platform',
+  'skills',
+] as const;
+
+const PR_TEMPLATE_HEADINGS = [
+  'Why',
+  'What changed',
+  'Scope',
+  'Tradeoffs',
+  'Blast radius',
+  'Verification',
+  'Skills',
+] as const;
+
+const ARCHITECTURE_DOCS = [
+  'README.md',
+  'system-context.md',
+  'components.md',
+  'data-flow.md',
+  'deployment.md',
+  'module-map.md',
+  'route-inventory.json',
+] as const;
+
+const SKILL_FEATURES = [
+  'browse-listings.md',
+  'post-a-listing.md',
+  'review-a-submission.md',
+  'submit-work.md',
+  'talent-profile.md',
+] as const;
+
+interface CliResult {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+function readRepo(rel: string): string {
+  return readFileSync(path.join(repoRoot, rel), 'utf8');
+}
+
+function runNode(scriptRel: string, args: readonly string[] = []): CliResult {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(repoRoot, scriptRel), ...args],
+    { encoding: 'utf8', cwd: repoRoot },
+  );
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+}
+
+function walkTs(dir: string): string[] {
+  const out: string[] = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkTs(abs));
+    } else if (entry.name.endsWith('.ts')) {
+      out.push(abs);
+    }
+  }
+  return out;
+}
+
+function sldtpModuleOf(file: string): string | undefined {
+  const rel = path.relative(path.join(repoRoot, 'src/sldtp'), file);
+  if (rel.startsWith('..')) return undefined;
+  return rel.split(path.sep)[0];
+}
+
+function importedSldtpModule(
+  fromFile: string,
+  specifier: string,
+): string | undefined {
+  if (specifier.startsWith('@/sldtp/')) {
+    return specifier.slice('@/sldtp/'.length).split('/')[0];
+  }
+  if (specifier.includes('src/sldtp/')) {
+    const rest = specifier.slice(
+      specifier.indexOf('src/sldtp/') + 'src/sldtp/'.length,
+    );
+    return rest.split('/')[0];
+  }
+  if (specifier.startsWith('.')) {
+    const resolved = path.resolve(path.dirname(fromFile), specifier);
+    return sldtpModuleOf(resolved);
+  }
+  return undefined;
+}
+
+function importGoesThroughIndex(
+  fromFile: string,
+  specifier: string,
+  targetModule: string,
+): boolean {
+  if (specifier.startsWith('@/sldtp/')) {
+    const rest = specifier.slice(`@/sldtp/${targetModule}`.length);
+    return rest === '' || rest === '/index' || rest === '/index.ts';
+  }
+  if (specifier.startsWith('.')) {
+    const resolved = path.resolve(path.dirname(fromFile), specifier);
+    const rel = path.relative(
+      path.join(repoRoot, 'src/sldtp', targetModule),
+      resolved,
+    );
+    return rel === '' || rel === 'index' || rel === 'index.ts';
+  }
+  return false;
+}
+
+describe('R0 gate wrappers', () => {
+  it(`${ac('H8')} pull request template has the seven handbook sections`, () => {
+    const body = readRepo('.github/PULL_REQUEST_TEMPLATE.md');
+    for (const heading of PR_TEMPLATE_HEADINGS) {
+      expect(body).toContain(`## ${heading}`);
+    }
+  });
+
+  it(`${ac('H13')} CI runs the SPDX header check`, () => {
+    const ci = readRepo('.github/workflows/ci.yml');
+    expect(ci).toContain('node scripts/ci/check-spdx.mjs');
+  });
+
+  it(`${ac('H15')} CI runs knip`, () => {
+    const ci = readRepo('.github/workflows/ci.yml');
+    expect(ci).toMatch(/^\s+run: pnpm knip\s*$/m);
+  });
+
+  it(`${ac('A2')} Cursor rules exist and point at AGENTS.md`, () => {
+    const rulesDir = path.join(repoRoot, '.cursor/rules');
+    const files = readdirSync(rulesDir).filter((name) => name.endsWith('.mdc'));
+    expect(files.length).toBeGreaterThan(0);
+    expect(files).toContain('cursor-rules.mdc');
+    const cursorRules = readRepo('.cursor/rules/cursor-rules.mdc');
+    expect(cursorRules).toMatch(/AGENTS\.md/);
+  });
+
+  it(`${ac('A3')} every first-level src/sldtp folder has README.md`, () => {
+    const result = runNode('scripts/ci/check-sldtp-readmes.mjs', [
+      '--root',
+      repoRoot,
+    ]);
+    expect({ status: result.status, stderr: result.stderr }).toEqual({
+      status: 0,
+      stderr: '',
+    });
+  });
+
+  it(`${ac('A4')} the six SLDTP module folders exist`, () => {
+    for (const name of SLDTP_MODULES) {
+      expect(
+        existsSync(path.join(repoRoot, 'src/sldtp', name, 'index.ts')),
+      ).toBe(true);
+    }
+  });
+
+  it(`${ac('A5')} SLDTP modules import each other only through index.ts`, () => {
+    const files = walkTs(path.join(repoRoot, 'src/sldtp'));
+    const violations: string[] = [];
+    const importRe = /from\s+['"]([^'"]+)['"]/g;
+    for (const file of files) {
+      const fromModule = sldtpModuleOf(file);
+      if (fromModule === undefined) continue;
+      const source = readFileSync(file, 'utf8');
+      if (/from ['"](?:@\/pages\/|src\/pages\/)/.test(source)) {
+        violations.push(`${file}: imports src/pages`);
+      }
+      for (const match of source.matchAll(importRe)) {
+        const specifier = match[1];
+        if (specifier === undefined) continue;
+        const target = importedSldtpModule(file, specifier);
+        if (target === undefined || target === fromModule) continue;
+        if (!importGoesThroughIndex(file, specifier, target)) {
+          violations.push(`${file}: ${specifier}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it(`${ac('A8')} route inventory matches the handlers on this repo`, () => {
+    const result = runNode('scripts/check-route-inventory.mjs');
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/input: validated/);
+  });
+
+  it(`${ac('A12')} architecture docs are present`, () => {
+    for (const name of ARCHITECTURE_DOCS) {
+      expect(existsSync(path.join(repoRoot, 'docs/architecture', name))).toBe(
+        true,
+      );
+    }
+    const index = readRepo('docs/architecture/README.md');
+    expect(index).toMatch(/system-context\.md/);
+    expect(index).toMatch(/module-map\.md/);
+  });
+
+  it(`${ac('S1')} CI runs Semgrep default and custom rules`, () => {
+    const ci = readRepo('.github/workflows/ci.yml');
+    expect(ci).toContain('--config p/javascript');
+    expect(ci).toContain('semgrep --test semgrep-rules');
+    expect(ci).toContain('--config semgrep-rules');
+  });
+
+  it(`${ac('S4', 'I259-2', 'I259-5')} CI runs pnpm audit at high`, () => {
+    const ci = readRepo('.github/workflows/ci.yml');
+    expect(ci).toContain('pnpm audit --audit-level=high');
+  });
+
+  it(`${ac('I259-1', 'I259-5')} package.json overrides pin unstorage>h3`, () => {
+    const pkg = JSON.parse(readRepo('package.json')) as {
+      readonly pnpm: { readonly overrides: Readonly<Record<string, string>> };
+    };
+    expect(pkg.pnpm.overrides['unstorage>h3']).toBe('1.15.11');
+  });
+
+  it(`${ac('I259-3', 'I259-5')} Dependabot version updates target develop`, () => {
+    const dependabot = readRepo('.github/dependabot.yml');
+    const targets = [...dependabot.matchAll(/target-branch:\s*"([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(targets.length).toBeGreaterThan(0);
+    expect(targets.every((branch) => branch === 'develop')).toBe(true);
+  });
+
+  it(`${ac('I263-3')} docs describe the release/x.y cut`, () => {
+    const spec = readRepo('docs/spec.md');
+    expect(spec).toMatch(/release\/x\.y/);
+  });
+
+  it(`${ac('I112-1')} the live Prisma schema has 22 models`, () => {
+    const schema = readRepo('prisma/schema.prisma');
+    const models = [...schema.matchAll(/^model\s+\S+/gm)];
+    expect(models).toHaveLength(22);
+    expect(
+      existsSync(
+        path.join(repoRoot, 'prisma/migrations/0000_baseline/migration.sql'),
+      ),
+    ).toBe(true);
+  });
+
+  it(`${ac('I111-3', 'I145-3')} CI applies the baseline and runs migrate diff --exit-code`, () => {
+    const ci = readRepo('.github/workflows/ci.yml');
+    expect(ci).toContain('pnpm exec prisma migrate deploy');
+    expect(ci).toContain('pnpm exec prisma migrate diff');
+    expect(ci).toContain('--exit-code');
+  });
+
+  it(`${ac('I262-1', 'I262-5')} launch.sh unsets Redis, Cloudinary, and the fee-payer`, () => {
+    const launch = readRepo(
+      '.cursor/skills/verify-future-of-work/scripts/launch.sh',
+    );
+    expect(launch).toContain(
+      'unset UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN REDIS_URL AGENT_REDIS_URL',
+    );
+    expect(launch).toContain(
+      'unset CLOUDINARY_API_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_SECRET FEEPAYER_PRIVATE_KEY',
+    );
+  });
+
+  it(`${ac('I262-2', 'I262-5')} launch.sh refuses a recorded server from another SHA`, () => {
+    const launch = readRepo(
+      '.cursor/skills/verify-future-of-work/scripts/launch.sh',
+    );
+    expect(launch).toMatch(
+      /recorded server is for a different git SHA than HEAD/,
+    );
+  });
+
+  it(`${ac('I262-3', 'I262-5')} the skill names launch.sh as the only setup path`, () => {
+    const skill = readRepo('.cursor/skills/verify-future-of-work/SKILL.md');
+    expect(skill).toContain('`launch.sh` is the only setup path');
+  });
+
+  it(`${ac('I262-4', 'I262-5')} the skill has the five feature files`, () => {
+    for (const name of SKILL_FEATURES) {
+      expect(
+        existsSync(
+          path.join(
+            repoRoot,
+            '.cursor/skills/verify-future-of-work/features',
+            name,
+          ),
+        ),
+      ).toBe(true);
+    }
+  });
+});

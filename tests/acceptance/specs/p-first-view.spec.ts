@@ -195,7 +195,7 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     }
   });
 
-  test(`${ac('P2', 'I259-4')} Privy, Solana, gsap, motion, tiptap, PostHog and the client error beacon are not on the first load of home`, async ({
+  test(`${ac('P2')} Privy, Solana, gsap, motion, tiptap, PostHog and the client error beacon are not on the first load of home`, async ({
     page,
   }) => {
     const resources = await captureFirstView(page, '/', false);

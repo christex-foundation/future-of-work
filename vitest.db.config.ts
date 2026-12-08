@@ -15,6 +15,11 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/db/**/*.test.ts'],
+    reporters: ['default', 'junit', 'json'],
+    outputFile: {
+      junit: 'test-results/db-junit.xml',
+      json: 'test-results/db-report.json',
+    },
     setupFiles: ['./tests/db/setup.ts'],
     fileParallelism: false,
     maxWorkers: 1,

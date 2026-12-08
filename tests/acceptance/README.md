@@ -25,7 +25,9 @@ pnpm e2e tests/acceptance/specs/security-headers.spec.ts
 
 `E2E_BASE_URL` points the run at another host. The run refuses any host that is not on the list in `tests/acceptance/support/env.ts`, any host listed in `PRODUCTION_HOST`, and any non-https origin that is not localhost. Add a preview host for one run with `E2E_ALLOW_HOSTS`. The protection-bypass header is sent only over https.
 
-Reporters write `test-results/report.json` and `test-results/junit.xml` with the full titles. PR and preview CI (`.github/workflows/acceptance.yml`) upload those files and do not fail the required `ci` check.
+Reporters write `test-results/report.json` and `test-results/junit.xml` with the full titles. PR and preview CI (`.github/workflows/acceptance.yml`) uploads those as artifact `acceptance-report` and does not fail the required `ci` check.
+
+Non-browser wrappers under `tests/acceptance/ci` run in `pnpm test` (the `check` job). Vitest writes `test-results/unit-junit.xml` and `test-results/unit-report.json` (artifact `ci-unit-report`). `pnpm test:db` writes `test-results/db-junit.xml` and `test-results/db-report.json` (artifact `ci-db-report`). The ticking job merges those with the staging Playwright titles for the same develop commit.
 
 ## Environment variables
 
@@ -54,6 +56,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 - `specs/jNN-*.spec.ts` is one journey. A test tagged `@public` needs no login.
 - `specs/security-headers.spec.ts` is S7, P12 and G2 on a page, an API route and a static asset.
 - Other `specs/*.spec.ts` files cover exit-bar rows that are observable on the deployed host or in this repository (S5, S6, P1–P5, P8, P9, P14, P15, H1–H5, H9, H11, H14, A1, A6, A7, A11, G9, OFL-01a/b, I241-3, I255, I256).
+- `ci/*.test.ts` is the non-browser project. It reads repo files and CI config and runs in `pnpm test`, not against staging.
 - `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs. `support/ac.ts` builds the `[AC:…]` title prefix from board IDs.
 - A criterion that needs a fixture that does not exist yet `test.skip`s with a reason that names the missing prerequisite. It does not pass.
 - J8 payout skips with `not in R0 scope: fee-payer is post-launch (Exit Bar G7)`. They are not `fixme` and not `blocked`. The token list, visitor 401s, signed-in wallet routes, and 503 `feature_disabled` on `/api/wallet/create-signed-transaction` still run. That 503 is I241-3.

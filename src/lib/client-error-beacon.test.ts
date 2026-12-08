@@ -89,7 +89,7 @@ describe('installClientErrorBeacon', () => {
     expect(listeners.size).toBe(2);
   });
 
-  it('keeps the beacon off the instrumentation-client first-load graph', () => {
+  it('[AC:I259-4][AC:I259-5] keeps the beacon off the instrumentation-client first-load graph', () => {
     const instrumentation = readFileSync(
       path.join(root, 'src/instrumentation-client.ts'),
       'utf8',

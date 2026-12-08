@@ -39,7 +39,7 @@ describe('GET /api/og/get rate limit', () => {
     vi.useRealTimers();
   });
 
-  it('returns 429 on the 61st request from one client in a minute', async () => {
+  it('[AC:I256-4][AC:I256-5] returns 429 on the 61st request from one client in a minute', async () => {
     const headers = { 'x-vercel-forwarded-for': '198.51.100.61' };
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 61; attempt += 1) {
@@ -51,7 +51,7 @@ describe('GET /api/og/get rate limit', () => {
     expect(statuses[60]).toBe(429);
   });
 
-  it('does not change the bucket when x-real-ip is spoofed', async () => {
+  it('[AC:I256-4][AC:I256-5] does not change the bucket when x-real-ip is spoofed', async () => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 61; attempt += 1) {
       const response = await GET(
@@ -66,7 +66,7 @@ describe('GET /api/og/get rate limit', () => {
     expect(statuses[60]).toBe(429);
   });
 
-  it('uses one shared bucket when only spoofed x-real-ip values are present', async () => {
+  it('[AC:I256-4][AC:I256-5] uses one shared bucket when only spoofed x-real-ip values are present', async () => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 61; attempt += 1) {
       const response = await GET(

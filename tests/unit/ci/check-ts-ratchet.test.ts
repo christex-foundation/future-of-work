@@ -236,7 +236,7 @@ describe('check-ts-ratchet', () => {
     expect(result.status).toBe(0);
   });
 
-  it('fails when exactOptionalPropertyTypes rises', () => {
+  it('[AC:I264-1] fails when exactOptionalPropertyTypes rises', () => {
     const root = writeTree({
       'scripts/ci/ts-ratchet-baseline.json': baseline({
         exactOptionalPropertyTypes: 1,
@@ -257,7 +257,7 @@ describe('check-ts-ratchet', () => {
     );
   });
 
-  it('passes this repository against the committed baseline', () => {
+  it('[AC:I264-1] passes this repository against the committed baseline', () => {
     const result = runChecker(repoRoot);
 
     expect(result.stdout, result.stdout).toBe('OK any=304 suppressions=0\n');
