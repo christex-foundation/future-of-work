@@ -3,7 +3,7 @@ import { atom, useAtom } from 'jotai';
 import { LucideFlag } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -344,7 +344,7 @@ export default function BountySubmissions({ slug }: Props) {
       setRemainings({
         podiums: rewardsLength - (podiumWinnersSelected || 0),
         bonus:
-          (!!bounty?.rewards?.[BONUS_REWARD_POSITION]
+          (bounty?.rewards?.[BONUS_REWARD_POSITION]
             ? bounty.maxBonusSpots || 0
             : 0) - (bonusWinnerSelected || 0),
       });

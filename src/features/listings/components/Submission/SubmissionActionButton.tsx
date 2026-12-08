@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 

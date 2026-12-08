@@ -1,5 +1,5 @@
 import { Check, Copy } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -94,7 +94,7 @@ function MainContent({ listing }: { listing: Listing | undefined }) {
   ) => {
     let copy = '';
     if (listing?.type !== 'project') {
-      copy = `Just came across this banger${!!listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
+      copy = `Just came across this banger${listing?.usdValue ? ` $${listing?.usdValue}` : ''} bounty by ${listing?.sponsor?.name} on Future of Work`;
     } else {
       copy = `Just came across this gig by ${listing?.sponsor?.name} on Future of Work`;
     }

@@ -1,7 +1,7 @@
 import { Gift, Menu } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';

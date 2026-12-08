@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import { ExternalImage } from '@/components/ui/cloudinary-image';
 

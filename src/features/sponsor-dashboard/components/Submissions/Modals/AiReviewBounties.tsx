@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, InfoIcon, ScanText, Wand2, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
@@ -121,9 +121,9 @@ export default function AiReviewBountiesSubmissionsModal({
 
   useEffect(() => {
     if (
-      !!listing &&
+      listing &&
       listing.type === 'bounty' &&
-      !!user?.currentSponsorId &&
+      user?.currentSponsorId &&
       user?.currentSponsorId === listing?.sponsorId &&
       (listing?.ai as unknown as BountiesAi)?.evaluationCompleted
     ) {

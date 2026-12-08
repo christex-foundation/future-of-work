@@ -49,3 +49,13 @@ Auth and wallet code load on intent. The signed-out tree does not mount Privy or
 ### Confirmation
 
 `node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, and a missing route. The `bundle` job is in the aggregate `ci` job.
+
+### Amendment (Exit Bar P2)
+
+PostHog, gsap, and public-route motion are no longer eager.
+
+Callers keep `capture`, `identify`, `reset`, `getActiveMatchingSurveys`, `_isIdentified`, and `get_distinct_id` on the object exported from `src/lib/analytics.ts`. Calls before `window` `load` go on a queue. `src/instrumentation-client.ts` starts that queue. After `load`, `src/lib/analytics-client.ts` loads `posthog-js` and flushes. Init options are unchanged. `_isIdentified` and `get_distinct_id` are not queued as PostHog calls. Until the client exists they reflect queued `identify` and `reset`, so `src/store/user.ts` still resets on logout.
+
+gsap is removed. The ST header slide uses CSS in `src/styles/st-globals.css`. The ST image-load observer in `_app` no longer loads gsap. The `until-public-launch` gsap row is gone from `scripts/ci/license-exceptions.txt`.
+
+Public listing, search, leaderboard, and home sidebar animations use CSS height and opacity instead of `motion/react`. Listing-builder and sponsor-dashboard still import `motion/react`. `ProUpgradeOverlay` stays behind `next/dynamic` on `Default`.

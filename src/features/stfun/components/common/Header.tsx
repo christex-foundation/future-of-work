@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
-import { gsap } from '@/lib/gsap';
 import { cn } from '@/utils/cn';
 
 import { useClickOutside } from '@/features/stfun/hooks/useClickOutside';
@@ -18,7 +17,6 @@ interface HeaderProps {
 }
 
 export default function Header({ className }: HeaderProps) {
-  const headerRef = useRef<HTMLElement>(null);
   const [menuPos, setMenuPos] = useState(-192);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -44,17 +42,6 @@ export default function Header({ className }: HeaderProps) {
 
   useClickOutside(menuRef, closeMenu, isMenuOpen);
 
-  // Animate header on mount - direct DOM animation for better performance
-  useEffect(() => {
-    if (headerRef.current) {
-      gsap.fromTo(
-        headerRef.current,
-        { y: -100 },
-        { y: 0, duration: 1.8, ease: 'expo.out' },
-      );
-    }
-  }, []);
-
   // Close menu on route change
   useEffect(() => {
     const handleRouteChange = () => {
@@ -71,12 +58,10 @@ export default function Header({ className }: HeaderProps) {
 
   return (
     <header
-      ref={headerRef}
       className={cn(
-        'relative z-10 col-span-5 mt-8 flex w-full items-center justify-between',
+        'st-header-enter relative z-10 col-span-5 mt-8 flex w-full items-center justify-between',
         className,
       )}
-      style={{ transform: 'translateY(-100px)' }}
     >
       <Link href="/" aria-label="Future of Work">
         <NamedLogo />

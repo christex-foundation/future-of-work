@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { Link } from 'lucide-react';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import slugify from 'slugify';
@@ -256,7 +256,7 @@ function Type() {
       'token',
       'maxBonusSpots',
     ]);
-    if (!!form.getValues().id) form.saveDraft();
+    if (form.getValues().id) form.saveDraft();
   };
 
   return (

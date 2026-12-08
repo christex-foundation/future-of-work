@@ -1,4 +1,4 @@
-import { type Survey } from 'posthog-js';
+import type { Survey } from 'posthog-js';
 
 export function getMatchingSurvey(
   surveys: Survey[],

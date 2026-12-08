@@ -1,7 +1,7 @@
 import { Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
