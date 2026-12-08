@@ -28,13 +28,15 @@ interface WindowCount {
   readonly reset: number;
 }
 
-export function createMemoryFixedWindowLimiter(options: {
-  readonly limit: number;
-  readonly window: Duration;
-  readonly prefix: string;
-}): MemoryFixedWindowLimiter {
+export function createMemoryFixedWindowLimiter(
+  options: {
+    readonly limit: number;
+    readonly window: Duration;
+    readonly prefix: string;
+  },
+  windows: Map<string, WindowCount> = new Map(),
+): MemoryFixedWindowLimiter {
   const windowMs = parseWindow(options.window);
-  const counts = new Map<string, WindowCount>();
 
   return {
     async limit(identifier: string): Promise<FixedWindowDecision> {
@@ -43,29 +45,29 @@ export function createMemoryFixedWindowLimiter(options: {
       const reset = (bucket + 1) * windowMs;
       const key = `${options.prefix}:${identifier}:${bucket}`;
 
-      for (const [storedKey, stored] of counts) {
+      for (const [storedKey, stored] of windows) {
         if (stored.reset <= now) {
-          counts.delete(storedKey);
+          windows.delete(storedKey);
         }
       }
 
-      const existing = counts.get(key);
-      if (existing === undefined && counts.size >= MAX_WINDOWS) {
+      const existing = windows.get(key);
+      if (existing === undefined && windows.size >= MAX_WINDOWS) {
         let evictKey: string | undefined;
         let evictReset = Number.POSITIVE_INFINITY;
-        for (const [storedKey, stored] of counts) {
+        for (const [storedKey, stored] of windows) {
           if (stored.reset < evictReset) {
             evictReset = stored.reset;
             evictKey = storedKey;
           }
         }
         if (evictKey !== undefined) {
-          counts.delete(evictKey);
+          windows.delete(evictKey);
         }
       }
 
       const count = (existing?.count ?? 0) + 1;
-      counts.set(key, { count, reset });
+      windows.set(key, { count, reset });
       const success = count <= options.limit;
 
       return {
