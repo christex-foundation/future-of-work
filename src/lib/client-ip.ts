@@ -28,12 +28,8 @@ type ClientIpMode =
 
 const WARNING_KEY = '__futureOfWorkClientIpProxyWarning';
 
-/**
- * Rate-limit key for one request.
- * On Vercel the key is the rightmost `x-vercel-forwarded-for` hop, then
- * `x-real-ip`. Off Vercel a forwarded header is used only for a peer in
- * `TRUSTED_PROXY_IPS`, or when there is no socket and that list is set.
- */
+const UNKNOWN_CLIENT = 'unknown';
+
 export function clientIp(source: ClientIpSource): string {
   const mode = readClientIpMode(process.env);
   switch (mode.kind) {
@@ -130,24 +126,20 @@ function proxiedClientIp(
   if (peer !== undefined) {
     return peer;
   }
-  return 'unknown';
+  return UNKNOWN_CLIENT;
 }
 
 function vercelClientIp(source: ClientIpSource): string {
   const forwarded = readHeader(source.headers, 'x-vercel-forwarded-for');
-  const edgeHop = rightmostHop(forwarded);
-  if (edgeHop !== undefined) {
-    return edgeHop;
+  const client = firstHop(forwarded);
+  if (client !== undefined) {
+    return client;
   }
-  const realIp = readHeader(source.headers, 'x-real-ip')?.trim();
-  if (realIp !== undefined && realIp.length > 0) {
-    return realIp;
-  }
-  return 'unknown';
+  return UNKNOWN_CLIENT;
 }
 
 function directAddress(socketAddress: string | undefined): string {
-  return observedPeer(socketAddress) ?? 'unknown';
+  return observedPeer(socketAddress) ?? UNKNOWN_CLIENT;
 }
 
 function observedPeer(socketAddress: string | undefined): string | undefined {
@@ -241,14 +233,13 @@ function readHeader(headers: HeaderBag, name: string): string | undefined {
   return undefined;
 }
 
-function rightmostHop(value: string | undefined): string | undefined {
+function firstHop(value: string | undefined): string | undefined {
   if (value === undefined) {
     return undefined;
   }
-  const hops = value.split(',');
-  const last = hops[hops.length - 1]?.trim();
-  if (last === undefined || last.length === 0) {
+  const first = value.split(',')[0]?.trim();
+  if (first === undefined || first.length === 0) {
     return undefined;
   }
-  return last;
+  return canonicalIp(first);
 }

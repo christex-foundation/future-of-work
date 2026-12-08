@@ -43,18 +43,23 @@ describe('installClientErrorBeacon', () => {
   });
 
   it('does not import a vendor SDK', () => {
-    const source = readFileSync(
-      path.join(root, 'src/lib/client-error-beacon.ts'),
-      'utf8',
-    );
-    expect(source).not.toMatch(/sentry|posthog|privy|upstash/i);
+    const files = [
+      'src/lib/client-error-beacon.ts',
+      'src/lib/client-error-beacon-send.ts',
+    ];
+    for (const file of files) {
+      const source = readFileSync(path.join(root, file), 'utf8');
+      expect(source).not.toMatch(/sentry|posthog|privy|upstash/i);
+    }
   });
 
   it('beacons an uncaught error', async () => {
     installClientErrorBeacon();
     listeners.get('error')?.({ error: new Error('boom') });
 
-    expect(sendBeacon).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(sendBeacon).toHaveBeenCalledOnce();
+    });
     const [url, blob] = sendBeacon.mock.calls[0] as [string, Blob];
     expect(url).toBe(CLIENT_ERROR_PATH);
     expect(blob.type).toBe('application/json');
@@ -66,13 +71,15 @@ describe('installClientErrorBeacon', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('falls back to fetch keepalive when sendBeacon returns false', () => {
+  it('falls back to fetch keepalive when sendBeacon returns false', async () => {
     sendBeacon.mockReturnValue(false);
     installClientErrorBeacon();
     listeners.get('unhandledrejection')?.({ reason: 'nope' });
 
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
     expect(sendBeacon).toHaveBeenCalledOnce();
-    expect(fetchMock).toHaveBeenCalledOnce();
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(init.keepalive).toBe(true);
     expect(init.method).toBe('POST');
