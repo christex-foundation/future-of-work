@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+// J5 Browse, filter, search, bookmark, comment, reply and pin.
+// F-26, F-27, F-28, F-61, F-67.
+import { SEED } from '../support/data';
+import { expect, test } from '../support/fixtures';
+
+interface Listing {
+  id: string;
+  title: string;
+  slug: string;
+  type: string;
+}
+
+const LIST =
+  '/api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc';
+
+test.describe('J5 browse and search', () => {
+  test('the board lists the seeded open listings and not the draft @public', async ({
+    request,
+  }) => {
+    const listings = (await (await request.get(LIST)).json()) as Listing[];
+    const titles = listings.map((item) => item.title);
+    expect(titles).toContain(SEED.openBounty.title);
+    expect(titles).toContain(SEED.openProject.title);
+    expect(titles).not.toContain(SEED.draftBounty.title);
+  });
+
+  test('filtering by type shows only that type @public', async ({
+    request,
+  }) => {
+    const bounties = (await (
+      await request.get(`${LIST}&type=bounty`)
+    ).json()) as Listing[];
+    expect(bounties.length).toBeGreaterThan(0);
+    expect(bounties.every((item) => item.type === 'bounty')).toBe(true);
+  });
+
+  test('search finds a seeded listing by name @public', async ({ request }) => {
+    const response = await request.get('/api/search/QA%20open');
+    expect(response.status()).toBe(200);
+    expect(JSON.stringify(await response.json())).toContain(
+      SEED.openBounty.title,
+    );
+  });
+
+  test('the board page shows a seeded listing and opens it @public', async ({
+    page,
+  }) => {
+    await page.goto('/earn/all');
+    await page
+      .getByRole('link', { name: SEED.openBounty.title })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(SEED.openBounty.slug));
+    await expect(
+      page.getByRole('heading', { level: 1, name: SEED.openBounty.title }),
+    ).toBeVisible();
+  });
+
+  test('a talent bookmarks a listing and it shows on reload, then comments', async ({
+    talentPage,
+  }) => {
+    const detail = (await (
+      await talentPage.request.get(
+        `/api/listings/details/${SEED.openBounty.slug}`,
+      )
+    ).json()) as { id: string };
+    const toggled = await talentPage.request.post(
+      '/api/listings/bookmark/toggle',
+      { data: { listingId: detail.id } },
+    );
+    expect(toggled.status()).toBe(200);
+    await talentPage.goto('/earn/bookmarks');
+    await expect(talentPage.getByText(SEED.openBounty.title)).toBeVisible();
+    // Leave the account as found: toggle off.
+    await talentPage.request.post('/api/listings/bookmark/toggle', {
+      data: { listingId: detail.id },
+    });
+
+    const comment = await talentPage.request.post('/api/comment/create', {
+      data: {
+        message: 'Synthetic QA comment from the e2e run.',
+        refType: 'BOUNTY',
+        refId: detail.id,
+      },
+    });
+    expect(comment.status()).toBe(200);
+  });
+
+  test('the listing contact replies to a comment and pins the reply', async ({
+    businessPage,
+  }) => {
+    const detail = (await (
+      await businessPage.request.get(
+        `/api/listings/details/${SEED.openBounty.slug}`,
+      )
+    ).json()) as { id: string };
+    const parent = (await (
+      await businessPage.request.post('/api/comment/create', {
+        data: {
+          message: 'Synthetic QA parent comment.',
+          refType: 'BOUNTY',
+          refId: detail.id,
+        },
+      })
+    ).json()) as { id: string };
+    const reply = (await (
+      await businessPage.request.post('/api/comment/create', {
+        data: {
+          message: 'Synthetic QA reply.',
+          refType: 'BOUNTY',
+          refId: detail.id,
+          replyToId: parent.id,
+        },
+      })
+    ).json()) as { id: string };
+    const pinned = await businessPage.request.post(
+      `/api/comment/${reply.id}/pin`,
+      { data: { isPinned: true } },
+    );
+    expect(pinned.status()).toBe(200);
+    await businessPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
+    await expect(businessPage.getByText('Synthetic QA reply.')).toBeVisible();
+  });
+});

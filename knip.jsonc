@@ -6,6 +6,9 @@
   "entry": [
     // Launched from GitHub Actions, package.json, or an operator. Not imported.
     "scripts/**/*.mjs",
+    // Playwright journeys against a deployed develop. Run with `pnpm e2e`.
+    "playwright.config.ts",
+    "tests/e2e/specs/**/*.spec.ts",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
     "semgrep-rules/**/*.ts",
     // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].
