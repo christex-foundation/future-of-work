@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import { getPrivy } from '@/lib/privy';
 import logger from '@/lib/server/log';
+import { privy } from '@/lib/privy';
 import { prisma } from '@/prisma';
 import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
@@ -55,7 +55,7 @@ export default async function createUser(
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const privyUser = await getPrivy().users()._get(privyDid);
+    const privyUser = await privy.users()._get(privyDid);
     const linkedAccounts = privyUser?.linked_accounts || [];
     const normalizedEmail = getPrivyLinkedEmail(linkedAccounts);
     if (!normalizedEmail) {

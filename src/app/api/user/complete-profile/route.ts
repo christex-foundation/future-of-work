@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
-import { getPrivy } from '@/lib/privy';
+import { privy } from '@/lib/privy';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
@@ -237,14 +237,12 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
 
     let walletAddress = user.walletAddress;
     if (!walletAddress) {
-      const createWalletResponse = await getPrivy()
-        .wallets()
-        .create({
-          chain_type: 'solana',
-          owner: {
-            user_id: user.privyDid,
-          },
-        });
+      const createWalletResponse = await privy.wallets().create({
+        chain_type: 'solana',
+        owner: {
+          user_id: user.privyDid,
+        },
+      });
       walletAddress = createWalletResponse.address;
     } else {
       logger.info(`Using existing wallet for user ID: ${userId}`);

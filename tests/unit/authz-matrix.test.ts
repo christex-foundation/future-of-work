@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/privy', () => ({
-  getPrivy: () => ({
+  privy: {
     utils: () => ({
       auth: () => ({
         verifyAuthToken: async (token: string) => {
@@ -42,7 +42,7 @@ vi.mock('@/lib/privy', () => ({
         },
       }),
     }),
-  }),
+  },
 }));
 
 vi.mock('@/prisma', () => ({
