@@ -1,4 +1,5 @@
-import posthog, { type SurveyQuestion } from 'posthog-js';
+import posthog from '@/lib/analytics';
+import type { SurveyQuestion } from 'posthog-js';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';

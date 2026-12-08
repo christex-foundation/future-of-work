@@ -4,7 +4,7 @@ import { usePrivy } from '@privy-io/react-auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { useEffect } from 'react';
 import { getCookie, removeCookie, setCookie } from 'typescript-cookie';
 

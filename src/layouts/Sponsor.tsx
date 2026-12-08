@@ -4,7 +4,7 @@ import { useSetAtom } from 'jotai';
 import { Lock, Pencil, PencilLine, Plus, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import GoHome from '@/components/icons/GoHome';

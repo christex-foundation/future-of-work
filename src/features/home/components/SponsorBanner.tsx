@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import posthog from 'posthog-js';
+import posthog from '@/lib/analytics';
 
 import MdArrowForward from '@/components/icons/MdArrowForward';
 import { ExternalImage } from '@/components/ui/cloudinary-image';

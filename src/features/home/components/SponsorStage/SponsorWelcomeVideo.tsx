@@ -1,7 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { useUser } from '@/store/user';
@@ -49,8 +48,6 @@ export const SponsorWelcomeVideo = () => {
   const videoUrl =
     'https://www.youtube.com/embed/Z7bo-gi7Fa0?si=-qvyHgLoVp4EaWO6&rel=0&modestbranding=1&iv_load_policy=3';
 
-  const layoutId = 'sponsor-welcome-video';
-
   return (
     <DialogPrimitive.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
       <div className="flex w-full flex-col gap-4 rounded-lg bg-white">
@@ -69,19 +66,10 @@ export const SponsorWelcomeVideo = () => {
             type="button"
             className="group focus-visible:ring-brand-purple relative w-full cursor-pointer rounded-lg focus:outline-none focus-visible:ring-0"
           >
-            <motion.div
-              layoutId={layoutId}
-              className="relative aspect-video w-full overflow-hidden rounded-lg"
-              initial={false}
-              animate={{
-                opacity: isModalOpen ? 0 : 1,
-              }}
-              transition={{
-                opacity: {
-                  duration: 0.3,
-                  delay: isModalOpen ? 0.4 : 0,
-                },
-              }}
+            <div
+              className={`relative aspect-video w-full overflow-hidden rounded-lg transition-opacity duration-300 ${
+                isModalOpen ? 'opacity-0' : 'opacity-100'
+              }`}
             >
               <img
                 src={thumbnailUrl}
@@ -89,92 +77,61 @@ export const SponsorWelcomeVideo = () => {
                 className="h-full w-full object-cover"
               />
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/30">
-                <motion.div
-                  className="flex items-center justify-center"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  animate={{
-                    opacity: isModalOpen ? 0 : 1,
-                    scale: isModalOpen ? 0 : 1,
-                  }}
-                  transition={{ duration: 0.2 }}
-                >
+                <div className="flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
                   <Play
                     className="ml-1 text-white"
                     size={40}
                     fill="white"
                     stroke="white"
                   />
-                </motion.div>
+                </div>
               </div>
-            </motion.div>
+            </div>
           </button>
         </DialogPrimitive.Trigger>
       </div>
 
-      <AnimatePresence>
-        {isModalOpen && (
-          <DialogPrimitive.Portal forceMount>
-            <DialogPrimitive.Overlay asChild forceMount>
-              <motion.div
-                className="fixed inset-0 z-60 bg-black/50"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              />
-            </DialogPrimitive.Overlay>
-            <div className="fixed inset-0 z-61 grid place-items-center outline-none">
-              <DialogPrimitive.Content asChild forceMount>
-                <motion.div
-                  layoutId={layoutId}
-                  className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-lg"
-                  initial={false}
-                >
-                  <img
-                    src={thumbnailUrl}
-                    alt="Sponsor welcome video thumbnail"
-                    className="h-full w-full object-cover"
+      {isModalOpen && (
+        <DialogPrimitive.Portal forceMount>
+          <DialogPrimitive.Overlay asChild forceMount>
+            <div className="fixed inset-0 z-60 bg-black/50" />
+          </DialogPrimitive.Overlay>
+          <div className="fixed inset-0 z-61 grid place-items-center outline-none">
+            <DialogPrimitive.Content asChild forceMount>
+              <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-lg">
+                <img
+                  src={thumbnailUrl}
+                  alt="Sponsor welcome video thumbnail"
+                  className="h-full w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/20">
+                  <Play
+                    className="ml-1 text-white"
+                    size={40}
+                    fill="white"
+                    stroke="white"
                   />
-                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/20">
-                    <motion.div
-                      className="flex items-center justify-center"
-                      initial={{ scale: 1 }}
-                      animate={{
-                        scale: 0,
-                        opacity: 0,
-                      }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <Play
-                        className="ml-1 text-white"
-                        size={40}
-                        fill="white"
-                        stroke="white"
-                      />
-                    </motion.div>
-                  </div>
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: showVideo ? 1 : 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="absolute inset-0 overflow-hidden rounded-lg"
-                  >
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      src={showVideo ? `${videoUrl}&autoplay=1` : undefined}
-                      allow="autoplay; encrypted-media"
-                      allowFullScreen
-                      className="absolute inset-0 border-0"
-                      title="Sponsor welcome video"
-                    />
-                  </motion.div>
-                </motion.div>
-              </DialogPrimitive.Content>
-            </div>
-          </DialogPrimitive.Portal>
-        )}
-      </AnimatePresence>
+                </div>
+                <div
+                  className={`absolute inset-0 overflow-hidden rounded-lg transition-opacity duration-300 ${
+                    showVideo ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    src={showVideo ? `${videoUrl}&autoplay=1` : undefined}
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                    className="absolute inset-0 border-0"
+                    title="Sponsor welcome video"
+                  />
+                </div>
+              </div>
+            </DialogPrimitive.Content>
+          </div>
+        </DialogPrimitive.Portal>
+      )}
     </DialogPrimitive.Root>
   );
 };

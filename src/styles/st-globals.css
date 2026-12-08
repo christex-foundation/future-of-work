@@ -631,6 +631,25 @@
   }
 
   /* ==================== Header Component ==================== */
+  @keyframes st-header-enter {
+    from {
+      transform: translateY(-100px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  .st-header-enter {
+    animation: st-header-enter 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .st-header-enter {
+      animation: none;
+    }
+  }
+
   .st-header-dropdown {
     background: rgba(29, 24, 21, 0.6);
     backdrop-filter: blur(4px);
