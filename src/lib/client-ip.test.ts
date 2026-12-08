@@ -40,7 +40,7 @@ describe('clientIp', () => {
     ).toBe('10.0.0.8');
   });
 
-  it('uses the edge hop on Vercel and ignores x-forwarded-for', () => {
+  it('uses the first x-vercel-forwarded-for hop on Vercel and ignores x-forwarded-for', () => {
     process.env.VERCEL = '1';
     process.env.TRUSTED_PROXY_IPS = '10.0.0.8';
 
@@ -53,10 +53,10 @@ describe('clientIp', () => {
         },
         socketAddress: '10.0.0.8',
       }),
-    ).toBe('198.51.100.20');
+    ).toBe('203.0.113.9');
   });
 
-  it('uses x-real-ip on Vercel when the vercel header is absent', () => {
+  it('ignores a spoofed x-real-ip on Vercel when the vercel header is absent', () => {
     process.env.VERCEL = '1';
     delete process.env.TRUSTED_PROXY_IPS;
 
@@ -68,7 +68,37 @@ describe('clientIp', () => {
         },
         socketAddress: '10.0.0.8',
       }),
-    ).toBe('198.51.100.7');
+    ).toBe('unknown');
+  });
+
+  it('uses unknown on Vercel when the first hop is not an IP', () => {
+    process.env.VERCEL = '1';
+
+    expect(
+      clientIp({
+        headers: {
+          'x-vercel-forwarded-for': 'not-an-ip, 203.0.113.9',
+          'x-real-ip': '198.51.100.7',
+        },
+        socketAddress: undefined,
+      }),
+    ).toBe('unknown');
+  });
+
+  it('keeps one unknown bucket for two spoofed x-real-ip values on Vercel', () => {
+    process.env.VERCEL = '1';
+
+    const first = clientIp({
+      headers: { 'x-real-ip': '203.0.113.1' },
+      socketAddress: undefined,
+    });
+    const second = clientIp({
+      headers: { 'x-real-ip': '203.0.113.2' },
+      socketAddress: undefined,
+    });
+
+    expect(first).toBe('unknown');
+    expect(second).toBe(first);
   });
 
   it('keys each client from x-real-ip when the socket is a trusted proxy', () => {
