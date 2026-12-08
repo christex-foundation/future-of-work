@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
 import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimatedDots } from '@/components/shared/AnimatedDots';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/store/user';
@@ -10,7 +10,7 @@ import { GridBg } from '../icons/GridBg';
 import { ShaderGradient } from '../icons/ShaderGradient';
 
 export function Hero() {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
 
   const { user } = useUser();
 

@@ -1,15 +1,15 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { ErrorSection } from '@/components/shared/ErrorSection';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { Header } from '@/features/navbar/components/Header';
 import { useAutoSwitchSponsor } from '@/features/sponsor-dashboard/hooks/use-auto-switch-sponsor';
 import { sponsorDashboardListingQuery } from '@/features/sponsor-dashboard/queries/listing';
@@ -25,7 +25,7 @@ interface ListingBuilderLayout {
 
 export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
   const { user, isLoading: isUserLoading } = useUser();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
 

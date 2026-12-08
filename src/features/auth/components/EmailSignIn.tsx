@@ -15,6 +15,7 @@ import {
 import { cn } from '@/utils/cn';
 
 import { loginEventAtom } from '../atoms';
+import { useAuth } from '../use-auth';
 import { checkEmailValidity, validateEmailRegex } from '../utils/email';
 import { handleUserCreation } from '../utils/handleUserCreation';
 
@@ -23,7 +24,22 @@ interface LoginProps {
   onSuccess?: () => void;
 }
 
-export const EmailSignIn = ({ redirectTo, onSuccess }: LoginProps) => {
+export const EmailSignIn = (props: LoginProps) => {
+  const { mounted } = useAuth();
+  if (!mounted) {
+    return (
+      <Button
+        className="ph-no-capture mt-3 h-12 w-full rounded-[13px] bg-[#2C3A2E] text-[15px] font-semibold text-[#FBF7EF] shadow-none"
+        disabled
+      >
+        <span>Loading&hellip;</span>
+      </Button>
+    );
+  }
+  return <EmailSignInForm {...props} />;
+};
+
+const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
   const [email, setEmail] = useState('');
   const [isEmailValid, setIsEmailValid] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);

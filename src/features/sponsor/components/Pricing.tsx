@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
 import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -25,7 +25,7 @@ const PRICING_ITEMS: readonly PricingItem[] = [
 ] as const;
 
 export function Pricing() {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { user } = useUser();
 
   function getStartedWhere(

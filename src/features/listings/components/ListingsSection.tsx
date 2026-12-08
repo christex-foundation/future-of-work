@@ -1,8 +1,8 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
 import { EmptySection } from '@/components/shared/EmptySection';
 import { Separator } from '@/components/ui/separator';
@@ -328,7 +328,7 @@ export const ListingsSection = ({
   const isProContext = type === 'pro';
   const isAgentContext = type === 'agents';
 
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const supportsForYou = FOR_YOU_SUPPORTED_TYPES.includes(type);
 
   const { data: sponsorStageData } = useQuery({

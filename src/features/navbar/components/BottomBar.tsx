@@ -1,7 +1,7 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
+import { useAuth } from '@/features/auth/use-auth';
 import GoHome from '@/components/icons/GoHome';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
 import IoWalletOutline from '@/components/icons/IoWalletOutline';
@@ -26,7 +26,7 @@ export function BottomBar({
 }: Props) {
   const { user } = useUser();
   const router = useRouter();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   function setColor(href: string, routerPath: string) {
     return routerPath === href || routerPath === `/earn${href}`

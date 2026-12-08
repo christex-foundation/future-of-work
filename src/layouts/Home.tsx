@@ -1,10 +1,10 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { cn } from '@/utils/cn';
@@ -77,7 +77,7 @@ export function Home({
   meta,
 }: HomeProps) {
   const router = useRouter();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
 
   const { data: totalUsers } = useQuery(userCountQuery);
 

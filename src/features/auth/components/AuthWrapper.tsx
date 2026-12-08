@@ -1,8 +1,8 @@
-import { usePrivy } from '@privy-io/react-auth';
 import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -42,7 +42,7 @@ export function AuthWrapper({
   onLoginOpenCallback,
   allowSponsor = false,
 }: AuthWrapperProps) {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready, requestAuth } = useAuth();
   const isAuthenticated = authenticated;
   const isLoading = !ready;
 
@@ -78,6 +78,7 @@ export function AuthWrapper({
       e.stopPropagation();
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       onClick && onClick();
+      requestAuth();
       loginOnOpen();
     } else if (
       showCompleteProfileModal &&
@@ -94,9 +95,10 @@ export function AuthWrapper({
     if (triggerLogin && !isAuthenticated) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTriggerLogin(false);
+      requestAuth();
       loginOnOpen();
     }
-  }, [triggerLogin, isAuthenticated, loginOnOpen]);
+  }, [triggerLogin, isAuthenticated, loginOnOpen, requestAuth]);
 
   const shouldAllowInteraction =
     isAuthenticated &&

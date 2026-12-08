@@ -1,11 +1,11 @@
 'use client';
 
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
 import { useUpdateUser, useUser } from '@/store/user';
@@ -96,7 +96,7 @@ type Step = (typeof STEPS)[number];
 
 export default function Welcome() {
   const router = useRouter();
-  const { authenticated } = usePrivy();
+  const { authenticated } = useAuth();
   const { user } = useUser();
   const updateUser = useUpdateUser();
 

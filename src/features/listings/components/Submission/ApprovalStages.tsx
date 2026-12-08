@@ -1,6 +1,6 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 
+import { useAuth } from '@/features/auth/use-auth';
 import FaCheck from '@/components/icons/FaCheck';
 import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
@@ -55,7 +55,7 @@ const ConnectingLine = ({
 
 export const ApprovalStages = ({ listing }: Props) => {
   const { user } = useUser();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const isAuthenticated = authenticated;
 
   const { data: submission, isLoading: isUserSubmissionLoading } = useQuery({

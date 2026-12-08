@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -10,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ImageUploader } from '@/components/shared/ImageUploader';
+import { useAuth } from '@/features/auth/use-auth';
 import { RegionCombobox } from '@/components/shared/RegionCombobox';
 import { SkillsSelect } from '@/components/shared/SkillsSelectNew';
 import { countries } from '@/constants/country';
@@ -60,8 +60,12 @@ const prettySocial = (name: SocialType) =>
 export default function Talent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, requestAuth } = useAuth();
   const { user, refetchUser } = useUser();
+
+  useEffect(() => {
+    requestAuth();
+  }, [requestAuth]);
 
   const [step, setStep] = useState(0);
   const [loginStep, setLoginStep] = useState(0);

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePrivy } from '@privy-io/react-auth';
 import { useMutation } from '@tanstack/react-query';
 import axios from 'axios';
 import { Loader2 } from 'lucide-react';
@@ -11,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ImageUploader } from '@/components/shared/ImageUploader';
+import { useAuth } from '@/features/auth/use-auth';
 import { api } from '@/lib/api';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
@@ -73,8 +73,12 @@ const SOCIAL_PLATFORMS: {
 
 const CreateSponsor = () => {
   const router = useRouter();
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, requestAuth } = useAuth();
   const { user, refetchUser } = useUser();
+
+  useEffect(() => {
+    requestAuth();
+  }, [requestAuth]);
 
   const [step, setStep] = useState(0);
   const [uploadedUserPhotoUrl, setUploadedUserPhotoUrl] = useState<

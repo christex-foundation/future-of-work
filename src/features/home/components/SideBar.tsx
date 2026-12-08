@@ -1,10 +1,10 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import { useCallback } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import MdArrowForward from '@/components/icons/MdArrowForward';
 import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -110,7 +110,7 @@ export const HomeSideBar = () => {
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
   const isLg = useBreakpoint('lg');
-  const { ready } = usePrivy();
+  const { ready } = useAuth();
   const { flow } = useProUpgradeFlow();
 
   const { data: totals, isLoading: isTotalsLoading } = useQuery({

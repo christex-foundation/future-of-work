@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { usePrivy } from '@privy-io/react-auth';
 import { Edit, Info, Loader2, Plus, Trash } from 'lucide-react';
 import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
@@ -9,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ImageUploader } from '@/components/shared/ImageUploader';
+import { useAuth } from '@/features/auth/use-auth';
 import { RegionCombobox } from '@/components/shared/RegionCombobox';
 import { SkillsSelect } from '@/components/shared/SkillsSelectNew';
 import { Button } from '@/components/ui/button';
@@ -267,7 +267,7 @@ interface EditProfilePageProps {
 
 export default function EditProfilePage({ slug }: EditProfilePageProps) {
   const { user, refetchUser } = useUser();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const communityDropdown: Option[] = CommunityList.map((name) => ({
     value: name,
     label: name,

@@ -1,8 +1,8 @@
-import { usePrivy } from '@privy-io/react-auth';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,7 +14,7 @@ import { UserMenu } from '@/features/navbar/components/UserMenu';
 import { NAV_LINKS } from '../utils/constants';
 
 export const DesktopNavbar = () => {
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const { user } = useUser();
 
   const router = useRouter();

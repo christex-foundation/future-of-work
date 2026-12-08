@@ -1,9 +1,9 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 
@@ -122,7 +122,7 @@ const Step = ({
 export const HowItWorks = () => {
   const router = useRouter();
   const { user, isLoading: isUserLoading } = useUser();
-  const { ready } = usePrivy();
+  const { ready } = useAuth();
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     ...userStatsQuery,
     enabled: !!user,

@@ -1,14 +1,14 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/store/user';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { SignIn } from '@/features/auth/components/SignIn';
 import {
   acceptInvite,
@@ -57,7 +57,7 @@ const Eyebrow = ({
 export default function SignupPage() {
   const [loginStep, setLoginStep] = useState(0);
   const router = useRouter();
-  const { authenticated, logout, ready } = usePrivy();
+  const { authenticated, logout, ready, requestAuth } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
   const { user, refetchUser } = useUser();
 
@@ -88,6 +88,10 @@ export default function SignupPage() {
   const handleAcceptInvite = () => {
     acceptInviteMutation.mutate(cleanToken);
   };
+
+  useEffect(() => {
+    requestAuth();
+  }, [requestAuth]);
 
   // No invite token → already-signed-in visitors have nothing to accept here,
   // so send them into the app rather than showing a stray login.

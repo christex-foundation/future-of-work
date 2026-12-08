@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter } from 'next/router';
@@ -6,6 +5,7 @@ import posthog from '@/lib/analytics';
 import type React from 'react';
 import { useState } from 'react';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { SupportFormDialog } from '@/components/shared/SupportFormDialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -62,7 +62,7 @@ export const MobileDrawer = ({
   onLoginOpen,
 }: MobileDrawerProps) => {
   const router = useRouter();
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
   const [categoriesOpen, setCategoriesOpen] = useState(true);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const logout = useLogout();

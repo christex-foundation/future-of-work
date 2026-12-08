@@ -1,4 +1,3 @@
-import { usePrivy } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gift, Loader2, Lock, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/router';
@@ -7,6 +6,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useAuth } from '@/features/auth/use-auth';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -126,7 +126,7 @@ export const SubmissionActionButton = ({
   const { user } = useUser();
   const { creditBalance } = useCreditBalance();
 
-  const { authenticated, ready } = usePrivy();
+  const { authenticated, ready } = useAuth();
 
   const isAuthenticated = authenticated;
   const isDesktop = useMediaQuery('(min-width: 768px)');

@@ -37,6 +37,12 @@ Public-route eager chunks must not contain Privy, Solana kit, Solana wallet adap
 
 Auth and wallet code load on intent. The signed-out tree does not mount Privy or wallet adapters. An auth facade owns the dynamic import. Sign-in is the intent that loads that chunk.
 
+### Load on intent (Exit Bar P1, P2)
+
+`AuthFacadeProvider` is the owner. The first paint does not import `@privy-io/react-auth` or `@solana/kit`. Until the after-load session check, `ready` is false so a returning user does not flash as signed-out. After load with no session, the facade is signed-out (`ready: true`, `authenticated: false`). `requestAuth()` is the sign-in intent and mounts the Privy tree. A returning browser with a `privy-token` cookie, a `user-id-hint` cookie, or Privy's `privy:token` storage key mounts that tree after load, with no extra click. Server-side session checks (`getPrivyToken`, `withAuth`, `getUserSession`) are unchanged. Solana wallet adapters mount only around the payout section, not the sponsor shell. The wallet drawer is two hops from `Header`, so Privy stays out of listing-page total JS.
+
+Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Keep a static `Providers` import. Privy still loads through `import('./privy-tree')` inside the facade. Do not list `@privy-io/react-auth` or `@privy-io/node` in `optimizePackageImports`: Vercel Turbopack hung at `Creating an optimized production build` (`BUILD_EXCEEDED_MAXIMUM_TIME`) when those barrels were optimized and only reached through that dynamic import. GitHub Actions compiles the same graph in about a minute with `NODE_OPTIONS=--max-old-space-size=4096`; the `build` script sets that heap so Vercel matches.
+
 ### Consequences
 
 - Good: diet PRs 11 to 13 have numbers per route. A new public page without a `budgets.json` row fails CI even in report mode.
