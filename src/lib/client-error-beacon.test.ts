@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CLIENT_ERROR_PATH } from './client-error-report';
 import { installClientErrorBeacon } from './client-error-beacon';
+import { installClientErrorBeaconLazy } from './client-error-beacon-lazy';
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -88,5 +89,25 @@ describe('installClientErrorBeacon', () => {
     installClientErrorBeacon();
     installClientErrorBeacon();
     expect(listeners.size).toBe(2);
+  });
+
+  it('second hop installs the beacon', async () => {
+    await installClientErrorBeaconLazy();
+    expect(listeners.size).toBe(2);
+  });
+
+  it('keeps the beacon off the instrumentation-client first-load graph', () => {
+    const instrumentation = readFileSync(
+      path.join(root, 'src/instrumentation-client.ts'),
+      'utf8',
+    );
+    const lazy = readFileSync(
+      path.join(root, 'src/lib/client-error-beacon-lazy.ts'),
+      'utf8',
+    );
+    expect(instrumentation).not.toMatch(/client-error-beacon['"]/);
+    expect(instrumentation).toMatch(/client-error-beacon-lazy/);
+    expect(lazy).toMatch(/import\('\.\/client-error-beacon'\)/);
+    expect(lazy).not.toMatch(/from ['"]\.\/client-error-beacon['"]/);
   });
 });
