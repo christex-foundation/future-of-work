@@ -224,7 +224,9 @@ function findingRows(data) {
   const results = Array.isArray(data.results) ? data.results : [];
   return results.map((result) => {
     const rule = ruleId(result.check_id);
-    const file = String(result.path || '').split(path.sep).join('/');
+    const file = String(result.path || '')
+      .split(path.sep)
+      .join('/');
     const line = result.start?.line ?? 0;
     const status = statusOf(rule, file);
     return {
@@ -274,9 +276,7 @@ function render(rows) {
     '',
     'Generated. Do not edit by hand. Owner is the role **FoW tech lead**. Expiry is the R1 release review date.',
     '',
-    'Regenerate (ruleset pin `' +
-      PIN +
-      '`, Semgrep CE packs + `semgrep.yml`):',
+    'Regenerate (ruleset pin `' + PIN + '`, Semgrep CE packs + `semgrep.yml`):',
     '',
     '```bash',
     'semgrep scan \\',
@@ -338,7 +338,9 @@ const markdown = render(rows);
 if (write) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, markdown);
-  process.stdout.write(`wrote ${path.relative(root, outPath)} (${rows.length} rows)\n`);
+  process.stdout.write(
+    `wrote ${path.relative(root, outPath)} (${rows.length} rows)\n`,
+  );
 } else {
   process.stdout.write(markdown);
 }

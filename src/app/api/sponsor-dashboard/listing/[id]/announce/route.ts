@@ -106,7 +106,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
             listing.maxBonusSpots,
           );
 
-          if (!!totalRewards && winners.length !== totalRewards) {
+          if (totalRewards && winners.length !== totalRewards) {
             const remainingSubmissions = await prisma.submission.count({
               where: {
                 listingId: id,
