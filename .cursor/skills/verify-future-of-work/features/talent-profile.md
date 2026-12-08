@@ -29,5 +29,5 @@ Preconditions:
 ## Gotchas
 
 - Without a real Privy subject on that user, `Edit Profile` stays hidden. Do not mark edit as proved from the public page.
-- A missing username renders an empty profile, not a 404. `getServerSideProps` returns `talent: null` when the user is absent. If the heading is missing, the seed did not run.
+- A missing username returns a 404. `getServerSideProps` returns `notFound: true` when the user is absent. If the heading is missing, the seed did not run.
 - `Share` is visible to every visitor. `Edit Profile` is not.

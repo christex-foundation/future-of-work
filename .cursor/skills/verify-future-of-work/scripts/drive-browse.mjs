@@ -134,6 +134,12 @@ record(
 record(`evidence=${evidenceDir}`);
 await writeFile(path.join(evidenceDir, 'report.txt'), `${lines.join('\n')}\n`);
 
-if (!apiHit || bounty?.slug !== slug) {
+if (
+  !apiHit ||
+  bounty?.slug !== slug ||
+  bounty?.status !== 'OPEN' ||
+  bounty?.isPublished !== true ||
+  bounty?.type !== 'bounty'
+) {
   process.exit(1);
 }
