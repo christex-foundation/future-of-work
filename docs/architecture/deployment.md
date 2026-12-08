@@ -126,7 +126,7 @@ Failover from the data centre to the cloud standby targets an RPO of 15 minutes 
 
 ## Errors
 
-[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry. Uncaught browser errors go to `POST /api/client-error` (`connect-src 'self'`) through `installClientErrorBeacon`.
+[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry. Uncaught browser errors go to `POST /api/client-error` (`connect-src 'self'`) through a two-hop `installClientErrorBeacon`.
 
 `@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` rebuilds the event from an allowlist: no `request.env`, no cookies, no query string, no `request.data`, `user.id` only, recursive masking of `contexts` and `tags`, and extra leaves redacted except numbers, booleans, and `EXTRA_VALUE_ALLOWLIST`. `POST /api/client-error` checks origin, then rate-limits, then rejects a missing or oversized `Content-Length`, then reads at most 4096 bytes. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
 
