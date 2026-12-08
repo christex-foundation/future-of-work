@@ -29,7 +29,7 @@ Option 1.
 
 Live send stays `APP_ENV === production`. Capture persist and the read route run only when `MAIL_CAPTURE` is exactly `true`, `MAIL_CAPTURE_SECRET` is non-empty, and `APP_ENV` is not `production`. `src/lib/env.ts` throws at boot if production has either variable set, or if `MAIL_CAPTURE=true` without the secret. The read route returns 404 when capture is off, the secret is wrong, or `APP_ENV` is production.
 
-The route does not import the Prisma client. Inserts and reads go through `src/lib/server/data/captured-mail.ts`. React bodies are rendered with `renderToStaticMarkup`. Links are hrefs and bare `http(s)` URLs in that body. Logs still name the template only.
+The route does not import the Prisma client. Inserts and reads go through `src/lib/server/data/captured-mail.ts`. React bodies are walked into HTML in this process. That avoids `react-dom/server`, which Next's App Router rejects. Links are hrefs and bare `http(s)` URLs in that body. Logs still name the template only.
 
 `MAIL_CAPTURE` and `MAIL_CAPTURE_SECRET` are optional in development, staging, and preview, and forbidden in production.
 

@@ -300,10 +300,7 @@
       "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
-      "notes": [
-        "shared secret header, not a user session",
-        "no session guard"
-      ]
+      "notes": ["shared secret header, not a user session", "no session guard"]
     },
     {
       "path": "/api/email/manual/support",

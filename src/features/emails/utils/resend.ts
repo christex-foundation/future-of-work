@@ -4,8 +4,6 @@ import { Resend } from 'resend';
 
 import logger from '@/lib/server/log';
 
-import { persistCapturedMail } from './mail-capture';
-
 let resendClient: Resend | undefined;
 
 export type SendEmailResult =
@@ -65,6 +63,7 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   if (!isLiveEmailEnabled()) {
     logger.info(`Email captured: template=${input.template}`);
+    const { persistCapturedMail } = await import('./mail-capture');
     await persistCapturedMail(input);
     return { outcome: 'captured' };
   }

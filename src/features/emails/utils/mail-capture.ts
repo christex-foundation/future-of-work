@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
+import { isValidElement } from 'react';
 
 import { isMailCaptureEnabled } from '@/lib/mail-capture';
 import logger from '@/lib/server/log';
@@ -14,12 +15,55 @@ function recipientsOf(to: SendEmailInput['to']): readonly string[] {
   return to.map((address) => address.toLowerCase());
 }
 
-export function renderCapturedBody(input: SendEmailInput): string {
+function attrMarkup(props: Record<string, unknown>): string {
+  let out = '';
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'children' || value == null || value === false) {
+      continue;
+    }
+    if (typeof value !== 'string') {
+      continue;
+    }
+    out += ` ${key}="${value.replace(/"/g, '&quot;')}"`;
+  }
+  return out;
+}
+
+function renderNode(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') {
+    return '';
+  }
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(renderNode).join('');
+  }
+  if (!isValidElement(node)) {
+    return '';
+  }
+  const props = node.props as Record<string, unknown>;
+  const type = node.type;
+  if (typeof type === 'function') {
+    return renderNode(
+      (type as (next: Record<string, unknown>) => ReactNode)(props),
+    );
+  }
+  if (typeof type !== 'string') {
+    return renderNode(props.children as ReactNode);
+  }
+  if (type === 'br') {
+    return '<br/>';
+  }
+  return `<${type}${attrMarkup(props)}>${renderNode(props.children as ReactNode)}</${type}>`;
+}
+
+function renderCapturedBody(input: SendEmailInput): string {
   if (input.text !== undefined) {
     return input.text;
   }
   if (input.react !== undefined) {
-    return renderToStaticMarkup(input.react);
+    return renderNode(input.react);
   }
   return '';
 }
