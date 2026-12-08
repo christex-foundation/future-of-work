@@ -142,7 +142,7 @@ export const createAnalyticsQueue = (
 };
 
 const analytics = createAnalyticsQueue(() =>
-  import('./analytics-client').then((mod) => mod.initPosthog()),
+  import('./client-lazy').then((mod) => mod.initPosthog()),
 );
 
 export const posthog = analytics.posthog;
