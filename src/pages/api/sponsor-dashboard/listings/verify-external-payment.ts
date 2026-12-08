@@ -2,7 +2,6 @@ import { type NextApiResponse } from 'next';
 
 import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';

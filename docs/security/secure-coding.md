@@ -9,7 +9,7 @@ The standard names four helpers. The paths are `lib/server/log/`, `lib/server/sa
 | Helper | Path | State |
 | --- | --- | --- |
 | log | `src/lib/server/log/` | done |
-| safe-fetch | `src/lib/server/safe-fetch/` | planned |
+| safe-fetch | `src/lib/server/safe-fetch/` | done |
 | vendors | `src/lib/server/vendors/` | planned |
 | data | `src/lib/server/data/` | planned |
 

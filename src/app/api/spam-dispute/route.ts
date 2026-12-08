@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import { createReport } from '@/lib/server/data/reports';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { CreditEventType } from '@/prisma/enums';
 import { safeStringify } from '@/utils/safeStringify';
@@ -19,8 +18,9 @@ const spamDisputeSchema = z.object({
   submissionId: z.string().min(1),
 });
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

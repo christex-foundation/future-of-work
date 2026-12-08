@@ -3,7 +3,6 @@ import Papa from 'papaparse';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { dayjs } from '@/utils/dayjs';

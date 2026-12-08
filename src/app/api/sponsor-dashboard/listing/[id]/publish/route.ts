@@ -3,7 +3,6 @@ import { NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -33,8 +32,7 @@ function publishPermissionsCheck(
   return null;
 }
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
@@ -64,7 +62,6 @@ export async function POST(
       },
     });
 
-    // nosemgrep: christex.scs.rule6.raw-json-unparsed -- body validated downstream; Rule 6 schema later
     const body = await request.json();
     logger.debug(`Request body: ${safeStringify(body)}`);
 

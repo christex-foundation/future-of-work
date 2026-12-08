@@ -16,6 +16,7 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   '/api/homepage/stats',
   '/api/homepage/user-count',
   '/api/listings',
+  '/api/listings/bookmark/status',
   '/api/listings/count',
   '/api/og/get',
   '/api/pro/perks',

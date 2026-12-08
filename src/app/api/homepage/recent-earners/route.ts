@@ -3,7 +3,6 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 import type { Rewards } from '@/features/listings/types';

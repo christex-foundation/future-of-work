@@ -834,7 +834,7 @@
         "POST"
       ],
       "auth": "authenticated",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [
@@ -2245,7 +2245,7 @@
         "GET"
       ],
       "auth": "public",
-      "input": "legacy",
+      "input": "validated",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": [

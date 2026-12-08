@@ -30,8 +30,9 @@ const getFallbackSkills = (
   return [{ skills: 'Other', subskills: ['Product Manager'] }];
 };
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: Request) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getSponsorSession gates this route */(
+  request: Request,
+) {
   try {
     const session = await getSponsorSession(await headers());
 

@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { withPersonalCache } from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import {
   type JsonValue,

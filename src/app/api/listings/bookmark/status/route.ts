@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
+import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -14,7 +14,11 @@ const BookmarkStatusQuerySchema = z.object({
   listingId: z.string().min(1),
 });
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
+const BOOKMARK_STATUS_PATH = '/api/listings/bookmark/status';
+if (!PUBLIC_ROUTES.has(BOOKMARK_STATUS_PATH)) {
+  throw new Error(`${BOOKMARK_STATUS_PATH} must stay on the public-route list`);
+}
+
 export async function GET(request: NextRequest) {
   const queryEntries = Object.fromEntries(
     request.nextUrl.searchParams.entries(),

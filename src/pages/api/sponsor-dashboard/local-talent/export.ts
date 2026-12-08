@@ -5,7 +5,6 @@ import { type Prisma } from '@/generated/prisma/client';
 import { type Skills } from '@/interface/skills';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { csvUpload, str2ab } from '@/utils/cloudinary';
 import { safeStringify } from '@/utils/safeStringify';

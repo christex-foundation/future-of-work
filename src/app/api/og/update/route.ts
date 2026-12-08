@@ -1,13 +1,13 @@
 import { headers } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
 import { unfurl } from 'unfurl.js';
+import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
 import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { getCloudinaryFetchUrl } from '@/utils/cloudinary';
 import { isSafeRemoteUrl, safeRemoteFetch } from '@/utils/safeRemoteFetch';
@@ -21,6 +21,11 @@ const OG_FETCH_HEADERS = {
 };
 const OG_FETCH_TIMEOUT_MS = 5000;
 const OG_MAX_RESPONSE_BYTES = 1024 * 1024;
+
+const OgUpdateSchema = z.object({
+  type: z.enum(['submission', 'pow']),
+  id: z.string().min(1),
+});
 
 type OgRecord = {
   readonly id: string;
@@ -75,6 +80,7 @@ async function ogImageForLink(link: string | null): Promise<string> {
 async function storeOgImage(
   type: 'submission' | 'pow',
   record: OgRecord,
+  userId: string,
 ): Promise<NextResponse> {
   if (record.ogImage && record.ogImage !== 'error') {
     logger.warn(`OG image already exists for ${type} ${record.id}`);
@@ -85,24 +91,38 @@ async function storeOgImage(
   }
 
   const ogImage = await ogImageForLink(record.link);
+  const ownerWhere = { id: record.id, userId };
   if (type === 'submission') {
-    await prisma.submission.update({
-      where: { id: record.id },
+    const updated = await prisma.submission.updateMany({
+      where: ownerWhere,
       data: { ogImage },
     });
+    if (updated.count === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Submission not found' },
+        { status: 404 },
+      );
+    }
   } else {
-    await prisma.poW.update({
-      where: { id: record.id },
+    const updated = await prisma.poW.updateMany({
+      where: ownerWhere,
       data: { ogImage },
     });
+    if (updated.count === 0) {
+      return NextResponse.json(
+        { success: false, error: 'PoW not found' },
+        { status: 404 },
+      );
+    }
   }
 
   logger.info(`Stored ogImage for ${type} ${record.id}`);
   return NextResponse.json({ success: true });
 }
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: NextRequest): Promise<NextResponse> {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);
@@ -122,29 +142,33 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
     if (rateLimitResponse) return rateLimitResponse;
 
-    // nosemgrep: christex.scs.rule6.raw-json-unparsed -- body validated downstream; Rule 6 schema later
-    const body = await request.json();
-    const type = body?.type;
-    const id = body?.id;
+    const body: unknown = await request.json();
+    const parsed = OgUpdateSchema.safeParse(body);
     logger.debug(
-      `OG update requested: ${safeStringify({ type, id, ignoredUrl: typeof body?.url === 'string' })}`,
+      `OG update requested: ${safeStringify({
+        type: parsed.success ? parsed.data.type : undefined,
+        id: parsed.success ? parsed.data.id : undefined,
+        ignoredUrl:
+          typeof body === 'object' &&
+          body !== null &&
+          'url' in body &&
+          typeof body.url === 'string',
+      })}`,
     );
 
-    if (
-      (type !== 'submission' && type !== 'pow') ||
-      typeof id !== 'string' ||
-      id.length === 0
-    ) {
+    if (!parsed.success) {
       logger.warn('Missing required fields');
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 },
       );
     }
+    const { type, id } = parsed.data;
+    const userId = sessionResponse.data.userId;
 
     if (type === 'submission') {
-      const submission = await prisma.submission.findUnique({
-        where: { id },
+      const submission = await prisma.submission.findFirst({
+        where: { id, userId },
         select: { id: true, ogImage: true, link: true },
       });
       if (!submission) {
@@ -153,11 +177,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           { status: 404 },
         );
       }
-      return storeOgImage('submission', submission);
+      return storeOgImage('submission', submission, userId);
     }
 
-    const pow = await prisma.poW.findUnique({
-      where: { id },
+    const pow = await prisma.poW.findFirst({
+      where: { id, userId },
       select: { id: true, ogImage: true, link: true },
     });
     if (!pow) {
@@ -166,7 +190,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 404 },
       );
     }
-    return storeOgImage('pow', pow);
+    return storeOgImage('pow', pow, userId);
   } catch (error: unknown) {
     return NextResponse.json(internalErrorBody(error), { status: 500 });
   }

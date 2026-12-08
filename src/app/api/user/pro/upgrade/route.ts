@@ -2,14 +2,13 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
 import { getUserSession } from '@/features/auth/utils/getUserSession';
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(): Promise<NextResponse> {
+
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(): Promise<NextResponse> {
   try {
     const headersList = await headers();
     const sessionResponse = await getUserSession(headersList);

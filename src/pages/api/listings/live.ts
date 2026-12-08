@@ -1,12 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { type BountiesFindManyArgs } from '@/prisma/models/Bounties';
-
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
+import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import { listingSelect } from '@/features/listings/constants/schema';
 import { liveListingType } from '@/features/listings/utils/listing-type-filter';
 import {
@@ -44,7 +42,9 @@ export default async function listings(
       return res.status(403).json({ error: 'User is blocked' });
     }
 
-    userRegion = user?.location ? getCombinedRegion(user.location) : undefined;
+    userRegion = user?.location
+      ? getCombinedRegion(user.location)
+      : undefined;
     userLocation = user?.location;
   }
 
@@ -66,8 +66,8 @@ export default async function listings(
           ? [
               'Global',
               userRegion.name,
-              ...(filterRegionCountry(userRegion, userLocation || '')
-                ?.country || []),
+              ...(filterRegionCountry(userRegion, userLocation || '')?.country ||
+                []),
               ...(getParentRegions(userRegion) || []),
             ]
           : ['Global'],

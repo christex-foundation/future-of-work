@@ -3,10 +3,9 @@ import type { NextApiResponse } from 'next';
 import { z } from 'zod';
 
 import { clientIp } from '@/lib/client-ip';
+import logger from '@/lib/server/log';
 import { agentClaimRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitPages } from '@/lib/rateLimiterService';
-import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
 

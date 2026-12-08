@@ -2,7 +2,6 @@ import { createHmac } from 'crypto';
 import { type NextApiRequest, type NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 export default async function handler(

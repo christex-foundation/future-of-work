@@ -5,7 +5,6 @@ import { type WebhookRequiredHeaders } from 'svix';
 
 import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 import { isAcceptableEmail } from '@/features/auth/utils/email';

@@ -5,16 +5,14 @@ import {
   type Skills,
   type SubSkillsType,
 } from '@/interface/skills';
+import logger from '@/lib/server/log';
+import { prisma } from '@/prisma';
+import { type BountyType } from '@/prisma/enums';
 import {
   anyParentSkillExists,
   anySubskillExists,
   skillsColumn,
 } from '@/lib/server/data/json-filters';
-import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
-import { prisma } from '@/prisma';
-import { type BountyType } from '@/prisma/enums';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
 import { safeStringify } from '@/utils/safeStringify';
 

@@ -38,7 +38,6 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { featureDisabledAppResponse } from '@/lib/post-launch-feature';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { getTokenByMintAddress } from '@/server/tokenList';
 import { safeStringify } from '@/utils/safeStringify';
@@ -197,8 +196,9 @@ async function createFeePayerATA(
   }
 }
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   const disabled = featureDisabledAppResponse();
   if (disabled) {
     return disabled;

@@ -1,12 +1,11 @@
 import type { NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
+import { lower } from '@/utils/normalize';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
-import { lower } from '@/utils/normalize';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { type NextApiRequestWithUser } from '@/features/auth/types';

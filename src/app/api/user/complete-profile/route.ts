@@ -5,7 +5,6 @@ import { ZodError } from 'zod';
 import { privy } from '@/lib/privy';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { verifyImageExists } from '@/utils/cloudinary';
@@ -80,8 +79,9 @@ function normalizeLinkedSocialInput(
   return extractSocialUsername(platform, normalizedValue) || normalizedValue;
 }
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- getUserSession gates this route */(
+  request: NextRequest,
+) {
   const sessionResponse = await getUserSession(await headers());
 
   if (sessionResponse.status !== 200 || !sessionResponse.data) {

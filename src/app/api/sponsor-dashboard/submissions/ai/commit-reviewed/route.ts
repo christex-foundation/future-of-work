@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { type SubmissionLabels } from '@/prisma/enums';
 import { cleanRewards } from '@/utils/rank';
@@ -44,8 +43,9 @@ const runInBatches = async <T, R>(
   return results;
 };
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function POST(request: NextRequest) {
+export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: NextRequest,
+) {
   const body = await request.json();
   const parsed = CommitReviewedSchema.safeParse(body);
   try {

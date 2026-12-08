@@ -3,10 +3,8 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { internalErrorBody } from '@/lib/server/api-error';
 import { anyParentSkillExists } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 import { status as Status } from '@/prisma/enums';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { empty, join, raw, sql } from '@/prisma/internal/prismaNamespace';
 
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';

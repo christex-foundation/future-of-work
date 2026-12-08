@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
+import { safeFetch } from '@/lib/server/safe-fetch';
 import {
   addVerifiedJupiterToken,
   getTokenList,
@@ -13,23 +14,20 @@ import { sortJupiterTokenSearchResults } from '@/utils/tokenSearch';
 
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
-const JUPITER_TOKEN_SEARCH_URL = 'https://api.jup.ag/tokens/v2/search';
-
 async function searchJupiterTokens(
   query: string,
   options?: { normalizeIcons?: boolean },
 ): Promise<JupiterToken[]> {
-  // nosemgrep: christex.scs.rule2.fetch-non-literal -- safe-fetch helper planned
-  const response = await fetch(
-    `${JUPITER_TOKEN_SEARCH_URL}?query=${encodeURIComponent(query)}`,
+  const response = await safeFetch(
+    `https://api.jup.ag/tokens/v2/search?query=${encodeURIComponent(query)}`,
+    { allowHosts: ['api.jup.ag'] },
   );
 
   if (!response.ok) {
     throw new Error('Failed to search Jupiter tokens');
   }
 
-  // nosemgrep: christex.scs.rule6.raw-json-unparsed -- matches response.json not request.json
-  const tokens = (await response.json()) as JupiterToken[];
+  const tokens = (await response.json()) as JupiterToken[]; // nosemgrep: christex.scs.rule6.raw-json-unparsed -- remote response.json, not request.json
   if (!Array.isArray(tokens)) return [];
 
   const normalizedTokens =

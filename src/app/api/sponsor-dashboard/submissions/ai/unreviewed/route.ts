@@ -3,7 +3,6 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
-// nosemgrep: christex.scs.rule1.no-db-in-routes -- ADR-0028 data layer
 import { prisma } from '@/prisma';
 
 import { validateListingSponsorAuth } from '@/features/auth/utils/checkListingSponsorAuth';
@@ -16,8 +15,9 @@ import {
 
 export const maxDuration = 300;
 
-// nosemgrep: christex.scs.rule1.deny-by-default -- session via getUserSession/validateSession; requireAuth later
-export async function GET(request: NextRequest) {
+export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- validateSession gates this route */(
+  request: NextRequest,
+) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   if (!id || typeof id !== 'string') {
