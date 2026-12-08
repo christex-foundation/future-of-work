@@ -9,17 +9,36 @@ vi.hoisted(() => {
 
 const listingOg = vi.hoisted(() => ({
   throwNext: false,
+  lastElement: undefined as unknown,
+  lastHeaders: undefined as HeadersInit | undefined,
+  imageCalls: 0,
+}));
+
+const prismaMocks = vi.hoisted(() => ({
+  findFirst: vi.fn(),
 }));
 
 vi.mock('next/og', () => ({
-  ImageResponse: function ImageResponse() {
+  ImageResponse: function ImageResponse(
+    element: unknown,
+    options?: { headers?: HeadersInit },
+  ) {
+    listingOg.imageCalls += 1;
+    listingOg.lastElement = element;
+    listingOg.lastHeaders = options?.headers;
     if (listingOg.throwNext) {
       listingOg.throwNext = false;
       throw new Error('satori failed');
     }
+    const headers = new Headers({ 'content-type': 'image/png' });
+    if (options?.headers) {
+      new Headers(options.headers).forEach((value, key) => {
+        headers.set(key, value);
+      });
+    }
     return new Response(Buffer.from([137, 80, 78, 71]), {
       status: 200,
-      headers: { 'content-type': 'image/png' },
+      headers,
     });
   },
 }));
@@ -37,7 +56,21 @@ vi.mock('@/server/tokenList', () => ({
   getTokenIcon: async () => null,
 }));
 
+vi.mock('@/prisma', () => ({
+  prisma: {
+    bounties: {
+      findFirst: prismaMocks.findFirst,
+    },
+  },
+}));
+
 import { GET } from '@/app/api/dynamic-og/listing/route';
+
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000001';
+const UNPUBLISHED_ID = '00000000-0000-4000-8000-000000000002';
+const PUBLISHED_ID = '00000000-0000-4000-8000-000000000003';
+const SECRET_TITLE = 'SECRET UNPUBLISHED LISTING';
+const SECRET_EMAIL = 'poc@example.com';
 
 function listingRequest(search: string): Request {
   const url =
@@ -47,9 +80,65 @@ function listingRequest(search: string): Request {
   return new Request(url);
 }
 
+function reactText(node: unknown): string {
+  if (node === null || node === undefined || typeof node === 'boolean') {
+    return '';
+  }
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(reactText).join('');
+  }
+  if (typeof node === 'object' && 'props' in node) {
+    return reactText(
+      (node as { props?: { children?: unknown } }).props?.children,
+    );
+  }
+  return '';
+}
+
 describe('GET /api/dynamic-og/listing', () => {
   beforeEach(() => {
     listingOg.throwNext = false;
+    listingOg.lastElement = undefined;
+    listingOg.lastHeaders = undefined;
+    listingOg.imageCalls = 0;
+    prismaMocks.findFirst.mockReset();
+    prismaMocks.findFirst.mockImplementation(
+      async ({
+        where,
+      }: {
+        where: { id: string; isPublished?: boolean };
+      }) => {
+        if (where.id === PUBLISHED_ID && where.isPublished === true) {
+          return {
+            title: 'QA open bounty',
+            type: 'bounty',
+            token: 'USDC',
+            rewardAmount: 500,
+            compensationType: 'fixed',
+            minRewardAsk: null,
+            maxRewardAsk: null,
+            sponsor: { name: 'QA Sponsor', logo: null, isVerified: false },
+          };
+        }
+        if (where.id === UNPUBLISHED_ID && where.isPublished !== true) {
+          return {
+            title: SECRET_TITLE,
+            type: 'bounty',
+            token: 'USDC',
+            rewardAmount: 99999,
+            compensationType: 'fixed',
+            minRewardAsk: null,
+            maxRewardAsk: null,
+            sponsor: { name: 'Hidden Co', logo: null, isVerified: false },
+            poc: { email: SECRET_EMAIL },
+          };
+        }
+        return null;
+      },
+    );
   });
 
   it('[AC:J12] returns an image for title and type', async () => {
@@ -83,5 +172,61 @@ describe('GET /api/dynamic-og/listing', () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toMatch(/^image\//);
+  });
+
+  it('[AC:I274-2] unknown listing id returns the generic fallback, never 5xx', async () => {
+    const response = await GET(listingRequest(`id=${UNKNOWN_ID}`));
+    expect(response.status).toBe(200);
+    expect(response.status).toBeLessThan(500);
+    expect(response.headers.get('content-type')).toMatch(/^image\//);
+    expect(listingOg.imageCalls).toBe(0);
+  });
+
+  it('[AC:I274-2] unpublished listing id returns the same generic fallback and leaks no listing data', async () => {
+    const missing = await GET(listingRequest(`id=${UNKNOWN_ID}`));
+    const unpublished = await GET(
+      listingRequest(
+        `id=${UNPUBLISHED_ID}&title=${encodeURIComponent(SECRET_TITLE)}&sponsor=Hidden%20Co&reward=99999`,
+      ),
+    );
+    expect(unpublished.status).toBe(200);
+    expect(unpublished.status).toBeLessThan(500);
+    expect(listingOg.imageCalls).toBe(0);
+    const missingBytes = Buffer.from(await missing.arrayBuffer());
+    const unpublishedBytes = Buffer.from(await unpublished.arrayBuffer());
+    expect(unpublishedBytes.equals(missingBytes)).toBe(true);
+    expect(unpublishedBytes.toString('utf8')).not.toContain(SECRET_TITLE);
+    expect(unpublishedBytes.toString('utf8')).not.toContain('Hidden Co');
+    expect(reactText(listingOg.lastElement)).not.toContain(SECRET_TITLE);
+  });
+
+  it('[AC:I274-2] malformed listing id returns the generic fallback, never 5xx', async () => {
+    const missing = await GET(listingRequest(`id=${UNKNOWN_ID}`));
+    prismaMocks.findFirst.mockClear();
+    const malformed = await GET(listingRequest('id=not-a-uuid'));
+    expect(malformed.status).toBe(200);
+    expect(malformed.status).toBeLessThan(500);
+    expect(prismaMocks.findFirst).not.toHaveBeenCalled();
+    const missingBytes = Buffer.from(await missing.arrayBuffer());
+    const malformedBytes = Buffer.from(await malformed.arrayBuffer());
+    expect(malformedBytes.equals(missingBytes)).toBe(true);
+  });
+
+  it('[AC:I274-3] published listing share cards set Cache-Control and omit personal fields', async () => {
+    const response = await GET(listingRequest(`id=${PUBLISHED_ID}`));
+    expect(response.status).toBe(200);
+    const cache = response.headers.get('cache-control');
+    expect(cache).toBeTruthy();
+    expect(cache).toMatch(/public/i);
+    expect(reactText(listingOg.lastElement)).toContain('QA open bounty');
+    expect(reactText(listingOg.lastElement)).not.toContain(SECRET_EMAIL);
+  });
+
+  it('[AC:I274-3] fallback responses stay no-store', async () => {
+    const response = await GET(listingRequest(`id=${UNKNOWN_ID}`));
+    const cache = response.headers.get('cache-control');
+    expect(cache).toBeTruthy();
+    expect(cache).toMatch(/no-store/i);
+    expect(cache).not.toMatch(/public/i);
   });
 });
