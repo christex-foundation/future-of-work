@@ -10,7 +10,7 @@ vi.hoisted(() => {
 });
 
 vi.mock('@/lib/privy', () => ({
-  privy: {},
+  getPrivy: () => ({}),
 }));
 
 vi.mock('@/prisma', () => ({

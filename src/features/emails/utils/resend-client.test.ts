@@ -41,7 +41,7 @@ vi.mock('@/prisma', () => ({
 }));
 
 vi.mock('@/lib/privy', () => ({
-  privy: {},
+  getPrivy: () => ({}),
 }));
 
 vi.mock('@/features/auth/utils/getPrivyToken', () => ({
