@@ -6,6 +6,8 @@
   "entry": [
     // Launched from GitHub Actions, package.json, or an operator. Not imported.
     "scripts/**/*.mjs",
+    // Skill CLI scripts launched from SKILL.md. Not imported.
+    ".cursor/skills/*/scripts/*.mjs",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.
     "semgrep-rules/**/*.ts",
     // next.config.ts turbopack.resolveAlias['@walletconnect/logger'].

@@ -28,13 +28,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 `AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 
-Redis is optional. With neither Upstash variable set, cache and rate limits stay in memory for that one process ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
+Redis is optional in development, test, and preview. With neither Upstash variable set, cache and rate limits stay in memory for that one process. Staging and production require both Upstash variables ([ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md)).
 
 ### Rate limit client address
 
 `clientIp` in `src/lib/client-ip.ts` is the rate-limit key. The decision is [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
 
-On Vercel, set nothing else. `VERCEL=1` uses the rightmost `x-vercel-forwarded-for` hop, then `x-real-ip`.
+On Vercel, set nothing else. `VERCEL=1` uses the first `x-vercel-forwarded-for` hop. It ignores `x-real-ip` and `x-forwarded-for`. A missing or unusable header uses the `unknown` bucket.
 
 Off Vercel, set `TRUSTED_PROXY_IPS` to the addresses of the reverse proxy, separated by commas. Use the address the app socket reports for that proxy. Leave `TRUSTED_PROXY_HEADER` unset so the app reads `x-real-ip`. Set it to `x-forwarded-for` only when the proxy writes that header instead.
 
@@ -126,8 +126,8 @@ Failover from the data centre to the cloud standby targets an RPO of 15 minutes 
 
 ## Errors
 
-[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry. Uncaught browser errors go to `POST /api/client-error` (`connect-src 'self'`) through `installClientErrorBeacon`.
+[ADR-0027](../adr/0027-sentry-eu-server.md). The server SDK is `@sentry/nextjs`. It starts only when `SENTRY_DSN` is a URL whose host is `ingest.de.sentry.io` or a subdomain of that host. Any other value, including unset, skips `Sentry.init`. The browser SDK is not loaded, so the Content Security Policy does not name Sentry. Uncaught browser errors go to `POST /api/client-error` (`connect-src 'self'`) through a two-hop `installClientErrorBeacon`.
 
-`@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` rebuilds the event from an allowlist: no `request.env`, no cookies, no query string, `user.id` only, and recursive masking of `contexts`, `tags`, and `extra`. `POST /api/client-error` checks origin, then rate-limits, then rejects a missing or oversized `Content-Length`, then reads at most 4096 bytes. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
+`@sentry/nextjs` 11 replaced `sendDefaultPii` with `dataCollection`. This init turns off user info, cookies, HTTP headers, HTTP bodies, query parameters, and stack-frame variables. `beforeSend` rebuilds the event from an allowlist: no `request.env`, no cookies, no query string, no `request.data`, `user.id` only, recursive masking of `contexts` and `tags`, and extra leaves redacted except numbers, booleans, and `EXTRA_VALUE_ALLOWLIST`. `POST /api/client-error` checks origin, then rate-limits, then rejects a missing or oversized `Content-Length`, then reads at most 4096 bytes. `environment` is `APP_ENV`. `release` is `GIT_SHA` when that variable is set. `tracesSampleRate` is `0.01`.
 
 Source maps are not uploaded. The build does not use `withSentryConfig`, and CI has no Sentry auth token. Uploading maps is a later change.
