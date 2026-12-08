@@ -20,7 +20,7 @@ const shellRequest = (
 ): Request =>
   new Request(init.url ?? `${ORIGIN}${OFFLINE_PATH}`, {
     method: init.method ?? 'GET',
-    headers: init.headers,
+    ...(init.headers === undefined ? {} : { headers: init.headers }),
   });
 
 const shellResponse = (
