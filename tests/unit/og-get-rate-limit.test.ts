@@ -22,7 +22,7 @@ vi.mock('@/lib/server/log', () => ({
 
 import { GET } from '@/app/api/og/get/route';
 
-function ogRequest(headers?: HeadersInit): NextRequest {
+function ogRequest(headers: HeadersInit): NextRequest {
   return new NextRequest('http://localhost/api/og/get', { headers });
 }
 

@@ -4,6 +4,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
+  process.env.APP_ENV = 'test';
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   Reflect.deleteProperty(globalThis, '__futureOfWorkRedisMemoryWarning');
