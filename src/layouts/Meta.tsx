@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 
-import { ASSET_URL } from '@/constants/ASSET_URL';
+import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import { ST_ROUTES } from '@/constants/ST_ROUTES';
 import { AppConfig } from '@/utils/AppConfig';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
@@ -21,10 +21,7 @@ const Meta = (props: IMetaProps) => {
   const isDashboardRoute = router.pathname.startsWith('/earn/dashboard');
   const shouldNoIndex = props.noIndex || isDashboardRoute;
   const config = isSTRoute ? STConfig : AppConfig;
-  const defaultOg = isSTRoute
-    ? `${ASSET_URL}/st/og/og.png`
-    : `${ASSET_URL}/og/og.png`;
-  const ogImage = props.og ?? defaultOg;
+  const ogImage = props.og ?? DEFAULT_OG_IMAGE;
   const normalizedCanonical = props.canonical
     ? normalizeCanonicalUrl(props.canonical)
     : undefined;
