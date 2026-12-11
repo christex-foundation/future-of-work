@@ -62,3 +62,20 @@ jobs:
             https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           chmod +x "$RUNNER_TEMP/osv-scanner"
           "$RUNNER_TEMP/osv-scanner" --lockfile pnpm-lock.yaml
+
+  # Required check context. Fail closed on failure, cancelled, or skipped needs.
+  ci:
+    name: ci
+    if: always()
+    needs: [check, audit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require check and audit success
+        run: |
+          echo "check=${{ needs.check.result }} audit=${{ needs.audit.result }}"
+          if [ "${{ needs.check.result }}" != success ] || [ "${{ needs.audit.result }}" != success ]; then
+            echo "needed job was not success" >&2
+            exit 1
+          fi
