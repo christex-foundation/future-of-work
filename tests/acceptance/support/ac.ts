@@ -49,17 +49,37 @@ export function quarantine(issue: number): string {
 }
 
 /**
- * Gate + staging journey IDs that a J1–J13 test on staging contributes to.
+ * #242 per-journey boxes. J1 is I242-5 … J13 is I242-17.
+ * I242-18 is privacy across the run, not a single J-number.
+ * I242-19 is the J11 delivery webhook, not a journey() stamp.
  */
-export const R0_JOURNEYS = [
-  'I242-1',
-  'I112-5',
-  'I145-2',
-  'I111-5',
-  'I145-12',
-  'G5',
-] as const;
+export const JOURNEY_BOX = {
+  1: 'I242-5',
+  2: 'I242-6',
+  3: 'I242-7',
+  4: 'I242-8',
+  5: 'I242-9',
+  6: 'I242-10',
+  7: 'I242-11',
+  8: 'I242-12',
+  9: 'I242-13',
+  10: 'I242-14',
+  11: 'I242-15',
+  12: 'I242-16',
+  13: 'I242-17',
+} as const;
 
-export function journey(...extra: readonly string[]): string {
-  return ac(...R0_JOURNEYS, ...extra);
+export type JourneyNumber = keyof typeof JOURNEY_BOX;
+
+/**
+ * Title prefix for one J1–J13 staging journey. Emits `[AC:#242/I242-N]`
+ * for that journey's box. Extra unique IDs may be appended.
+ * I242-1 and G5 are roll-ups of every journey and are not stamped here.
+ */
+export function journey(n: JourneyNumber, ...extra: readonly string[]): string {
+  const box = JOURNEY_BOX[n];
+  if (box === undefined) {
+    throw new Error(`journey() unknown journey number: ${String(n)}`);
+  }
+  return ac(`#242/${box}`, ...extra);
 }

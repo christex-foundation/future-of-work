@@ -6,7 +6,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '../support/fixtures';
-import { ac } from '../support/ac';
 
 const tsconfig = fs.readFileSync(
   path.join(process.cwd(), 'tsconfig.json'),
@@ -14,7 +13,7 @@ const tsconfig = fs.readFileSync(
 );
 
 test.describe('A7 compiler flags', { tag: ['@public'] }, () => {
-  test(`${ac('A7')} TypeScript enables exactOptionalPropertyTypes, noImplicitOverride and verbatimModuleSyntax`, () => {
+  test('tsconfig enables strict compiler flags', () => {
     expect(tsconfig).toMatch(/"strict"\s*:\s*true/);
     expect(tsconfig).toMatch(/"noUncheckedIndexedAccess"\s*:\s*true/);
     expect(tsconfig).toMatch(/"exactOptionalPropertyTypes"\s*:\s*true/);

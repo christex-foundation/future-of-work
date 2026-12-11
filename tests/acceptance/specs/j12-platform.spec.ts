@@ -13,7 +13,7 @@ import {
 } from '../support/share-card';
 
 test.describe('J12 platform', { tag: ['@J12'] }, () => {
-  test(`${ac('H10', 'G9')}${journey()} /healthz is healthy, reports the deployed commit and is not cached`, {
+  test(`${ac('H10', 'G9')}${journey(12)} /healthz is healthy, reports the deployed commit and is not cached`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/healthz');
@@ -31,7 +31,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
   });
 
   for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey('I107-1')} removed URLs 404 or redirect to a kept page`, {
+    test(`${ac(j12)}${journey(12, 'I107-1')} removed URLs 404 or redirect to a kept page`, {
       tag: ['@public'],
     }, async ({ request }) => {
       for (const path of REMOVED_URLS) {
@@ -47,7 +47,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     });
   }
 
-  test(`${ac('G9')}${journey()} share images render for a listing, a talent and a skill`, {
+  test(`${journey(12)} share images render for a listing, a talent and a skill`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const urls = [
@@ -63,7 +63,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
   });
 
   for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey()} the sitemap lists only kept pages when the deployment serves one`, {
+    test(`${ac(j12)}${journey(12)} the sitemap lists only kept pages when the deployment serves one`, {
       tag: ['@public'],
     }, async ({ request }) => {
       const response = await request.get('/sitemap.xml');
@@ -72,13 +72,19 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
         'skipped: the sitemap is production-only in code; read it on the tagged production build',
       );
       const text = await response.text();
-      for (const removed of ['/earn/grants', '/earn/hackathon', '/earn/feed']) {
+      for (const removed of [
+        '/earn/grants',
+        '/earn/hackathon',
+        '/earn/feed',
+        '/earn/regions',
+        '/api/submission/like',
+      ]) {
         expect(text).not.toContain(removed);
       }
     });
   }
 
-  test(`${ac('#274/J12')}${journey()} a published listing og:image points at the share-card and returns image/png of the declared size`, {
+  test(`${ac('#274/J12')}${journey(12)} a published listing og:image points at the share-card and returns image/png of the declared size`, {
     tag: ['@public'],
   }, async ({ request, baseURL }) => {
     const page = await request.get(`/earn/listing/${SEED.openBounty.slug}`);
@@ -103,7 +109,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     expect(pngDimensions(body)).toEqual({ width, height });
   });
 
-  test(`${journey('I274-2')} a missing, unpublished or malformed listing id never 5xx and leaks no unpublished fields`, {
+  test(`${ac('I274-2')} a missing, unpublished or malformed listing id never 5xx and leaks no unpublished fields`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const cases: ReadonlyArray<{
@@ -138,7 +144,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     }
   });
 
-  test(`${journey('I274-3')} the share-card Cache-Control has a public lifetime above zero`, {
+  test(`${ac('I274-3')} the share-card Cache-Control has a public lifetime above zero`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get(listingOgPath(SEED.openBounty.id));
@@ -149,7 +155,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     expect(lifetime, 'Cache-Control public lifetime').toBeGreaterThan(0);
   });
 
-  test(`${journey('I274-4')} extra query parameters do not change the share-card bytes`, {
+  test(`${ac('I274-4')} extra query parameters do not change the share-card bytes`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const id = SEED.openBounty.id;
@@ -166,7 +172,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     expect(shareCardLeaks(extraBody, 'Injected person')).toEqual([]);
   });
 
-  test(`${journey('I274-5')} a 300-character title and non-Latin listing still return a valid image of the declared size`, {
+  test(`${ac('I274-5')} a 300-character title and non-Latin listing still return a valid image of the declared size`, {
     tag: ['@public'],
   }, () => {
     test.skip(

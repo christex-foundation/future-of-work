@@ -6,7 +6,7 @@ import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 test.describe('J7 review and export', { tag: ['@J7'] }, () => {
-  test(`${journey('I106-1', 'I236-11')} the business opens the submissions of its listing`, async ({
+  test(`${journey(7, 'I106-1', 'I236-11')} the business opens the submissions of its listing`, async ({
     businessPage,
   }) => {
     await businessPage.goto(
@@ -24,7 +24,7 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     expect(rows.some((row) => row.isWinner === true)).toBe(true);
   });
 
-  test(`${journey('I106-1', 'I236-11')} the CSV export returns only fields the business may see`, async ({
+  test(`${journey(7, 'I106-1', 'I236-11')} the CSV export returns only fields the business may see`, async ({
     businessPage,
   }) => {
     const detail = (await (
@@ -42,7 +42,7 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     );
   });
 
-  test(`${journey('I106-1', 'I236-11')} another business cannot read these submissions`, async ({
+  test(`${journey(7, 'I106-1', 'I236-11')} another business cannot read these submissions`, async ({
     talentPage,
   }) => {
     const response = await talentPage.request.get(
@@ -51,7 +51,7 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     expect([401, 403, 404]).toContain(response.status());
   });
 
-  test(`${journey('I106-1', 'I236-11')} the business picks winners on a closed paid task and announces`, async () => {
+  test(`${journey(7, 'I106-1', 'I236-11')} the business picks winners on a closed paid task and announces`, async () => {
     test.skip(
       true,
       'skipped: missing closed bounty with winners still to pick',

@@ -287,7 +287,7 @@ describe('R0 gate wrappers', () => {
     expect(index).toMatch(/module-map\.md/);
   });
 
-  it(`${ac('S1')} CI runs Semgrep and the shared engineering-standards ruleset`, () => {
+  it('CI runs Semgrep and the shared engineering-standards ruleset', () => {
     const ci = readRepo('.github/workflows/ci.yml');
     expect(ci).toContain('--config p/javascript');
     expect(ci).toContain('semgrep --test semgrep-rules');
@@ -297,7 +297,7 @@ describe('R0 gate wrappers', () => {
     );
   });
 
-  it(`${ac('S4', 'I259-2', 'I259-5')} CI runs pnpm audit at high`, () => {
+  it(`${ac('I259-2', 'I259-5')} CI runs pnpm audit at high`, () => {
     const ci = readRepo('.github/workflows/ci.yml');
     expect(ci).toContain('pnpm audit --audit-level=high');
   });

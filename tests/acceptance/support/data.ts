@@ -46,6 +46,7 @@ export const REMOVED_URLS: readonly string[] = [
   '/earn/grants',
   '/earn/hackathon/all',
   '/earn/feed',
+  '/earn/regions',
   '/earn/talent-olympics',
   '/earn/renaissance',
   '/collaborate',
@@ -56,6 +57,8 @@ export const REMOVED_URLS: readonly string[] = [
   '/api/hello',
   '/api/email/validate',
   '/api/submission/like',
+  '/api/chapters',
+  '/api/feed',
   '/api/auth/signin',
 ];
 

@@ -51,7 +51,7 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     expect(read('.github/workflows/ci.yml')).toMatch(/^\s+name: ci$/m);
   });
 
-  test(`${ac('H5', 'P13')} handbook gates and the bundle budget run inside ci`, () => {
+  test('ci.yml names handbook gates and the bundle budget script', () => {
     const ci = read('.github/workflows/ci.yml');
     for (const needle of [
       'pnpm lint',
@@ -73,7 +73,7 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     expect(text).toMatch(/pnpm (lint|test)/);
   });
 
-  test(`${ac('A7')} TypeScript is strict with noUncheckedIndexedAccess`, () => {
+  test('tsconfig enables strict and noUncheckedIndexedAccess', () => {
     const tsconfig = read('tsconfig.json');
     expect(tsconfig).toMatch(/"strict"\s*:\s*true/);
     expect(tsconfig).toMatch(/"noUncheckedIndexedAccess"\s*:\s*true/);
@@ -88,7 +88,7 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     );
   });
 
-  test(`${ac('P14')} next-pwa is gone and Serwist plus idb-keyval are in place`, () => {
+  test('package.json has Serwist and idb-keyval and no next-pwa', () => {
     const pkg = JSON.parse(read('package.json')) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
@@ -103,7 +103,7 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     expect(read('next.config.ts')).not.toMatch(/next-pwa/);
   });
 
-  test(`${ac('S3')} .env.example holds names and placeholders only`, () => {
+  test('.env.example holds names and placeholders only', () => {
     const example = read('.env.example');
     expect(example).not.toMatch(/\bsk_live_/);
     expect(example).not.toMatch(

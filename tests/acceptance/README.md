@@ -11,7 +11,7 @@ Every test title carries the board boxes it proves, in the form `[AC:#<issue>/<I
 test('[AC:#121/G2][AC:#120/S7] security headers are present on every page', ...)
 ```
 
-Build titles with `ac()` / `journey()` from `support/ac.ts`. A test that covers several criteria concatenates markers. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme.
+Build titles with `ac()` / `journey()` from `support/ac.ts`. `journey(1)` emits `[AC:#242/I242-5]` (J1); `journey(13)` emits `[AC:#242/I242-17]`. I242-1 and G5 are roll-ups of every journey and are not stamped on a single test. A test that covers several criteria concatenates markers. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme.
 
 ## Quarantine
 
@@ -69,7 +69,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 - `specs/security-headers.spec.ts` is S7, P12 and G2 on a page, an API route and a static asset.
 - Other `specs/*.spec.ts` files cover exit-bar rows that are observable on the deployed host or in this repository (S5, S6, P1–P5, P8, P9, P14, P15, H1–H5, H9, H11, H14, A1, A6, A7, A11, G9, OFL-01a/b, I241-3, I255, I256).
 - `ci/*.test.ts` is the non-browser project. It reads repo files and CI config and runs in `pnpm test`, not against staging.
-- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs and ids. `support/ac.ts` builds the `[AC:#N/ID]` title prefix from unique board IDs, or from an issue-scoped argument (`ac('#115/S4')`) when QA maps a duplicate ID, and the `[quarantine #<issue>]` marker. `scripts/parse-ac.ts` is the only `[AC:#N/ID]` parser. `support/quarantine.ts` uses it: `tickableAcIds(title)` is empty when the title is quarantined.
+- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs and ids. `support/ac.ts` builds the `[AC:#N/ID]` title prefix from unique board IDs, or from an issue-scoped argument (`ac('#115/S4')`) when QA maps a duplicate ID, `journey(n)` for `#242/I242-N`, and the `[quarantine #<issue>]` marker. `scripts/parse-ac.ts` is the only `[AC:#N/ID]` parser. `support/quarantine.ts` uses it: `tickableAcIds(title)` is empty when the title is quarantined.
 - A criterion that needs a fixture that does not exist yet `test.skip`s with a reason that names the missing prerequisite. It does not pass.
 - J8 payout skips with `not in R0 scope: fee-payer is post-launch (Exit Bar G7)`. They are not `fixme` and not `blocked`. The token list, visitor 401s, signed-in wallet routes, and 503 `feature_disabled` on `/api/wallet/create-signed-transaction` still run. That 503 is I241-3.
 

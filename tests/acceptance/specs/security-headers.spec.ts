@@ -98,6 +98,9 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
       expect
         .soft(header(api, 'access-control-allow-origin'), 'API CORS origin')
         .not.toBe('*');
+      expect
+        .soft(script, 'script-src nonce or hash')
+        .toMatch(/'nonce-|sha256-|sha384-|sha512-/);
     });
   }
 
@@ -121,6 +124,29 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
       expect
         .soft(header(api, 'cache-control'), 'api cache not public')
         .not.toMatch(/\bpublic\b/);
+
+      const html = await page.text();
+      const cloudinary = /https:\/\/res\.cloudinary\.com\/[^"'\\\s]+/.exec(
+        html,
+      )?.[0];
+      expect(cloudinary, 'home page references Cloudinary').toBeTruthy();
+      if (cloudinary !== undefined) {
+        const image = await request.get(cloudinary);
+        expect(image.status(), 'Cloudinary asset').toBe(200);
+        expect
+          .soft(header(image, 'cache-control'), 'Cloudinary long-lived')
+          .toMatch(/max-age=(?:[1-9]\d{6,}|\d{7,})|immutable/i);
+      }
+
+      const encodedPage = await request.get('/', {
+        headers: { 'accept-encoding': 'br, gzip' },
+      });
+      expect
+        .soft(header(encodedPage, 'content-encoding'), 'HTML content-encoding')
+        .toMatch(/\b(?:br|gzip)\b/i);
+      expect
+        .soft(header(asset, 'content-encoding'), 'static content-encoding')
+        .toMatch(/\b(?:br|gzip)\b/i);
     });
   }
 

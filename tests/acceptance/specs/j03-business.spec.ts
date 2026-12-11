@@ -6,7 +6,7 @@ import { runTag, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 test.describe('J3 business create, invite, switch', { tag: ['@J3'] }, () => {
-  test(`${journey('I236-11')} the business sign-up page renders`, {
+  test(`${journey(3, 'I236-11')} the business sign-up page renders`, {
     tag: ['@public'],
   }, async ({ page }) => {
     const response = await page.goto('/earn/new/sponsor');
@@ -17,7 +17,7 @@ test.describe('J3 business create, invite, switch', { tag: ['@J3'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey('I236-11')} the business member reaches their dashboard and sees their business only`, async ({
+  test(`${journey(3, 'I236-11')} the business member reaches their dashboard and sees their business only`, async ({
     businessPage,
   }) => {
     await businessPage.goto('/earn/dashboard/listings');
@@ -31,7 +31,7 @@ test.describe('J3 business create, invite, switch', { tag: ['@J3'] }, () => {
     expect(payload).not.toContain(SEED.sponsorBeta.name);
   });
 
-  test(`${journey('I236-11')} a business name and slug are checked for uniqueness before create`, async ({
+  test(`${journey(3, 'I236-11')} a business name and slug are checked for uniqueness before create`, async ({
     businessPage,
   }) => {
     const tag = runTag();
@@ -47,7 +47,7 @@ test.describe('J3 business create, invite, switch', { tag: ['@J3'] }, () => {
     expect(await taken.json()).toMatchObject({ available: false });
   });
 
-  test(`${journey('I236-11')} a member invites a colleague by email and the invite is listed`, async ({
+  test(`${journey(3, 'I236-11')} a member invites a colleague by email and the invite is listed`, async ({
     businessPage,
   }) => {
     const email = `${runTag()}@example.com`;
@@ -63,14 +63,14 @@ test.describe('J3 business create, invite, switch', { tag: ['@J3'] }, () => {
     expect(JSON.stringify(await members.json())).toContain(email);
   });
 
-  test(`${journey('I236-11')} the invited colleague accepts after signing in and is a member`, async () => {
+  test(`${journey(3, 'I236-11')} the invited colleague accepts after signing in and is a member`, async () => {
     test.skip(
       true,
       'skipped: missing captured-mail read route (invite accept link is only in mail)',
     );
   });
 
-  test(`${journey('I236-11')} a user in two businesses switches and the dashboard shows one business`, async () => {
+  test(`${journey(3, 'I236-11')} a user in two businesses switches and the dashboard shows one business`, async () => {
     test.skip(
       true,
       'skipped: missing dual-business seed member (each seeded user is in one business)',
