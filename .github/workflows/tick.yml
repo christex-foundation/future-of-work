@@ -41,6 +41,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.deployment.sha || inputs.sha }}
+          fetch-depth: 0
       - id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -49,6 +50,13 @@ jobs:
           DEPLOYMENT_ENV: ${{ github.event.deployment_status.environment }}
         run: |
           set -euo pipefail
+          git fetch --no-tags origin +refs/heads/develop:refs/remotes/origin/develop
+          DEVELOP_HEAD="$(git rev-parse --verify refs/remotes/origin/develop)"
+          export DEVELOP_HEAD
+          if [ -z "$DEVELOP_HEAD" ]; then
+            echo "DEVELOP_HEAD is empty after fetching origin/develop"
+            exit 1
+          fi
           node --experimental-strip-types --no-warnings scripts/tick.ts --gate
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         if: steps.gate.outputs.run == 'true'
