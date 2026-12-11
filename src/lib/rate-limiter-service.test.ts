@@ -17,6 +17,19 @@ function throwingLimiter(onUnavailable: 'deny' | 'allow'): RateLimiter {
   };
 }
 
+function rejectingLimiter(reset: number): RateLimiter {
+  return {
+    onUnavailable: 'deny',
+    limit: () =>
+      Promise.resolve({
+        success: false,
+        limit: 60,
+        remaining: 0,
+        reset,
+      }),
+  };
+}
+
 function pagesResponse(): NextApiResponse {
   const response = {
     statusCode: 0,
@@ -38,6 +51,51 @@ function pagesResponse(): NextApiResponse {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('rate limit exceeded', () => {
+  it('[AC:I256-3] [AC:S6] returns 429 with Retry-After seconds until reset', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00.000Z'));
+    const reset = Date.parse('2026-06-01T00:01:00.000Z');
+
+    const response = await checkAndApplyRateLimitApp({
+      limiter: rejectingLimiter(reset),
+      identifier: '203.0.113.10',
+      routeName: 'og_metadata',
+    });
+
+    expect(response?.status).toBe(429);
+    expect(response?.headers.get('retry-after')).toBe('60');
+    await expect(response?.json()).resolves.toMatchObject({ retryAfter: 60 });
+    vi.useRealTimers();
+  });
+
+  it('does not map a missing identifier to 400', async () => {
+    let seen = '';
+    const limiter: RateLimiter = {
+      onUnavailable: 'deny',
+      limit: async (identifier) => {
+        seen = identifier;
+        return {
+          success: true,
+          limit: 60,
+          remaining: 59,
+          reset: Date.now() + 60_000,
+        };
+      },
+    };
+
+    const response = await checkAndApplyRateLimitApp({
+      limiter,
+      identifier: '',
+      routeName: 'og_metadata',
+    });
+
+    expect(response).toBeNull();
+    expect(seen).toBe('unknown');
+  });
 });
 
 describe('rate limit store unavailable', () => {
