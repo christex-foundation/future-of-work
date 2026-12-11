@@ -15,6 +15,10 @@ on:
 
 env:
   HUSKY: 0
+  # prisma.config.ts requires these at `pnpm install` (postinstall generate).
+  # Generate does not open a connection. Same placeholders as acceptance.yml.
+  DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+  DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
 
 concurrency:
   group: staging-perf-${{ github.event.deployment.id || github.run_id }}
