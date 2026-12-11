@@ -27,7 +27,28 @@ export const PUBLIC_API_CACHE_PREFIXES = [
   '/api/token-icon',
 ] as const;
 
-const normalizeApiPath = (pathname: string): string => {
+/**
+ * Shared-cache value for {@link PUBLIC_HTML_CACHE_PATHS} only.
+ * Pages Router `getServerSideProps` overwrites vercel.json and Next
+ * `headers()` with `private, no-cache, no-store`. Allowlisted pages
+ * must set this on the response themselves.
+ */
+export const PUBLIC_HTML_CACHE_CONTROL =
+  'public, s-maxage=60, stale-while-revalidate=600';
+
+/**
+ * Exact Pages Router paths that may send public HTML cache. Keep this
+ * list tiny. Signed-in or personalised HTML must not be listed.
+ *
+ * `/`: marketing home. `getServerSideProps` loads published, non-private
+ * listings only. No cookies. No session. Same HTML for every caller.
+ *
+ * `/earn/signin`: sign-in shell. No `getServerSideProps`. The redirect
+ * path lives in localStorage. Same HTML for every caller.
+ */
+export const PUBLIC_HTML_CACHE_PATHS = ['/', '/earn/signin'] as const;
+
+const normalizePathname = (pathname: string): string => {
   const pathOnly = pathname.split('?')[0] ?? pathname;
   if (pathOnly.length > 1 && pathOnly.endsWith('/')) {
     return pathOnly.slice(0, -1);
@@ -36,10 +57,15 @@ const normalizeApiPath = (pathname: string): string => {
 };
 
 export const isPublicApiCachePath = (pathname: string): boolean => {
-  const normalized = normalizeApiPath(pathname);
+  const normalized = normalizePathname(pathname);
   return PUBLIC_API_CACHE_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
+};
+
+export const isPublicHtmlCachePath = (pathname: string): boolean => {
+  const normalized = normalizePathname(pathname);
+  return (PUBLIC_HTML_CACHE_PATHS as readonly string[]).includes(normalized);
 };
 
 export const apiCacheControlFor = (pathname: string): string =>
@@ -56,6 +82,28 @@ export const applyApiCacheControl = (
   headers: { set: (name: string, value: string) => unknown },
 ): void => {
   headers.set('Cache-Control', apiCacheControlFor(pathname));
+};
+
+/**
+ * HTML Cache-Control from {@link isPublicHtmlCachePath}. The default is
+ * {@link PERSONAL_CACHE_CONTROL}. Only {@link PUBLIC_HTML_CACHE_PATHS}
+ * may be public.
+ */
+export const htmlCacheControlFor = (pathname: string): string =>
+  isPublicHtmlCachePath(pathname)
+    ? PUBLIC_HTML_CACHE_CONTROL
+    : PERSONAL_CACHE_CONTROL;
+
+/**
+ * Sets Cache-Control on a Pages Router response from
+ * {@link htmlCacheControlFor}. Call from `getServerSideProps` so Next
+ * does not keep its no-store default.
+ */
+export const applyHtmlCacheControl = (
+  pathname: string,
+  res: { setHeader: (name: string, value: string) => unknown },
+): void => {
+  res.setHeader('Cache-Control', htmlCacheControlFor(pathname));
 };
 
 export const setPersonalCacheControl = (res: {

@@ -10,9 +10,15 @@ import {
   API_DEFAULT_CACHE_CONTROL,
   apiCacheControlFor,
   applyApiCacheControl,
+  applyHtmlCacheControl,
+  htmlCacheControlFor,
   isPublicApiCachePath,
+  isPublicHtmlCachePath,
+  PERSONAL_CACHE_CONTROL,
   PUBLIC_API_CACHE_CONTROL,
   PUBLIC_API_CACHE_PREFIXES,
+  PUBLIC_HTML_CACHE_CONTROL,
+  PUBLIC_HTML_CACHE_PATHS,
 } from '@/lib/cache-control';
 import { proxy } from '@/proxy';
 
@@ -106,5 +112,40 @@ describe('API Cache-Control default', () => {
 
     const html = proxy(new NextRequest('http://localhost/'));
     expect(html.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('[AC:P12] public HTML allowlist is only the home page and sign-in shell', () => {
+    expect([...PUBLIC_HTML_CACHE_PATHS]).toEqual(['/', '/earn/signin']);
+    expect(isPublicHtmlCachePath('/')).toBe(true);
+    expect(isPublicHtmlCachePath('/earn/signin/')).toBe(true);
+    expect(isPublicHtmlCachePath('/earn/dashboard')).toBe(false);
+    expect(isPublicHtmlCachePath('/earn')).toBe(false);
+    expect(htmlCacheControlFor('/')).toBe(PUBLIC_HTML_CACHE_CONTROL);
+    expect(htmlCacheControlFor('/earn/signin')).toBe(PUBLIC_HTML_CACHE_CONTROL);
+    expect(htmlCacheControlFor('/earn/dashboard')).toBe(PERSONAL_CACHE_CONTROL);
+    expect(htmlCacheControlFor('/earn/dashboard')).not.toMatch(/\bpublic\b/);
+
+    expect(cacheControl(vercelHeaders(), '/')).toBe(PUBLIC_HTML_CACHE_CONTROL);
+    expect(cacheControl(vercelHeaders(), '/earn/signin')).toBe(
+      PUBLIC_HTML_CACHE_CONTROL,
+    );
+  });
+
+  it('[AC:P12] a non-allowlisted HTML path cannot stay public', () => {
+    const headers: { value: string | undefined } = { value: undefined };
+    const res = {
+      setHeader: (name: string, value: string) => {
+        if (name === 'Cache-Control') {
+          headers.value = value;
+        }
+      },
+    };
+
+    applyHtmlCacheControl('/earn/dashboard', res);
+    expect(headers.value).toBe(PERSONAL_CACHE_CONTROL);
+    expect(headers.value).not.toMatch(/\bpublic\b/);
+
+    applyHtmlCacheControl('/', res);
+    expect(headers.value).toBe(PUBLIC_HTML_CACHE_CONTROL);
   });
 });

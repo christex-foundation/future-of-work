@@ -13,13 +13,24 @@ if (!PUBLIC_ROUTES.has(HEALTHZ_PATH)) {
 const DATABASE_CHECK_MS = 1_000;
 
 /**
+ * Full commit SHA for the running build. Vercel sets
+ * `VERCEL_GIT_COMMIT_SHA`. `GIT_COMMIT_SHA` is the same value inlined at
+ * build without truncation. `GIT_SHA` is the 12-character fallback.
+ */
+const deployedCommitSha = (): string =>
+  process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
+  process.env.GIT_COMMIT_SHA?.trim() ||
+  process.env.GIT_SHA?.trim() ||
+  'unknown';
+
+/**
  * Process and database liveness. No auth. No config in the body.
  * 200 when `SELECT 1` returns within {@link DATABASE_CHECK_MS}.
  * 503 when the check fails.
  */
 async function getHealthz(): Promise<NextResponse> {
   const headers = { 'Cache-Control': 'no-store' };
-  const version = process.env.GIT_SHA ?? 'unknown';
+  const version = deployedCommitSha();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { prisma } = await import('@/prisma');
