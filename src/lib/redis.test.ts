@@ -115,7 +115,7 @@ describe('redis selection', () => {
     ).resolves.toBe('OK');
   });
 
-  it('throws at load when APP_ENV is staging and Upstash is unset', async () => {
+  it('[AC:I256-1][AC:I256-5] throws at load when APP_ENV is staging and Upstash is unset', async () => {
     process.env.APP_ENV = 'staging';
 
     await expect(loadRedis()).rejects.toThrow(
@@ -123,7 +123,7 @@ describe('redis selection', () => {
     );
   });
 
-  it('throws at load when APP_ENV is production and Upstash is unset', async () => {
+  it('[AC:I256-1][AC:I256-5] throws at load when APP_ENV is production and Upstash is unset', async () => {
     process.env.APP_ENV = 'production';
 
     await expect(loadRedis()).rejects.toThrow(

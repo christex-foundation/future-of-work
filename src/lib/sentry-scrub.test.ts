@@ -87,7 +87,7 @@ describe('scrubSentryEvent personal data', () => {
       },
       forbidden: ['?', EMAIL, 'token='],
     },
-  ])('removes $name', ({ event, forbidden }) => {
+  ])('[AC:PLT-25] removes $name', ({ event, forbidden }) => {
     const scrubbed = scrubSentryEvent(event);
     const raw = JSON.stringify(scrubbed);
     const needles = Array.isArray(forbidden) ? forbidden : [forbidden];
@@ -96,7 +96,7 @@ describe('scrubSentryEvent personal data', () => {
     }
   });
 
-  it('keeps non-personal headers and user id', () => {
+  it('[AC:PLT-25] keeps non-personal headers and user id', () => {
     const scrubbed = scrubSentryEvent({
       request: {
         headers: {
@@ -113,7 +113,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.user?.id).toBe('user-1');
   });
 
-  it('drops request.env cookies and authorization', () => {
+  it('[AC:PLT-25] drops request.env cookies and authorization', () => {
     const scrubbed = scrubSentryEvent({
       request: {
         env: {
@@ -130,7 +130,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.request?.env).toBeUndefined();
   });
 
-  it('masks an email in contexts.trace.data.url', () => {
+  it('[AC:PLT-25] masks an email in contexts.trace.data.url', () => {
     const scrubbed = scrubSentryEvent({
       contexts: {
         trace: { data: { url: `https://app.example/listing?email=${EMAIL}` } },
@@ -141,7 +141,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(raw).not.toContain('?');
   });
 
-  it('masks an email in tags.email', () => {
+  it('[AC:PLT-25] masks an email in tags.email', () => {
     const scrubbed = scrubSentryEvent({
       tags: { email: EMAIL, release: '1' },
     });
@@ -150,7 +150,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.tags).toEqual({ email: '[redacted]', release: '1' });
   });
 
-  it('drops user.username', () => {
+  it('[AC:PLT-25] drops user.username', () => {
     const scrubbed = scrubSentryEvent({
       user: { id: 'user-1', username: EMAIL, name: EMAIL },
     });
@@ -161,7 +161,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(scrubbed.user).not.toHaveProperty('name');
   });
 
-  it('redacts unknown extra string values', () => {
+  it('[AC:PLT-25] redacts unknown extra string values', () => {
     const scrubbed = scrubSentryEvent({
       extra: { session: 'abc' },
     });
@@ -169,7 +169,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(JSON.stringify(scrubbed)).not.toContain('abc');
   });
 
-  it('drops request.data', () => {
+  it('[AC:PLT-25] drops request.data', () => {
     const scrubbed = scrubSentryEvent({
       request: {
         method: 'POST',
@@ -183,7 +183,7 @@ describe('scrubSentryEvent personal data', () => {
     expect(raw).not.toContain('secret-body');
   });
 
-  it('keeps extra numbers and booleans', () => {
+  it('[AC:PLT-25] keeps extra numbers and booleans', () => {
     const scrubbed = scrubSentryEvent({
       extra: { count: 3, ok: false, session: 'abc' },
     });
@@ -196,7 +196,7 @@ describe('scrubSentryEvent personal data', () => {
 });
 
 describe('scrubSentryBreadcrumb', () => {
-  it('masks emails and drops query strings', () => {
+  it('[AC:PLT-25] masks emails and drops query strings', () => {
     const scrubbed = scrubSentryBreadcrumb({
       message: `lookup ${EMAIL}`,
       data: { url: PAGE_WITH_QUERY },
