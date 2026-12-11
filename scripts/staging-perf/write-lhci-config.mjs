@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { QA_PUBLISHED_LISTING_PATH } from '../qa-published-listing.mjs';
 import {
   evaluateNoindexGate,
   isAllowedProtectionBypassHost,
@@ -14,7 +15,6 @@ import {
 } from '../staging-checks.mjs';
 import {
   TABLE,
-  findJobDetailPath,
   lhciAssertions,
   lhciThrottling,
   redactOrigin,
@@ -107,8 +107,7 @@ export async function gateAndDiscover(origin) {
   if (gate.status !== 'pass') {
     return { ok: false, reason: `${gate.name} ${gate.detail}` };
   }
-  const jobs = await getPath(origin, '/earn/jobs');
-  return findJobDetailPath(jobs.text);
+  return { ok: true, path: QA_PUBLISHED_LISTING_PATH };
 }
 
 export function redactTree(dir, origin) {

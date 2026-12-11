@@ -188,25 +188,20 @@ const run = async () => {
       timeout: 60_000,
     });
     net.markLoad();
-    const listing = page.locator('a[href^="/earn/listing/"]');
-    if ((await listing.count()) === 0) {
-      misses.push('no listing href on /earn/jobs');
-    } else {
-      net.armMark();
-      await Promise.all([
-        page.waitForURL('**/earn/listing/**', { timeout: 30_000 }),
-        listing.first().click(),
-      ]);
-      await page
-        .waitForLoadState('networkidle', { timeout: 15_000 })
-        .catch(() => {});
-      const nav = assertNav(
-        net.rows().filter((row) => row.afterMark),
-        cap.bytes.nav,
-      );
-      misses.push(...nav.misses);
-      routes.push({ path: 'nav', bytes: { nav: nav.bytes } });
-    }
+    net.armMark();
+    await page.goto(joinOriginPath(origin, discovered.path), {
+      waitUntil: 'load',
+      timeout: 60_000,
+    });
+    await page
+      .waitForLoadState('networkidle', { timeout: 15_000 })
+      .catch(() => {});
+    const nav = assertNav(
+      net.rows().filter((row) => row.afterMark),
+      cap.bytes.nav,
+    );
+    misses.push(...nav.misses);
+    routes.push({ path: 'nav', bytes: { nav: nav.bytes } });
     await context.close();
   } finally {
     await browser.close();

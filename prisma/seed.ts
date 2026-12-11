@@ -8,6 +8,7 @@ import {
   assertStagingDatabaseUrl,
   databaseUrlHosts,
 } from '../scripts/assert-staging-database-url.mjs';
+import { QA_PUBLISHED_LISTING_SLUG } from '../scripts/qa-published-listing.mjs';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { lower } from '../src/utils/normalize';
 
@@ -373,7 +374,15 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     flag: 'open' | 'winners' | 'draft',
   ];
   const listings: readonly ListingRow[] = [
-    [ID.l1, 'qa-open-bounty', 'QA open bounty', 'bounty', ID.sA, ID.mA, 'open'],
+    [
+      ID.l1,
+      QA_PUBLISHED_LISTING_SLUG,
+      'QA open bounty',
+      'bounty',
+      ID.sA,
+      ID.mA,
+      'open',
+    ],
     [
       ID.l2,
       'qa-open-project',

@@ -62,7 +62,6 @@ export type BudgetTable = {
     readonly j26: J26Scores;
   };
   readonly origins: { readonly max: number };
-  readonly listingHrefRe: RegExp;
 };
 
 export const TABLE: BudgetTable;
@@ -77,12 +76,6 @@ export type BudgetLimits = {
 export function limits(impossible: boolean): BudgetLimits;
 
 export function resolvePath(token: string, jobDetailPath: string): string;
-
-export function findJobDetailPath(
-  html: string,
-):
-  | { readonly ok: true; readonly path: string }
-  | { readonly ok: false; readonly reason: string };
 
 export type Resource = {
   readonly url: string;

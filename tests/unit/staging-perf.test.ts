@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  QA_PUBLISHED_LISTING_PATH,
+  QA_PUBLISHED_LISTING_SLUG,
+} from '../../scripts/qa-published-listing.mjs';
+import {
+  JOB_DETAIL,
   TABLE,
   assertApiP95,
   assertFirstView,
@@ -14,11 +20,11 @@ import {
   displayOrigins,
   evaluateAggregate,
   originHosts,
-  findJobDetailPath,
   limits,
   lhciAssertions,
   percentile,
   redactOrigin,
+  resolvePath,
   resourceKind,
 } from '../../scripts/staging-perf/budget.mjs';
 import type { Resource } from '../../scripts/staging-perf/budget.mjs';
@@ -232,12 +238,28 @@ describe('redactOrigin', () => {
   });
 });
 
-describe('findJobDetailPath', () => {
-  it('reads a ListingCard href', () => {
-    expect(
-      findJobDetailPath('<a href="/earn/listing/seed-bounty">Job</a>'),
-    ).toEqual({ ok: true, path: '/earn/listing/seed-bounty' });
-    expect(findJobDetailPath('<div></div>').ok).toBe(false);
+describe('qa published listing', () => {
+  it('is the path both seed and staging-perf import', () => {
+    expect(QA_PUBLISHED_LISTING_PATH).toBe(
+      `/earn/listing/${QA_PUBLISHED_LISTING_SLUG}`,
+    );
+    expect(resolvePath(JOB_DETAIL, QA_PUBLISHED_LISTING_PATH)).toBe(
+      QA_PUBLISHED_LISTING_PATH,
+    );
+    const seed = fs.readFileSync(path.join(repoRoot, 'prisma/seed.ts'), 'utf8');
+    const write = fs.readFileSync(
+      path.join(repoRoot, 'scripts/staging-perf/write-lhci-config.mjs'),
+      'utf8',
+    );
+    const run = fs.readFileSync(
+      path.join(repoRoot, 'scripts/staging-perf/run.mjs'),
+      'utf8',
+    );
+    expect(seed).toContain("from '../scripts/qa-published-listing.mjs'");
+    expect(write).toContain('QA_PUBLISHED_LISTING_PATH');
+    expect(write).not.toContain('/earn/jobs');
+    expect(run).not.toContain('no listing href on /earn/jobs');
+    expect(run).not.toContain('a[href^="/earn/listing/"]');
   });
 });
 

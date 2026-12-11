@@ -49,7 +49,6 @@ export const TABLE = {
     j26: { lcp: 5000, interactive: 8000 },
   },
   origins: { max: 2 },
-  listingHrefRe: /href=["'](\/earn\/listing\/[A-Za-z0-9._~-]+\/?)["']/i,
 };
 
 export function limits(impossible) {
@@ -71,12 +70,6 @@ export function limits(impossible) {
 
 export function resolvePath(token, jobDetailPath) {
   return token === JOB_DETAIL ? jobDetailPath : token;
-}
-
-export function findJobDetailPath(html) {
-  const match = TABLE.listingHrefRe.exec(html);
-  if (!match) return { ok: false, reason: 'no listing href on /earn/jobs' };
-  return { ok: true, path: match[1] };
 }
 
 const parsedUrl = (url) => {
