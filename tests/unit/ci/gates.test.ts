@@ -50,7 +50,7 @@ const writeJson = (fileName: string, value: unknown): string => {
 };
 
 describe('docs-only', () => {
-  it('is true when every path is markdown', () => {
+  it('[AC:I277-3] is true when every path is markdown', () => {
     const result = runCli(['docs-only'], {
       CHANGED_FILES: 'README.md\ndocs/architecture/deployment.md\n',
     });
@@ -59,7 +59,17 @@ describe('docs-only', () => {
     expect(result.stdout).toBe('docs_only=true\n');
   });
 
-  it('is false when a non-markdown path changes', () => {
+  it('[AC:I277-3] is true when every path lives under docs/', () => {
+    const result = runCli(['docs-only'], {
+      CHANGED_FILES:
+        'docs/architecture/route-inventory.json\ndocs/adr/0001-record-architecture-decisions.md\n',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('docs_only=true\n');
+  });
+
+  it('[AC:I277-3] is false when a non-markdown path outside docs/ changes', () => {
     const result = runCli(['docs-only'], {
       CHANGED_FILES: 'README.md\nsrc/lib/env.ts\n',
     });
@@ -68,7 +78,7 @@ describe('docs-only', () => {
     expect(result.stdout).toBe('docs_only=false\n');
   });
 
-  it('is false when a workflow file changes next to markdown', () => {
+  it('[AC:I277-3] is false when a workflow file changes next to markdown', () => {
     const result = runCli(['docs-only'], {
       CHANGED_FILES:
         'docs/architecture/deployment.md\n.github/workflows/ci.yml\n',
@@ -78,7 +88,7 @@ describe('docs-only', () => {
     expect(result.stdout).toBe('docs_only=false\n');
   });
 
-  it('is false when the file list is empty', () => {
+  it('[AC:I277-3] is false when the file list is empty', () => {
     const result = runCli(['docs-only'], { CHANGED_FILES: '' });
 
     expect(result.status).toBe(0);
@@ -232,7 +242,7 @@ describe('aggregate', () => {
     expect(result.stdout).toBe('ok\n');
   });
 
-  it('fails when a code change skips check', () => {
+  it('[AC:I277-3] fails when a code change skips check', () => {
     const result = runCli(['aggregate'], {
       ...greenPr(),
       CHECK_RESULT: 'skipped',
@@ -242,7 +252,7 @@ describe('aggregate', () => {
     expect(result.stderr).toBe('check is skipped, required success\n');
   });
 
-  it('passes a docs-only PR that skipped the heavy gates', () => {
+  it('[AC:I277-3] passes a docs-only PR that skipped the heavy gates', () => {
     const result = runCli(['aggregate'], {
       ...greenPr(),
       DOCS_ONLY: 'true',
