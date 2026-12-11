@@ -12,6 +12,14 @@ import { createListingFormSchema } from '../types/schema';
 import { BRIEF_SCAFFOLD_HTML } from './brief';
 import { calculateTotalRewardsForPodium } from './rewards';
 
+type CleanedTemplate = {
+  [K in keyof Listing]?: Listing[K] | undefined;
+} & {
+  color?: string | undefined;
+  emoji?: string | undefined;
+  Bounties?: string | undefined;
+};
+
 interface ListingDefaults {
   isGod: boolean;
   isEditing: boolean;
@@ -19,6 +27,20 @@ interface ListingDefaults {
   type?: BountyType | 'hackathon';
   generatedListing?: GeneratedListingData;
 }
+
+export const listingCopyForDuplicate = (listing: Listing): Listing => {
+  const copy: Listing = {
+    ...listing,
+    title: `${listing.title} (copy)`,
+    slug: '',
+    isPublished: false,
+    status: 'OPEN',
+  };
+  delete copy.publishedAt;
+  delete copy.id;
+  delete copy.deadline;
+  return copy;
+};
 
 export const getListingDefaults = ({
   isGod,
@@ -134,10 +156,8 @@ export const getListingDefaults = ({
 export const cleanTemplate = (
   template: Listing,
   prevValues: ListingFormData,
-) => {
-  const reTemplate: Partial<
-    Listing & { color: string; emoji: string; Bounties: string }
-  > = { ...template } as any;
+): CleanedTemplate => {
+  const reTemplate: CleanedTemplate = { ...template } as any;
 
   reTemplate.templateId = reTemplate.id;
   reTemplate.id = prevValues.id || undefined;
