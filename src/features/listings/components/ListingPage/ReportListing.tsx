@@ -13,7 +13,6 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 import type { Listing } from '../../types';
 
@@ -175,7 +174,10 @@ export function ReportListing({
 
   if (isDesktop) {
     return (
-      <Dialog {...omitUndefined({ open, onOpenChange })}>
+      <Dialog
+        open={open as boolean}
+        onOpenChange={onOpenChange as (open: boolean) => void}
+      >
         <DialogContent className="p-0">
           <MainContent
             submitted={submitted}
@@ -191,7 +193,10 @@ export function ReportListing({
   }
 
   return (
-    <Drawer {...omitUndefined({ open, onOpenChange })}>
+    <Drawer
+      open={open as boolean}
+      onOpenChange={onOpenChange as (open: boolean) => void}
+    >
       <DrawerContent className="p-0">
         <MainContent
           submitted={submitted}

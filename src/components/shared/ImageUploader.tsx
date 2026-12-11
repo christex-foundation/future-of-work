@@ -424,7 +424,7 @@ export function ImageUploader({
               file={selectedFile}
               onCrop={handleCropApply}
               maxImageSize={MAX_FILE_SIZE}
-              {...(crop === 'square' ? { aspect: 1 } : {})}
+              aspect={(crop === 'square' ? 1 : undefined) as number}
             >
               <ImageCropContent className="max-h-96" />
 

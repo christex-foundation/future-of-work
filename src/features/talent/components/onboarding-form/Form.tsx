@@ -20,7 +20,6 @@ import { FormFieldWrapper } from '@/components/ui/form-field-wrapper';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import type { NewTalentFormData } from '@/features/talent/schema';
@@ -108,26 +107,23 @@ export const TalentForm = () => {
         user?.location,
       ).data;
 
-      reset(
-        omitUndefined({
-          username: user?.username,
-          firstName: user?.firstName,
-          lastName: user?.lastName,
-          skills: newTalentSchema.shape.skills.safeParse(user?.skills).data,
-          photo: user?.photo,
-          location: userLocation || currentLocation,
-          discord: user.discord || undefined,
-          github:
-            extractSocialUsername('github', user.github || '') || undefined,
-          twitter:
-            extractSocialUsername('twitter', user.twitter || '') || undefined,
-          linkedin:
-            extractSocialUsername('linkedin', user.linkedin || '') || undefined,
-          telegram:
-            extractSocialUsername('telegram', user.telegram || '') || undefined,
-          website: user.website || undefined,
-        }),
-      );
+      reset({
+        username: user?.username,
+        firstName: user?.firstName,
+        lastName: user?.lastName,
+        skills: newTalentSchema.shape.skills.safeParse(user?.skills).data,
+        photo: user?.photo,
+        location: userLocation || currentLocation,
+        discord: user.discord || undefined,
+        github: extractSocialUsername('github', user.github || '') || undefined,
+        twitter:
+          extractSocialUsername('twitter', user.twitter || '') || undefined,
+        linkedin:
+          extractSocialUsername('linkedin', user.linkedin || '') || undefined,
+        telegram:
+          extractSocialUsername('telegram', user.telegram || '') || undefined,
+        website: user.website || undefined,
+      } as NewTalentFormData);
       setSkillsRefreshKey((s) => s + 1);
     }
   }, [user, getValues, reset]);

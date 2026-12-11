@@ -55,8 +55,8 @@ export const EarnAvatar = ({
           <Avatar
             className="h-full! w-full!"
             size="100%"
+            name={id as string}
             variant="marble"
-            {...(id !== undefined ? { name: id } : {})}
             colors={[
               '#da4c65',
               '#5e25c2',

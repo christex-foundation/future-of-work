@@ -11,7 +11,6 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 export interface Option {
   value: string;
@@ -451,7 +450,11 @@ const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             ? commandProps.shouldFilter
             : !onSearch
         } // When onSearch is provided, we don't want to filter the options. You can still override it.
-        {...omitUndefined({ filter: commandFilter() })}
+        filter={
+          commandFilter() as NonNullable<
+            React.ComponentProps<typeof Command>['filter']
+          >
+        }
       >
         <div
           className={cn(
@@ -594,7 +597,7 @@ const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                             <CommandItem
                               key={option.value}
                               value={option.value}
-                              {...omitUndefined({ disabled: option.disable })}
+                              disabled={option.disable as boolean}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();

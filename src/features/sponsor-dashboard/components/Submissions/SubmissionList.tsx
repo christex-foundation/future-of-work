@@ -10,7 +10,6 @@ import { StatusPill } from '@/components/ui/status-pill';
 import type { SubmissionWithUser } from '@/interface/submission';
 import type { SubmissionLabels } from '@/prisma/enums';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 import { dayjs } from '@/utils/dayjs';
 import { getRankLabels } from '@/utils/rank';
 
@@ -135,7 +134,7 @@ export const SubmissionList = ({
             onCheckedChange={() => {
               toggleAllSubmissions?.();
             }}
-            {...omitUndefined({ checked: isAllToggled })}
+            checked={isAllToggled as boolean}
           />
         )}
 
@@ -197,9 +196,7 @@ export const SubmissionList = ({
                     onCheckedChange={() => {
                       toggleSubmission?.(submission.id);
                     }}
-                    {...omitUndefined({
-                      checked: isToggled?.(submission.id),
-                    })}
+                    checked={isToggled?.(submission.id) as boolean}
                   />
                 )}
                 <EarnAvatar

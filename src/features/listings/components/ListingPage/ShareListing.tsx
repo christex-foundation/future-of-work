@@ -26,7 +26,6 @@ import { Telegram } from '@/svg/socials/telegram';
 import { Whatsapp } from '@/svg/socials/whatsapp';
 import { X } from '@/svg/socials/x';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import type { Listing } from '../../types';
@@ -49,7 +48,7 @@ export function ShareListing({
 
   if (isDesktop) {
     return (
-      <Dialog {...omitUndefined({ open })} onOpenChange={setShareOpen}>
+      <Dialog open={open as boolean} onOpenChange={setShareOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="font-medium">
@@ -66,7 +65,7 @@ export function ShareListing({
   }
 
   return (
-    <Drawer {...omitUndefined({ open })} onOpenChange={setShareOpen}>
+    <Drawer open={open as boolean} onOpenChange={setShareOpen}>
       <DrawerContent>
         <DrawerHeader className="mb-2 text-left">
           <DrawerTitle className="font-medium">

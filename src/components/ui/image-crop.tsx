@@ -25,7 +25,6 @@ import { centerCrop, makeAspectCrop } from 'react-image-crop';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 const centerAspectCrop = (
   mediaWidth: number,
@@ -250,7 +249,7 @@ export const ImageCropContent = ({
         onComplete={handleComplete}
         style={{ ...shadcnStyle, ...style }}
         {...reactCropProps}
-        {...omitUndefined({ crop })}
+        crop={crop as PercentCrop}
       >
         {imgSrc && (
           <img
@@ -338,12 +337,10 @@ export const Cropper = ({
 }: CropperProps) => (
   <ImageCrop
     file={file}
-    {...omitUndefined({
-      maxImageSize,
-      onChange,
-      onComplete,
-      onCrop,
-    })}
+    maxImageSize={maxImageSize as number}
+    onChange={onChange as ReactCropProps['onChange']}
+    onComplete={onComplete as ReactCropProps['onComplete']}
+    onCrop={onCrop as (croppedImage: string) => void}
     {...props}
   >
     <ImageCropContent className={className} style={style} />

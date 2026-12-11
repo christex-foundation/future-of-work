@@ -11,7 +11,6 @@ import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 
 import { getMatchingSurvey } from '@/features/surveys/utils/get-matching-survey';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 export const SurveyModal = ({
   isOpen,
@@ -116,10 +115,11 @@ export const SurveyModal = ({
                 <RadioGroup
                   className="mb-3 flex flex-col gap-2"
                   onValueChange={handleChoiceSelection}
-                  {...omitUndefined({
-                    value:
-                      response !== undefined ? String(response) : undefined,
-                  })}
+                  value={
+                    (response !== undefined
+                      ? String(response)
+                      : undefined) as string
+                  }
                 >
                   {question.choices.map((choice, idx) => (
                     <div

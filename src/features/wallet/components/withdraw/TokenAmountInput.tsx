@@ -10,7 +10,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTokenByMintAddress } from '@/constants/tokenList';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 import type { TokenAsset } from '../../types/TokenAsset';
 
@@ -64,7 +63,7 @@ export const TokenAmountInput = ({
       <div className={`border-input flex rounded-md border ${className}`}>
         <Select
           onValueChange={onTokenChange}
-          {...omitUndefined({ value: selectedToken?.tokenAddress })}
+          value={selectedToken?.tokenAddress as string}
         >
           <SelectTrigger className="bg-background w-[140px] rounded-r-none border-0 border-r">
             <SelectValue>

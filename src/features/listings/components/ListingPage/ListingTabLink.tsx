@@ -1,7 +1,6 @@
 import Link from 'next/link';
 
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 type ListingTabLinkProps = {
   href: string;
@@ -31,7 +30,7 @@ export const ListingTabLink = ({
         className,
       )}
       href={href}
-      {...omitUndefined({ onClick })}
+      onClick={onClick as () => void}
     >
       {text}
       {subText && (

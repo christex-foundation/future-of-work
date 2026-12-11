@@ -10,7 +10,6 @@ import { AnimateChangeInHeight } from '@/components/shared/AnimateChangeInHeight
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { User } from '@/interface/user';
 import { useUser } from '@/store/user';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 import { recentEarnersQuery } from '@/features/listings/queries/recent-earners';
 import { yourBookmarksQuery } from '@/features/listings/queries/your-bookmarks';
@@ -44,7 +43,7 @@ const SectionHeader = ({
     <Link
       href={href}
       className="text-brand-purple flex items-center text-xs font-semibold"
-      {...omitUndefined({ onClick: onLinkClick })}
+      onClick={onLinkClick as () => void}
     >
       View All
       <MdArrowForward className="ml-1" />

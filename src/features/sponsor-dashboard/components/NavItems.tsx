@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 
 import type { IconType } from '@/components/icons/helpers/GenIcon';
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 interface NavItemProps {
   icon: IconType;
@@ -39,12 +38,12 @@ export const NavItem = ({
           : 'border-transparent text-[#5C5147] hover:bg-[#F2EAD9] hover:text-[#221A14]',
         className,
       )}
-      {...omitUndefined({
-        target: isExternalLink ? '_blank' : undefined,
-        rel: isExternalLink ? 'noopener noreferrer' : undefined,
-        onClick,
-        'aria-label': typeof children === 'string' ? children : undefined,
-      })}
+      target={(isExternalLink ? '_blank' : undefined) as '_blank'}
+      rel={(isExternalLink ? 'noopener noreferrer' : undefined) as string}
+      onClick={onClick as () => void}
+      aria-label={
+        (typeof children === 'string' ? children : undefined) as string
+      }
     >
       {/* active indicator bar */}
       {isActiveLink && (
