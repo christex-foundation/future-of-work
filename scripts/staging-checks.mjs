@@ -380,6 +380,25 @@ export function evaluateBurst(statuses, expected = BURST_COUNT) {
   return pass('rate-limit', `429:${limited}`);
 }
 
+export function evaluateForgedBurst(statuses, expected = BURST_COUNT) {
+  if (statuses.length !== expected) {
+    return fail('rate-limit-forged', `count ${statuses.length}`);
+  }
+  const limited = statuses.filter((status) => status === 429).length;
+  const allowed = statuses.filter(
+    (status) => status !== 429 && status < 500,
+  ).length;
+  const serverError = statuses.filter((status) => status >= 500).length;
+  if (serverError) {
+    return fail('rate-limit-forged', `server-error ${serverError}`);
+  }
+  if (!limited) return fail('rate-limit-forged', 'no-429');
+  if (allowed >= expected - 1) {
+    return fail('rate-limit-forged', 'fresh-bucket');
+  }
+  return pass('rate-limit-forged', `429:${limited}`);
+}
+
 const countSql = (table, where) =>
   `SELECT COUNT(*)::text AS count FROM "public"."${table}" WHERE ${where}`;
 const emailWhere = (column) =>
@@ -497,13 +516,22 @@ const makeGet = (origin) => async (requestPath, init) => {
   };
 };
 
+const FETCH_STEPS = {
+  '/healthz': 'healthz',
+  '/': 'home',
+  '/robots.txt': 'robots',
+  '/assets/banner/banner.avif': 'static-cache',
+};
+
+const stepForPath = (requestPath) => FETCH_STEPS[requestPath] ?? 'fetch';
+
 const collect = async (paths, get) => {
   const samples = {};
   for (const requestPath of paths) {
     try {
       samples[requestPath] = await get(requestPath);
     } catch {
-      return fail('fetch', 'fetch-failed');
+      return fail(stepForPath(requestPath), 'fetch-failed');
     }
   }
   return samples;
@@ -573,7 +601,7 @@ const readHome = async (get) => {
     const gate = evaluateNoindexGate(home);
     return gate.status === 'pass' ? { home } : { result: gate };
   } catch {
-    return { result: fail('fetch', 'fetch-failed') };
+    return { result: fail('home', 'fetch-failed') };
   }
 };
 
@@ -591,21 +619,37 @@ const runHttp = (paths, evaluate) => async () => {
     : [...evaluate({ ...samples, '/': gated.home })];
 };
 
+const forgedClientHeaders = (index) => ({
+  'x-forwarded-for': `203.0.113.${(index % 250) + 1}`,
+  'x-real-ip': `198.51.100.${(index % 250) + 1}`,
+});
+
+const collectBurst = async (get, headersForIndex) => {
+  const statuses = [];
+  for (let i = 0; i < BURST_COUNT; i += 1) {
+    try {
+      const sample = await get(
+        BURST_PATH,
+        headersForIndex ? { headers: headersForIndex(i) } : undefined,
+      );
+      statuses.push(sample.status);
+    } catch {
+      return { ok: false };
+    }
+  }
+  return { ok: true, statuses };
+};
+
 const runRateLimit = async () => {
   const get = stagingGet();
   if (typeof get !== 'function') return [get];
   const gated = await readHome(get);
   if (!gated.home) return [gated.result];
-  const statuses = [];
-  for (let i = 0; i < BURST_COUNT; i += 1) {
-    try {
-      const sample = await get(BURST_PATH);
-      statuses.push(sample.status);
-    } catch {
-      return [fail('rate-limit', 'fetch-failed')];
-    }
-  }
-  return [evaluateBurst(statuses)];
+  const first = await collectBurst(get);
+  if (!first.ok) return [fail('rate-limit', 'fetch-failed')];
+  const forged = await collectBurst(get, forgedClientHeaders);
+  if (!forged.ok) return [fail('rate-limit-forged', 'fetch-failed')];
+  return [evaluateBurst(first.statuses), evaluateForgedBurst(forged.statuses)];
 };
 
 const runScan = async () => {

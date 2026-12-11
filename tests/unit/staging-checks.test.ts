@@ -16,6 +16,7 @@ import {
   envRowsForSlot,
   evaluateBurst,
   evaluateEnvExample,
+  evaluateForgedBurst,
   evaluateHeaders,
   evaluateNoindexGate,
   evaluateScan,
@@ -461,6 +462,21 @@ describe('evaluateSmoke', () => {
     const healthz = results.find((row) => row.name === 'healthz');
     expect(healthz?.status).toBe('fail');
   });
+
+  it('[AC:I134-1] fails healthz when the sample is 503', () => {
+    const results = evaluateSmoke({
+      '/healthz': sample(
+        503,
+        { 'cache-control': 'no-store' },
+        '{"status":"error"}',
+      ),
+      '/': sample(200, {}, ''),
+      '/robots.txt': sample(200, {}, 'Disallow: /'),
+    });
+    const healthz = results.find((row) => row.name === 'healthz');
+    expect(healthz?.status).toBe('fail');
+    expect(healthz?.name).toBe('healthz');
+  });
 });
 
 describe('evaluateHeaders', () => {
@@ -522,6 +538,27 @@ describe('evaluateBurst', () => {
   it('fails when none of the 61 statuses is 429', () => {
     expect(evaluateBurst(Array(61).fill(400)).status).toBe('fail');
     expect(evaluateBurst(Array(61).fill(400)).detail).toBe('no-429');
+  });
+});
+
+describe('evaluateForgedBurst', () => {
+  it('[AC:S6] passes when the shared bucket stays exhausted', () => {
+    const result = evaluateForgedBurst(Array(61).fill(429));
+    expect(result.status).toBe('pass');
+    expect(result.name).toBe('rate-limit-forged');
+  });
+
+  it('[AC:S6] fails when forged headers open a fresh bucket', () => {
+    const statuses = Array.from({ length: 61 }, (_, i) => (i < 60 ? 400 : 429));
+    const result = evaluateForgedBurst(statuses);
+    expect(result.status).toBe('fail');
+    expect(result.detail).toBe('fresh-bucket');
+  });
+
+  it('[AC:S6] fails when the forged burst never returns 429', () => {
+    const result = evaluateForgedBurst(Array(61).fill(400));
+    expect(result.status).toBe('fail');
+    expect(result.detail).toBe('no-429');
   });
 });
 
@@ -870,22 +907,24 @@ describe('staging-checks cli', () => {
     }
   });
 
-  it('models one client on the rate-limit burst and still sends the bypass', async () => {
+  it('[AC:S6] models one client then a forged-header burst that still hits 429', async () => {
     const token = 'unit-test-bypass-token';
     const og: Array<{
       readonly bypass: string | undefined;
       readonly forwarded: string | undefined;
       readonly realIp: string | undefined;
     }> = [];
+    let hits = 0;
     const server = createServer((req, res) => {
       if (req.url === '/api/og/get') {
+        hits += 1;
         og.push({
           bypass: requestHeader(req.headers['x-vercel-protection-bypass']),
           forwarded: requestHeader(req.headers['x-forwarded-for']),
           realIp: requestHeader(req.headers['x-real-ip']),
         });
-        res.statusCode = 429;
-        res.end('limited');
+        res.statusCode = hits > 60 ? 429 : 400;
+        res.end(hits > 60 ? 'limited' : 'ok');
         return;
       }
       res.setHeader('x-robots-tag', 'noindex');
@@ -902,10 +941,18 @@ describe('staging-checks cli', () => {
         STAGING_ALLOWED_HOSTS: '127.0.0.1',
       });
       expect(result.status).toBe(0);
-      expect(og).toHaveLength(61);
+      expect(og).toHaveLength(122);
       expect(og.every((row) => row.bypass === token)).toBe(true);
-      expect(og.every((row) => row.forwarded === undefined)).toBe(true);
-      expect(og.every((row) => row.realIp === undefined)).toBe(true);
+      const first = og.slice(0, 61);
+      const forged = og.slice(61);
+      expect(first.every((row) => row.forwarded === undefined)).toBe(true);
+      expect(first.every((row) => row.realIp === undefined)).toBe(true);
+      expect(forged.every((row) => row.forwarded !== undefined)).toBe(true);
+      expect(forged.every((row) => row.realIp !== undefined)).toBe(true);
+      expect(new Set(forged.map((row) => row.forwarded)).size).toBe(61);
+      expect(new Set(forged.map((row) => row.realIp)).size).toBe(61);
+      expect(result.stdout).toContain('pass rate-limit');
+      expect(result.stdout).toContain('pass rate-limit-forged');
       expect(`${result.stdout}${result.stderr}`).not.toContain(token);
     } finally {
       await new Promise<void>((resolve, reject) => {
@@ -922,10 +969,69 @@ describe('staging-checks cli', () => {
       STAGING_ALLOWED_HOSTS: '127.0.0.1',
     });
     expect(result.status).toBe(1);
-    expect(result.stdout).toBe('fail fetch fetch-failed\n');
+    expect(result.stdout).toBe('fail home fetch-failed\n');
     expect(result.stdout).not.toContain(token);
     expect(result.stderr).not.toContain(token);
     expect(result.stderr).not.toContain('x-vercel-protection-bypass');
+  });
+
+  it('[AC:I134-1] names healthz when that fetch throws', async () => {
+    const server = createServer((req, res) => {
+      if (req.url === '/healthz') {
+        req.socket.destroy();
+        return;
+      }
+      res.setHeader('x-robots-tag', 'noindex');
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const result = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('fail healthz fetch-failed\n');
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
+  it('[AC:I134-1] exits non-zero naming healthz when /healthz returns 503', async () => {
+    const server = createServer((req, res) => {
+      res.setHeader('x-robots-tag', 'noindex');
+      res.setHeader('cache-control', 'no-store');
+      if (req.url === '/healthz') {
+        res.statusCode = 503;
+        res.end('{"status":"error"}');
+        return;
+      }
+      if (req.url === '/robots.txt') {
+        res.end('User-agent: *\nDisallow: /');
+        return;
+      }
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const addr = server.address() as AddressInfo;
+    try {
+      const result = await runCliAsync(['smoke'], {
+        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('fail healthz');
+      expect(result.stdout).not.toContain('fail fetch');
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
   });
 
   it('refuses the bypass secret for production, lookalike, and http hosts before any request', async () => {
