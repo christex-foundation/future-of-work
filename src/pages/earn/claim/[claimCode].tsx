@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import type { GetServerSideProps } from 'next';
+import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,7 +12,13 @@ import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 
-import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
+const Login = dynamic(
+  () =>
+    import('@/features/auth/components/login-lazy').then(
+      (mod) => mod.LoginLazy,
+    ),
+  { ssr: false },
+);
 
 type ClaimStatus = 'valid' | 'invalid' | 'claimed';
 
