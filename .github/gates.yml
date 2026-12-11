@@ -32,6 +32,7 @@ gates:
       - src/app/api/sponsor-dashboard/listing/[id]/total-payments-made/route.ts
       - src/context/SolanaWallet.tsx
       - src/utils/solanaTransactionHelpers.ts
+      - src/lib/server/public-routes.ts
       - prisma/**
     labels:
       - cto-approved

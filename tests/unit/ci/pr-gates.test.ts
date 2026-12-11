@@ -753,13 +753,36 @@ actors:
 
   it('does not require security-cleared for src/lib/server on develop', () => {
     const result = runRepo({
-      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      CHANGED_FILES: 'src/lib/server/api-error.ts\n',
       PR_LABELS: '',
       PR_BODY: 'Part of #278',
       BASE_REF: 'develop',
     });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
+  });
+
+  it('repo gates: develop public-routes.ts needs cto-approved', () => {
+    const missing = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    const labeled = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toBe(
+      'missing label cto-approved (paths: src/lib/server/public-routes.ts)\n',
+    );
+    expect(labeled.status).toBe(0);
+    expect(labeled.stderr).toBe('');
   });
 });
 
