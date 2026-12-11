@@ -107,7 +107,7 @@ describe('sendEmail', () => {
   });
 
   it.each(['staging', 'preview', 'development'] as const)(
-    'does not call the provider in %s even when the key is set',
+    '[AC:I255-4] does not call the provider in %s even when the key is set',
     async (appEnv) => {
       process.env.APP_ENV = appEnv;
       process.env.RESEND_API_KEY = 'test-key';
@@ -134,7 +134,7 @@ describe('sendEmail', () => {
     },
   );
 
-  it('does not call the provider when APP_ENV is Production', async () => {
+  it('[AC:I255-4] does not call the provider when APP_ENV is Production', async () => {
     process.env.APP_ENV = 'Production';
     process.env.RESEND_API_KEY = 'test-key';
     const seam = await loadSeam();
@@ -151,7 +151,7 @@ describe('sendEmail', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('does not call the provider when APP_ENV is unset', async () => {
+  it('[AC:I255-4] does not call the provider when APP_ENV is unset', async () => {
     process.env.RESEND_API_KEY = 'test-key';
     const seam = await loadSeam();
 

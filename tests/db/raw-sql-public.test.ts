@@ -35,7 +35,7 @@ function invoke(
 }
 
 describe('search listings', () => {
-  it('finds a listing by ILIKE title and skill filter', async () => {
+  it('[AC:I110-1] finds a listing by ILIKE title and skill filter', async () => {
     const sponsor = await createSponsor({
       name: `Acme Search Co ${dbId().slice(0, 8)}`,
     });
@@ -62,7 +62,7 @@ describe('search listings', () => {
 });
 
 describe('related listings', () => {
-  it('returns another listing sharing a parent skill', async () => {
+  it('[AC:I110-1] returns another listing sharing a parent skill', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const source = await createListing({
@@ -90,7 +90,7 @@ describe('related listings', () => {
 });
 
 describe('category earnings', () => {
-  it('sums usdValue for announced Design listings', async () => {
+  it('[AC:I110-1] sums usdValue for announced Design listings', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     await createListing({
@@ -110,7 +110,7 @@ describe('category earnings', () => {
 });
 
 describe('earn profile stats', () => {
-  it('counts wins and monthly winnings with to_char', async () => {
+  it('[AC:I110-1] counts wins and monthly winnings with to_char', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const talent = await createUser({ username: `alice-${Date.now()}` });
