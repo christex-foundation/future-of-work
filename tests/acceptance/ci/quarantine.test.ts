@@ -50,7 +50,9 @@ describe('quarantine marker', () => {
     const title = `${ac('I274-2')}${quarantine(274)} share card`;
     expect(parseTitleMarkers(title).issue).toBe(274);
     expect(tickableAcIds(title)).toEqual([]);
-    expect(tickableAcIds(`${ac('I274-2')} share card`)).toEqual(['I274-2']);
+    expect(tickableAcIds(`${ac('I274-2')} share card`)).toEqual([
+      '#274/I274-2',
+    ]);
   });
 
   it('treats [quarantine] without an issue number as bare', () => {

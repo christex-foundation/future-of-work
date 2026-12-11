@@ -66,11 +66,13 @@ export const parseUnscopedAcIds = (title: string): readonly string[] => {
   return ids;
 };
 
+const formatAcRef = (ref: AcRef): string => `#${ref.issue}/${ref.id}`;
+
 /**
- * IDs from scoped tags only. Bare `[AC:ID]` is not an accepted title form.
+ * Scoped `#<issue>/<ID>` strings from a title. Bare `[AC:ID]` is omitted.
  */
 export const parseAcIds = (title: string): readonly string[] =>
-  parseAcRefs(title).map((ref) => ref.id);
+  parseAcRefs(title).map(formatAcRef);
 
 /**
  * Scoped refs the ticking job may tick from this title.
@@ -82,11 +84,11 @@ export const tickableAcRefs = (title: string): readonly AcRef[] => {
 };
 
 /**
- * Criterion IDs the ticking job may tick from this title.
- * Any `[quarantine …]` marker, numbered or bare, yields no IDs.
+ * Scoped `#<issue>/<ID>` strings the ticking job may tick from this title.
+ * Any `[quarantine …]` marker, numbered or bare, yields none.
  */
 export const tickableAcIds = (title: string): readonly string[] =>
-  tickableAcRefs(title).map((ref) => ref.id);
+  tickableAcRefs(title).map(formatAcRef);
 
 /** True when a title still uses the legacy `[AC:ID]` form. */
 export const hasBareAcTag = (title: string): boolean =>

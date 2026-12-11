@@ -67,7 +67,7 @@ describe('parseAcRefs', () => {
     expect(tickableAcRefs('[AC:#242/G5] journey')).toEqual([
       { issue: 242, id: 'G5' },
     ]);
-    expect(tickableAcIds('[AC:#242/G5] journey')).toEqual(['G5']);
+    expect(tickableAcIds('[AC:#242/G5] journey')).toEqual(['#242/G5']);
     expect(tickableAcIds('[AC:G5] journey')).toEqual([]);
   });
 });
