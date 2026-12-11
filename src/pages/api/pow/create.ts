@@ -56,7 +56,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         skills,
         subSkills,
         link,
-        createdAt,
+        ...(createdAt !== undefined ? { createdAt } : {}),
       });
     }
   });

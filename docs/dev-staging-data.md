@@ -6,16 +6,19 @@ Use this after migrations on an empty local or staging database. The seed is the
 
 The seed upserts synthetic rows only. Emails use `example.com`. Slugs and usernames start with `qa-`. There are no real people or organisations.
 
-- Two sponsors, each with a business-member user
-- Three talent users
-- One admin user (`role` `GOD`) who is a member of QA Sponsor Alpha, with `currentSponsorId` set so `/earn` and the sponsor dashboard stay usable
-- Listings and filled talent profiles use the app skill shape (`Frontend` / `React`) so Development and Frontend filters match
-- Six listings: open bounty, open project, winners-announced bounty (`status` `OPEN`, `isWinnersAnnounced` true, so the dashboard shows Payment Pending), draft, plus an open bounty and open project on the second sponsor. Projects have eligibility questions. Every listing has a synthetic `pocSocials` email. Sponsor members have `telegram`, and sponsors have `entityName`.
-- Comments on three listings
-- Two bounty templates (bounty and project)
-- One `TokenMetadata` row for `USDC`
+| Fixture | Key | Journey |
+| --- | --- | --- |
+| QA Sponsor Alpha and QA Sponsor Beta, both verified, each with its own listings | `qa-sponsor-alpha`, `qa-sponsor-beta` | J3 isolation |
+| `qa-sponsor-alpha@example.com` is a member of both businesses | `UserSponsors` for Alpha and Beta | J3 business switch |
+| QA Sponsor Pending, `isVerified` false, one member, no listings | `qa-sponsor-pending` | J4 unpublished until approved |
+| Three talent users. `qa-talent-1` holds referral code `qarefer`. `qa-talent-2` has `referredById` set to that user | `referralCode`, `referredById` | J9 |
+| `qa-talent-3` has three `CreditLedger` `SUBMISSION` rows of `change` `-1` for the current UTC month | `qa-talent-3@example.com` | J6 out of credits |
+| Admin (`role` `GOD`) on QA Sponsor Alpha | `qa-admin@example.com` | J1, admin paths |
+| Six listings, two templates, USDC token, three comments, two submissions | slugs `qa-open-bounty` and the rest | J4 to J8, J13 |
 
-A second run with the same env converges to the same rows.
+Listings and filled talent profiles use the app skill shape (`Frontend` / `React`) so Development and Frontend filters match. Projects have eligibility questions. Every listing has a synthetic `pocSocials` email. Sponsor members have `telegram`, and sponsors have `entityName`. The winners-announced bounty stays `status` `OPEN` and `isWinnersAnnounced` true, so the dashboard shows Payment Pending.
+
+A second run with the same env converges to the same rows. Credit debit rows keep the same ids and move `effectiveMonth` to the current UTC month.
 
 ## Command
 
@@ -73,11 +76,11 @@ Set the input `confirm` to `seed-staging`. The job fails on any other value.
 
 The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to a value specific to staging. The full endpoint id is enough. The guard checks the URL authority host and any `host` or `hostname` query values. Each must equal that variable, or start with that variable plus a dot. The URL must have no leading or trailing space.
 
-Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secret. The seed steps also receive `STAGING_NEON_ENDPOINT` and unset `PRODUCTION_DATABASE_URL`, so `assertSeedAllowed` uses the same staging marker as the guard script.
+Optional Environment `staging` secrets, names only: `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, `SEED_ADMIN_SUBJECT`. The seed steps pass them through. An empty or missing secret leaves that user unlinked. The env-matrix marks those three names optional in staging and forbidden in development, preview, and production. Do not set any other `*_SUBJECT` name.
+
+Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secrets. The seed steps also receive `STAGING_NEON_ENDPOINT` and unset `PRODUCTION_DATABASE_URL`, so `assertSeedAllowed` uses the same staging marker as the guard script.
 
 The workflow runs `pnpm db:seed` twice with `SEED_ALLOW=staging`. It counts public tables after each run. It fails when a table name or a row count differs.
-
-Do not set `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, or `SEED_ADMIN_SUBJECT`. The workflow unsets them before each seed.
 
 ## Scan after seed
 
