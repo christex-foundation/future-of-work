@@ -83,10 +83,11 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_SITE_URL: buildSiteUrl,
-    GIT_SHA:
+    GIT_SHA: (
       process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
       process.env.GIT_SHA?.trim() ||
-      '',
+      ''
+    ).slice(0, 12),
   },
   turbopack: {
     resolveAlias: {
