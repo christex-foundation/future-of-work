@@ -1014,9 +1014,10 @@ describe('trusted tick inputs', () => {
   });
 });
 
-const AC_CALL_RE = /\bac\(\s*((?:'[^']+'|"[^"]+"|\s*,\s*)+)\s*\)/g;
-const JOURNEY_CALL_RE = /\bjourney\(\s*((?:'[^']+'|"[^"]+"|\s*,\s*)*)\s*\)/g;
+const AC_CALL_RE = /\bac\(([^)]*)\)/g;
+const JOURNEY_CALL_RE = /\bjourney\(([^)]*)\)/g;
 const STR_RE = /['"]([^'"]+)['"]/g;
+const SCOPED_AC_ARG_RE = /^#([1-9]\d*)\/(.+)$/;
 
 const walkSpecFiles = (dir: string, out: string[]): void => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -1026,29 +1027,60 @@ const walkSpecFiles = (dir: string, out: string[]): void => {
   }
 };
 
-const specAcIds = (): readonly string[] => {
+type SpecAcArg = {
+  readonly issue: number | undefined;
+  readonly id: string;
+};
+
+const specAcArg = (raw: string): SpecAcArg => {
+  const scoped = SCOPED_AC_ARG_RE.exec(raw);
+  if (scoped !== null) {
+    const issueRaw = scoped[1];
+    const id = scoped[2];
+    if (issueRaw !== undefined && id !== undefined) {
+      return { issue: Number(issueRaw), id };
+    }
+  }
+  return { issue: AC_ISSUE_BY_ID[raw], id: raw };
+};
+
+const specAcArgs = (): readonly SpecAcArg[] => {
   const files: string[] = [];
   walkSpecFiles(path.join(repoRoot, 'tests/acceptance/specs'), files);
-  const ids = new Set<string>();
+  const args: SpecAcArg[] = [];
+  const seen = new Set<string>();
+  const push = (raw: string): void => {
+    const arg = specAcArg(raw);
+    const key = `${arg.issue ?? 'unmapped'}/${arg.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    args.push(arg);
+  };
   for (const abs of files) {
     const text = readFileSync(abs, 'utf8');
     for (const match of text.matchAll(AC_CALL_RE)) {
       const inner = match[1] ?? '';
       for (const str of inner.matchAll(STR_RE)) {
         const id = str[1];
-        if (id !== undefined) ids.add(id);
+        if (id !== undefined) push(id);
       }
     }
     for (const match of text.matchAll(JOURNEY_CALL_RE)) {
-      for (const id of R0_JOURNEYS) ids.add(id);
+      for (const id of R0_JOURNEYS) push(id);
       const inner = match[1] ?? '';
       for (const str of inner.matchAll(STR_RE)) {
         const extra = str[1];
-        if (extra !== undefined) ids.add(extra);
+        if (extra !== undefined) push(extra);
       }
     }
+    for (const match of text.matchAll(
+      /['"](#[1-9]\d*\/[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)['"]/g,
+    )) {
+      const raw = match[1];
+      if (raw !== undefined) push(raw);
+    }
   }
-  return [...ids].sort();
+  return args;
 };
 
 describe('first-run dry-run against the live board snapshot', () => {
@@ -1074,28 +1106,22 @@ describe('first-run dry-run against the live board snapshot', () => {
     );
     const unmapped: string[] = [];
     const statuses = new Map<string, IdStatus>();
-    for (const id of specAcIds()) {
-      const issueNumber = AC_ISSUE_BY_ID[id];
-      if (issueNumber === undefined) {
-        unmapped.push(id);
+    for (const arg of specAcArgs()) {
+      if (arg.issue === undefined) {
+        unmapped.push(arg.id);
         continue;
       }
-      statuses.set(acKey(issueNumber, id), 'pass');
+      statuses.set(acKey(arg.issue, arg.id), 'pass');
     }
-    expect(unmapped).toEqual([
+    expect(unmapped.sort()).toEqual([
       'A7',
       'H5',
-      'J12',
       'P1',
-      'P12',
       'P13',
       'P14',
       'P2',
       'P3',
-      'P4',
       'S3',
-      'S6',
-      'S7',
     ]);
     const plans = planIssues(board, statuses);
     const ticks = plans
@@ -1107,15 +1133,15 @@ describe('first-run dry-run against the live board snapshot', () => {
       .map((plan) => plan.number)
       .sort((a, b) => a - b);
     expect(ticks).toEqual([
-      106, 107, 108, 109, 111, 112, 114, 115, 120, 121, 122, 125, 126, 127, 128,
-      134, 135, 136, 140, 145, 215, 236, 241, 242, 255, 256, 263, 274,
+      106, 107, 108, 109, 111, 112, 114, 115, 120, 121, 122, 124, 125, 126, 127,
+      128, 134, 135, 136, 140, 145, 215, 236, 241, 242, 255, 256, 263, 274,
     ]);
-    expect(closes).toEqual([107, 111, 128]);
+    expect(closes).toEqual([106, 107, 111, 121, 128, 274]);
     const dry = JSON.parse(formatDryRun(plans)) as {
       readonly changes: readonly { readonly number: number }[];
       readonly unscoped: readonly string[];
     };
-    expect(dry.changes).toHaveLength(28);
+    expect(dry.changes).toHaveLength(29);
     expect(dry.unscoped).toEqual([]);
   });
 });
