@@ -48,9 +48,7 @@ export default async function listings(
 
   const listingQueryOptions: BountiesFindManyArgs = {
     where: {
-      id: {
-        notIn: excludeIds,
-      },
+      ...(excludeIds !== undefined ? { id: { notIn: excludeIds } } : {}),
       isPublished: true,
       isActive: true,
       isPrivate: false,
@@ -70,7 +68,9 @@ export default async function listings(
             ]
           : ['Global'],
       },
-      sponsorId: exclusiveSponsorId,
+      ...(exclusiveSponsorId !== undefined
+        ? { sponsorId: exclusiveSponsorId }
+        : {}),
     },
     select: listingSelect,
     take,

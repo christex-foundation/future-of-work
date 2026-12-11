@@ -16,6 +16,7 @@ import { SponsorLayout } from '@/layouts/Sponsor';
 import type { SubmissionLabels } from '@/prisma/enums';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { dayjs } from '@/utils/dayjs';
 import { cleanRewards } from '@/utils/rank';
 
@@ -495,12 +496,14 @@ export default function BountySubmissions({ slug }: Props) {
             <TabsContent value="submissions" className="w-full px-0">
               <div className="grid h-160 w-full grid-cols-[23rem_1fr] gap-4">
                 <SubmissionList
-                  listing={bounty}
+                  {...omitUndefined({
+                    listing: bounty,
+                    type: bounty?.type,
+                  })}
                   selectedFilters={selectedFilters}
                   onFilterChange={setSelectedFilters}
                   submissions={filteredSubmissions}
                   setSearchText={setSearchText}
-                  type={bounty?.type}
                   isToggled={isToggled}
                   toggleSubmission={toggleSubmission}
                   isAllToggled={isToggledAll}

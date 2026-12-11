@@ -75,10 +75,12 @@
 - Open the pull request against `develop`.
 - Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
 - Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
+- Start the body with `Part of #N`. Do not use `Closes`, `Fixes`, or `Resolves`.
 - A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
-- A pull request that adds a package to `dependencies` or `devDependencies` needs the `deps-approved` label.
+- Gated paths in `.github/gates.yml` need their label: `security-cleared`, `qa-approved`, `cto-approved` (workflows and licence files), or `deps-approved` (new allowlisted direct deps in `package.json` / `pnpm-lock.yaml`). Only a GitHub account on that label's allowlist in `.github/gates.yml` counts, and the label is tied to the gated patch at the head when it was added. After a gated change, an allowed account removes the label and adds it again at the current head. Adding the label re-runs `gates`. A pull request from `release/*` into `main` needs only `cto-approved`. `hotfix/*` into `main` uses the normal path gates.
+- `.github/workflows/gates.yml`, `scripts/ci/pr-gates.mjs` and `.github/gates.yml` run from `main` (`pull_request_target` reads the default branch). A change to any of them takes effect only after the same files reach `main` through a `hotfix/*` PR, byte-identical to `develop` at a named SHA.
+- After you open a non-draft pull request into `develop`, run `gh pr merge --auto --squash`. There is no merging bot.
 - Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
-- If the pull request refers to or fixes an issue, add `refs #XXX` or `fixes #XXX` to the body. See [Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
 
 ## Guidelines for committing pnpm lockfile
 
