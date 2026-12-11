@@ -62,7 +62,7 @@ const licensesJson = (groups: Readonly<Record<string, unknown>>): string =>
   `${JSON.stringify(groups, null, 2)}\n`;
 
 describe('check-licenses', () => {
-  it('accepts the repo LICENSE file', () => {
+  it('[AC:H13] accepts the repo LICENSE file', () => {
     const result = runChecker(['--root', repoRoot, '--skip-tree']);
 
     expect(result.stdout).toBe('OK\n');

@@ -45,7 +45,7 @@ import {
 } from './helpers';
 
 describe('user stats and pro upgrade', () => {
-  it('returns participations and winnings for the signed-in user', async () => {
+  it('[AC:I110-1] returns participations and winnings for the signed-in user', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const talent = await createUser();
@@ -79,7 +79,7 @@ describe('user stats and pro upgrade', () => {
 });
 
 describe('sponsor-dashboard listings', () => {
-  it('returns the sponsor listing with boolean flags', async () => {
+  it('[AC:I110-1] returns the sponsor listing with boolean flags', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({
       currentSponsorId: sponsor.id,
@@ -116,7 +116,7 @@ describe('sponsor-dashboard listings', () => {
 });
 
 describe('local talent', () => {
-  it('ranks talent for any signed-in sponsor user', async () => {
+  it('[AC:I110-1] ranks talent for any signed-in sponsor user', async () => {
     const sponsor = await createSponsor();
     const god = await createUser({
       role: 'GOD',
@@ -149,7 +149,7 @@ describe('scout insert', () => {
     ids.listingId = '';
   });
 
-  it('inserts scouts with bound listing id and quoted identifiers', async () => {
+  it('[AC:I110-1] inserts scouts with bound listing id and quoted identifiers', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const talent = await createUser({

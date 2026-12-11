@@ -23,7 +23,7 @@ import {
 } from './helpers';
 
 describe('delete paths under real foreign keys', () => {
-  it('deletes a comment and its replies', async () => {
+  it('[AC:I112-2][AC:I145-3] deletes a comment and its replies', async () => {
     const sponsor = await createSponsor();
     const author = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
@@ -67,7 +67,7 @@ describe('delete paths under real foreign keys', () => {
     ).toBeNull();
   });
 
-  it('deletes proof of work and leaves comments on that refId', async () => {
+  it('[AC:I112-2][AC:I145-3] deletes proof of work and leaves comments on that refId', async () => {
     const user = await createUser();
     const pow = await prisma.poW.create({
       data: {
@@ -95,7 +95,7 @@ describe('delete paths under real foreign keys', () => {
     expect(leftover?.refId).toBe(pow.id);
   });
 
-  it('deletes scouts, user invites and email settings', async () => {
+  it('[AC:I112-2][AC:I145-3] deletes scouts, user invites and email settings', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const talent = await createUser();
@@ -142,7 +142,7 @@ describe('delete paths under real foreign keys', () => {
     ).toBe(0);
   });
 
-  it('removes a business member', async () => {
+  it('[AC:I112-2][AC:I145-3] removes a business member', async () => {
     const sponsor = await createSponsor();
     const admin = await createUser({
       currentSponsorId: sponsor.id,
@@ -179,7 +179,7 @@ describe('delete paths under real foreign keys', () => {
     ).toBeNull();
   });
 
-  it('restricts listing, business and submission deletes when children exist', async () => {
+  it('[AC:I112-2][AC:I145-3] restricts listing, business and submission deletes when children exist', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
@@ -211,7 +211,7 @@ describe('delete paths under real foreign keys', () => {
     ).rejects.toMatchObject({ code: 'P2003' });
   });
 
-  it('deletes a listing that only has cascade children', async () => {
+  it('[AC:I112-2][AC:I145-3] deletes a listing that only has cascade children', async () => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
