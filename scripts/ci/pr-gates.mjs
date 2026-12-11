@@ -405,47 +405,17 @@ const loadTimeline = () => {
   }
 };
 
-const runCheck = (config) => {
-  const files = readPaths();
-  const labels = parseLabels(process.env.PR_LABELS);
-  const body = process.env.PR_BODY ?? '';
-  const failures = evaluate({
-    files,
-    labels,
-    body,
-    gates: config.gates,
-  });
-  const labelSet = new Set(labels);
-  const needsBind = config.gates.some(
-    (gate) =>
-      files.some((file) => gate.paths.some((glob) => matchGlob(file, glob))) &&
-      gate.labels.some((name) => labelSet.has(name)),
-  );
-  if (needsBind) {
-    const timeline = loadTimeline();
-    const cwd = path.resolve(argValue('--repo', '.'));
-    const base = process.env.BASE_SHA ?? '';
-    const head = process.env.HEAD_SHA ?? '';
-    for (const gate of config.gates) {
-      const matched = files.filter((file) =>
-        gate.paths.some((glob) => matchGlob(file, glob)),
-      );
-      if (matched.length === 0) continue;
-      for (const name of gate.labels) {
-        if (!labelSet.has(name)) continue;
-        const bound = bindLabel({
-          name,
-          timeline,
-          allow: config.actors[name] ?? [],
-          cwd,
-          base,
-          head,
-          globs: gate.paths,
-        });
-        if (bound) failures.push(bound);
-      }
-    }
-  }
+/**
+ * `release/*` → `main` already passed path gates on develop.
+ * Only `cto-approved` is the remaining sign-off. `hotfix/*` and any
+ * other head into `main` keep the normal path gates (fail safe).
+ */
+const isReleaseToMain = (baseRef, headRef) =>
+  baseRef === 'main' &&
+  headRef.startsWith('release/') &&
+  headRef.length > 'release/'.length;
+
+const emitFailures = (failures) => {
   if (failures.length === 0) return;
   const lines = failures.map((failure) => formatFailure(failure));
   for (const line of lines) process.stderr.write(`${line}\n`);
@@ -454,6 +424,83 @@ const runCheck = (config) => {
     fs.appendFileSync(summary, `${lines.join('\n')}\n`);
   }
   process.exit(1);
+};
+
+const bindPresent = ({ config, files, labels, failures }) => {
+  const labelSet = new Set(labels);
+  const needsBind = config.gates.some(
+    (gate) =>
+      files.some((file) => gate.paths.some((glob) => matchGlob(file, glob))) &&
+      gate.labels.some((name) => labelSet.has(name)),
+  );
+  if (!needsBind) return;
+  const timeline = loadTimeline();
+  const cwd = path.resolve(argValue('--repo', '.'));
+  const base = process.env.BASE_SHA ?? '';
+  const head = process.env.HEAD_SHA ?? '';
+  for (const gate of config.gates) {
+    const matched = files.filter((file) =>
+      gate.paths.some((glob) => matchGlob(file, glob)),
+    );
+    if (matched.length === 0) continue;
+    for (const name of gate.labels) {
+      if (!labelSet.has(name)) continue;
+      const bound = bindLabel({
+        name,
+        timeline,
+        allow: config.actors[name] ?? [],
+        cwd,
+        base,
+        head,
+        globs: gate.paths,
+      });
+      if (bound) failures.push(bound);
+    }
+  }
+};
+
+const runCheck = (config) => {
+  const files = readPaths();
+  const labels = parseLabels(process.env.PR_LABELS);
+  const body = process.env.PR_BODY ?? '';
+  const baseRef = process.env.BASE_REF ?? '';
+  const headRef = process.env.HEAD_REF ?? '';
+  if (isReleaseToMain(baseRef, headRef)) {
+    const failures = evaluate({
+      files: [],
+      labels,
+      body,
+      gates: config.gates,
+    });
+    if (!labels.includes('cto-approved')) {
+      failures.push({
+        kind: 'missing-label',
+        labels: ['cto-approved'],
+        paths: ['release to main'],
+      });
+    } else {
+      const bound = bindLabel({
+        name: 'cto-approved',
+        timeline: loadTimeline(),
+        allow: config.actors['cto-approved'] ?? [],
+        cwd: path.resolve(argValue('--repo', '.')),
+        base: process.env.BASE_SHA ?? '',
+        head: process.env.HEAD_SHA ?? '',
+        globs: ['**'],
+      });
+      if (bound) failures.push(bound);
+    }
+    emitFailures(failures);
+    return;
+  }
+  const failures = evaluate({
+    files,
+    labels,
+    body,
+    gates: config.gates,
+  });
+  bindPresent({ config, files, labels, failures });
+  emitFailures(failures);
 };
 
 const invoked =

@@ -166,8 +166,7 @@ const evalFromBase = (
     '--name-only',
     '--no-renames',
     '-z',
-    base,
-    head,
+    `${base}...${head}`,
   ]);
   const result = spawnSync(
     process.execPath,
@@ -231,6 +230,102 @@ describe('pr-gates', () => {
       PR_TIMELINE: timeline(labeledAt('qa-approved', 'qa-bot', SHA)),
     });
     expect(result.status).toBe(0);
+  });
+
+  it('[AC:I278-3] counts a qa-approved label applied by davxdo on a QA-gated path', () => {
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+          PR_LABELS: 'qa-approved',
+          PR_BODY: 'Part of #278',
+          HEAD_SHA: SHA,
+          PR_TIMELINE: timeline(labeledAt('qa-approved', 'davxdo', SHA)),
+        },
+      },
+    );
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('[AC:I278-3] release → main needs only cto-approved; missing it fails', () => {
+    const files = 'src/sldtp/auth/session.ts\ntests/acceptance/login.spec.ts\n';
+    const missing = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+    });
+    const securityOnly = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: 'security-cleared,qa-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline([
+        ...labeledAt('security-cleared', 'se-bot', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'qa-approved' },
+          actor: { login: 'qa-bot' },
+        },
+      ]),
+    });
+    const cto = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toBe(
+      'missing label cto-approved (paths: release to main)\n',
+    );
+    expect(missing.stderr).not.toContain('security-cleared');
+    expect(missing.stderr).not.toContain('qa-approved');
+    expect(securityOnly.status).toBe(1);
+    expect(securityOnly.stderr).toBe(
+      'missing label cto-approved (paths: release to main)\n',
+    );
+    expect(cto.status).toBe(0);
+  });
+
+  it('[AC:I278-3] hotfix → main still applies path gates', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'hotfix/session',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: src/sldtp/auth/session.ts)\n',
+    );
+  });
+
+  it('[AC:I278-3] any other head into main keeps the normal path gates', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'cursor/gates-check-b0a9',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: src/sldtp/auth/session.ts)\n',
+    );
   });
 
   it('[AC:I278-3] fails workflows without cto-approved; deps-approved does not count', () => {
@@ -721,6 +816,44 @@ actors:
     expect(fromBase.stderr).toContain('missing label security-cleared');
   });
 
+  it('[AC:I278-3] does not gate on develop-only changes when the PR does not touch that path', () => {
+    const cwd = initRepo();
+    seedBaseGates(cwd);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'README.md', 'pr\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'pr ungated']);
+    git(cwd, ['checkout', 'develop']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'develop-only\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'develop gated']);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'pr']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const twoDot = git(cwd, [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      base,
+      head,
+    ]).split('\n');
+    const threeDot = git(cwd, [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      `${base}...${head}`,
+    ]).split('\n');
+    expect(twoDot).toContain('src/sldtp/auth/a.ts');
+    expect(threeDot).not.toContain('src/sldtp/auth/a.ts');
+    expect(threeDot).toContain('README.md');
+    const fromBase = evalFromBase(cwd, base, head, {
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(fromBase.stderr).toBe('');
+    expect(fromBase.status).toBe(0);
+  });
+
   it('[AC:I278-3] fails closed when the evaluator is not on base', () => {
     const cwd = initRepo();
     const base = git(cwd, ['rev-parse', 'HEAD']);
@@ -758,14 +891,35 @@ describe('workflow', () => {
     expect(yml).toContain('develop');
     expect(yml).toContain('main');
     expect(yml).toContain('--no-renames');
+    expect(yml).toContain('"$BASE_SHA...$HEAD_SHA"');
+    expect(yml).not.toContain('"$BASE_SHA" "$HEAD_SHA"');
+    expect(yml).toContain('fetch-depth: 0');
+    expect(yml).toContain('BASE_REF:');
+    expect(yml).toContain('HEAD_REF:');
     expect(yml).toContain('pull-requests: read');
+    expect(yml).toContain(
+      'pull_request_target: never run or check out head code here.',
+    );
+    expect(yml).toContain('pull_request_target:');
+    expect(yml).not.toMatch(/\n {2}pull_request:/);
+    expect(yml).toContain(`ref: \${{ github.event.pull_request.base.sha }}`);
+    expect(yml).toContain('persist-credentials: false');
+    expect(yml).toContain(
+      `git fetch --no-tags origin "pull/\${PR_NUMBER}/head"`,
+    );
     expect(yml).toContain('git show "$BASE_SHA:scripts/ci/pr-gates.mjs"');
     expect(yml).toContain('git show "$BASE_SHA:.github/gates.yml"');
     expect(yml).toContain('gates not yet on base');
     expect(yml).toContain('node "$RUNNER_TEMP/pr-gates.mjs"');
     expect(yml).not.toContain('| node scripts/ci/pr-gates.mjs');
     expect(yml).not.toContain('pull-requests: write');
-    expect(yml).not.toContain('pull_request_target');
+    expect(yml).not.toContain(
+      `ref: \${{ github.event.pull_request.head.sha }}`,
+    );
+    expect(yml).not.toContain('pnpm');
+    expect(yml).not.toContain('npm ');
+    expect(yml).not.toContain('actions/setup');
+    expect(yml).not.toContain('secrets.');
     expect(yml).not.toContain('ready_for_review');
     expect(
       existsSync(path.join(repoRoot, '.github/workflows/gates-invalidate.yml')),

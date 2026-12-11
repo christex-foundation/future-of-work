@@ -73,7 +73,7 @@ actors:
   security-cleared:
     - davxdo
   qa-approved:
-    # TODO: no qa-approved labeled event found on recent PRs
+    - davxdo
   cto-approved:
     # TODO: CTO GitHub login not observed on a cto-approved labeled event
     - davxdo
