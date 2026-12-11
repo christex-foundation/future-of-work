@@ -207,16 +207,65 @@ describe('check-cache-headers', () => {
     expect(result.stdout).toContain('missing no-store for personal responses');
   });
 
-  it('fails when /api/:path* is no-store', () => {
-    const result = runCli(
-      writeVercel({
-        ...passingConfig,
-        headers: [...passingConfig.headers, rule('/api/:path*', 'no-store')],
-      }),
-    );
+  it('[AC:P12] fails when a repo-shaped root omits /api/:path* private, no-store', () => {
+    const dir = writeInventoryRoot({
+      vercel: passingConfig,
+      routes: [],
+      files: {
+        'src/lib/cache-control.ts':
+          "export const PERSONAL_CACHE_CONTROL = 'private, no-store';\nexport const PUBLIC_API_CACHE_PREFIXES = ['/api/dynamic-og'] as const;\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('/api/:path* must not be no-store');
+    expect(result.stdout).toContain('/api/:path* must be private, no-store');
+  });
+
+  it('[AC:P12] fails when a repo-shaped root sets /api/:path* public', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/:path*', 'public, max-age=60'),
+        ],
+      },
+      routes: [],
+      files: {
+        'src/lib/cache-control.ts':
+          "export const PERSONAL_CACHE_CONTROL = 'private, no-store';\nexport const PUBLIC_API_CACHE_PREFIXES = ['/api/dynamic-og'] as const;\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('/api/:path* must be private, no-store');
+  });
+
+  it('[AC:P12] fails when a non-allowlisted API handler sets public Cache-Control', () => {
+    const dir = writeInventoryRoot({
+      vercel: {
+        ...passingConfig,
+        headers: [
+          ...passingConfig.headers,
+          rule('/api/:path*', 'private, no-store'),
+        ],
+      },
+      routes: [],
+      files: {
+        'src/lib/cache-control.ts':
+          "export const PERSONAL_CACHE_CONTROL = 'private, no-store';\nexport const PUBLIC_API_CACHE_PREFIXES = ['/api/dynamic-og', '/api/token-icon'] as const;\n",
+        'src/app/api/secret/route.ts':
+          "export async function GET() { return Response.json({}, { headers: { 'Cache-Control': 'public, max-age=60' } }); }\n",
+      },
+    });
+    const result = runCliAtRoot(dir);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      'API route /api/secret sets public Cache-Control but is not on PUBLIC_API_CACHE_PREFIXES',
+    );
   });
 
   it('does not attach cache classes while NODE_ENV is development', async () => {

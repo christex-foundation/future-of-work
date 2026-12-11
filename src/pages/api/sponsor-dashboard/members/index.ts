@@ -10,6 +10,12 @@ import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const params = req.query;
   const sponsorId = req.userSponsorId;
+  if (!sponsorId) {
+    logger.warn('User does not have a current sponsor');
+    return res
+      .status(403)
+      .json({ error: 'User does not have a current sponsor.' });
+  }
   const skip = params.skip ? parseInt(params.skip as string, 10) : 0;
   const take = params.take ? parseInt(params.take as string, 10) : 15;
   const searchText = params.searchText as string;

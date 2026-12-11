@@ -9,6 +9,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { generateWebSiteSchema } from '@/utils/json-ld';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import { DropdownFilter } from '@/features/search/components/DropdownFilter';
@@ -48,13 +49,15 @@ const SearchPage = ({ initialQuery = '' }: SearchProps) => {
     isFetchingNextPage,
     error,
     isLoading,
-  } = useSearchListings({
-    query: searchTerm,
-    status: activeStatus,
-    skills: activeSkills,
-    bountiesLimit: 10,
-    userRegion: userRegion || undefined,
-  });
+  } = useSearchListings(
+    omitUndefined({
+      query: searchTerm,
+      status: activeStatus,
+      skills: activeSkills,
+      bountiesLimit: 10,
+      userRegion: userRegion || undefined,
+    }),
+  );
 
   const allResults = data?.pages.flatMap((page) => page.results) ?? [];
   const totalCount = data?.pages[0]?.count

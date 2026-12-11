@@ -11,6 +11,9 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const params = req.query;
 
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   const searchString = params.searchString as string;
   const take = params.take ? parseInt(params.take as string, 10) : 50;
   let finalSponsors = [];
@@ -18,7 +21,7 @@ async function sponsors(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   try {
     const user = await prisma.user.findUnique({
       where: {
-        id: userId as string,
+        id: userId,
       },
       select: {
         id: true,

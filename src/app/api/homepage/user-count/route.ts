@@ -19,15 +19,7 @@ export async function GET(_request: NextRequest) {
       totalUsers,
     });
 
-    return NextResponse.json(
-      { totalUsers },
-      {
-        headers: {
-          'Cache-Control':
-            'public, max-age=86400, s-maxage=86400, stale-while-revalidate=3600',
-        },
-      },
-    );
+    return NextResponse.json({ totalUsers });
   } catch (error: any) {
     logger.error('Error occurred while fetching user count', {
       error: safeStringify(error),

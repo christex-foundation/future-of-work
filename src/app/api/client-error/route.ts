@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { clientIp } from '@/lib/client-ip';
 import {
   CLIENT_ERROR_KINDS,
@@ -23,7 +24,7 @@ if (!PUBLIC_ROUTES.has(CLIENT_ERROR_PATH)) {
   throw new Error(`${CLIENT_ERROR_PATH} must stay on the public-route list`);
 }
 
-const NO_STORE = { 'Cache-Control': 'no-store' } as const;
+const NO_STORE = { 'Cache-Control': PERSONAL_CACHE_CONTROL } as const;
 
 const clientErrorSchema = z.object({
   kind: z.enum(CLIENT_ERROR_KINDS),
@@ -156,7 +157,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     routeName: 'client_error',
   });
   if (ipLimit) {
-    ipLimit.headers.set('Cache-Control', 'no-store');
+    ipLimit.headers.set('Cache-Control', PERSONAL_CACHE_CONTROL);
     return ipLimit;
   }
 
