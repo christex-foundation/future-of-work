@@ -55,8 +55,10 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
+          SEED_TALENT_SUBJECT: ${{ secrets.SEED_TALENT_SUBJECT }}
+          SEED_SPONSOR_SUBJECT: ${{ secrets.SEED_SPONSOR_SUBJECT }}
+          SEED_ADMIN_SUBJECT: ${{ secrets.SEED_ADMIN_SUBJECT }}
         run: |
-          unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
           unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed
       - name: Count after seed 1
@@ -71,8 +73,10 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
           STAGING_NEON_ENDPOINT: ${{ vars.STAGING_NEON_ENDPOINT }}
+          SEED_TALENT_SUBJECT: ${{ secrets.SEED_TALENT_SUBJECT }}
+          SEED_SPONSOR_SUBJECT: ${{ secrets.SEED_SPONSOR_SUBJECT }}
+          SEED_ADMIN_SUBJECT: ${{ secrets.SEED_ADMIN_SUBJECT }}
         run: |
-          unset SEED_TALENT_SUBJECT SEED_SPONSOR_SUBJECT SEED_ADMIN_SUBJECT
           unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed
       - name: Count after seed 2

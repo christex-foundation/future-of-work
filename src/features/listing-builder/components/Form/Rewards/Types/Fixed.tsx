@@ -41,6 +41,7 @@ export function Fixed() {
           <FormControl>
             <TokenNumberInput
               {...field}
+              value={field.value ?? null}
               placeholder="10,000"
               className="pr-6"
               max={MAX_REWARD}
