@@ -51,7 +51,11 @@ vi.mock('@/lib/server/data/privileged-users', () => ({
 
 import { signStepUpCookieValue } from './cookie';
 import { requireRole } from './require-role';
-import { STEP_UP_COOKIE, STEP_UP_TTL_SECONDS } from './types';
+import {
+  SENSITIVE_STEP_UP_TTL_SECONDS,
+  STEP_UP_COOKIE,
+  STEP_UP_TTL_SECONDS,
+} from './types';
 
 const NOW_MS = 1_700_000_000_000;
 const VALID_SECRET = 'a'.repeat(32);
@@ -107,7 +111,7 @@ describe('requireRole', () => {
     vi.restoreAllMocks();
   });
 
-  it('[AC:I316-1] [AC:S5] refuses an admin action without a step-up cookie', async () => {
+  it('[AC:#316/I316-1][AC:#127/S5] refuses an admin action without a step-up cookie', async () => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -125,7 +129,7 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:I316-2] [AC:S5] allows an admin action after a fresh step-up', async () => {
+  it('[AC:#316/I316-2][AC:#127/S5] allows an admin action after a fresh step-up', async () => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -142,7 +146,7 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:I316-3] [AC:S5] refuses again after the 8 hour window', async () => {
+  it('[AC:#316/I316-3][AC:#127/S5] refuses again after the 8 hour window', async () => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -166,7 +170,24 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:I316-3] [AC:S5] refuses a sensitive action after 15 minutes', async () => {
+  it('[AC:#316/I316-3][AC:#127/S5] allows a standard action 1ms before 8 hours', async () => {
+    state.user = adminUser;
+    state.claims = {
+      user_id: adminUser.privyDid,
+      session_id: 'sid-1',
+      expiration: NOW_MS / 1000 + 3600,
+    };
+    const cookie = freshCookie('sid-1');
+    vi.spyOn(Date, 'now').mockReturnValue(
+      NOW_MS + STEP_UP_TTL_SECONDS * 1000 - 1,
+    );
+    const result = await requireRole(reqWith({ token: 'valid', cookie }), [
+      'ADMIN',
+    ]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('[AC:#316/I316-3][AC:#127/S5] refuses a sensitive action after 15 minutes', async () => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -187,7 +208,26 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:I316-4] [AC:S5] returns 403 for a learner even with a fresh cookie', async () => {
+  it('[AC:#316/I316-3][AC:#127/S5] allows a sensitive action 1ms before 15 minutes', async () => {
+    state.user = adminUser;
+    state.claims = {
+      user_id: adminUser.privyDid,
+      session_id: 'sid-1',
+      expiration: NOW_MS / 1000 + 3600,
+    };
+    const cookie = freshCookie('sid-1');
+    vi.spyOn(Date, 'now').mockReturnValue(
+      NOW_MS + SENSITIVE_STEP_UP_TTL_SECONDS * 1000 - 1,
+    );
+    const result = await requireRole(
+      reqWith({ token: 'valid', cookie }),
+      ['ADMIN'],
+      'sensitive',
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner even with a fresh cookie', async () => {
     state.user = {
       id: 'user-1',
       role: 'USER',
@@ -217,7 +257,7 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:I316-4] [AC:S5] returns 403 for a business member even with a fresh cookie', async () => {
+  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member even with a fresh cookie', async () => {
     state.user = {
       id: 'biz-1',
       role: 'USER',
@@ -247,7 +287,7 @@ describe('requireRole', () => {
     });
   });
 
-  it('[AC:S5] accepts ADMIN through the same map as GOD', async () => {
+  it('[AC:#127/S5] accepts ADMIN through the same map as GOD', async () => {
     state.user = {
       id: 'admin-2',
       role: 'ADMIN',
@@ -273,7 +313,7 @@ describe('requireRole', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('[AC:S5] returns 401 when the token is missing', async () => {
+  it('[AC:#127/S5] returns 401 when the token is missing', async () => {
     const result = await requireRole(
       reqWith({ token: undefined, cookie: undefined }),
       ['ADMIN'],

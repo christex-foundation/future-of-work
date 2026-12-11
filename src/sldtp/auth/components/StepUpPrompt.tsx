@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 
@@ -13,23 +13,21 @@ export function StepUpPrompt() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<ShownError>('missing_code');
   const submitting = useRef(false);
+  const sending = useRef(false);
 
-  useEffect(() => {
-    let ignore = false;
-    const sendCode = async (): Promise<void> => {
-      try {
-        await api.post('/api/me/step-up/init');
-      } catch {
-        if (ignore) {
-          return;
-        }
-      }
-    };
-    void sendCode();
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  async function sendCode(): Promise<void> {
+    if (sending.current) {
+      return;
+    }
+    sending.current = true;
+    try {
+      await api.post('/api/me/step-up/init');
+    } catch {
+      // User can press Send code again.
+    } finally {
+      sending.current = false;
+    }
+  }
 
   async function submit(value: string): Promise<void> {
     if (submitting.current) {
@@ -56,6 +54,10 @@ export function StepUpPrompt() {
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     void submit(code);
+  }
+
+  function onSendCode(): void {
+    void sendCode();
   }
 
   function onCodeChange(value: string): void {
@@ -85,6 +87,9 @@ export function StepUpPrompt() {
       />
       {error === 'missing_code' ? <p>Enter the code from your email.</p> : null}
       {error === 'invalid_code' ? <p>That code was not accepted.</p> : null}
+      <button type="button" onClick={onSendCode}>
+        Send code
+      </button>
       <button type="submit">Continue</button>
     </form>
   );

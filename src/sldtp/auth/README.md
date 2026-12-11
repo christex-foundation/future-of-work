@@ -3,7 +3,7 @@
 
 Purpose: map a Privy token to `User` and a role. Admin and hub-manager actions also require the signed `sldtp-step-up` cookie from Privy emailed-code MFA (ADR-0006).
 
-Public API: `index.ts` exports `AUTH_MODULE`, `AuthModuleId`, `requireRole`, `requirePrivilegedUser`, `loadPrivilegedPage`, `issueStepUpCookie`, `buildStepUpClearCookieHeader`, `stepUpCookieIsSecure`, `systemClock`, `initEmailStepUp`, `verifyEmailStepUp`, `consumeStepUpInitLimit`, `getStepUpCookieSecret`, and the auth types.
+Public API: `index.ts` exports `AUTH_MODULE`, `AuthModuleId`, `requireRole`, `requirePrivilegedUser`, `loadPrivilegedPage`, `issueStepUpCookie`, `buildStepUpClearCookieHeader`, `stepUpCookieIsSecure`, `systemClock`, `initEmailStepUp`, `verifyEmailStepUp`, `consumeStepUpInitLimit`, `consumeStepUpVerifyLimit`, `getStepUpCookieSecret`, and the auth types.
 
 The client load-on-intent facade lives in `src/features/auth/` until this module owns it.
 

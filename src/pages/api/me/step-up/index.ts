@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { setPersonalCacheControl } from '@/lib/cache-control';
 import {
+  consumeStepUpVerifyLimit,
   getStepUpCookieSecret,
   issueStepUpCookie,
   requirePrivilegedUser,
@@ -13,7 +14,7 @@ import {
 } from '@/sldtp/auth';
 
 const BodySchema = z.object({
-  code: z.string().trim().min(1).max(32),
+  code: z.string().regex(/^\d{6}$/),
 });
 
 export default async function handler(
@@ -41,6 +42,12 @@ export default async function handler(
   const code = parsed.data.code;
 
   getStepUpCookieSecret();
+
+  const limit = await consumeStepUpVerifyLimit(access.session.userId);
+  if (!limit.success) {
+    res.status(429).json({ error: 'rate_limited' });
+    return;
+  }
 
   const result = await verifyEmailStepUp(access.session, code);
   if (!result.ok) {

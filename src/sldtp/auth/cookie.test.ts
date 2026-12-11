@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   buildStepUpClearCookieHeader,
@@ -9,6 +9,7 @@ import {
   signStepUpCookieValue,
   stepUpCookieIsSecure,
   stepUpExpiryUnixSeconds,
+  systemClock,
   verifyStepUpCookieValue,
 } from './cookie';
 import { getStepUpCookieSecret } from './secret';
@@ -70,7 +71,7 @@ describe('stepUpExpiryUnixSeconds', () => {
 });
 
 describe('isStepUpFresh', () => {
-  it('[AC:I316-3] [AC:S5] is true just before 8 hours and false at 8 hours', () => {
+  it('[AC:#316/I316-3][AC:#127/S5] is true just before 8 hours and false at 8 hours', () => {
     const iat = 1_700_000_000;
     const exp = iat + EIGHT_HOURS;
     const claims = claimsAt(iat, exp);
@@ -81,7 +82,7 @@ describe('isStepUpFresh', () => {
     expect(isStepUpFresh(claims, 'standard', clockAt(exp * 1000))).toBe(false);
   });
 
-  it('[AC:I316-3] [AC:S5] applies the 15 minute check only to sensitive freshness', () => {
+  it('[AC:#316/I316-3][AC:#127/S5] applies the 15 minute check only to sensitive freshness', () => {
     const iat = 1_700_000_000;
     const exp = iat + EIGHT_HOURS;
     const claims = claimsAt(iat, exp);
@@ -159,7 +160,7 @@ describe('verifyStepUpCookieValue', () => {
     ).toEqual({ ok: false, reason: 'mismatch' });
   });
 
-  it('[AC:I316-3] [AC:S5] rejects a previously valid value after the clock passes exp', () => {
+  it('[AC:#316/I316-3][AC:#127/S5] rejects a previously valid value after the clock passes exp', () => {
     useValidSecret();
     let now = issuedAtMs;
     const clock = { now: () => now };
@@ -179,6 +180,104 @@ describe('verifyStepUpCookieValue', () => {
     now = issuedAtMs + EIGHT_HOURS * 1000;
     expect(
       verifyStepUpCookieValue(signed.value, binding, 'standard', clock),
+    ).toEqual({ ok: false, reason: 'expired' });
+  });
+});
+
+describe('issue then verify with fake timers', () => {
+  const binding = { privyDid: 'did:privy:user', sessionId: 'session-1' };
+  const issuedAtMs = 1_700_000_000_000;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function issueNow(): string {
+    return signStepUpCookieValue(
+      {
+        privyDid: binding.privyDid,
+        sessionId: binding.sessionId,
+        sessionExpiration: null,
+      },
+      systemClock,
+    ).value;
+  }
+
+  it('[AC:#316/I316-3][AC:#127/S5] a cookie issued then verified is valid 1ms before 8h and expired at 8h', () => {
+    useValidSecret();
+    vi.useFakeTimers();
+    vi.setSystemTime(issuedAtMs);
+    const value = issueNow();
+
+    vi.setSystemTime(issuedAtMs + EIGHT_HOURS * 1000 - 1);
+    expect(
+      verifyStepUpCookieValue(value, binding, 'standard', systemClock).ok,
+    ).toBe(true);
+
+    vi.setSystemTime(issuedAtMs + EIGHT_HOURS * 1000);
+    expect(
+      verifyStepUpCookieValue(value, binding, 'standard', systemClock),
+    ).toEqual({ ok: false, reason: 'expired' });
+  });
+
+  it('[AC:#316/I316-3][AC:#127/S5] a cookie issued then verified is valid 1ms before 15m for sensitive and expired at 15m', () => {
+    useValidSecret();
+    vi.useFakeTimers();
+    vi.setSystemTime(issuedAtMs);
+    const value = issueNow();
+
+    vi.setSystemTime(issuedAtMs + FIFTEEN_MINUTES * 1000 - 1);
+    expect(
+      verifyStepUpCookieValue(value, binding, 'sensitive', systemClock).ok,
+    ).toBe(true);
+    expect(
+      verifyStepUpCookieValue(value, binding, 'standard', systemClock).ok,
+    ).toBe(true);
+
+    vi.setSystemTime(issuedAtMs + FIFTEEN_MINUTES * 1000);
+    expect(
+      verifyStepUpCookieValue(value, binding, 'sensitive', systemClock),
+    ).toEqual({ ok: false, reason: 'expired' });
+    expect(
+      verifyStepUpCookieValue(value, binding, 'standard', systemClock).ok,
+    ).toBe(true);
+  });
+
+  it('[AC:#316/I316-3][AC:#127/S5] verify does not slide the 15m window; a new issue resets iat; the original cookie still dies at 8h', () => {
+    useValidSecret();
+    vi.useFakeTimers();
+    vi.setSystemTime(issuedAtMs);
+    const original = issueNow();
+
+    vi.setSystemTime(issuedAtMs + 10 * 60 * 1000);
+    expect(
+      verifyStepUpCookieValue(original, binding, 'sensitive', systemClock).ok,
+    ).toBe(true);
+
+    vi.setSystemTime(issuedAtMs + FIFTEEN_MINUTES * 1000);
+    expect(
+      verifyStepUpCookieValue(original, binding, 'sensitive', systemClock),
+    ).toEqual({ ok: false, reason: 'expired' });
+    expect(
+      verifyStepUpCookieValue(original, binding, 'standard', systemClock).ok,
+    ).toBe(true);
+
+    const reissued = issueNow();
+    expect(
+      verifyStepUpCookieValue(reissued, binding, 'sensitive', systemClock).ok,
+    ).toBe(true);
+
+    vi.setSystemTime(issuedAtMs + EIGHT_HOURS * 1000);
+    expect(
+      verifyStepUpCookieValue(original, binding, 'standard', systemClock),
+    ).toEqual({ ok: false, reason: 'expired' });
+    expect(
+      verifyStepUpCookieValue(reissued, binding, 'standard', systemClock).ok,
+    ).toBe(true);
+
+    vi.setSystemTime(issuedAtMs + FIFTEEN_MINUTES * 1000 + EIGHT_HOURS * 1000);
+    expect(
+      verifyStepUpCookieValue(reissued, binding, 'standard', systemClock),
     ).toEqual({ ok: false, reason: 'expired' });
   });
 });

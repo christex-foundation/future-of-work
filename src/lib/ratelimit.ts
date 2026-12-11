@@ -73,3 +73,10 @@ export const stepUpInitRateLimiter = createRateLimiter({
   prefix: 'ratelimit:step_up_init',
   onUnavailable: 'deny',
 });
+
+export const stepUpVerifyRateLimiter = createRateLimiter({
+  tokens: 10,
+  window: '15 m',
+  prefix: 'ratelimit:step_up_verify',
+  onUnavailable: 'deny',
+});

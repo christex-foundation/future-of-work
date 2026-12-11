@@ -5,32 +5,41 @@ import type { GetServerSideProps } from 'next';
 import { Login } from '@/features/auth/components/Login';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
-import type { PrivilegedPageState } from '@/sldtp/auth';
+import { listUsersForAdmin } from '@/lib/server/data/admin-users';
 import { loadPrivilegedPage } from '@/sldtp/auth';
 import { StepUpPrompt } from '@/sldtp/auth/components/StepUpPrompt';
 
-type AdminUsersPageProps = {
-  readonly kind: PrivilegedPageState['kind'];
+type AdminUserRow = {
+  readonly id: string;
+  readonly username: string | null;
+  readonly role: string;
+  readonly createdAt: string;
 };
 
-export default function AdminUsersPage({ kind }: AdminUsersPageProps) {
+type AdminUsersPageProps =
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'step_up_required' }
+  | { readonly kind: 'ok'; readonly users: readonly AdminUserRow[] };
+
+export default function AdminUsersPage(props: AdminUsersPageProps) {
   return (
     <Default
       meta={
         <Meta
-          title={kind === 'ok' ? 'Users' : 'Future of Work'}
+          title={props.kind === 'ok' ? 'Users' : 'Future of Work'}
           description="Future of Work"
           noIndex
         />
       }
     >
-      <AdminUsersBody kind={kind} />
+      <AdminUsersBody {...props} />
     </Default>
   );
 }
 
-function AdminUsersBody({ kind }: AdminUsersPageProps) {
-  switch (kind) {
+function AdminUsersBody(props: AdminUsersPageProps) {
+  switch (props.kind) {
     case 'unauthenticated':
       return <Login isOpen onClose={() => undefined} />;
     case 'forbidden':
@@ -38,9 +47,29 @@ function AdminUsersBody({ kind }: AdminUsersPageProps) {
     case 'step_up_required':
       return <StepUpPrompt />;
     case 'ok':
-      return <h1>Users</h1>;
+      return (
+        <>
+          <h1>Users</h1>
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {props.users.map((user) => (
+                <tr key={user.id}>
+                  <td>{user.username ?? ''}</td>
+                  <td>{user.role}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      );
     default: {
-      const exhaustive: never = kind;
+      const exhaustive: never = props;
       return exhaustive;
     }
   }
@@ -50,5 +79,20 @@ export const getServerSideProps: GetServerSideProps<
   AdminUsersPageProps
 > = async (context) => {
   const state = await loadPrivilegedPage(context, ['ADMIN']);
-  return { props: { kind: state.kind } };
+  if (state.kind !== 'ok') {
+    return { props: { kind: state.kind } };
+  }
+
+  const rows = await listUsersForAdmin();
+  return {
+    props: {
+      kind: 'ok',
+      users: rows.map((row) => ({
+        id: row.id,
+        username: row.username,
+        role: row.role,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    },
+  };
 };

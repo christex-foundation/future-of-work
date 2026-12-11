@@ -8,7 +8,10 @@ export {
 } from './cookie';
 export { loadPrivilegedPage } from './load-privileged-page';
 export { initEmailStepUp, verifyEmailStepUp } from './privy-mfa';
-export { consumeStepUpInitLimit } from './rate-limit';
+export {
+  consumeStepUpInitLimit,
+  consumeStepUpVerifyLimit,
+} from './rate-limit';
 export { requirePrivilegedUser, requireRole } from './require-role';
 export { getStepUpCookieSecret } from './secret';
 export { AUTH_MODULE, type AuthModuleId } from './types';

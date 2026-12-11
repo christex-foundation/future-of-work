@@ -186,7 +186,7 @@ async function privySend(
   const response = await safeFetch(`${PRIVY_API}${path}`, {
     method,
     headers,
-    body: body === null ? undefined : JSON.stringify(body),
+    ...(body === null ? {} : { body: JSON.stringify(body) }),
     allowHosts: [PRIVY_HOST],
   });
   const text = await response.text();
