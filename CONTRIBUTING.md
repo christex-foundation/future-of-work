@@ -73,6 +73,7 @@
 ## Making a Pull Request
 
 - Open the pull request against `develop`.
+- Dependabot version and security updates target `develop` (`.github/dependabot.yml`).
 - Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
 - Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
 - Start the body with `Part of #N`. Do not use `Closes`, `Fixes`, or `Resolves`.
