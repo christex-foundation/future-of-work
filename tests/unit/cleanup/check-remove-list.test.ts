@@ -90,7 +90,7 @@ describe('check-remove-list', () => {
     }
   });
 
-  it('fails when a removed file is re-added after its marker exists', () => {
+  it('[AC:I105-2] fails when a removed file is re-added after its marker exists', () => {
     const root = writeFixture({
       list: 'src/pages/api/hello.ts | F-81 | PR3\n',
       guard,
@@ -252,7 +252,7 @@ describe('check-remove-list', () => {
     );
   });
 
-  it('passes on this repo with F-53 enforced', () => {
+  it('[AC:I105-1] passes on this repo with F-53 enforced', () => {
     const result = runChecker(repoRoot);
 
     expect(result.status, result.stdout + result.stderr).toBe(0);

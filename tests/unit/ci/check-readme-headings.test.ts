@@ -60,7 +60,7 @@ const handbook = (headings: readonly string[]): string =>
   `# Future of Work\n\n${headings.map((h) => `## ${h}\n\nText.\n`).join('\n')}`;
 
 describe('check-readme-headings', () => {
-  it('accepts the repo README', () => {
+  it('[AC:A10] accepts the repo README', () => {
     const result = runChecker(repoRoot);
 
     expect(result.stdout).toBe('OK\n');
