@@ -46,10 +46,6 @@ export function clientIp(source: ClientIpSource): string {
   }
 }
 
-/**
- * Logs once when this process will not trust a forwarded client address.
- * `src/instrumentation.ts` calls this on Node boot.
- */
 export function warnIfClientIpHeadersUntrusted(): void {
   const mode = readClientIpMode(process.env);
   if (mode.kind !== 'closed') {
