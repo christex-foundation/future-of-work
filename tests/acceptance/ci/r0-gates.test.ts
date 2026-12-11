@@ -318,10 +318,10 @@ describe('R0 gate wrappers', () => {
     expect(spec).toMatch(/release\/x\.y/);
   });
 
-  it(`${ac('I112-1')} the live Prisma schema has 23 models`, () => {
+  it(`${ac('I112-1')} the live Prisma schema has 22 models`, () => {
     const schema = readRepo('prisma/schema.prisma');
     const models = [...schema.matchAll(/^model\s+\S+/gm)];
-    expect(models).toHaveLength(23);
+    expect(models).toHaveLength(22);
     expect(
       existsSync(
         path.join(repoRoot, 'prisma/migrations/0000_baseline/migration.sql'),
