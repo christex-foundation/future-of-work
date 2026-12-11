@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+// Repository-visible R0 rows that do not need a browser.
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '../support/fixtures';
+import { ac } from '../support/ac';
+
+const REPO = process.cwd();
+const read = (rel: string): string =>
+  fs.readFileSync(path.join(REPO, rel), 'utf8');
+const exists = (rel: string): boolean => fs.existsSync(path.join(REPO, rel));
+
+test.describe('repository R0 checks', { tag: ['@public'] }, () => {
+  test(`${ac('H1')} mise.toml pins node and pnpm and .nvmrc is gone`, () => {
+    const mise = read('mise.toml');
+    expect(mise).toMatch(/node\s*=\s*"24"/);
+    expect(mise).toMatch(/pnpm\s*=\s*"10\./);
+    expect(exists('.nvmrc')).toBe(false);
+  });
+
+  test(`${ac('H2')} packageManager is pnpm and setup uses a frozen lockfile`, () => {
+    const pkg = JSON.parse(read('package.json')) as {
+      packageManager?: string;
+    };
+    expect(pkg.packageManager ?? '').toMatch(/^pnpm@/);
+    expect(read('mise.toml')).toContain('pnpm install --frozen-lockfile');
+    expect(read('.github/workflows/ci.yml')).toContain(
+      'pnpm install --frozen-lockfile',
+    );
+  });
+
+  test(`${ac('H3')} a Biome config is committed, pnpm lint runs biome, and oxlint is gone`, () => {
+    expect(exists('biome.json') || exists('biome.jsonc')).toBe(true);
+    const pkg = JSON.parse(read('package.json')) as {
+      scripts?: Record<string, string>;
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    expect(pkg.scripts?.lint ?? '').toContain('biome check');
+    const depNames = [
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.devDependencies ?? {}),
+    ];
+    expect(depNames.some((name) => /oxlint|oxfmt/i.test(name))).toBe(false);
+    expect(read('.husky/pre-commit')).toContain('lint-staged');
+    expect(read('lint-staged.config.js')).toContain('biome check');
+  });
+
+  test(`${ac('H4')} ci.yml has one aggregate job named ci`, () => {
+    expect(read('.github/workflows/ci.yml')).toMatch(/^\s+name: ci$/m);
+  });
+
+  test(`${ac('H5', 'P13')} handbook gates and the bundle budget run inside ci`, () => {
+    const ci = read('.github/workflows/ci.yml');
+    for (const needle of [
+      'pnpm lint',
+      'biome format',
+      'pnpm check-types',
+      'pnpm test',
+      'check-licenses.mjs',
+      'check-bundle-budget.mjs',
+    ]) {
+      expect(ci, needle).toContain(needle);
+    }
+  });
+
+  test(`${ac('A1')} AGENTS.md is at the repo root, 200 lines or fewer, and holds setup and test`, () => {
+    const text = read('AGENTS.md');
+    const lines = text.split(/\r?\n/);
+    expect(lines.length).toBeLessThanOrEqual(200);
+    expect(text).toMatch(/mise run setup/);
+    expect(text).toMatch(/pnpm (lint|test)/);
+  });
+
+  test(`${ac('A7')} TypeScript is strict with noUncheckedIndexedAccess`, () => {
+    const tsconfig = read('tsconfig.json');
+    expect(tsconfig).toMatch(/"strict"\s*:\s*true/);
+    expect(tsconfig).toMatch(/"noUncheckedIndexedAccess"\s*:\s*true/);
+  });
+
+  test(`${ac('A11')} CODEOWNERS routes security-sensitive paths to the CTO`, () => {
+    const owners = read('.github/CODEOWNERS');
+    expect(owners).toMatch(/src\/sldtp\/auth\//);
+    expect(owners).toMatch(/prisma\//);
+    expect(owners).toMatch(
+      /src\/(sldtp\/platform|features\/emails|pages\/api\/sponsor-dashboard\/submission\/add-payment)/,
+    );
+  });
+
+  test(`${ac('P14')} next-pwa is gone and Serwist plus idb-keyval are in place`, () => {
+    const pkg = JSON.parse(read('package.json')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const names = {
+      ...pkg.dependencies,
+      ...pkg.devDependencies,
+    };
+    expect(names['next-pwa']).toBeUndefined();
+    expect(names['@serwist/next'] ?? names.serwist).toBeDefined();
+    expect(names['idb-keyval']).toBeDefined();
+    expect(read('next.config.ts')).not.toMatch(/next-pwa/);
+  });
+
+  test(`${ac('S3')} .env.example holds names and placeholders only`, () => {
+    const example = read('.env.example');
+    expect(example).not.toMatch(/\bsk_live_/);
+    expect(example).not.toMatch(
+      /postgresql:\/\/[^:]+:[^@]+@(?!127\.0\.0\.1|localhost)/,
+    );
+    expect(example).toMatch(/RESEND_API_KEY=/);
+    expect(example).toMatch(/PRIVY_APP_SECRET=/);
+  });
+
+  test(`${ac('I136-2')} no workflow triggers on an integration branch`, () => {
+    const ci = read('.github/workflows/ci.yml');
+    expect(ci).not.toMatch(/^\s+-\s+integration\s*$/m);
+    expect(ci).toMatch(/^\s+-\s+develop\s*$/m);
+  });
+
+  test(`${ac('I259-3')} Dependabot version updates target develop`, () => {
+    const dependabot = read('.github/dependabot.yml');
+    const targets = [...dependabot.matchAll(/target-branch:\s*"([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(targets.length).toBeGreaterThan(0);
+    expect(targets.every((branch) => branch === 'develop')).toBe(true);
+  });
+
+  test(`${ac('I236-8')} FEATURE_LEARN is in budgets.json`, () => {
+    const budgets = read('budgets.json');
+    expect(budgets).toMatch(/\/learn/);
+  });
+
+  test(`${ac('I263-4')} docs/spec.md no longer treats integration as the live branch`, () => {
+    const spec = read('docs/spec.md');
+    expect(spec).not.toMatch(/branch integration/);
+    expect(spec).not.toMatch(/FoW still uses integration/);
+  });
+});
