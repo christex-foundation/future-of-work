@@ -341,7 +341,7 @@ export const isUsableStagingDeployment = (
   sha: string,
 ): boolean =>
   candidate.state === 'success' &&
-  DEVELOP_REFS.has(candidate.ref) &&
+  (DEVELOP_REFS.has(candidate.ref) || candidate.ref === sha) &&
   !OTHER_PROJECT_RE.test(candidate.environment);
 
 export const shouldRunTick = (input: GateInput): GateResult => {
