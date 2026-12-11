@@ -41,11 +41,14 @@ vi.mock('@/lib/webhook', () => ({
   webhook: {
     verify: (_payload: string, headers: Record<string, unknown>) => {
       if (!headers['svix-signature']) {
-        throw new Error('Missing svix-signature');
+        return { ok: false, status: 401 };
       }
       return {
-        type: 'email.delivered',
-        data: { to: ['ada@example.com'], subject: 'hi', email_id: '1' },
+        ok: true,
+        event: {
+          type: 'email.delivered',
+          data: { to: ['ada@example.com'], subject: 'hi', email_id: '1' },
+        },
       };
     },
   },
@@ -161,7 +164,7 @@ describe('public write credentials', () => {
       method: 'POST',
       headers: {},
     });
-    expect(result.statusCode).toBe(400);
+    expect(result.statusCode).toBe(401);
   });
 
   it('applies the agent register rate cap before creating an agent', async () => {

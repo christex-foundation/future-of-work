@@ -1,8 +1,7 @@
-import type { IncomingMessage } from 'http';
 import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import type { WebhookRequiredHeaders } from 'svix';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
@@ -104,11 +103,12 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
     case 'POST': {
       try {
         const payload = (await buffer(req)).toString();
-        const headers = req.headers as IncomingMessage['headers'] &
-          WebhookRequiredHeaders;
+        const verified = webhook.verify<WebhookEvent>(payload, req.headers);
+        if (!verified.ok) {
+          return res.status(verified.status).json({ error: 'Unauthorized' });
+        }
 
-        const event = webhook.verify(payload, headers) as WebhookEvent;
-
+        const event = verified.event;
         const recipientEmail = event.data.to[0];
 
         if (!recipientEmail) {
@@ -137,7 +137,7 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
 
         return res.status(200).end();
       } catch (error) {
-        return res.status(400).send(error);
+        return res.status(500).json(internalErrorBody(error));
       }
     }
     default:
