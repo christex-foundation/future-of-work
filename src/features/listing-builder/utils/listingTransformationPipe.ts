@@ -190,21 +190,25 @@ export const transformToPrismaData = async ({
     description,
     type,
     region,
-    eligibility: eligibility || (isEditing ? [] : undefined),
-    rewardAmount,
-    rewards: rewards || (isEditing ? {} : undefined),
+    ...(eligibility ? { eligibility } : isEditing ? { eligibility: [] } : {}),
+    ...(rewardAmount === undefined ? {} : { rewardAmount }),
+    ...(rewards ? { rewards } : isEditing ? { rewards: {} } : {}),
     token,
     compensationType,
-    minRewardAsk,
-    maxRewardAsk,
+    ...(minRewardAsk === undefined ? {} : { minRewardAsk }),
+    ...(maxRewardAsk === undefined ? {} : { maxRewardAsk }),
     isPrivate,
     isPro,
     agentAccess,
     language,
     isFndnPaying,
-    referredBy,
+    ...(referredBy === undefined ? {} : { referredBy }),
     sponsorId: listing.sponsorId,
-    publishedBy: isEditing ? listing.publishedBy : userId,
+    ...(isEditing
+      ? { publishedBy: listing.publishedBy }
+      : userId === undefined
+        ? {}
+        : { publishedBy: userId }),
   };
 
   if (isEditing) {
@@ -238,7 +242,7 @@ export const transformToPrismaData = async ({
     return {
       ...baseData,
       ...(typeof tokenUsdAtPublish === 'number' ? { tokenUsdAtPublish } : {}),
-      maxBonusSpots,
+      ...(maxBonusSpots === undefined ? {} : { maxBonusSpots }),
       // Set initial state for new publication
       status: isVerifying ? 'VERIFYING' : 'OPEN',
       publishedAt,

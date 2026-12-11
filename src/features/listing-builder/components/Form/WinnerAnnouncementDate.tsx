@@ -15,6 +15,7 @@ import { dayjs } from '@/utils/dayjs';
 
 import { DEADLINE_FORMAT } from '../../constants';
 import { useListingForm } from '../../hooks';
+import { omitUndefined } from '../../utils/omit-undefined';
 
 const quickOptions = [
   { label: '1 Week', value: 7 },
@@ -86,8 +87,7 @@ export function WinnerAnnouncementDate() {
               }}
               use12HourFormat
               hideSeconds
-              min={minDate}
-              max={maxDate}
+              {...omitUndefined({ min: minDate, max: maxDate })}
               classNames={{ trigger: 'border-0 bg-transparent' }}
               minDateTooltipContent="Must be at least 1 day after the deadline"
               maxDateTooltipContent="Cannot be more than 30 days after the deadline"
