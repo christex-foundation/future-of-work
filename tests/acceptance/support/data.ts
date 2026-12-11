@@ -10,7 +10,13 @@ const seedId = (n: number): string =>
 export const SEED = {
   sponsorAlpha: { slug: 'qa-sponsor-alpha', name: 'QA Sponsor Alpha' },
   sponsorBeta: { slug: 'qa-sponsor-beta', name: 'QA Sponsor Beta' },
+  sponsorPending: {
+    id: seedId(0x12),
+    slug: 'qa-sponsor-pending',
+    name: 'QA Sponsor Pending',
+  },
   talentUsernames: ['qa-talent-1', 'qa-talent-2', 'qa-talent-3'],
+  talent2: { id: seedId(0x31), username: 'qa-talent-2' },
   openBounty: {
     id: seedId(0x40),
     slug: 'qa-open-bounty',
