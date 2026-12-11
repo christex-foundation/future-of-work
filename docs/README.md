@@ -106,3 +106,4 @@ The draft ADR-0018 was not copied. The copy already in this repository is the on
 ## Diagrams
 
 Diagrams are Mermaid in the architecture documents, so GitHub renders them in the pull request that changes them. The rule is in [architecture/README.md](architecture/README.md).
+<!-- Probe for I277-3 docs-only CI. Do not merge. -->
