@@ -280,24 +280,19 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(diff.forbidden).toEqual(['IS_LOCAL']);
   });
 
-  it('forbids production URL, seed subjects, and feepayer on staging', () => {
+  it('forbids production URL and feepayer on staging', () => {
     const need = (slot: 'staging' | 'preview' | 'development', name: string) =>
       envRowsForSlot(slot).find((row) => row.name === name)?.need;
     expect(need('staging', 'PRODUCTION_DATABASE_URL')).toBe('forbidden');
-    expect(need('staging', 'SEED_TALENT_SUBJECT')).toBe('forbidden');
-    expect(need('staging', 'SEED_SPONSOR_SUBJECT')).toBe('forbidden');
-    expect(need('staging', 'SEED_ADMIN_SUBJECT')).toBe('forbidden');
     expect(need('staging', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
     expect(need('preview', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
     expect(need('development', 'FEEPAYER_PRIVATE_KEY')).toBe('optional');
     const diff = diffEnvMatrix(envRowsForSlot('staging'), [
       'PRODUCTION_DATABASE_URL',
-      'SEED_TALENT_SUBJECT',
       'FEEPAYER_PRIVATE_KEY',
     ]);
     expect(diff.forbidden).toEqual([
       'FEEPAYER_PRIVATE_KEY',
-      'SEED_TALENT_SUBJECT',
       'PRODUCTION_DATABASE_URL',
     ]);
     expect(JSON.stringify(diff)).not.toMatch(/=/);
@@ -312,6 +307,36 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(need('staging', 'MAIL_CAPTURE_SECRET')).toBe('optional');
     expect(need('preview', 'MAIL_CAPTURE_SECRET')).toBe('optional');
     expect(need('production', 'MAIL_CAPTURE_SECRET')).toBe('forbidden');
+  });
+
+  it('allows only the three seed subjects in staging', () => {
+    const need = (
+      slot: 'development' | 'staging' | 'preview' | 'production',
+      name: string,
+    ) => envRowsForSlot(slot).find((row) => row.name === name)?.need;
+    const names = [
+      'SEED_TALENT_SUBJECT',
+      'SEED_SPONSOR_SUBJECT',
+      'SEED_ADMIN_SUBJECT',
+    ] as const;
+    for (const name of names) {
+      expect(need('development', name)).toBe('forbidden');
+      expect(need('staging', name)).toBe('optional');
+      expect(need('preview', name)).toBe('forbidden');
+      expect(need('production', name)).toBe('forbidden');
+    }
+    const otherSubject = envRowsForSlot('staging').filter((row) =>
+      row.name.endsWith('_SUBJECT'),
+    );
+    expect(otherSubject.map((row) => row.name).sort()).toEqual(
+      [...names].sort(),
+    );
+    const stagingPresent = diffEnvMatrix(envRowsForSlot('staging'), [...names]);
+    expect(stagingPresent.forbidden).toEqual([]);
+    const productionPresent = diffEnvMatrix(envRowsForSlot('production'), [
+      'SEED_TALENT_SUBJECT',
+    ]);
+    expect(productionPresent.forbidden).toEqual(['SEED_TALENT_SUBJECT']);
   });
 
   it('requires RESEND_API_KEY only in production and forbids it elsewhere', () => {
@@ -344,6 +369,45 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     const diff = diffEnvMatrix(rows, [...required, 'RESEND_API_KEY']);
     expect(diff.forbidden).toEqual(['RESEND_API_KEY']);
     expect(diff.missing).toEqual([]);
+  });
+
+  it('treats NEXT_PUBLIC_SITE_URL as optional on preview and required on staging and production', () => {
+    const need = (slot: 'development' | 'staging' | 'preview' | 'production') =>
+      envRowsForSlot(slot).find((row) => row.name === 'NEXT_PUBLIC_SITE_URL')
+        ?.need;
+    expect(need('preview')).toBe('optional');
+    expect(need('development')).toBe('required');
+    expect(need('staging')).toBe('required');
+    expect(need('production')).toBe('required');
+
+    const requiredWithoutSiteUrl = (
+      slot: 'staging' | 'preview' | 'production',
+    ): string[] =>
+      envRowsForSlot(slot)
+        .filter(
+          (row) =>
+            row.need === 'required' && row.name !== 'NEXT_PUBLIC_SITE_URL',
+        )
+        .map((row) => row.name);
+
+    expect(
+      diffEnvMatrix(
+        envRowsForSlot('preview'),
+        requiredWithoutSiteUrl('preview'),
+      ).missing,
+    ).toEqual([]);
+    expect(
+      diffEnvMatrix(
+        envRowsForSlot('staging'),
+        requiredWithoutSiteUrl('staging'),
+      ).missing,
+    ).toEqual(['NEXT_PUBLIC_SITE_URL']);
+    expect(
+      diffEnvMatrix(
+        envRowsForSlot('production'),
+        requiredWithoutSiteUrl('production'),
+      ).missing,
+    ).toEqual(['NEXT_PUBLIC_SITE_URL']);
   });
 
   it('lists NEXT_PUBLIC_RPC_URL so staging does not flag it extra', () => {
@@ -674,6 +738,48 @@ describe('staging-checks cli', () => {
       expect(result.stdout).toContain('pass env-matrix names-match');
       expect(result.stdout).toContain('missing none');
       expect(result.stdout).toContain('forbidden-present none');
+    }
+  });
+
+  it('passes preview without NEXT_PUBLIC_SITE_URL and fails staging and production', () => {
+    const writeRequiredWithoutSiteUrl = (
+      slot: 'staging' | 'preview' | 'production',
+    ): string => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'env-names-'));
+      temps.push(dir);
+      const file = path.join(dir, 'names.txt');
+      const names = envRowsForSlot(slot)
+        .filter(
+          (row) =>
+            row.need === 'required' && row.name !== 'NEXT_PUBLIC_SITE_URL',
+        )
+        .map((row) => row.name);
+      writeFileSync(file, `${names.join('\n')}\n`);
+      return file;
+    };
+
+    const preview = runCli([
+      'env-matrix',
+      '--slot',
+      'preview',
+      '--names-file',
+      writeRequiredWithoutSiteUrl('preview'),
+    ]);
+    expect(preview.status).toBe(0);
+    expect(preview.stdout).toContain('pass env-matrix names-match');
+    expect(preview.stdout).toContain('missing none');
+
+    for (const slot of ['staging', 'production'] as const) {
+      const result = runCli([
+        'env-matrix',
+        '--slot',
+        slot,
+        '--names-file',
+        writeRequiredWithoutSiteUrl(slot),
+      ]);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('missing NEXT_PUBLIC_SITE_URL');
+      expect(result.stdout).not.toMatch(/=/);
     }
   });
 

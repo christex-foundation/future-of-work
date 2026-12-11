@@ -28,7 +28,7 @@ const supportEmailSchema = z.object({
 
 type SuccessResponse = {
   success: boolean;
-  messageId?: string;
+  messageId?: string | undefined;
 };
 
 type ErrorResponse = {

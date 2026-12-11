@@ -8,6 +8,7 @@ import {
   generateBreadcrumbListSchema,
   generateSkillCollectionSchema,
 } from '@/utils/json-ld';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
@@ -49,11 +50,11 @@ const SkillPage = ({
   return (
     <Home
       type="skill"
-      skillData={{
+      skillData={omitUndefined({
         name: skillName,
         type: skillType,
         parent: parentSkill || undefined,
-      }}
+      })}
       meta={
         <>
           <Meta

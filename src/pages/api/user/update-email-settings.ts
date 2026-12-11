@@ -10,6 +10,9 @@ import { withAuth } from '@/features/auth/utils/withAuth';
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   const { categories } = req.body;
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   logger.debug(`Request body: ${safeStringify(req.body)}`);
 
@@ -17,7 +20,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
     logger.debug(`Deleting existing email settings for user ID: ${userId}`);
     await prisma.emailSettings.deleteMany({
       where: {
-        userId: userId as string,
+        userId,
       },
     });
 
@@ -28,7 +31,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       categories.map((category: any) =>
         prisma.emailSettings.create({
           data: {
-            userId: userId as string,
+            userId,
             category,
           },
         }),

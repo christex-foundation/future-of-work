@@ -189,7 +189,7 @@ export function parseNameList(text) {
 
 const MATRIX_ROWS = [
   ['APP_ENV', 'p', 'rrrr'],
-  ['NEXT_PUBLIC_SITE_URL', 'p', 'rrrr'],
+  ['NEXT_PUBLIC_SITE_URL', 'p', 'rror'],
   ['AGENT_EMAIL_DOMAIN', 'p', 'orrr'],
   ['DATABASE_URL', 's', 'rrrr'],
   ['DATABASE_URL_UNPOOLED', 's', 'rrrr'],
@@ -216,9 +216,9 @@ const MATRIX_ROWS = [
   ['MAIL_CAPTURE_SECRET', 's', 'ooof'],
   ['IS_LOCAL', 'p', 'offf'],
   ['SEED_ALLOW', 'p', 'ooff'],
-  ['SEED_TALENT_SUBJECT', 's', 'offf'],
-  ['SEED_SPONSOR_SUBJECT', 's', 'offf'],
-  ['SEED_ADMIN_SUBJECT', 's', 'offf'],
+  ['SEED_TALENT_SUBJECT', 's', 'foff'],
+  ['SEED_SPONSOR_SUBJECT', 's', 'foff'],
+  ['SEED_ADMIN_SUBJECT', 's', 'foff'],
   ['PRODUCTION_DATABASE_URL', 's', 'offf'],
   ['GIT_SHA', 'p', 'oooo'],
 ];
