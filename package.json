@@ -13,6 +13,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed": "prisma db seed",
     "staging:check": "node scripts/staging-checks.mjs",
+    "e2e": "playwright test",
+    "acceptance": "playwright test",
     "prepare": "husky",
     "postinstall": "prisma generate",
     "knip": "knip",
@@ -151,6 +153,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "1.65.1",
     "@serwist/cli": "^9.6.0",
     "@serwist/next": "^9.6.0",
     "@tailwindcss/postcss": "^4.1.18",
