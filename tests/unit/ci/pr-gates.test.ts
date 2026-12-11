@@ -1,0 +1,370 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../..',
+);
+const script = path.join(repoRoot, 'scripts/ci/pr-gates.mjs');
+
+const FIXTURE = `gates:
+  - paths:
+      - src/sldtp/auth/**
+      - src/pages/api/**
+    labels:
+      - security-cleared
+  - paths:
+      - tests/acceptance/**
+    labels:
+      - qa-approved
+  - paths:
+      - .github/workflows/**
+      - LICENSE
+    labels:
+      - cto-approved
+  - paths:
+      - package.json
+      - pnpm-lock.yaml
+    labels:
+      - deps-approved
+`;
+
+interface CliResult {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+const runCli = (
+  args: readonly string[],
+  env: Readonly<Record<string, string>>,
+  cwd: string | undefined = undefined,
+): CliResult => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pr-gates-'));
+  const configPath = path.join(dir, 'gates.yml');
+  writeFileSync(configPath, FIXTURE);
+  const result = spawnSync(
+    process.execPath,
+    [script, ...args, '--config', configPath],
+    { encoding: 'utf8', cwd, env: { ...process.env, ...env } },
+  );
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+};
+
+const git = (cwd: string, args: readonly string[]): string => {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || args.join(' '));
+  }
+  return result.stdout.trim();
+};
+
+const writeRel = (cwd: string, rel: string, body: string): void => {
+  const filePath = path.join(cwd, rel);
+  mkdirSync(path.dirname(filePath), { recursive: true });
+  writeFileSync(filePath, body);
+};
+
+const initRepo = (): string => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'gates-git-'));
+  git(cwd, ['init', '-b', 'develop']);
+  git(cwd, ['config', 'user.email', 'gates@test.invalid']);
+  git(cwd, ['config', 'user.name', 'gates']);
+  git(cwd, ['config', 'commit.gpgsign', 'false']);
+  writeRel(cwd, 'README.md', 'base\n');
+  writeRel(cwd, 'src/sldtp/auth/a.ts', 'v1\n');
+  git(cwd, ['add', '.']);
+  git(cwd, ['commit', '-m', 'base']);
+  return cwd;
+};
+
+const invalidate = (
+  cwd: string,
+  env: Readonly<Record<string, string>>,
+): CliResult => runCli(['invalidate', '--print', '--repo', cwd], env, cwd);
+
+describe('pr-gates', () => {
+  it('[AC:I278-3] fails when a security path has no security-cleared', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: src/sldtp/auth/session.ts)\n',
+    );
+  });
+
+  it('[AC:I278-3] passes when a security path has security-cleared', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/a/b.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('[AC:I278-3] fails when tests/acceptance has no qa-approved', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label qa-approved (paths: tests/acceptance/login.spec.ts)\n',
+    );
+  });
+
+  it('[AC:I278-3] passes when tests/acceptance has qa-approved', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: 'qa-approved',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('[AC:I278-3] fails workflows without cto-approved; deps-approved does not count', () => {
+    const missing = runCli([], {
+      CHANGED_FILES: '.github/workflows/gates.yml\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    const depsOnly = runCli([], {
+      CHANGED_FILES: '.github/workflows/gates.yml\n',
+      PR_LABELS: 'deps-approved',
+      PR_BODY: 'Part of #278',
+    });
+    const cto = runCli([], {
+      CHANGED_FILES: '.github/workflows/gates.yml\nLICENSE\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+    });
+    expect(missing.stderr).toBe(
+      'missing label cto-approved (paths: .github/workflows/gates.yml)\n',
+    );
+    expect(depsOnly.status).toBe(1);
+    expect(cto.status).toBe(0);
+  });
+
+  it('[AC:I278-3] fails package.json without deps-approved; cto-approved does not count', () => {
+    const missing = runCli([], {
+      CHANGED_FILES: 'package.json\npnpm-lock.yaml\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    const ctoOnly = runCli([], {
+      CHANGED_FILES: 'package.json\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+    });
+    const deps = runCli([], {
+      CHANGED_FILES: 'package.json\n',
+      PR_LABELS: 'deps-approved',
+      PR_BODY: 'Part of #278',
+    });
+    expect(missing.stderr).toBe(
+      'missing label deps-approved (paths: package.json, pnpm-lock.yaml)\n',
+    );
+    expect(ctoOnly.status).toBe(1);
+    expect(deps.status).toBe(0);
+  });
+
+  it('[AC:I278-4] fails when the body has no Part of #N', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'README.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Why\n\nWhat changed',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('missing Part of #N\n');
+  });
+
+  it('[AC:I278-4] fails when the body uses a closing keyword', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'README.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278\n\nCloses #278',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('closing keyword Closes #278\n');
+  });
+
+  it('[AC:I278-4] passes when the body has Part of #N and no closing keyword', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'README.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278\n\n## Why',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('does not require labels when no gated path matches', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'docs/architecture/deployment.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #1',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('reads the repo gates.yml for the public-route list', () => {
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: src/lib/server/public-routes.ts)\n',
+    );
+  });
+});
+
+describe('label invalidation', () => {
+  it('keeps the label after a clean develop merge', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'pr gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'develop']);
+    writeRel(cwd, 'README.md', 'develop\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'develop ungated']);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'pr']);
+    git(cwd, ['merge', 'develop', '-m', 'merge develop']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = invalidate(cwd, {
+      BEFORE_SHA: before,
+      AFTER_SHA: after,
+      BASE_SHA: base,
+      PR_LABELS: 'security-cleared,qa-approved',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('');
+  });
+
+  it('removes the label when conflict resolution edits a gated file', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'pr gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'develop']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'develop gated']);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'pr']);
+    const merge = spawnSync('git', ['merge', 'develop', '-m', 'merge'], {
+      cwd,
+      encoding: 'utf8',
+    });
+    expect(merge.status).not.toBe(0);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'resolved\n');
+    git(cwd, ['add', 'src/sldtp/auth/a.ts']);
+    git(cwd, ['commit', '-m', 'resolve']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = invalidate(cwd, {
+      BEFORE_SHA: before,
+      AFTER_SHA: after,
+      BASE_SHA: base,
+      PR_LABELS: 'security-cleared',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('security-cleared\n');
+  });
+
+  it('removes the label when a gated file changes and keeps it for ungated files', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'pr gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    const base = git(cwd, ['rev-parse', 'develop']);
+    writeRel(cwd, 'README.md', 'ungated\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'ungated']);
+    const afterUngated = git(cwd, ['rev-parse', 'HEAD']);
+    const keep = invalidate(cwd, {
+      BEFORE_SHA: before,
+      AFTER_SHA: afterUngated,
+      BASE_SHA: base,
+      PR_LABELS: 'security-cleared',
+    });
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated again']);
+    const afterGated = git(cwd, ['rev-parse', 'HEAD']);
+    const drop = invalidate(cwd, {
+      BEFORE_SHA: before,
+      AFTER_SHA: afterGated,
+      BASE_SHA: base,
+      PR_LABELS: 'security-cleared',
+    });
+    expect(keep.stdout).toBe('');
+    expect(drop.stdout).toBe('security-cleared\n');
+  });
+
+  it('removes present approval labels when the before commit is unreachable', () => {
+    const cwd = initRepo();
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const result = invalidate(cwd, {
+      BEFORE_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      AFTER_SHA: head,
+      BASE_SHA: head,
+      PR_LABELS: 'security-cleared,deps-approved,ready',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toMatch(/incomparable/);
+    expect(result.stdout).toBe('deps-approved\nsecurity-cleared\n');
+  });
+});
+
+describe('workflow', () => {
+  it('[AC:I278-5] re-runs on label and body events for develop, main, and release/**', () => {
+    const yml = readFileSync(
+      path.join(repoRoot, '.github/workflows/gates.yml'),
+      'utf8',
+    );
+    for (const event of [
+      'opened',
+      'synchronize',
+      'labeled',
+      'unlabeled',
+      'edited',
+      'reopened',
+    ]) {
+      expect(yml).toContain(event);
+    }
+    expect(yml).toContain('release/**');
+    expect(yml).toContain('develop');
+    expect(yml).toContain('main');
+    expect(yml).not.toContain('ready_for_review');
+  });
+});

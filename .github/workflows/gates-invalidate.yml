@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+name: gates-invalidate
+
+# contents: read is required to fetch the before commit. Label mutation
+# is pull-requests: write. This job is not a required check.
+permissions:
+  pull-requests: write
+  contents: read
+
+on:
+  pull_request:
+    types:
+      - synchronize
+    branches:
+      - develop
+      - main
+      - 'release/**'
+
+concurrency:
+  group: gates-invalidate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  clear-stale-labels:
+    name: clear-stale-labels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch before SHA
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set +e
+          git cat-file -e "${BEFORE_SHA}^{commit}"
+          if [ $? -ne 0 ]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
+          fi
+      - name: Drop stale approval labels
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/ci/pr-gates.mjs invalidate

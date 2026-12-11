@@ -6,7 +6,15 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The required check is the aggregate job `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate fails or is skipped when it should have run. Branch protection should require only `ci`.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate fails or is skipped when it should have run.
+
+After this check has landed, an admin adds `gates` to the `protect-main-develop` ruleset. That ruleset should then require `ci`, Semgrep, and `gates`. Do not add `gates` to the `ci` aggregate. This change does not edit the ruleset.
+
+`.github/workflows/gates.yml` is the `gates` job. It runs on pull requests into `develop`, `main`, and `release/**`, including docs-only changes. Adding a required label or editing the body re-runs it. Path to label mapping is `.github/gates.yml`. It fails with `missing label X (paths: ...)` or `missing Part of #N`. Closing keywords (`Closes #N`, `Fixes #N`, `Resolves #N`) also fail. `security-cleared` covers auth, sessions, payments, env, secrets, prisma, `src/pages/api/**`, and the public-route list. `qa-approved` covers `tests/acceptance/**`. `cto-approved` covers `.github/workflows/**`, licence files, and waivers. `deps-approved` covers `package.json` and `pnpm-lock.yaml`. Workflows do not accept `deps-approved`. Off-allowlist licences stay the existing licence check.
+
+`.github/workflows/gates-invalidate.yml` runs on `synchronize`. It drops an approval label when the pull request's own gated diff changed. A clean merge from `develop` keeps the label. A conflict resolution that edits a gated file drops it. If the before commit cannot be compared, it drops the label.
+
+Agents enable squash auto-merge with `gh pr merge --auto --squash` right after they open a non-draft pull request into `develop`. There is no merging bot. Drafts, pull requests into `main`, and fork pull requests are not auto-merged.
 
 `changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `csp`, and `bundle` skip, and `ci` still succeeds. `policy` and `ruleset` still run. A non-markdown path keeps every gate.
 
