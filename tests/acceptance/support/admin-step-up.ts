@@ -7,8 +7,10 @@ import type {
   APIResponse,
   Locator,
   Page,
+  Response,
 } from '@playwright/test';
 import { expect } from '@playwright/test';
+import { SEED } from './data';
 import type { Account } from './env';
 
 export const STEP_UP_INIT_PATH = '/api/me/step-up/init';
@@ -28,6 +30,116 @@ export interface InspectedResponse {
 
 export function isFiveXx(status: number): boolean {
   return status >= 500 && status <= 599;
+}
+
+export interface CanaryHit {
+  readonly canary: string;
+  readonly url: string;
+}
+
+/**
+ * Seeded usernames that must not appear before step-up, and must appear
+ * after. Synthetic only. Non-empty by construction. Excludes `qa-admin`
+ * and `qa-sponsor-alpha` because GET /api/user for the signed-in admin
+ * already carries those as username / currentSponsor.slug.
+ */
+export function userRecordCanaries(): readonly string[] {
+  const canaries: readonly string[] = [
+    ...SEED.talentUsernames,
+    SEED.businessUsername,
+  ];
+  if (canaries.length === 0) {
+    throw new Error('user record canary list is empty');
+  }
+  return canaries;
+}
+
+export function findCanariesInText(
+  text: string,
+  url: string,
+  canaries: readonly string[] = userRecordCanaries(),
+): readonly CanaryHit[] {
+  const hits: CanaryHit[] = [];
+  for (const canary of canaries) {
+    if (text.includes(canary)) {
+      hits.push({ canary, url });
+    }
+  }
+  return hits;
+}
+
+export function formatCanaryHits(hits: readonly CanaryHit[]): string {
+  if (hits.length === 0) {
+    return 'no canaries';
+  }
+  return hits.map((hit) => `${hit.canary} at ${hit.url}`).join('; ');
+}
+
+function isScannableResponse(response: Response): boolean {
+  const type = response.request().resourceType();
+  if (type === 'document' || type === 'fetch' || type === 'xhr') {
+    return true;
+  }
+  const contentType = (response.headers()['content-type'] ?? '').toLowerCase();
+  if (
+    contentType.includes('text/html') ||
+    contentType.includes('application/json') ||
+    contentType.includes('text/x-component') ||
+    contentType.includes('text/plain')
+  ) {
+    return true;
+  }
+  const rsc = response.headers().rsc ?? '';
+  return rsc.length > 0;
+}
+
+/**
+ * Scan document, fetch/XHR JSON, RSC/flight, and the final HTML for seed
+ * usernames. Failure text is canary + URL only — never the body.
+ */
+export async function collectUserRecordHits(
+  page: Page,
+  run: () => Promise<void>,
+): Promise<readonly CanaryHit[]> {
+  const canaries = userRecordCanaries();
+  const hits: CanaryHit[] = [];
+  const seen = new Set<string>();
+  const pending: Promise<void>[] = [];
+
+  const recordHits = (text: string, url: string): void => {
+    for (const hit of findCanariesInText(text, url, canaries)) {
+      const key = `${hit.canary}\0${hit.url}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        hits.push(hit);
+      }
+    }
+  };
+
+  const onResponse = (response: Response): void => {
+    if (!isScannableResponse(response)) {
+      return;
+    }
+    pending.push(
+      (async (): Promise<void> => {
+        try {
+          recordHits(await response.text(), response.url());
+        } catch {
+          return;
+        }
+      })(),
+    );
+  };
+
+  page.on('response', onResponse);
+  try {
+    await run();
+    await Promise.all(pending);
+    recordHits(await page.content(), page.url());
+  } finally {
+    page.off('response', onResponse);
+  }
+  return hits;
 }
 
 export function stepUpPrompt(page: Page): Locator {
@@ -88,6 +200,24 @@ export async function openAdminUsers(page: Page): Promise<number> {
     waitUntil: 'domcontentloaded',
   });
   return response?.status() ?? 0;
+}
+
+/**
+ * I316-4 step-up routes: learner/business get 403, never 5xx.
+ */
+export async function expectStepUpRoutesForbidden(
+  request: APIRequestContext,
+  account: Account,
+): Promise<void> {
+  const init = await request.post(STEP_UP_INIT_PATH, { maxRedirects: 0 });
+  expect(isFiveXx(init.status()), `init ${init.status()}`).toBe(false);
+  expect(init.status(), STEP_UP_INIT_PATH).toBe(403);
+  const verify = await request.post(STEP_UP_PATH, {
+    data: { code: account.otp },
+    maxRedirects: 0,
+  });
+  expect(isFiveXx(verify.status()), `step-up ${verify.status()}`).toBe(false);
+  expect(verify.status(), STEP_UP_PATH).toBe(403);
 }
 
 /**

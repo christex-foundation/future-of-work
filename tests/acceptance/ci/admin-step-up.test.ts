@@ -3,12 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADMIN_USERS_PATH,
+  findCanariesInText,
   FORBIDDEN_HEADING,
+  formatCanaryHits,
   isFiveXx,
   LOGOUT_PATH,
   STEP_UP_HEADING,
   STEP_UP_INIT_PATH,
   STEP_UP_PATH,
+  userRecordCanaries,
   USERS_HEADING,
 } from '../support/admin-step-up';
 
@@ -29,5 +32,34 @@ describe('admin step-up R0 contract', () => {
     expect(isFiveXx(404)).toBe(false);
     expect(isFiveXx(403)).toBe(false);
     expect(isFiveXx(200)).toBe(false);
+  });
+
+  it('builds a non-empty synthetic user-record canary list', () => {
+    const canaries = userRecordCanaries();
+    expect(canaries.length).toBeGreaterThan(0);
+    expect(canaries).toEqual(
+      expect.arrayContaining(['qa-talent-1', 'qa-talent-2', 'qa-talent-3']),
+    );
+    expect(canaries).toContain('qa-sponsor-beta');
+    expect(canaries).not.toContain('qa-sponsor-alpha');
+    expect(canaries).not.toContain('qa-admin');
+  });
+
+  it('finds canaries in text and reports only canary plus URL', () => {
+    const hits = findCanariesInText(
+      'row qa-talent-2 in a payload',
+      'https://example.invalid/admin/users',
+    );
+    expect(hits).toEqual([
+      {
+        canary: 'qa-talent-2',
+        url: 'https://example.invalid/admin/users',
+      },
+    ]);
+    expect(formatCanaryHits(hits)).toBe(
+      'qa-talent-2 at https://example.invalid/admin/users',
+    );
+    expect(formatCanaryHits(hits)).not.toContain('row ');
+    expect(findCanariesInText('no identifiers', '/admin/users')).toEqual([]);
   });
 });

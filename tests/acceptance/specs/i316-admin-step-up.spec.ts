@@ -4,8 +4,11 @@
 // routes. I316-3 is (manual: CTO); no acceptance test.
 import { ac } from '../support/ac';
 import {
+  collectUserRecordHits,
   completeStepUp,
   expectAdminUsersRefused,
+  expectStepUpRoutesForbidden,
+  formatCanaryHits,
   isFiveXx,
   LOGOUT_PATH,
   openAdminUsers,
@@ -16,6 +19,7 @@ import {
 import type { Account } from '../support/env';
 import { accountFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
+import { signInWithEmailCode } from '../support/session';
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
@@ -28,28 +32,37 @@ function requireAccount(role: 'admin' | 'talent' | 'business'): Account {
 }
 
 test.describe('I316 admin step-up', { tag: ['@S5'] }, () => {
-  test(`${ac('#316/I316-1')} a signed-in admin without step-up sees the prompt on /admin/users, not the users list`, async ({
+  test(`${ac('#316/I316-1')} a signed-in admin without step-up sees the prompt on /admin/users, and no user records load`, async ({
     adminPage,
   }) => {
-    const status = await openAdminUsers(adminPage);
-    expect(isFiveXx(status), `/admin/users returned ${status}`).toBe(false);
-    await expect(stepUpPrompt(adminPage)).toBeVisible();
-    await expect(usersHeading(adminPage)).toHaveCount(0);
-    await expect(userRows(adminPage)).toHaveCount(0);
+    const hits = await collectUserRecordHits(adminPage, async () => {
+      const status = await openAdminUsers(adminPage);
+      expect(isFiveXx(status), `/admin/users returned ${status}`).toBe(false);
+      await expect(stepUpPrompt(adminPage)).toBeVisible();
+      await expect(usersHeading(adminPage)).toHaveCount(0);
+      await expect(userRows(adminPage)).toHaveCount(0);
+    });
+    expect(hits, formatCanaryHits(hits)).toEqual([]);
   });
 
-  test(`${ac('#316/I316-2')} after step-up, /admin/users shows the users list and no prompt`, async ({
+  test(`${ac('#316/I316-2')} after step-up, /admin/users shows the users list, no prompt, and seed usernames`, async ({
     adminPage,
   }) => {
     const account = requireAccount('admin');
     await completeStepUp(adminPage.request, account);
-    const status = await openAdminUsers(adminPage);
-    expect(isFiveXx(status), `/admin/users returned ${status}`).toBe(false);
-    await expect(usersHeading(adminPage)).toBeVisible();
-    await expect(stepUpPrompt(adminPage)).toHaveCount(0);
+    const hits = await collectUserRecordHits(adminPage, async () => {
+      const status = await openAdminUsers(adminPage);
+      expect(isFiveXx(status), `/admin/users returned ${status}`).toBe(false);
+      await expect(usersHeading(adminPage)).toBeVisible();
+      await expect(stepUpPrompt(adminPage)).toHaveCount(0);
+    });
+    expect(
+      hits.length,
+      'scan found no seed usernames after step-up',
+    ).toBeGreaterThan(0);
   });
 
-  test('logout clears the step-up cookie so /admin/users shows the prompt again', async ({
+  test(`${ac('#316/I316-5')} after logout and signing back in, /admin/users shows the step-up prompt again`, async ({
     adminPage,
   }) => {
     const account = requireAccount('admin');
@@ -60,20 +73,22 @@ test.describe('I316 admin step-up', { tag: ['@S5'] }, () => {
       maxRedirects: 0,
     });
     expect(isFiveXx(logout.status()), `logout ${logout.status()}`).toBe(false);
+    await adminPage.context().clearCookies();
+    await signInWithEmailCode(adminPage, account);
     const status = await openAdminUsers(adminPage);
     expect(isFiveXx(status), `/admin/users returned ${status}`).toBe(false);
     await expect(stepUpPrompt(adminPage)).toBeVisible();
     await expect(usersHeading(adminPage)).toHaveCount(0);
   });
 
-  test(`${ac('#316/I316-4')} a learner and a business user cannot open /admin/users after they attempt step-up`, async ({
+  test(`${ac('#316/I316-4')} a learner and a business user cannot open /admin/users or the step-up routes`, async ({
     talentPage,
     businessPage,
   }) => {
     const talent = requireAccount('talent');
     const business = requireAccount('business');
-    await completeStepUp(talentPage.request, talent);
-    await completeStepUp(businessPage.request, business);
+    await expectStepUpRoutesForbidden(talentPage.request, talent);
+    await expectStepUpRoutesForbidden(businessPage.request, business);
     await expectAdminUsersRefused(talentPage);
     await expectAdminUsersRefused(businessPage);
   });
