@@ -21,7 +21,7 @@ export function PerkRow({
   title: string;
   subtitle?: string;
   locked?: boolean;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   requiredValue?: number;
   currentValue?: number;
   previewVideoSrc?: string;

@@ -189,7 +189,7 @@ export function parseNameList(text) {
 
 const MATRIX_ROWS = [
   ['APP_ENV', 'p', 'rrrr'],
-  ['NEXT_PUBLIC_SITE_URL', 'p', 'rrrr'],
+  ['NEXT_PUBLIC_SITE_URL', 'p', 'rror'],
   ['AGENT_EMAIL_DOMAIN', 'p', 'orrr'],
   ['DATABASE_URL', 's', 'rrrr'],
   ['DATABASE_URL_UNPOOLED', 's', 'rrrr'],

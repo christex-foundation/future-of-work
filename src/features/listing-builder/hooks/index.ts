@@ -31,6 +31,7 @@ import {
   createListingRefinements,
 } from '../types/schema';
 import { getListingDefaults, refineReadyListing } from '../utils/form';
+import { omitUndefined } from '../utils/omit-undefined';
 
 export interface UseListingFormReturn extends UseFormReturn<ListingFormData> {
   saveDraft: () => void;
@@ -88,11 +89,13 @@ export const useListingForm = (
   });
   if (!formMethods || !Object.keys(formMethods).length) {
     //eslint-disable-next-line
-    formMethods = useForm<ListingFormData>({
-      resolver: zodResolver(formSchema),
-      defaultValues,
-      mode: 'onTouched',
-    });
+    formMethods = useForm<ListingFormData>(
+      omitUndefined({
+        resolver: zodResolver(formSchema),
+        defaultValues,
+        mode: 'onTouched' as const,
+      }),
+    );
     isNewFormInitialized = true;
   }
 

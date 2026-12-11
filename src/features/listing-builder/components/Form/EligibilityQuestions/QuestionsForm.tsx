@@ -136,7 +136,7 @@ function EligibilityQuestionItem({
                 render={({ field: typeField }) => (
                   <FormItem className="w-fit">
                     <Select
-                      value={typeField.value}
+                      value={typeField.value ?? 'text'}
                       defaultValue="text"
                       onValueChange={(value) => {
                         typeField.onChange(value);
