@@ -8,6 +8,12 @@ import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 
 async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   const userSponsorId = req.userSponsorId;
+  if (!userSponsorId) {
+    logger.warn('User does not have a current sponsor');
+    return res
+      .status(403)
+      .json({ error: 'User does not have a current sponsor.' });
+  }
   try {
     const listingsCount = await prisma.bounties.count({
       where: {

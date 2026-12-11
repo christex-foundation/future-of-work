@@ -18,6 +18,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { SignIn } from '@/features/auth/components/SignIn';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
@@ -113,24 +114,26 @@ export default function Talent() {
   useEffect(() => {
     if (!user) return;
     if (user.username) setUsername(user.username);
-    form.reset({
-      username: user.username || '',
-      firstName: user.firstName || '',
-      lastName: user.lastName || '',
-      skills: newTalentSchema.shape.skills.safeParse(user.skills).data,
-      photo: user.photo || '',
-      location:
-        newTalentSchema.shape.location.safeParse(user.location).data || '',
-      discord: user.discord || undefined,
-      github: extractSocialUsername('github', user.github || '') || undefined,
-      twitter:
-        extractSocialUsername('twitter', user.twitter || '') || undefined,
-      linkedin:
-        extractSocialUsername('linkedin', user.linkedin || '') || undefined,
-      telegram:
-        extractSocialUsername('telegram', user.telegram || '') || undefined,
-      website: user.website || undefined,
-    });
+    form.reset(
+      omitUndefined({
+        username: user.username || '',
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        skills: newTalentSchema.shape.skills.safeParse(user.skills).data,
+        photo: user.photo || '',
+        location:
+          newTalentSchema.shape.location.safeParse(user.location).data || '',
+        discord: user.discord || undefined,
+        github: extractSocialUsername('github', user.github || '') || undefined,
+        twitter:
+          extractSocialUsername('twitter', user.twitter || '') || undefined,
+        linkedin:
+          extractSocialUsername('linkedin', user.linkedin || '') || undefined,
+        telegram:
+          extractSocialUsername('telegram', user.telegram || '') || undefined,
+        website: user.website || undefined,
+      }),
+    );
   }, [user]);
 
   // Suggest a random handle for brand-new users.
@@ -537,7 +540,9 @@ export default function Talent() {
                   <ImageUploader
                     source="user"
                     variant="avatar"
-                    defaultValue={user?.photo || undefined}
+                    {...omitUndefined({
+                      defaultValue: user?.photo || undefined,
+                    })}
                     onChange={(result) => {
                       setIsGooglePhoto(false);
                       setUploadedPhotoUrl(result.secureUrl);
@@ -861,7 +866,7 @@ const SocialRow = ({
   );
 };
 
-const FieldError = ({ msg }: { msg?: string }) =>
+const FieldError = ({ msg }: { msg?: string | undefined }) =>
   msg ? <p className="mt-2 text-sm text-[#C4502E]">{msg}</p> : null;
 
 const NavRow = ({

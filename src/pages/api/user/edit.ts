@@ -6,6 +6,7 @@ import { cleanSkills } from '@/utils/cleanSkills';
 import { lower } from '@/utils/normalize';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithUser } from '@/features/auth/types';
@@ -38,10 +39,13 @@ const allowedFields = [
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   logger.info(`Handling profile update request for user ID: ${userId}`);
 
   const user = await prisma.user.findUnique({
-    where: { id: userId as string },
+    where: { id: userId },
   });
 
   if (!user) {
@@ -129,7 +133,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data: {
+      data: omitUndefined({
         ...updatedData,
         ...(correctedSkills
           ? {
@@ -145,7 +149,7 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
         ...(locationChanged && hadExistingLocation
           ? { locationUpdatedAt: new Date() }
           : {}),
-      },
+      }),
       select: {
         email: true,
       },

@@ -43,7 +43,7 @@ async function getBookmarks(req: NextApiRequestWithUser, res: NextApiResponse) {
         isPublished: true,
       },
       select: listingSelect,
-      take,
+      ...(take !== undefined ? { take } : {}),
       orderBy: { createdAt: 'desc' },
     });
 
