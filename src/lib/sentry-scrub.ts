@@ -5,6 +5,10 @@ const DROPPED_HEADERS = new Set([
   'cookie',
   'proxy-authorization',
   'set-cookie',
+  'svix-id',
+  'svix-signature',
+  'webhook-id',
+  'webhook-signature',
   'x-api-key',
   'x-forwarded-for',
   'x-real-ip',
@@ -199,6 +203,25 @@ function scrubUser(
   return { id: user.id };
 }
 
+function scrubBreadcrumbData(data: unknown): unknown {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return scrubValue(data);
+  }
+  const record = data as Record<string, unknown>;
+  if (
+    record.headers === undefined ||
+    record.headers === null ||
+    typeof record.headers !== 'object' ||
+    Array.isArray(record.headers)
+  ) {
+    return scrubValue(data);
+  }
+  return scrubValue({
+    ...record,
+    headers: scrubHeaders(record.headers as SentryHeaderMap),
+  });
+}
+
 export function scrubSentryBreadcrumb<TCrumb extends SentryScrubBreadcrumb>(
   breadcrumb: TCrumb,
 ): TCrumb {
@@ -209,7 +232,9 @@ export function scrubSentryBreadcrumb<TCrumb extends SentryScrubBreadcrumb>(
         ? undefined
         : stripUrlQuery(breadcrumb.message),
     data:
-      breadcrumb.data === undefined ? undefined : scrubValue(breadcrumb.data),
+      breadcrumb.data === undefined
+        ? undefined
+        : scrubBreadcrumbData(breadcrumb.data),
   };
 }
 

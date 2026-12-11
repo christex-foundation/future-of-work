@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -19,10 +26,13 @@ import {
   evaluateEnvExample,
   evaluateForgedBurst,
   evaluateHeaders,
+  evaluateImage,
+  evaluateListing,
   evaluateNoindexGate,
   evaluateScan,
   evaluateSmoke,
   exitCodeFor,
+  extractHomeImageHref,
   extractNextStaticPath,
   extractOgImageHref,
   formatCheckReport,
@@ -107,6 +117,34 @@ const sample = (
   headers: new Headers(headers),
   text,
 });
+
+const writeG9Smoke = (req: IncomingMessage, res: ServerResponse): void => {
+  const url = req.url ?? '';
+  res.setHeader('x-robots-tag', 'noindex');
+  res.setHeader('cache-control', 'no-store');
+  if (url === '/healthz') {
+    res.end('{"status":"ok"}');
+    return;
+  }
+  if (url === '/robots.txt') {
+    res.end('User-agent: *\nDisallow: /');
+    return;
+  }
+  if (url.startsWith('/earn/listing/')) {
+    res.end('QA open bounty');
+    return;
+  }
+  if (url === '/og.png') {
+    res.setHeader('content-type', 'image/png');
+    res.end('png');
+    return;
+  }
+  if (url === '/') {
+    res.end('<html><meta property="og:image" content="/og.png"></html>');
+    return;
+  }
+  res.end('ok');
+};
 
 const CACHE_HOME_HTML =
   '<meta property="og:image" content="/og.png" /><script src="/_next/static/chunks/main.js"></script>';
@@ -360,6 +398,17 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(JSON.stringify(diff)).not.toMatch(/=/);
   });
 
+  it('forbids MAIL_CAPTURE and MAIL_CAPTURE_SECRET in production', () => {
+    const need = (slot: 'staging' | 'preview' | 'production', name: string) =>
+      envRowsForSlot(slot).find((row) => row.name === name)?.need;
+    expect(need('staging', 'MAIL_CAPTURE')).toBe('optional');
+    expect(need('preview', 'MAIL_CAPTURE')).toBe('optional');
+    expect(need('production', 'MAIL_CAPTURE')).toBe('forbidden');
+    expect(need('staging', 'MAIL_CAPTURE_SECRET')).toBe('optional');
+    expect(need('preview', 'MAIL_CAPTURE_SECRET')).toBe('optional');
+    expect(need('production', 'MAIL_CAPTURE_SECRET')).toBe('forbidden');
+  });
+
   it('allows only the three seed subjects in staging', () => {
     const need = (
       slot: 'development' | 'staging' | 'preview' | 'production',
@@ -526,6 +575,26 @@ describe('evaluateSmoke', () => {
     const healthz = results.find((row) => row.name === 'healthz');
     expect(healthz?.status).toBe('fail');
     expect(healthz?.name).toBe('healthz');
+  });
+});
+
+describe('G9 smoke extras', () => {
+  it('[AC:G9] listing and image', () => {
+    expect(
+      evaluateListing(sample(200, {}, '<h1>QA open bounty</h1>')).status,
+    ).toBe('pass');
+    expect(evaluateListing(sample(200, {}, '<h1>other</h1>')).detail).toBe(
+      'missing title',
+    );
+    expect(
+      evaluateImage(sample(200, { 'content-type': 'image/webp' }, '')).status,
+    ).toBe('pass');
+    expect(
+      evaluateImage(sample(200, { 'content-type': 'text/html' }, '')).detail,
+    ).toBe('text/html');
+    expect(extractHomeImageHref('<img src="/_next/image?url=%2Fog.png">')).toBe(
+      '/_next/image?url=%2Fog.png',
+    );
   });
 });
 
@@ -813,17 +882,7 @@ describe('staging-checks cli', () => {
     const paths: string[] = [];
     const server = createServer((req, res) => {
       paths.push(req.url ?? '');
-      res.setHeader('x-robots-tag', 'noindex');
-      res.setHeader('cache-control', 'no-store');
-      if (req.url === '/healthz') {
-        res.end('{"status":"ok"}');
-        return;
-      }
-      if (req.url === '/robots.txt') {
-        res.end('User-agent: *\nDisallow: /');
-        return;
-      }
-      res.end('ok');
+      writeG9Smoke(req, res);
     });
     await new Promise<void>((resolve) => {
       server.listen(0, '127.0.0.1', resolve);
@@ -835,9 +894,17 @@ describe('staging-checks cli', () => {
       });
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('pass healthz');
+      expect(result.stdout).toContain('pass listing');
+      expect(result.stdout).toContain('pass image');
+      expect(result.stdout).not.toContain('signin');
+      expect(result.stdout).not.toContain('session');
+      expect(result.stdout).not.toContain('email');
       expect(paths.filter((item) => item === '/').length).toBe(1);
       expect(paths).toContain('/healthz');
       expect(paths).toContain('/robots.txt');
+      expect(paths).toContain('/earn/listing/qa-open-bounty');
+      expect(paths).not.toContain('/earn/signin');
+      expect(paths).not.toContain('/api/user');
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
@@ -968,17 +1035,7 @@ describe('staging-checks cli', () => {
     const server = createServer((req, res) => {
       bypass.push(requestHeader(req.headers['x-vercel-protection-bypass']));
       cookie.push(requestHeader(req.headers['x-vercel-set-bypass-cookie']));
-      res.setHeader('x-robots-tag', 'noindex');
-      res.setHeader('cache-control', 'no-store');
-      if (req.url === '/healthz') {
-        res.end('{"status":"ok"}');
-        return;
-      }
-      if (req.url === '/robots.txt') {
-        res.end('User-agent: *\nDisallow: /');
-        return;
-      }
-      res.end('ok');
+      writeG9Smoke(req, res);
     });
     await new Promise<void>((resolve) => {
       server.listen(0, '127.0.0.1', resolve);
@@ -1252,5 +1309,30 @@ describe('staging-checks cli', () => {
         server.close((error) => (error ? reject(error) : resolve()));
       });
     }
+  });
+
+  it('[AC:G9] acceptance.yml verify is a develop-only smoke job with no secrets', () => {
+    expect(
+      existsSync(path.join(repoRoot, '.github/workflows/staging-smoke.yml')),
+    ).toBe(false);
+    const workflow = readFileSync(
+      path.join(repoRoot, '.github/workflows/acceptance.yml'),
+      'utf8',
+    );
+    expect(workflow).toContain('\n  verify:\n');
+    expect(workflow).toContain(
+      "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'",
+    );
+    expect(workflow).toContain('node scripts/staging-checks.mjs smoke');
+    expect(workflow).toContain('STAGING_BASE_URL:');
+    expect(workflow).toContain('vars.STAGING_URL');
+    expect(workflow).not.toMatch(/\n {2}ci:\n/);
+    expect(workflow).not.toContain('name: ci');
+    expect(workflow).not.toContain('gates / evaluate');
+    expect(workflow).not.toContain('deployment_status');
+    const verifyBlock = workflow.slice(workflow.indexOf('\n  verify:\n'));
+    expect(verifyBlock).not.toContain('secrets.');
+    expect(verifyBlock).not.toContain('MAIL_CAPTURE_SECRET');
+    expect(verifyBlock).not.toContain('VERCEL_AUTOMATION_BYPASS_SECRET');
   });
 });

@@ -1,11 +1,13 @@
-import type { IncomingMessage } from 'http';
+import type { IncomingHttpHeaders } from 'node:http';
 import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import type { WebhookRequiredHeaders } from 'svix';
 
+import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
+import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
+import type { TransactionClient } from '@/prisma/internal/prismaNamespace';
 
 import { isAcceptableEmail } from '@/features/auth/utils/email';
 
@@ -35,17 +37,22 @@ interface WebhookEvent {
   type: EmailType;
 }
 
-async function deleteEmailSettings(recipientEmail: string) {
+const DELIVERY_CLAIM_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function deleteEmailSettings(
+  db: TransactionClient,
+  recipientEmail: string,
+): Promise<void> {
   logger.info('Deleting email settings after a bounce or complaint');
 
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: { email: recipientEmail },
     select: { id: true },
   });
 
   if (users.length > 0) {
     for (const user of users) {
-      await prisma.emailSettings.deleteMany({
+      await db.emailSettings.deleteMany({
         where: { userId: user.id },
       });
       logger.info(`Deleted email settings for user ID: ${user.id}`);
@@ -55,9 +62,13 @@ async function deleteEmailSettings(recipientEmail: string) {
   }
 }
 
-async function handleEmailBounce(recipientEmail: string, isValid: boolean) {
+async function handleEmailBounce(
+  db: TransactionClient,
+  recipientEmail: string,
+  isValid: boolean,
+): Promise<void> {
   if (!isValid) {
-    await prisma.blockedEmail.create({
+    await db.blockedEmail.create({
       data: {
         email: recipientEmail,
       },
@@ -65,7 +76,7 @@ async function handleEmailBounce(recipientEmail: string, isValid: boolean) {
     return;
   }
 
-  const last6Emails = await prisma.resendLogs.findMany({
+  const last6Emails = await db.resendLogs.findMany({
     where: {
       email: recipientEmail,
     },
@@ -91,10 +102,81 @@ async function handleEmailBounce(recipientEmail: string, isValid: boolean) {
   const highBounceRatio = bouncedCount / last6Emails.length > 0.5;
 
   if (lastThreeAreBounced || highFailureTrend || allDelays || highBounceRatio) {
-    await deleteEmailSettings(recipientEmail);
+    await deleteEmailSettings(db, recipientEmail);
   } else {
     logger.info('Bounce history did not meet unsubscribe criteria');
   }
+}
+
+function headerValue(
+  headers: IncomingHttpHeaders,
+  name: string,
+): string | undefined {
+  const raw = headers[name];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const trimmed = value?.trim();
+  if (trimmed === undefined || trimmed.length === 0) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+function deliveryEventId(headers: IncomingHttpHeaders): string | undefined {
+  return headerValue(headers, 'svix-id') ?? headerValue(headers, 'webhook-id');
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof PrismaClientKnownRequestError && error.code === 'P2002'
+  );
+}
+
+async function expireOldDeliveryClaims(): Promise<void> {
+  await prisma.resendWebhookDelivery.deleteMany({
+    where: {
+      createdAt: {
+        lt: new Date(Date.now() - DELIVERY_CLAIM_RETENTION_MS),
+      },
+    },
+  });
+}
+
+async function processDeliveryEvent(
+  db: TransactionClient,
+  event: WebhookEvent,
+  eventId: string,
+  normalizedEmail: string,
+): Promise<'claimed' | 'duplicate'> {
+  try {
+    await db.resendWebhookDelivery.create({
+      data: { eventId },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return 'duplicate';
+    }
+    throw error;
+  }
+
+  if (event.type === 'email.bounced') {
+    await handleEmailBounce(
+      db,
+      normalizedEmail,
+      isAcceptableEmail(normalizedEmail),
+    );
+  } else if (event.type === 'email.complained') {
+    await deleteEmailSettings(db, normalizedEmail);
+  }
+
+  await db.resendLogs.create({
+    data: {
+      email: normalizedEmail,
+      subject: event.data.subject,
+      status: event.type,
+    },
+  });
+
+  return 'claimed';
 }
 
 const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -104,40 +186,38 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
     case 'POST': {
       try {
         const payload = (await buffer(req)).toString();
-        const headers = req.headers as IncomingMessage['headers'] &
-          WebhookRequiredHeaders;
+        const verified = webhook.verify(payload, req.headers);
+        if (!verified.ok) {
+          return res.status(verified.status).json({ error: 'Unauthorized' });
+        }
 
-        const event = webhook.verify(payload, headers) as WebhookEvent;
-
+        const event = verified.event as WebhookEvent;
         const recipientEmail = event.data.to[0];
 
         if (!recipientEmail) {
           return res.status(400).json({ error: 'No recipient email found' });
         }
 
+        const eventId = deliveryEventId(req.headers);
+        if (eventId === undefined) {
+          return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        await expireOldDeliveryClaims();
+
         // Convert email to lowercase to ensure consistency
         const normalizedEmail = recipientEmail.toLowerCase();
 
-        if (event.type === 'email.bounced') {
-          await handleEmailBounce(
-            normalizedEmail,
-            isAcceptableEmail(normalizedEmail),
-          );
-        } else if (event.type === 'email.complained') {
-          await deleteEmailSettings(normalizedEmail);
+        const claim = await prisma.$transaction((tx) =>
+          processDeliveryEvent(tx, event, eventId, normalizedEmail),
+        );
+        if (claim === 'duplicate') {
+          return res.status(200).end();
         }
-
-        await prisma.resendLogs.create({
-          data: {
-            email: normalizedEmail,
-            subject: event.data.subject,
-            status: event.type,
-          },
-        });
 
         return res.status(200).end();
       } catch (error) {
-        return res.status(400).send(error);
+        return res.status(500).json(internalErrorBody(error));
       }
     }
     default:

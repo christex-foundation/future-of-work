@@ -29,9 +29,27 @@ Uncaught browser errors and unhandled rejections go to public `POST /api/client-
 
 ## Current data
 
-`prisma/schema.prisma` is the kept-Earn Postgres baseline ([ADR-0032](../adr/0032-baseline-schema-rules.md)). `relationMode = "foreignKeys"`. The migration is `0000_baseline`. Payment and learning tables arrive as additive migrations after this PR. Staging and previews are reset to `0000_baseline` after the FND-09 PRs merge; production starts empty.
+`prisma/schema.prisma` is the kept-Earn Postgres baseline ([ADR-0032](../adr/0032-baseline-schema-rules.md)). `relationMode = "foreignKeys"`. The migrations are `0000_baseline` and `0001_mail_capture_body` (optional `body` and `template` on `resend_logs`). Payment and learning tables arrive as additive migrations after this PR. Staging and previews apply those folders; production starts empty.
 
 `User.privyDid` is required and unique. `Bounties` and `Submission` are the listing and application tables this product will not adapt ([ADR-0010](../adr/0010-build-jobs-module-fresh.md)).
+
+## Current mail
+
+`sendEmail` in `src/features/emails/utils/resend.ts` is the only outbound mail seam. Live send runs only when `APP_ENV` is `production`. Other values log the template name and return captured.
+
+When `MAIL_CAPTURE=true` and `MAIL_CAPTURE_SECRET` is set, the captured body is written to `resend_logs`. Playwright reads it with `GET /api/email/captured?to=`, header `x-mail-capture-secret`. Production cannot enable this. [ADR-0046](../adr/0046-staging-mail-capture.md).
+
+```mermaid
+sequenceDiagram
+  participant App as sendEmail
+  participant DB as resend_logs
+  participant QA as GET /api/email/captured
+  App->>App: APP_ENV is not production
+  App->>DB: status captured, body, subject, to
+  QA->>QA: header matches MAIL_CAPTURE_SECRET
+  QA->>DB: rows for that recipient
+  QA-->>QA: body and hrefs
+```
 
 ## Planned reads and writes
 
@@ -74,6 +92,10 @@ sequenceDiagram
 ```
 
 The step-up cookie is `HttpOnly`, bound to `privyDid` and `sid`, for 8 hours, or 15 minutes for role changes and exports. Logout clears it. Hub CSV import pre-creates the Privy user by email, then the `User` row.
+
+## Offline shell (OFL-00)
+
+The production client registers `/sw.js` after load. Navigations try the network. When that fails, the worker serves the precached `/offline.html` ("You need a connection"). The worker does not cache API responses, Cache-Control private or no-store responses, or Set-Cookie. Lesson download and the `idb-keyval` outbox are later slices ([ADR-0011](../adr/0011-offline-learning-service-worker.md), [ADR-0041](../adr/0041-learning-progress-and-offline-sync.md)).
 
 ## Planned offline learning
 

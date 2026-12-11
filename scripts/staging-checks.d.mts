@@ -75,6 +75,9 @@ export const SMOKE_PATHS: readonly string[];
 export function evaluateSmoke(
   samples: Readonly<Record<string, HttpSample>>,
 ): readonly CheckResult[];
+export function extractHomeImageHref(html: string): string | undefined;
+export function evaluateListing(sample: HttpSample | undefined): CheckResult;
+export function evaluateImage(sample: HttpSample | undefined): CheckResult;
 export const HEADER_PATHS: readonly string[];
 export function evaluateHeaders(
   samples: Readonly<Record<string, HttpSample>>,
