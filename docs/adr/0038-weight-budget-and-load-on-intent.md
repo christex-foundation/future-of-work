@@ -56,7 +56,7 @@ Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Keep a
 
 PostHog, gsap, and public-route motion are no longer eager.
 
-Callers keep `capture`, `identify`, `reset`, `getActiveMatchingSurveys`, `_isIdentified`, and `get_distinct_id` on the object exported from `src/lib/analytics.ts`. Calls before `window` `load` go on a queue. `src/instrumentation-client.ts` starts that queue. After `load`, `src/lib/analytics-client.ts` loads `posthog-js` and flushes. Init options are unchanged. `_isIdentified` and `get_distinct_id` are not queued as PostHog calls. Until the client exists they reflect queued `identify` and `reset`, so `src/store/user.ts` still resets on logout.
+Callers keep `capture`, `identify`, `reset`, `getActiveMatchingSurveys`, `_isIdentified`, and `get_distinct_id` on the object exported from `src/lib/analytics.ts`. Calls before `window` `load` go on a queue. `src/instrumentation-client.ts` starts that queue. After `load`, `analytics.ts` loads `analytics-client-lazy`, which loads `analytics-client`, so `posthog-js` is two hops from eager and not in measured route total. Init options are unchanged. `_isIdentified` and `get_distinct_id` are not queued as PostHog calls. Until the client exists they reflect queued `identify` and `reset`, so `src/store/user.ts` still resets on logout.
 
 gsap is removed. The ST header slide uses CSS in `src/styles/st-globals.css`. The ST image-load observer in `_app` no longer loads gsap. The `until-public-launch` gsap row is gone from `scripts/ci/license-exceptions.txt`.
 
