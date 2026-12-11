@@ -2,7 +2,7 @@ import { Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
@@ -40,20 +40,11 @@ export const DesktopNavbar = ({
   onReferralOpen,
   walletBalance,
 }: Props) => {
-  const { authenticated, ready } = useAuth();
+  const { authenticated } = useAuth();
   const router = useRouter();
 
-  const { user, isLoading } = useUser();
+  const { user } = useUser();
   const { creditBalance } = useCreditBalance();
-
-  const [authUiReady, setAuthUiReady] = useState(() => ready);
-  useEffect(() => {
-    if (!ready) {
-      setAuthUiReady(false);
-      return;
-    }
-    setAuthUiReady(true);
-  }, [ready, authenticated]);
 
   const isDashboardRoute = useMemo(
     () => router.pathname.startsWith('/earn/dashboard'),
@@ -185,14 +176,14 @@ export const DesktopNavbar = ({
         </div>
 
         <div className="flex items-center gap-4 py-1.5">
-          {((!authUiReady && !authenticated) || (isLoading && !user)) && (
+          {authenticated && !user && (
             <div className="flex items-center gap-2">
               <Skeleton className="size-7 rounded-full" />
               <Skeleton className="mr-4 h-3 w-20" />
             </div>
           )}
 
-          {authUiReady && authenticated && (
+          {authenticated && !!user && (
             <div className="ph-no-capture flex items-center gap-2">
               {user?.currentSponsorId && !isDashboardRoute && (
                 <Button
@@ -270,7 +261,7 @@ export const DesktopNavbar = ({
             </div>
           )}
 
-          {authUiReady && !authenticated && (
+          {!authenticated && (
             <div className="ph-no-capture flex items-center gap-2">
               <div className="flex items-center gap-0">
                 {!hideSponsorCTA && (
