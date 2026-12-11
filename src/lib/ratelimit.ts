@@ -34,7 +34,6 @@ export const ogMetadataRateLimiter = createRateLimiter({
   tokens: 60,
   window: '1 m',
   prefix: 'ratelimit:og_metadata',
-  onUnavailable: 'allow',
 });
 
 export const walletPriceRateLimiter = createRateLimiter({
