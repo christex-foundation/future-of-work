@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { loadOgFont, ogMissingListingResponse } from '@/utils/ogHelpers';
+import {
+  loadOgFont,
+  ogMissingListingResponse,
+  ogSafeImageSrc,
+} from '@/utils/ogHelpers';
 
 describe('loadOgFont', () => {
   it('[AC:J12] reads a self-hosted Inter woff (not woff2) for Satori', async () => {
@@ -28,6 +32,26 @@ describe('loadOgFont', () => {
       process.chdir(previous);
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('ogSafeImageSrc', () => {
+  it('[AC:J12] keeps a public https raster and drops SVG, relative, and loopback URLs', () => {
+    const cloudinary =
+      'https://res.cloudinary.com/dgvnuwspr/image/upload/assets/logo/sponsor-logo.png';
+    expect(ogSafeImageSrc(cloudinary)).toBe(cloudinary);
+    expect(ogSafeImageSrc('/assets/dollar.svg')).toBeNull();
+    expect(
+      ogSafeImageSrc('http://localhost:3000/assets/dollar.svg'),
+    ).toBeNull();
+    expect(ogSafeImageSrc('https://127.0.0.1/icon.png')).toBeNull();
+    expect(
+      ogSafeImageSrc('/api/token-icon?url=https://example.com/token.png'),
+    ).toBeNull();
+    expect(
+      ogSafeImageSrc('https://res.cloudinary.com/example/image/upload/x.svg'),
+    ).toBeNull();
+    expect(ogSafeImageSrc(null)).toBeNull();
   });
 });
 

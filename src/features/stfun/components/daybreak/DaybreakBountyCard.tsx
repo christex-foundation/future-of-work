@@ -85,6 +85,7 @@ export function DaybreakBountyCard({
     return (
       <Link
         href={cardHref}
+        aria-label={b.title}
         className={`bounty-card cover ${isProject ? 'project' : 'bounty'}`}
       >
         <span className="plate" aria-hidden="true" />
@@ -131,6 +132,7 @@ export function DaybreakBountyCard({
   return (
     <Link
       href={cardHref}
+      aria-label={b.title}
       className={`bounty-card ${isProject ? 'project' : 'bounty'}`}
     >
       <div className="sc-top">

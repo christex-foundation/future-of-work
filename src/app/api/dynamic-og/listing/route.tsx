@@ -13,8 +13,8 @@ import {
   loadOgFont,
   ogFallbackImageResponse,
   ogMissingListingResponse,
+  ogSafeImageSrc,
 } from '@/utils/ogHelpers';
-import { getURL } from '@/utils/validUrl';
 
 const QUERY_OG_CACHE = 'no-store';
 // Published listing share cards are user-agnostic: listing id in, PNG
@@ -75,23 +75,7 @@ export async function GET(request: Request): Promise<Response> {
         ? formatString(published.title, 100)
         : getParam('title', (x) => formatString(x, 100));
     const type = published !== null ? published.type : getParam('type');
-    const resolveAbsoluteUrl = (url: string | null): string | null => {
-      if (!url) {
-        return null;
-      }
-
-      if (/^https?:\/\//i.test(url)) {
-        return url;
-      }
-
-      if (url.startsWith('/')) {
-        return new URL(url, getURL()).toString();
-      }
-
-      return url;
-    };
-
-    const logo = resolveAbsoluteUrl(
+    const logo = ogSafeImageSrc(
       (published !== null
         ? published.sponsor?.logo
           ? convertToJpegUrl(published.sponsor.logo)
@@ -151,7 +135,7 @@ export async function GET(request: Request): Promise<Response> {
         break;
     }
 
-    const icon = resolveAbsoluteUrl((await getTokenIcon(token)) ?? null);
+    const icon = ogSafeImageSrc((await getTokenIcon(token)) ?? null);
 
     const capitalizedType = type
       ? type?.charAt(0).toUpperCase() + type?.slice(1).toLowerCase()
@@ -176,18 +160,20 @@ export async function GET(request: Request): Promise<Response> {
               justifyContent: 'center',
             }}
           >
-            <img
-              style={{
-                width: '128px',
-                height: '128px',
-                objectFit: 'contain',
-                borderRadius: '12px',
-              }}
-              alt="logo"
-              src={logo as string}
-              width="64px"
-              height="64px"
-            />
+            {logo ? (
+              <img
+                style={{
+                  width: '128px',
+                  height: '128px',
+                  objectFit: 'contain',
+                  borderRadius: '12px',
+                }}
+                alt="logo"
+                src={logo}
+                width="64px"
+                height="64px"
+              />
+            ) : null}
           </div>
           <div
             style={{
@@ -270,7 +256,7 @@ export async function GET(request: Request): Promise<Response> {
                       objectFit: 'contain',
                     }}
                     alt="token"
-                    src={icon as string}
+                    src={icon}
                   />
                 )}
                 {displayReward && (

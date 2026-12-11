@@ -436,6 +436,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       isPrivate: false,
       isActive: true,
       isArchived: false,
+      agentAccess: draft ? 'HUMAN_ONLY' : 'AGENT_ALLOWED',
       isWinnersAnnounced: winners,
       deadline: winners ? PAST_DEADLINE : FUTURE_DEADLINE,
       publishedAt: draft ? null : PUBLISHED_AT,
