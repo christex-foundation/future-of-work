@@ -98,7 +98,7 @@ describe('docs-only', () => {
 });
 
 describe('pr-title', () => {
-  it('accepts Conventional Commits titles used in this repo', () => {
+  it('[AC:H8] accepts Conventional Commits titles used in this repo', () => {
     for (const title of [
       'ci: add aggregate ci job and PR hygiene gates',
       'chore(ci): pin Actions',
@@ -114,7 +114,7 @@ describe('pr-title', () => {
     }
   });
 
-  it('rejects titles that are not Conventional Commits', () => {
+  it('[AC:H8] rejects titles that are not Conventional Commits', () => {
     for (const title of [
       'Fix login',
       'feat:',

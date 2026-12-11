@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { withServerTiming } from '@/lib/server-timing';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ const DATABASE_CHECK_MS = 1_000;
  * 200 when `SELECT 1` returns within {@link DATABASE_CHECK_MS}.
  * 503 when the check fails.
  */
-export async function GET(): Promise<NextResponse> {
+async function getHealthz(): Promise<NextResponse> {
   const headers = { 'Cache-Control': 'no-store' };
   const version = process.env.GIT_SHA ?? 'unknown';
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,4 +43,8 @@ export async function GET(): Promise<NextResponse> {
       clearTimeout(timer);
     }
   }
+}
+
+export async function GET(): Promise<Response> {
+  return withServerTiming(getHealthz)();
 }

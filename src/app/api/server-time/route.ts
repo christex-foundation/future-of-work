@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+import { withServerTiming } from '@/lib/server-timing';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
@@ -10,7 +11,7 @@ if (!PUBLIC_ROUTES.has(SERVER_TIME_PATH)) {
   throw new Error(`${SERVER_TIME_PATH} must stay on the public-route list`);
 }
 
-export async function GET(_request: NextRequest) {
+async function getServerTime(_request: NextRequest): Promise<Response> {
   if (process.env.IS_LOCAL === 'true') {
     try {
       const response = await fetch('https://httpbin.org/get', {
@@ -54,4 +55,8 @@ export async function GET(_request: NextRequest) {
       timezone: process.env.TZ || 'UTC',
     });
   }
+}
+
+export async function GET(request: NextRequest): Promise<Response> {
+  return withServerTiming(getServerTime)(request);
 }
