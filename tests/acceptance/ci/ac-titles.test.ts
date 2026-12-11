@@ -41,6 +41,17 @@ describe('acceptance title grammar', () => {
     expect(AC_ISSUE_BY_ID.S4).toBeUndefined();
   });
 
+  it('ac() accepts an issue-scoped ID to pin a duplicate to one issue', () => {
+    expect(ac('#115/S4')).toBe('[AC:#115/S4]');
+    expect(ac('#120/S7', 'G2')).toBe('[AC:#120/S7][AC:#121/G2]');
+  });
+
+  it('ac() rejects a malformed issue-scoped ID', () => {
+    expect(() => ac('#0/S4')).toThrow(/invalid issue-scoped id/);
+    expect(() => ac('#115/Word')).toThrow(/invalid issue-scoped id/);
+    expect(() => ac('#115/')).toThrow(/invalid issue-scoped id/);
+  });
+
   it('fails when a spec title uses the bare [AC:ID] form', () => {
     const files: string[] = [];
     walk(path.join(repoRoot, 'tests/acceptance/specs'), files);
