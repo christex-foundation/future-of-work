@@ -6,7 +6,7 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate fails or is skipped when it should have run.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` is the only job named `ci`. It uses `if: always()`, needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, `bundle`, `acceptance-regression`, and `diff-coverage`, and it fails if a needed gate failed, was cancelled, or is skipped when it should have run. `acceptance-regression` compares this head's `acceptance-report` artifact (`test-results/report.json`) with the latest green `develop` Acceptance run and fails closed when that baseline is missing. `diff-coverage` requires the threshold in `.github/coverage.yml` of changed executable `src/**` lines to be covered by Vitest V8 coverage. Both skip on docs-only changes.
 
 After this check has landed, David: (a) add the required check named exactly `gates / evaluate` on `protect-main-develop` and on `release/*`; (b) turn `allow_auto_merge` on. Do not add it to the `ci` aggregate. This change does not edit the ruleset.
 
@@ -14,7 +14,7 @@ After this check has landed, David: (a) add the required check named exactly `ga
 
 A pull request from `release/*` into `main` needs only `cto-approved` (the content already passed the path gates on `develop`). `hotfix/*` into `main`, and any other head into `main`, keep the normal path gates.
 
-It fails with `missing label X (paths: ...)` or `missing Part of #N`. Closing keywords (`Closes #N`, `Fixes #N`, `Resolves #N`) also fail. `security-cleared` covers auth, sessions, payments, env, secrets, prisma, `src/pages/api/**`, and the public-route list. `qa-approved` covers `tests/acceptance/**`. `cto-approved` covers `.github/workflows/**`, licence files, and waivers. `deps-approved` covers `package.json` and `pnpm-lock.yaml`. Workflows do not accept `deps-approved`. Off-allowlist licences stay the existing licence check.
+It fails with `missing label X (paths: ...)` or `missing Part of #N`. Closing keywords (`Closes #N`, `Fixes #N`, `Resolves #N`) also fail. `security-cleared` covers auth, sessions, payments, env, secrets, prisma, `src/pages/api/**`, and the public-route list. `qa-approved` covers `tests/acceptance/**`. `cto-approved` covers `.github/workflows/**`, `.github/coverage.yml`, licence files, and waivers. `deps-approved` covers `package.json` and `pnpm-lock.yaml`. Workflows do not accept `deps-approved`. Off-allowlist licences stay the existing licence check.
 
 A present approval label counts only if all of these hold, else it is treated as missing (fail closed):
 

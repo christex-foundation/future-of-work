@@ -409,10 +409,125 @@ jobs:
       - name: Bundle budget
         run: node scripts/check-bundle-budget.mjs
 
-  # Required check. Fails if a gate fails, or if a gate is skipped when it should have run.
+  # Compare this head's Acceptance artifact with the latest green develop
+  # report. Fail closed when the baseline is missing. Docs-only PRs skip.
+  acceptance-regression:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Compare acceptance reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/ci/acceptance-regression.mjs
+
+  # Vitest V8 coverage on lines this head changes under src/**. Threshold
+  # and exempt globs come from .github/coverage.yml. Docs-only PRs skip.
+  diff-coverage:
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      HUSKY: 0
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://postgres:ci@127.0.0.1:5432/ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge-base diff
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          zeros=0000000000000000000000000000000000000000
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            BASE=$(git merge-base "origin/$BASE_REF" HEAD)
+          elif [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "$zeros" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            BASE=$(git merge-base "origin/$BASE_REF" HEAD)
+          else
+            BASE="$BEFORE"
+          fi
+          git diff -U0 "$BASE" HEAD > "$RUNNER_TEMP/pr.diff"
+          if [ -n "$(git diff --name-only "$BASE" HEAD -- src)" ]; then
+            echo "has_src=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_src=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        if: steps.diff.outputs.has_src == 'true'
+      - name: Install
+        if: steps.diff.outputs.has_src == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        if: steps.diff.outputs.has_src == 'true'
+        run: pnpm exec prisma migrate deploy
+      - name: Unit and DB coverage
+        if: steps.diff.outputs.has_src == 'true'
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run \
+            --coverage.enabled \
+            --coverage.provider=v8 \
+            --coverage.reporter=json \
+            --coverage.reportsDirectory=coverage/unit \
+            --coverage.include='src/**'
+          pnpm exec vitest run --config vitest.db.config.ts \
+            --coverage.enabled \
+            --coverage.provider=v8 \
+            --coverage.reporter=json \
+            --coverage.reportsDirectory=coverage/db \
+            --coverage.include='src/**'
+      - name: Diff coverage
+        run: |
+          set -euo pipefail
+          args=(
+            node scripts/ci/diff-coverage.mjs
+            --diff "$RUNNER_TEMP/pr.diff"
+          )
+          if [ "${{ steps.diff.outputs.has_src }}" = "true" ]; then
+            args+=(
+              --coverage coverage/unit/coverage-final.json
+              --coverage coverage/db/coverage-final.json
+            )
+          fi
+          "${args[@]}"
+
+  # Required check. Fails if a gate fails, is cancelled, or is skipped when it should have run.
+  # if: always() so a cancelled workflow still reports this check as failure, not skip.
   ci:
     name: ci
-    if: ${{ always() && !cancelled() }}
+    if: always()
     needs:
       - changes
       - hygiene
@@ -425,8 +540,15 @@ jobs:
       - policy
       - csp
       - bundle
+      - acceptance-regression
+      - diff-coverage
     runs-on: ubuntu-latest
     steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "needed job failed or was cancelled" >&2
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
@@ -446,4 +568,6 @@ jobs:
           POLICY_RESULT: ${{ needs.policy.result }}
           CSP_RESULT: ${{ needs.csp.result }}
           BUNDLE_RESULT: ${{ needs.bundle.result }}
+          ACCEPTANCE_REGRESSION_RESULT: ${{ needs.acceptance-regression.result }}
+          DIFF_COVERAGE_RESULT: ${{ needs.diff-coverage.result }}
         run: node scripts/ci/gates.mjs aggregate

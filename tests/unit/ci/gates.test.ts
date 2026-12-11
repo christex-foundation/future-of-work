@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -223,6 +223,8 @@ describe('aggregate', () => {
     POLICY_RESULT: 'success',
     CSP_RESULT: 'success',
     BUNDLE_RESULT: 'success',
+    ACCEPTANCE_REGRESSION_RESULT: 'success',
+    DIFF_COVERAGE_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -253,6 +255,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -269,6 +273,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(1);
@@ -331,6 +337,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -351,6 +359,8 @@ describe('aggregate', () => {
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -370,6 +380,8 @@ describe('aggregate', () => {
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -428,5 +440,103 @@ describe('aggregate', () => {
 
     expect(docs.stdout).toBe('docs_only=false\n');
     expect(result.status).toBe(1);
+  });
+
+  it('fails when a needed job is cancelled', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      CHECK_RESULT: 'cancelled',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('check is cancelled, required success\n');
+  });
+
+  it('[AC:I300-4] fails the aggregate when acceptance-regression fails', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      ACCEPTANCE_REGRESSION_RESULT: 'failure',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'acceptance-regression is failure, required success\n',
+    );
+  });
+
+  it('[AC:I300-4] fails the aggregate when diff-coverage fails', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      DIFF_COVERAGE_RESULT: 'failure',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('diff-coverage is failure, required success\n');
+  });
+
+  it('[AC:I300-4] passes a docs-only PR that skipped both new gates', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      DOCS_ONLY: 'true',
+      CHECK_RESULT: 'skipped',
+      AUDIT_RESULT: 'skipped',
+      IMAGE_RESULT: 'skipped',
+      GITLEAKS_RESULT: 'skipped',
+      SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(0);
+  });
+});
+
+describe('ci.yml aggregate', () => {
+  const workflowsDir = path.join(repoRoot, '.github/workflows');
+  const ciYml = readFileSync(path.join(workflowsDir, 'ci.yml'), 'utf8');
+  const jobsSection = ciYml.split('\njobs:\n')[1] ?? '';
+  const jobs = [...jobsSection.matchAll(/^ {2}([a-z0-9_-]+):$/gm)].flatMap(
+    (match) => (match[1] === undefined ? [] : [match[1]]),
+  );
+
+  it('is the only workflow job named ci', () => {
+    const namedCi: string[] = [];
+    for (const file of readdirSync(workflowsDir)) {
+      if (!file.endsWith('.yml') && !file.endsWith('.yaml')) continue;
+      const text = readFileSync(path.join(workflowsDir, file), 'utf8');
+      if (/\n {2}ci:\n/.test(text) || /\n {4}name: ci\n/.test(text)) {
+        namedCi.push(file);
+      }
+    }
+    expect(namedCi).toEqual(['ci.yml']);
+    expect(ciYml).toMatch(/\n {2}ci:\n {4}name: ci\n/);
+    expect(jobs.filter((job) => job === 'ci')).toEqual(['ci']);
+  });
+
+  it('runs on always() and fails if a needed job failed or was cancelled', () => {
+    expect(ciYml).toMatch(/\n {4}if: always\(\)\n/);
+    expect(ciYml).not.toContain('!cancelled()');
+    expect(ciYml).toContain("contains(needs.*.result, 'failure')");
+    expect(ciYml).toContain("contains(needs.*.result, 'cancelled')");
+  });
+
+  it('needs every other job in the workflow', () => {
+    const ciBlock = jobsSection.slice(jobsSection.indexOf('\n  ci:\n'));
+    const other = jobs.filter((job) => job !== 'ci');
+    expect(other.length).toBeGreaterThan(0);
+    for (const job of other) {
+      expect(ciBlock).toContain(`- ${job}`);
+    }
+  });
+
+  it('[AC:I300-4] needs acceptance-regression and diff-coverage', () => {
+    const ciBlock = jobsSection.slice(jobsSection.indexOf('\n  ci:\n'));
+    expect(jobs).toContain('acceptance-regression');
+    expect(jobs).toContain('diff-coverage');
+    expect(ciBlock).toContain('- acceptance-regression');
+    expect(ciBlock).toContain('- diff-coverage');
+    expect(ciYml).toContain("needs.changes.outputs.docs_only != 'true'");
   });
 });

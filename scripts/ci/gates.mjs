@@ -88,6 +88,10 @@ const requiredWhen = {
     eventName !== 'schedule' && !onlyDocs,
   bundle: ({ docsOnly: onlyDocs, eventName }) =>
     eventName !== 'schedule' && !onlyDocs,
+  'acceptance-regression': ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
+  'diff-coverage': ({ docsOnly: onlyDocs, eventName }) =>
+    eventName !== 'schedule' && !onlyDocs,
 };
 
 const aggregate = (input) => {
@@ -175,6 +179,8 @@ if (command === 'aggregate') {
     policy: process.env.POLICY_RESULT ?? '',
     csp: process.env.CSP_RESULT ?? '',
     bundle: process.env.BUNDLE_RESULT ?? '',
+    'acceptance-regression': process.env.ACCEPTANCE_REGRESSION_RESULT ?? '',
+    'diff-coverage': process.env.DIFF_COVERAGE_RESULT ?? '',
   });
   if (!result.ok) fail(result.reason);
   process.stdout.write(`${result.reason}\n`);

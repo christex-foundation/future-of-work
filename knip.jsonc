@@ -54,6 +54,8 @@
     // Next.js runtime. App code does not import this name.
     "styled-jsx",
     // Unused leftover. Follow-up: drop the direct dependency.
-    "@floating-ui/dom"
+    "@floating-ui/dom",
+    // Loaded by name when `vitest --coverage.provider=v8` runs in CI.
+    "@vitest/coverage-v8"
   ]
 }
