@@ -21,9 +21,16 @@ vi.mock('@/lib/server/log', () => ({
 }));
 
 import { GET } from '@/app/api/og/get/route';
+import { ogMetadataRateLimiter } from '@/lib/ratelimit';
 
 function ogRequest(headers: HeadersInit): NextRequest {
   return new NextRequest('http://localhost/api/og/get', { headers });
+}
+
+function retryAfterSeconds(response: Response): number {
+  const value = response.headers.get('retry-after');
+  expect(value).toMatch(/^[1-9]\d*$/);
+  return Number(value);
 }
 
 describe('GET /api/og/get rate limit', () => {
@@ -39,16 +46,20 @@ describe('GET /api/og/get rate limit', () => {
     vi.useRealTimers();
   });
 
-  it('[AC:I256-4][AC:I256-5] returns 429 on the 61st request from one client in a minute', async () => {
+  it('[AC:I256-4][AC:I256-5] the 61st request from one client returns 429 with Retry-After', async () => {
     const headers = { 'x-vercel-forwarded-for': '198.51.100.61' };
     const statuses: number[] = [];
+    let limited: Response | undefined;
     for (let attempt = 0; attempt < 61; attempt += 1) {
       const response = await GET(ogRequest(headers));
       statuses.push(response.status);
+      limited = response;
     }
 
-    expect(statuses.slice(0, 60).every((status) => status === 400)).toBe(true);
-    expect(statuses[60]).toBe(429);
+    expect(statuses.slice(0, 60).every((status) => status !== 429)).toBe(true);
+    expect(limited?.status).toBe(429);
+    expect(limited).toBeDefined();
+    expect(limited && retryAfterSeconds(limited)).toBe(60);
   });
 
   it('[AC:I256-4][AC:I256-5] does not change the bucket when x-real-ip is spoofed', async () => {
@@ -78,5 +89,19 @@ describe('GET /api/og/get rate limit', () => {
     }
 
     expect(statuses[60]).toBe(429);
+  });
+
+  it('does not return 400 when the rate-limit store throws', async () => {
+    const spy = vi
+      .spyOn(ogMetadataRateLimiter, 'limit')
+      .mockRejectedValue(new TypeError('fetch failed'));
+    try {
+      const response = await GET(
+        ogRequest({ 'x-vercel-forwarded-for': '198.51.100.70' }),
+      );
+      expect(response.status).toBe(503);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
