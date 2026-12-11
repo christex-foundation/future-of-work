@@ -93,6 +93,15 @@
       ]
     },
     {
+      "source": "/admin/users",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    },
+    {
       "source": "/api/:path*",
       "headers": [
         {

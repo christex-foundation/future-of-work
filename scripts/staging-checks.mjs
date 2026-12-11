@@ -169,6 +169,7 @@ const MATRIX_ROWS = [
   ['NEXT_PUBLIC_PRIVY_APP_ID', 'p', 'rrrr'],
   ['PRIVY_APP_SECRET', 's', 'rrrr'],
   ['PRIVY_VERIFICATION_KEY', 's', 'rrrr'],
+  ['STEP_UP_COOKIE_SECRET', 's', 'rrrr'],
   ['CLOUDINARY_API_KEY', 's', 'rrrr'],
   ['CLOUDINARY_CLOUD_NAME', 'p', 'rrrr'],
   ['CLOUDINARY_API_SECRET', 's', 'rrrr'],
