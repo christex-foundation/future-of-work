@@ -554,13 +554,14 @@ const touchesProcess = (files) => files.some(isProcessPath);
 
 /**
  * Require an Overlaps: section when the PR touches process paths.
- * The section may be a heading or a `Overlaps:` line. Body after the
- * colon, or the next non-empty lines until the next heading, counts.
+ * The section may be a heading or a `Overlaps:` line. The colon is
+ * optional. Body after the colon, or the next non-empty lines until
+ * the next heading, counts. An empty section does not count.
  */
 const hasOverlapsSection = (body) => {
   const lines = body.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
-    const match = /^#{0,3}\s*Overlaps:\s*(.*)$/.exec(lines[i] ?? '');
+    const match = /^#{0,3}\s*Overlaps:?\s*(.*)$/.exec(lines[i] ?? '');
     if (!match) continue;
     if ((match[1] ?? '').trim().length > 0) return true;
     for (let j = i + 1; j < lines.length; j += 1) {
@@ -573,6 +574,26 @@ const hasOverlapsSection = (body) => {
   return false;
 };
 
+/**
+ * GitHub pull file names: `filename` is the new path. A rename out of
+ * a process path only appears in `previous_filename`.
+ */
+const processPathNames = (file) => {
+  if (typeof file === 'string' && file.length > 0) return [file];
+  if (!file || typeof file !== 'object') return [];
+  const names = [];
+  for (const key of ['filename', 'previous_filename']) {
+    const value = file[key];
+    if (typeof value === 'string' && value.length > 0) names.push(value);
+  }
+  return names;
+};
+
+const flattenProcessFiles = (files) => {
+  if (!Array.isArray(files)) return [];
+  return files.flatMap(processPathNames);
+};
+
 const parseProcessPrs = () => {
   if (process.env.PROCESS_OPEN_PRS !== undefined) {
     try {
@@ -580,7 +601,12 @@ const parseProcessPrs = () => {
       if (!Array.isArray(parsed)) {
         fail('process PRs: PROCESS_OPEN_PRS must be an array');
       }
-      return parsed.filter((pr) => pr && pr.draft !== true);
+      return parsed
+        .filter((pr) => pr && pr.draft !== true)
+        .map((pr) => ({
+          number: pr.number,
+          files: flattenProcessFiles(pr.files ?? []),
+        }));
     } catch (error) {
       if (error && typeof error === 'object' && 'message' in error) {
         fail(`process PRs: ${String(error.message)}`);
@@ -639,11 +665,7 @@ const parseProcessPrs = () => {
     }
     return {
       number,
-      files: files
-        .map((file) =>
-          file && typeof file === 'object' ? file.filename : null,
-        )
-        .filter((name) => typeof name === 'string' && name.length > 0),
+      files: flattenProcessFiles(files),
     };
   });
 };

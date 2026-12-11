@@ -1411,6 +1411,34 @@ describe('process overlaps and exclusive PR', () => {
     expect(result.stderr).toBe('');
   });
 
+  it('passes a process-path PR with ## Overlaps heading and no colon', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278\n\n## Overlaps\n\n#302, #303 (folded).\n',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('fails an empty Overlaps section with or without a colon', () => {
+    for (const heading of ['## Overlaps', '## Overlaps:', 'Overlaps:']) {
+      const result = runRepo({
+        CHANGED_FILES: '.github/workflows/ci.yml\n',
+        PR_LABELS: 'cto-approved',
+        PR_BODY: `Part of #278\n\n${heading}\n\n## Scope\n\nEvaluator.\n`,
+        BASE_REF: 'develop',
+        HEAD_SHA: SHA,
+        PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('missing Overlaps: section');
+    }
+  });
+
   it('fails when another open non-draft PR touches process paths', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/ci.yml\n',
@@ -1422,6 +1450,33 @@ describe('process overlaps and exclusive PR', () => {
       PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
       PROCESS_OPEN_PRS: JSON.stringify([
         { number: 286, files: ['.github/workflows/ci.yml'] },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'process PR in flight: #286 (paths: .github/workflows/ci.yml)',
+    );
+  });
+
+  it('counts a rename out of a process path as still in flight', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_NUMBER: '308',
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      PROCESS_OPEN_PRS: JSON.stringify([
+        {
+          number: 286,
+          files: [
+            {
+              filename: 'docs/moved.yml',
+              previous_filename: '.github/workflows/ci.yml',
+            },
+          ],
+        },
       ]),
     });
     expect(result.status).toBe(1);
@@ -1600,6 +1655,7 @@ describe('workflow', () => {
       'unlabeled',
       'edited',
       'reopened',
+      'ready_for_review',
     ]) {
       expect(yml).toContain(event);
     }
@@ -1639,7 +1695,6 @@ describe('workflow', () => {
     expect(yml).not.toContain('npm ');
     expect(yml).not.toContain('actions/setup');
     expect(yml).not.toContain('secrets.');
-    expect(yml).not.toContain('ready_for_review');
     expect(
       existsSync(path.join(repoRoot, '.github/workflows/gates-invalidate.yml')),
     ).toBe(false);
