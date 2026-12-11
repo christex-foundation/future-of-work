@@ -97,9 +97,15 @@ const parseGatesYml = (text) => {
       throw new Error(`gates.yml: unexpected line: ${trimmed}`);
     }
     if (mode !== 'gates') throw new Error('gates.yml: missing gates key');
-    if (trimmed === '- paths:') {
-      current = { paths: [], labels: [] };
+    if (trimmed === '- paths:' || trimmed === '- bases:') {
+      current = { paths: [], labels: [], bases: [], basesSet: false };
       gates.push(current);
+      section = trimmed === '- paths:' ? 'paths' : 'bases';
+      if (section === 'bases') current.basesSet = true;
+      continue;
+    }
+    if (trimmed === 'paths:') {
+      if (!current) throw new Error('gates.yml: paths before gate');
       section = 'paths';
       continue;
     }
@@ -108,9 +114,15 @@ const parseGatesYml = (text) => {
       section = 'labels';
       continue;
     }
+    if (trimmed === 'bases:') {
+      if (!current) throw new Error('gates.yml: bases before gate');
+      current.basesSet = true;
+      section = 'bases';
+      continue;
+    }
     if (
       trimmed.startsWith('- ') &&
-      (section === 'paths' || section === 'labels')
+      (section === 'paths' || section === 'labels' || section === 'bases')
     ) {
       const value = unquote(trimmed.slice(2).trim());
       if (!value) throw new Error('gates.yml: empty list item');
@@ -126,8 +138,28 @@ const parseGatesYml = (text) => {
       throw new Error('gates.yml: gate missing paths');
     if (gate.labels.length === 0)
       throw new Error('gates.yml: gate missing labels');
+    if (gate.basesSet && gate.bases.length === 0)
+      throw new Error('gates.yml: empty bases');
   }
   return { gates, actors };
+};
+
+const gateOnBase = (gate, baseRef) =>
+  gate.bases.length === 0 || gate.bases.includes(baseRef);
+
+const gateMatchedFiles = (gate, files) => {
+  if (gate.paths.includes('**')) {
+    return files.length > 0 ? [...files].sort() : ['**'];
+  }
+  return files
+    .filter((file) => gate.paths.some((glob) => matchGlob(file, glob)))
+    .sort();
+};
+
+const gateApplies = (gate, files, baseRef) => {
+  if (!gateOnBase(gate, baseRef)) return false;
+  if (gate.paths.includes('**')) return true;
+  return files.some((file) => gate.paths.some((glob) => matchGlob(file, glob)));
 };
 
 const readPaths = () => {
@@ -147,7 +179,7 @@ const parseLabels = (value) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-const evaluate = ({ files, labels, body, gates }) => {
+const evaluate = ({ files, labels, body, gates, baseRef }) => {
   const failures = [];
   if (!PART_OF_RE.test(body)) {
     failures.push({ kind: 'missing-part-of' });
@@ -158,10 +190,8 @@ const evaluate = ({ files, labels, body, gates }) => {
   }
   const labelSet = new Set(labels);
   for (const gate of gates) {
-    const matched = files
-      .filter((file) => gate.paths.some((glob) => matchGlob(file, glob)))
-      .sort();
-    if (matched.length === 0) continue;
+    if (!gateApplies(gate, files, baseRef)) continue;
+    const matched = gateMatchedFiles(gate, files);
     if (!gate.labels.some((name) => labelSet.has(name))) {
       failures.push({
         kind: 'missing-label',
@@ -181,6 +211,7 @@ const formatFailure = (failure) => {
   if (failure.kind === 'missing-label') {
     return `missing label ${failure.labels.join(' or ')} (paths: ${failure.paths.join(', ')})`;
   }
+  if (failure.kind === 'release-ancestry') return failure.reason;
   const given = failure.sha ? ` (given at ${failure.sha})` : '';
   return `missing label ${failure.label}${given}: ${failure.reason}. ${REVALIDATE}`;
 };
@@ -405,16 +436,6 @@ const loadTimeline = () => {
   }
 };
 
-/**
- * `release/*` → `main` already passed path gates on develop.
- * Only `cto-approved` is the remaining sign-off. `hotfix/*` and any
- * other head into `main` keep the normal path gates (fail safe).
- */
-const isReleaseToMain = (baseRef, headRef) =>
-  baseRef === 'main' &&
-  headRef.startsWith('release/') &&
-  headRef.length > 'release/'.length;
-
 const emitFailures = (failures) => {
   if (failures.length === 0) return;
   const lines = failures.map((failure) => formatFailure(failure));
@@ -426,11 +447,11 @@ const emitFailures = (failures) => {
   process.exit(1);
 };
 
-const bindPresent = ({ config, files, labels, failures }) => {
+const bindPresent = ({ config, files, labels, failures, baseRef }) => {
   const labelSet = new Set(labels);
   const needsBind = config.gates.some(
     (gate) =>
-      files.some((file) => gate.paths.some((glob) => matchGlob(file, glob))) &&
+      gateApplies(gate, files, baseRef) &&
       gate.labels.some((name) => labelSet.has(name)),
   );
   if (!needsBind) return;
@@ -439,10 +460,7 @@ const bindPresent = ({ config, files, labels, failures }) => {
   const base = process.env.BASE_SHA ?? '';
   const head = process.env.HEAD_SHA ?? '';
   for (const gate of config.gates) {
-    const matched = files.filter((file) =>
-      gate.paths.some((glob) => matchGlob(file, glob)),
-    );
-    if (matched.length === 0) continue;
+    if (!gateApplies(gate, files, baseRef)) continue;
     for (const name of gate.labels) {
       if (!labelSet.has(name)) continue;
       const bound = bindLabel({
@@ -459,6 +477,35 @@ const bindPresent = ({ config, files, labels, failures }) => {
   }
 };
 
+/**
+ * `release/*` → `main` may skip path gates only when HEAD is already
+ * on `origin/develop`. Fetch or check errors fail closed.
+ */
+const isReleaseToMain = (baseRef, headRef) =>
+  baseRef === 'main' &&
+  headRef.startsWith('release/') &&
+  headRef.length > 'release/'.length;
+
+const RELEASE_FETCH_FAIL = 'release ancestry: fetch origin/develop failed';
+const RELEASE_NOT_ANCESTOR =
+  'release ancestry: HEAD is not an ancestor of origin/develop';
+const RELEASE_CHECK_FAIL = 'release ancestry: check failed';
+
+const checkReleaseAncestry = (cwd, headSha) => {
+  if (!headSha) return { ok: false, reason: RELEASE_CHECK_FAIL };
+  const fetched = gitRun(cwd, ['fetch', '--no-tags', 'origin', 'develop']);
+  if (fetched.status !== 0) return { ok: false, reason: RELEASE_FETCH_FAIL };
+  const check = gitRun(cwd, [
+    'merge-base',
+    '--is-ancestor',
+    headSha,
+    'origin/develop',
+  ]);
+  if (check.status === 0) return { ok: true };
+  if (check.status === 1) return { ok: false, reason: RELEASE_NOT_ANCESTOR };
+  return { ok: false, reason: RELEASE_CHECK_FAIL };
+};
+
 const runCheck = (config) => {
   const files = readPaths();
   const labels = parseLabels(process.env.PR_LABELS);
@@ -466,11 +513,19 @@ const runCheck = (config) => {
   const baseRef = process.env.BASE_REF ?? '';
   const headRef = process.env.HEAD_REF ?? '';
   if (isReleaseToMain(baseRef, headRef)) {
+    const cwd = path.resolve(argValue('--repo', '.'));
+    const head = process.env.HEAD_SHA ?? '';
+    const ancestry = checkReleaseAncestry(cwd, head);
+    if (!ancestry.ok) {
+      emitFailures([{ kind: 'release-ancestry', reason: ancestry.reason }]);
+      return;
+    }
     const failures = evaluate({
       files: [],
       labels,
       body,
       gates: config.gates,
+      baseRef,
     });
     if (!labels.includes('cto-approved')) {
       failures.push({
@@ -483,13 +538,14 @@ const runCheck = (config) => {
         name: 'cto-approved',
         timeline: loadTimeline(),
         allow: config.actors['cto-approved'] ?? [],
-        cwd: path.resolve(argValue('--repo', '.')),
+        cwd,
         base: process.env.BASE_SHA ?? '',
-        head: process.env.HEAD_SHA ?? '',
+        head,
         globs: ['**'],
       });
       if (bound) failures.push(bound);
     }
+    bindPresent({ config, files: [], labels, failures, baseRef });
     emitFailures(failures);
     return;
   }
@@ -498,8 +554,9 @@ const runCheck = (config) => {
     labels,
     body,
     gates: config.gates,
+    baseRef,
   });
-  bindPresent({ config, files, labels, failures });
+  bindPresent({ config, files, labels, failures, baseRef });
   emitFailures(failures);
 };
 
