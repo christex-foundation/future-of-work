@@ -17,6 +17,7 @@ import { useUser } from '@/store/user';
 import { isEditingAtom } from '../../atoms';
 import { DEADLINE_FORMAT } from '../../constants';
 import { useListingForm } from '../../hooks';
+import { omitUndefined } from '../../utils/omit-undefined';
 
 const deadlineOptions = [
   { label: '1 Week', value: 7 },
@@ -98,8 +99,10 @@ export function Deadline() {
                 }}
                 use12HourFormat
                 hideSeconds
-                max={maxDeadline ? maxDeadline : undefined}
-                min={minDeadline ? minDeadline : undefined}
+                {...omitUndefined({
+                  max: maxDeadline ? maxDeadline : undefined,
+                  min: minDeadline ? minDeadline : undefined,
+                })}
                 classNames={{
                   trigger: 'border-0 bg-transparent',
                 }}

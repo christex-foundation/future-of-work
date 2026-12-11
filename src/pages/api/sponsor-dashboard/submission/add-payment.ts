@@ -152,7 +152,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       recipientPublicKey: user.walletAddress!,
       expectedAmount: paymentDetail.amount,
       tokenMint: dbToken,
-      tokenPriceUSD,
+      ...(tokenPriceUSD !== undefined ? { tokenPriceUSD } : {}),
     });
 
     if (!validationResult.isValid) {

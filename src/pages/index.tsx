@@ -1,9 +1,10 @@
 import type { GetServerSideProps } from 'next';
 
-import { ASSET_URL } from '@/constants/ASSET_URL';
+import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
@@ -19,7 +20,7 @@ export default function Home({ bounties }: HomeProps) {
         title="Future of Work | Where good work meets fair pay"
         description="A calm, open marketplace connecting talent who want to earn with companies who need work done — fast, transparent, and paid in USDC."
         canonical="https://future-of-work-lovat.vercel.app/"
-        og={`${ASSET_URL}/st/og/og-home.png`}
+        og={DEFAULT_OG_IMAGE}
       />
       <DaybreakLanding bounties={bounties} />
     </>
@@ -76,7 +77,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
         )
       : null;
     const reward = b.rewardAmount ?? b.usdValue ?? null;
-    return {
+    return omitUndefined({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
@@ -87,7 +88,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
       token: b.token ?? 'USDC',
       tags,
       daysLeft,
-    };
+    });
   });
 
   return { props: { bounties } };

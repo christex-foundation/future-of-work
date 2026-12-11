@@ -39,6 +39,7 @@ import { getListingIcon } from '@/features/listings/utils/getListingIcon';
 import { isEditingAtom } from '../../atoms';
 import { useListingForm } from '../../hooks';
 import { slugCheckQuery } from '../../queries/slug-check';
+import { omitUndefined } from '../../utils/omit-undefined';
 import { calculateTotalRewardsForPodium } from '../../utils/rewards';
 import { getSuggestions } from '../../utils/suggestions';
 
@@ -90,11 +91,13 @@ export function TitleAndType() {
   }, [slugifiedTitle, isEditing, isTitleDirty]);
 
   const slugCheckQueryResult = useMemo(() => {
-    return slugCheckQuery({
-      slug: slugifiedTitle,
-      check: false,
-      id: listingId || undefined,
-    });
+    return slugCheckQuery(
+      omitUndefined({
+        slug: slugifiedTitle,
+        check: false,
+        id: listingId || undefined,
+      }),
+    );
   }, [slugifiedTitle, listingId]);
   const { data: generatedSlugValidated } = useQuery({
     ...slugCheckQueryResult,

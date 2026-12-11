@@ -8,13 +8,13 @@ import { TokenLabel } from './TokenLabel';
 
 interface TokenNumberInputProps
   extends Omit<React.ComponentProps<typeof Input>, 'onChange' | 'value'> {
-  value?: number | null;
+  value?: number | null | undefined;
   min?: number;
   max?: number;
-  onChange?: (value: number | null) => void;
-  onBlur?: React.FocusEventHandler<HTMLInputElement>;
-  symbol?: string;
-  disabled?: boolean;
+  onChange?: ((value: number | null) => void) | undefined;
+  onBlur?: React.FocusEventHandler<HTMLInputElement> | undefined;
+  symbol?: string | undefined;
+  disabled?: boolean | undefined;
   className?: string;
   name?: string;
   placeholder?: string;
