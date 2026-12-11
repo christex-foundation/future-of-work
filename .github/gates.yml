@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+#
+# Path globs to labels. Any listed label satisfies that gate.
+# Follow-up: mirror this list into CODEOWNERS after #267 merges.
+# Off-allowlist npm licences are the existing licence check, not this file.
+#
+# actors: GitHub logins whose labeled events count. Observed labeled events
+# on #267, #250, #246, and #286 (and every other recent PR with these labels)
+# were all added by davxdo. One shared account cannot tell SE / QA / CTO /
+# tech-lead roles apart. The CTO accepts this for now. The SE's
+# "Security review: CLEAR at <sha>" comment is the audit trail.
+
+gates:
+  - paths:
+      - src/sldtp/auth/**
+      - src/sldtp/platform/**
+      - src/features/auth/**
+      - src/features/emails/**
+      - src/app/api/wallet/**
+      - src/features/wallet/**
+      - src/pages/api/**
+      - src/features/sponsor-dashboard/utils/paymentRecord.ts
+      - src/features/sponsor-dashboard/utils/paymentRPCValidation.ts
+      - src/features/sponsor-dashboard/components/Submissions/PayoutButton.tsx
+      - src/features/sponsor-dashboard/components/Submissions/PayoutSection.tsx
+      - src/features/sponsor-dashboard/components/Submissions/WalletConnectionBadge.tsx
+      - src/features/sponsor-dashboard/components/Modals/VerifyPayment.tsx
+      - src/features/listing-builder/components/Form/Rewards/PaymentType.tsx
+      - src/context/SolanaWallet.tsx
+      - src/utils/payout-date.ts
+      - src/utils/solanaTransactionHelpers.ts
+      - src/lib/post-launch-feature.ts
+      - .env.example
+      - src/lib/env.ts
+      - src/lib/flags.ts
+      - src/lib/security-headers.ts
+      - src/lib/ratelimit.ts
+      - src/lib/memory-rate-limit.ts
+      - src/lib/rateLimiterService.ts
+      - src/lib/rate-limit-unavailable.ts
+      - src/lib/image-upload/security/**
+      - src/lib/server/**
+      - src/proxy.ts
+      - scripts/csp-hashes.mjs
+      - scripts/check-cache-headers.mjs
+      - prisma/**
+      - .sldtp/**
+      - next.config.ts
+    labels:
+      - security-cleared
+  - paths:
+      - tests/acceptance/**
+    labels:
+      - qa-approved
+  - paths:
+      - .github/workflows/**
+      - .github/gates.yml
+      - LICENSE
+      - scripts/ci/license-exceptions.txt
+      - scripts/ci/license-texts/**
+      - scripts/ci/pr-gates.mjs
+      - mise.toml
+    labels:
+      - cto-approved
+  - paths:
+      - package.json
+      - pnpm-lock.yaml
+    labels:
+      - deps-approved
+
+actors:
+  security-cleared:
+    - davxdo
+  qa-approved:
+    - davxdo
+  cto-approved:
+    # TODO: CTO GitHub login not observed on a cto-approved labeled event
+    - davxdo
+  deps-approved:
+    - davxdo
