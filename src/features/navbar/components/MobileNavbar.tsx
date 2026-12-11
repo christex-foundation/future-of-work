@@ -121,7 +121,7 @@ export const MobileNavbar = ({
               </div>
             )}
           </div>
-          {ready && !authenticated && (
+          {!authenticated && (
             <Button
               variant="ghost"
               className="ph-no-capture mr-2 text-base font-medium text-[#221A14] hover:bg-[#221A14]/5 hover:text-[#221A14]"
