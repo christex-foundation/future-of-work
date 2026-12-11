@@ -6,7 +6,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isAcId, parseAcIds, tickableAcIds } from './parse-ac.ts';
+import {
+  acKey,
+  isAcId,
+  parseAcRefs,
+  parseUnscopedAcIds,
+  tickableAcRefs,
+} from './parse-ac.ts';
 
 export const FOW_BOARD_LABEL = 'fow-board';
 export const DEVELOP_ACCEPTANCE_ARTIFACT = 'develop-acceptance-report';
@@ -130,33 +136,58 @@ export const parseJunit = (xml: string): readonly TestCaseResult[] => {
   return cases;
 };
 
+export type MergedResults = {
+  readonly statuses: ReadonlyMap<string, IdStatus>;
+  readonly unscoped: readonly string[];
+};
+
+const collectUnscoped = (
+  tests: readonly TestCaseResult[],
+  seen: Set<string>,
+  out: string[],
+): void => {
+  for (const test of tests) {
+    for (const id of parseUnscopedAcIds(test.title)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
+};
+
 /**
- * Acceptance JUnit may tick (all tickable tests for an ID passed).
- * ci JUnit may only fail an ID (untick). Untested IDs stay untested.
+ * Acceptance JUnit may tick (all tickable tests for an `(issue, ID)` passed).
+ * ci JUnit may only fail a scoped ref (untick). Bare `[AC:ID]` titles are
+ * collected as {@link MergedResults.unscoped} and never tick.
  */
 export const mergeResults = (input: {
   readonly acceptance: readonly TestCaseResult[];
   readonly ci: readonly TestCaseResult[];
-}): ReadonlyMap<string, IdStatus> => {
+}): MergedResults => {
   const failed = new Set<string>();
   const acceptancePassed = new Set<string>();
   for (const test of input.acceptance) {
-    for (const id of tickableAcIds(test.title)) {
-      if (test.passed) acceptancePassed.add(id);
-      else failed.add(id);
+    for (const ref of tickableAcRefs(test.title)) {
+      const key = acKey(ref.issue, ref.id);
+      if (test.passed) acceptancePassed.add(key);
+      else failed.add(key);
     }
   }
   for (const test of input.ci) {
-    for (const id of parseAcIds(test.title)) {
-      if (!test.passed) failed.add(id);
+    for (const ref of parseAcRefs(test.title)) {
+      if (!test.passed) failed.add(acKey(ref.issue, ref.id));
     }
   }
   const statuses = new Map<string, IdStatus>();
-  for (const id of failed) statuses.set(id, 'fail');
-  for (const id of acceptancePassed) {
-    if (!statuses.has(id)) statuses.set(id, 'pass');
+  for (const key of failed) statuses.set(key, 'fail');
+  for (const key of acceptancePassed) {
+    if (!statuses.has(key)) statuses.set(key, 'pass');
   }
-  return statuses;
+  const unscoped: string[] = [];
+  const seen = new Set<string>();
+  collectUnscoped(input.acceptance, seen, unscoped);
+  collectUnscoped(input.ci, seen, unscoped);
+  return { statuses, unscoped };
 };
 
 export const parseCheckboxes = (body: string): readonly Checkbox[] => {
@@ -241,7 +272,10 @@ export const requireAcceptanceReport = (
   }
 };
 
-export const formatDryRun = (plans: readonly IssuePlan[]): string => {
+export const formatDryRun = (
+  plans: readonly IssuePlan[],
+  unscoped: readonly string[] = [],
+): string => {
   const changes = plans
     .filter(
       (plan) =>
@@ -255,7 +289,11 @@ export const formatDryRun = (plans: readonly IssuePlan[]): string => {
       failingIds: plan.failingIds,
       unknownChildren: plan.unknownChildren,
     }));
-  return `${JSON.stringify(changes)}\n`;
+  return `${JSON.stringify({
+    changes,
+    unscoped,
+    ...(unscoped.length > 0 ? { note: 'unscoped results, ignored' } : {}),
+  })}\n`;
 };
 
 const applyMarks = (
@@ -400,39 +438,63 @@ const fetchDevelopHead = (): string => {
   return head;
 };
 
+/**
+ * Resolves a rollup child to the `(issue, ID)` key it names.
+ * Same-issue copy first; otherwise the unique copy on this board.
+ * Missing or duplicate copies are not a key.
+ */
+const resolveChildKey = (
+  parentIssue: number,
+  childId: string,
+  idsOnIssue: ReadonlyMap<number, ReadonlySet<string>>,
+  issuesById: ReadonlyMap<string, readonly number[]>,
+): string | undefined => {
+  if (idsOnIssue.get(parentIssue)?.has(childId) === true) {
+    return acKey(parentIssue, childId);
+  }
+  const copies = issuesById.get(childId) ?? [];
+  const only = copies.length === 1 ? copies[0] : undefined;
+  if (only === undefined) return undefined;
+  return acKey(only, childId);
+};
+
 export const planIssues = (
   issues: readonly IssueSnapshot[],
   statuses: ReadonlyMap<string, IdStatus>,
   tickSha = '',
 ): readonly IssuePlan[] => {
   const board = issues.filter(isTickableIssue);
-  const allIds = new Set<string>();
+  const idsOnIssue = new Map<number, Set<string>>();
+  const issuesById = new Map<string, number[]>();
+  const currentChecked = new Map<string, boolean>();
   for (const issue of board) {
-    for (const box of parseCheckboxes(issue.body)) allIds.add(box.id);
+    const ids = new Set<string>();
+    for (const box of parseCheckboxes(issue.body)) {
+      const key = acKey(issue.number, box.id);
+      currentChecked.set(key, box.checked);
+      ids.add(box.id);
+      const copies = issuesById.get(box.id) ?? [];
+      copies.push(issue.number);
+      issuesById.set(box.id, copies);
+    }
+    idsOnIssue.set(issue.number, ids);
   }
 
   const desired = new Map<string, boolean>();
-  const unknown = new Set<string>();
-  const currentAllTicked = new Map<string, boolean>();
   for (const issue of board) {
     for (const box of parseCheckboxes(issue.body)) {
-      if (box.kind === 'rollup') continue;
-      const prev = currentAllTicked.get(box.id);
-      currentAllTicked.set(
-        box.id,
-        prev === undefined ? box.checked : prev && box.checked,
-      );
-      if (box.kind === 'manual') continue;
-      const status = statuses.get(box.id) ?? 'untested';
+      if (box.kind === 'rollup' || box.kind === 'manual') continue;
+      const key = acKey(issue.number, box.id);
+      const status = statuses.get(key) ?? 'untested';
       if (status === 'untested') continue;
-      desired.set(box.id, status === 'pass');
+      desired.set(key, status === 'pass');
     }
   }
 
-  const isTicked = (id: string): boolean => {
-    const fromResult = desired.get(id);
+  const isTicked = (key: string): boolean => {
+    const fromResult = desired.get(key);
     if (fromResult !== undefined) return fromResult;
-    return currentAllTicked.get(id) === true;
+    return currentChecked.get(key) === true;
   };
 
   let changed = true;
@@ -443,12 +505,20 @@ export const planIssues = (
     for (const issue of board) {
       for (const box of parseCheckboxes(issue.body)) {
         if (box.kind !== 'rollup') continue;
-        const missing = box.children.filter((id) => !allIds.has(id));
-        for (const id of missing) unknown.add(id);
+        const childKeys = box.children.map((id) =>
+          resolveChildKey(issue.number, id, idsOnIssue, issuesById),
+        );
+        const missing = box.children.filter(
+          (id, index) =>
+            childKeys[index] === undefined &&
+            (issuesById.get(id) ?? []).length === 0,
+        );
         const next =
-          missing.length === 0 && box.children.every((id) => isTicked(id));
-        if (desired.get(box.id) !== next) {
-          desired.set(box.id, next);
+          missing.length === 0 &&
+          childKeys.every((key) => key !== undefined && isTicked(key));
+        const key = acKey(issue.number, box.id);
+        if (desired.get(key) !== next) {
+          desired.set(key, next);
           changed = true;
         }
       }
@@ -473,14 +543,16 @@ export const planIssues = (
       ...new Set(
         boxes.flatMap((box) =>
           box.kind === 'rollup'
-            ? box.children.filter((id) => !allIds.has(id))
+            ? box.children.filter(
+                (id) => (issuesById.get(id) ?? []).length === 0,
+              )
             : [],
         ),
       ),
     ];
     const edits = new Map<string, boolean>();
     for (const box of boxes) {
-      const next = desired.get(box.id);
+      const next = desired.get(acKey(issue.number, box.id));
       if (next !== undefined && next !== box.checked) {
         edits.set(box.id, next);
       }
@@ -491,17 +563,22 @@ export const planIssues = (
         ? applyTickShaMarker(marked, tickSha)
         : marked;
     const allTicked = boxes.every(
-      (box) => (desired.get(box.id) ?? box.checked) === true,
+      (box) =>
+        (desired.get(acKey(issue.number, box.id)) ?? box.checked) === true,
     );
     const failingIds = boxes
-      .filter((box) => box.kind !== 'manual' && statuses.get(box.id) === 'fail')
+      .filter(
+        (box) =>
+          box.kind !== 'manual' &&
+          statuses.get(acKey(issue.number, box.id)) === 'fail',
+      )
       .map((box) => box.id);
     const failedTickedIds = boxes
       .filter(
         (box) =>
           box.kind !== 'manual' &&
           box.checked &&
-          statuses.get(box.id) === 'fail',
+          statuses.get(acKey(issue.number, box.id)) === 'fail',
       )
       .map((box) => box.id);
     let nextState: 'open' | 'closed' = issue.state;
@@ -819,7 +896,7 @@ const main = async (): Promise<void> => {
   requireAcceptanceReport(
     readReportJson(path.join(acceptanceDir, 'report.json')),
   );
-  const statuses = mergeResults({
+  const merged = mergeResults({
     acceptance: acceptanceCases,
     ci: collectXml(ciDir).flatMap(parseJunit),
   });
@@ -836,9 +913,9 @@ const main = async (): Promise<void> => {
     process.stdout.write(`tick skip=${stale.reason} sha=${tickSha}\n`);
     return;
   }
-  const plans = planIssues(issues, statuses, tickSha);
+  const plans = planIssues(issues, merged.statuses, tickSha);
   if (dryRun) {
-    process.stdout.write(formatDryRun(plans));
+    process.stdout.write(formatDryRun(plans, merged.unscoped));
     return;
   }
   const applied = await applyPlans(store, plans);

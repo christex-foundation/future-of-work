@@ -5,21 +5,21 @@ Playwright on Chromium. This is the project's single acceptance suite. It lives 
 
 ## Criterion IDs
 
-Every test title carries the board IDs it proves, in the form `[AC:<ID>]`. IDs are exactly the `id` column on the board (exit-bar `H11`, `S6`, `P14`; local `I242-1`, `I236-8`, `OFL-01a`). CI later parses the JSON and JUnit reporters (full titles) to tick those boxes.
+Every test title carries the board boxes it proves, in the form `[AC:#<issue>/<ID>]`. IDs are exactly the `id` column on the board (exit-bar `H11`, `S6`, `P14`; local `I242-1`, `I236-8`, `OFL-01a`). Identity is the pair (issue number, ID): `S4` on #114 is not `S4` on #115. CI later parses the JSON and JUnit reporters (full titles) to tick those boxes. Bare `[AC:ID]` titles are unscoped and ignored.
 
 ```ts
-test('[AC:G2][AC:S7] security headers are present on every page', ...)
+test('[AC:#121/G2][AC:#120/S7] security headers are present on every page', ...)
 ```
 
-A test that covers several criteria concatenates markers: `[AC:G2][AC:S7]`. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme and no separate criteria map file.
+Build titles with `ac()` / `journey()` from `support/ac.ts`. A test that covers several criteria concatenates markers. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme.
 
 ## Quarantine
 
 A test title may include `[quarantine #<issue>]`, where `<issue>` is the GitHub issue that tracks why the test is quarantined. Build it with `quarantine(issue)` from `support/ac.ts`.
 
-The test still runs. JSON and JUnit keep the full title, including the marker and every `[AC:ID]`.
+The test still runs. JSON and JUnit keep the full title, including the marker and every `[AC:#N/ID]`.
 
-The ticking job must not tick any `[AC:ID]` on a title that also carries `[quarantine #<issue>]`, even when the test passed. A skipped or failed quarantined test also does not tick those IDs.
+The ticking job must not tick any `[AC:#N/ID]` on a title that also carries `[quarantine #<issue>]`, even when the test passed. A skipped or failed quarantined test also does not tick those IDs.
 
 A `[quarantine]` marker with no positive issue number fails the run. The Playwright quarantine reporter and `tests/acceptance/ci/quarantine.test.ts` both check this. Retries stay at 0 in Playwright and Vitest. A flaky test is not retried until it passes.
 
@@ -69,7 +69,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 - `specs/security-headers.spec.ts` is S7, P12 and G2 on a page, an API route and a static asset.
 - Other `specs/*.spec.ts` files cover exit-bar rows that are observable on the deployed host or in this repository (S5, S6, P1–P5, P8, P9, P14, P15, H1–H5, H9, H11, H14, A1, A6, A7, A11, G9, OFL-01a/b, I241-3, I255, I256).
 - `ci/*.test.ts` is the non-browser project. It reads repo files and CI config and runs in `pnpm test`, not against staging.
-- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs and ids. `support/ac.ts` builds the `[AC:…]` title prefix from board IDs and the `[quarantine #<issue>]` marker. `scripts/parse-ac.ts` is the only `[AC:ID]` parser. `support/quarantine.ts` uses it: `tickableAcIds(title)` is empty when the title is quarantined.
+- `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs and ids. `support/ac.ts` builds the `[AC:#N/ID]` title prefix from unique board IDs and the `[quarantine #<issue>]` marker. `scripts/parse-ac.ts` is the only `[AC:#N/ID]` parser. `support/quarantine.ts` uses it: `tickableAcIds(title)` is empty when the title is quarantined.
 - A criterion that needs a fixture that does not exist yet `test.skip`s with a reason that names the missing prerequisite. It does not pass.
 - J8 payout skips with `not in R0 scope: fee-payer is post-launch (Exit Bar G7)`. They are not `fixme` and not `blocked`. The token list, visitor 401s, signed-in wallet routes, and 503 `feature_disabled` on `/api/wallet/create-signed-transaction` still run. That 503 is I241-3.
 

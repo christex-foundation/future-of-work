@@ -14,7 +14,7 @@ export interface QuarantineParse {
 }
 
 /**
- * Reads `[quarantine #<issue>]` and `[AC:ID]` markers from a test title.
+ * Reads `[quarantine #<issue>]` and `[AC:#<issue>/<ID>]` markers from a test title.
  * A title with a quarantine issue has no tickable criterion IDs.
  */
 export function parseTitleMarkers(title: string): QuarantineParse {
