@@ -6,7 +6,7 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` is the only job named `ci`. It uses `if: always()`, needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate failed, was cancelled, or is skipped when it should have run.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main`, `develop`, and `release/**`. Superseded runs cancel. The aggregate job `ci` is the only job named `ci`. It uses `if: always()`, needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate failed, was cancelled, or is skipped when it should have run. Branch protection should require only `ci`.
 
 Auto-merge is already on (`allow_auto_merge`). The CTO adds the required check named exactly `gates / evaluate` on `protect-main-develop` and on `release/*`. Do not add it to the `ci` aggregate. This change does not edit the ruleset.
 
@@ -28,7 +28,7 @@ Agents enable squash auto-merge with `gh pr merge --auto --squash` right after t
 
 `changes` sets `docs_only` when every changed path ends with `.md`. An empty file list is not docs-only. On a docs-only change, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `csp`, and `bundle` skip, and `ci` still succeeds. `policy` and `ruleset` still run. A non-markdown path keeps every gate.
 
-`hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `develop` or `hotfix/<name>` or `ops/<name>`, and that a new direct dependency has the `deps-approved` label.
+`hygiene` runs on pull requests. It checks a Conventional Commit title, that a pull request into `main` comes from `release/<name>` or `hotfix/<name>` ([ADR-0047](../adr/0047-main-merges-from-release-or-hotfix.md)), and that a new direct dependency has the `deps-approved` label.
 
 `check` and `audit` install Node 24 and pnpm 10.34.9 through `jdx/mise-action` from `mise.toml`, then `pnpm install --frozen-lockfile`. `check` runs the licence allowlist (`scripts/ci/check-licenses.mjs`) on the installed tree, then `pnpm lint` (`biome check`), `pnpm exec biome format .` without `--write`, typecheck, and `node scripts/ci/check-ts-ratchet.mjs` ([ADR-0044](../adr/0044-typescript-strict-ratchet.md)). `pnpm knip` fails unused files and unused direct dependencies. The allowlist is `knip.jsonc`. `scripts/ci/check-forbidden-patterns.mjs` fails leftover Sumsub, Airtable, next-auth, next-axiom, MySQL, MariaDB, PlanetScale, or googleapis hosts, and `db push` under `.github`, `scripts`, and `package.json`. Then `prisma migrate deploy` on empty `postgres:17`, the drift check (`migrate diff --from-migrations --to-schema --exit-code`), `pnpm test` under a 90 second wall-clock budget (`scripts/ci/run-with-budget.mjs`), then `pnpm test:db`. After those tests, `scripts/ci/report-ci-time.mjs` reports the median of the last 10 completed `ci` workflow runs on `develop` against a 10 minute budget. On `pull_request` it is report-only (`--report-only`): it writes the median and budget to the job summary and emits a warning when over budget, and does not fail the job. On push it still fails when the median is over 10 minutes. The step uses `if: always()`. `check` grants `actions: read` for that query. Unit tests set Vitest `retry` to 0 and reject unexpected outbound `fetch`. Loopback fetch is allowed. `prisma db push` is not used. `pnpm audit --audit-level=high` fails `audit`. osv-scanner reports and does not fail `audit`. `gitleaks` and `semgrep` run in this workflow. `policy` checks the ADR index, SPDX headers on files added after `56c9f08a1`, and the seven handbook headings in `README.md`. `csp` runs `pnpm build` then `scripts/csp-hashes.mjs --check` ([ADR-0039](../adr/0039-csp-method.md)). `bundle` runs one `next build`, `serwist build`, and `scripts/check-bundle-budget.mjs` in enforce mode ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)). The budget script also fails when `public/sw.js` is missing or the precache gzip is over `precacheGzipBytes` (300 KiB). Public eager chunks must not contain Privy, Solana kit, wallet adapters, gsap, `motion/react`, tiptap, or `posthog-js`. Size over 200 KiB eager gzip or 500 KiB total gzip fails unless the route is a named `exceptions` row whose caps can only shrink. PostHog is a deferred chunk after `load`. gsap is not in the tree. TipTap and the AI SDK client load when the user opens an editor or the generate dialog. Third-party Actions are pinned to a full commit SHA. Checkout sets `persist-credentials: false`.
 
@@ -39,6 +39,18 @@ Agents enable squash auto-merge with `gh pr merge --auto --squash` right after t
 Smoke also GETs the seeded listing `/earn/listing/qa-open-bounty` and a home image whose `Content-Type` is `image/*`. Sign-in is not part of this script; it belongs in tick's staging Playwright run. The `verify` job in `.github/workflows/acceptance.yml` runs `smoke` on push to `develop` (same trigger as the rest of that workflow). `STAGING_BASE_URL` is `vars.STAGING_URL`. The job binds no secrets. Do not put hosts or secrets in the workflow file.
 
 `image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
+
+### Git release flow
+
+`develop` is the next release and deploys to staging. Work branches squash-merge into it. Production is `main`. The tech lead tags `vX.Y.Z-rc.N` on `develop`, cuts `release/x.y` at that tag, and opens the release PR from `release/x.y` into `main`. Production deploys from the `vX.Y.Z` tag. A `hotfix/<name>` branch starts from the production tag, merges into `main`, and is merged back into `develop`.
+
+```mermaid
+flowchart LR
+  work["feat/ fix/ chore/ docs/"] --> develop
+  develop -->|"cut at vX.Y.Z-rc.N"| release["release/x.y"]
+  release -->|"release PR"| main
+  hotfix["hotfix/*"] -->|"hotfix PR"| main
+```
 
 `vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers. `headers()` sends them on `/:path*` except `Content-Security-Policy`. After `next build`, `scripts/csp-hashes.mjs` writes `.next/csp-manifest.json`. `src/proxy.ts` sets the production CSP from that artefact. See [ADR-0023](../adr/0023-baseline-security-headers.md) and [ADR-0039](../adr/0039-csp-method.md).
 

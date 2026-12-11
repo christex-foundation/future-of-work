@@ -2,10 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-27
-- Deciders: recorded from the integration head for the org tech-stack guide
+- Deciders: recorded from the then-current head for the org tech-stack guide
 - Relates to: [ADR-0004](0004-hosting-on-prem-primary-cloud-standby-cdn.md), [ADR-0005](0005-mariadb-prisma-migrations-only.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [ADR-0014](0014-pages-router-only.md), [ADR-0017](0017-privy-saas-identity-and-data-residency.md), [architecture diagrams](../architecture/README.md)
-
-3 Dec 2026: the integration branch is now `develop`.
 
 Updated: cleanup PR 5 removes the separate X login. Sign-in is Privy only. See [ADR-0030](0030-payment-recording-in-our-database.md).
 
@@ -19,11 +17,11 @@ Updated: cleanup PR 5 removes the separate X login. Sign-in is Privy only. See [
 
 ## Context and problem statement
 
-The org tech-stack guide asks each project for one short ADR of the stack it actually uses. This is that record for `christex-foundation/future-of-work`, checked on `integration` at `b6c208cf6`.
+The org tech-stack guide asks each project for one short ADR of the stack it actually uses. This is that record for `christex-foundation/future-of-work`, checked at `b6c208cf6`.
 
 ## Decision outcome
 
-| Item | What integration uses |
+| Item | What this stack uses |
 | --- | --- |
 | Languages | TypeScript 5.8.3 (`typescript` in `package.json`). Deviation from the org guide, which prefers JSDoc: this repository follows the upstream fork, and the code is TypeScript. |
 | Node | Node 24. `mise.toml` pins `node = "24"`. `package.json` `engines` is `>=24 <25`. CI installs tools through `jdx/mise-action`. The image is `node:24-bookworm-slim` ([ADR-0024](0024-cloud-first-hosting-portable-docker.md)). There is no `.nvmrc`. |

@@ -77,7 +77,7 @@
 - Title it as a Conventional Commit, for example `feat(auth): add emailed step-up`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `ops`.
 - Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
 - Start the body with `Part of #N`. Do not use `Closes`, `Fixes`, or `Resolves`.
-- A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
+- A pull request into `main` must come from `release/<name>` or `hotfix/<name>`. Do not open a release PR from `develop`.
 - Path-to-label rules live in `.github/gates.yml`. Policy lives in the Christex engineering handbook. Do not copy either into this file.
 - GitHub runs `.github/workflows/gates.yml` from `main` because `pull_request_target` workflows come from the default branch. The job checks out the pull request base and reads `scripts/ci/pr-gates.mjs` and `.github/gates.yml` from `BASE_SHA`. A config or evaluator change applies to pull requests into `develop` once it is on `develop`, and to pull requests into `main` once it is on `main`. Only a change to `.github/workflows/gates.yml` itself needs a `hotfix/*` pull request into `main` before it runs.
 - After you open a non-draft pull request into `develop`, run `gh pr merge --auto --squash`. There is no merging bot.
