@@ -21,15 +21,7 @@ export async function GET(_request: NextRequest) {
       totalSponsors: roundedSponsorCount,
     });
 
-    return NextResponse.json(
-      { totalSponsors: roundedSponsorCount },
-      {
-        headers: {
-          'Cache-Control':
-            'public, max-age=86400, s-maxage=86400, stale-while-revalidate=3600',
-        },
-      },
-    );
+    return NextResponse.json({ totalSponsors: roundedSponsorCount });
   } catch (error: any) {
     logger.error('Error occurred while fetching sponsor count', {
       error: safeStringify(error),
