@@ -96,6 +96,8 @@ On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docke
 
 `GET /healthz` needs no auth. It returns 200 `{"status":"ok","version":"<git sha>"}` when `SELECT 1` finishes within 1 second. It returns 503 when the check fails. `Cache-Control` is `no-store`. Set `GIT_SHA` to the commit at build or at run.
 
+API responses default to `Cache-Control: private, no-store` ([ADR-0045](../adr/0045-api-cache-private-no-store.md)). `vercel.json` sets that on `/api/:path*`. `src/proxy.ts` sets the same header from `applyApiCacheControl`. Only prefixes on `PUBLIC_API_CACHE_PREFIXES` in `src/lib/cache-control.ts` may send `public` or `s-maxage`. Public HTML, hashed static files, and `/healthz` keep the classes in [ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md).
+
 ## Logs
 
 [ADR-0026](../adr/0026-json-logs-and-request-ids.md). Each server log is one JSON object on stdout for `debug` and `info`, and on stderr for `warn` and `error`.
