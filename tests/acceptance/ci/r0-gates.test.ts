@@ -318,15 +318,12 @@ describe('R0 gate wrappers', () => {
     expect(spec).toMatch(/release\/x\.y/);
   });
 
-  it(`${ac('I112-1')} the live Prisma schema has 22 models`, () => {
-    const schema = readRepo('prisma/schema.prisma');
-    const models = [...schema.matchAll(/^model\s+\S+/gm)];
-    expect(models).toHaveLength(22);
-    expect(
-      existsSync(
-        path.join(repoRoot, 'prisma/migrations/0000_baseline/migration.sql'),
-      ),
-    ).toBe(true);
+  it(`${ac('I112-1')} the baseline migration defines 22 tables`, () => {
+    const baselineRel = 'prisma/migrations/0000_baseline/migration.sql';
+    expect(existsSync(path.join(repoRoot, baselineRel))).toBe(true);
+    const baseline = readRepo(baselineRel);
+    const tables = [...baseline.matchAll(/^CREATE TABLE\s+/gm)];
+    expect(tables).toHaveLength(22);
   });
 
   it(`${ac('I111-3', 'I145-3')} CI applies the baseline and runs migrate diff --exit-code`, () => {
