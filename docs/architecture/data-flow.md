@@ -140,7 +140,7 @@ Application status on the approved model is `SUBMITTED`, `IN_REVIEW`, `INTERVIEW
 
 ## Planned API
 
-All under `src/pages/api/`.
+All under `src/pages/api/`. API responses send `Cache-Control: private, no-store` unless the path is on `PUBLIC_API_CACHE_PREFIXES` ([ADR-0045](../adr/0045-api-cache-private-no-store.md)).
 
 | Prefix | Who | Role |
 | --- | --- | --- |

@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { setCacheHeaders } from '@/utils/cacheControl';
 import { safeStringify } from '@/utils/safeStringify';
 
 export default async function liveOpportunities(
@@ -25,14 +24,6 @@ export default async function liveOpportunities(
       _sum: {
         usdValue: true,
       },
-    });
-
-    setCacheHeaders(res, {
-      public: true,
-      // 1 day
-      maxAge: 24 * 60 * 60,
-      sMaxAge: 24 * 60 * 60,
-      staleWhileRevalidate: 60 * 60, // 1 hour
     });
 
     return res.status(200).json({

@@ -90,6 +90,7 @@ export default async function handler(
 ) {
   try {
     setCacheHeaders(res, {
+      private: true,
       noStore: true,
     });
 

@@ -62,20 +62,12 @@ export async function GET(_request: NextRequest): Promise<NextResponse> {
       count: bountiesCount,
     });
 
-    return NextResponse.json(
-      {
-        totalInUSD: roundedTotalRewardAmount,
-        count: bountiesCount,
-        openInUSD,
-        openCount,
-      },
-      {
-        headers: {
-          'Cache-Control':
-            'public, max-age=86400, s-maxage=86400, stale-while-revalidate=3600',
-        },
-      },
-    );
+    return NextResponse.json({
+      totalInUSD: roundedTotalRewardAmount,
+      count: bountiesCount,
+      openInUSD,
+      openCount,
+    });
   } catch (error: any) {
     logger.error('Error occurred while fetching totals and counts', {
       error: error.message,

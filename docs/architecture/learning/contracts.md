@@ -35,9 +35,9 @@
   - `PAYLOAD_TOO_LARGE` (413);
   - `RATE_LIMITED` (429, with `Retry-After`);
   - `UPGRADE_REQUIRED` (426, bundle format too new for the shell).
-- **Cache classes** (ADR-0024):
-  - `personal`: `private, no-store`, from the wrappers.
-  - `public-short`: `public, s-maxage=300, stale-while-revalidate=60`.
+- **Cache classes** (ADR-0024, [ADR-0045](../../adr/0045-api-cache-private-no-store.md)):
+  - `personal`: `private, no-store`. This is the default for every `/api/*` response.
+  - `public-short`: `public, s-maxage=300, stale-while-revalidate=60`. An API route may use this only when its prefix is on `PUBLIC_API_CACHE_PREFIXES`.
   - `live`: `no-store` on a public page.
   - `immutable`: versioned media URLs from the media host.
 - **Worker routing** (ADR-0041):
