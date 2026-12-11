@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,6 +58,7 @@ export type GateInput = {
   readonly eventName: string;
   readonly sha: string;
   readonly developHead: string | undefined;
+  readonly shaIsAncestorOfDevelop: boolean;
   readonly deploymentState: string | undefined;
   readonly deploymentRef: string | undefined;
   readonly environment: string | undefined;
@@ -202,11 +204,32 @@ const applyMarks = (
 export const reopenComment = (ids: readonly string[]): string =>
   `Tick: reopened because these boxes are unticked: ${ids.join(', ')}`;
 
+export const gitIsAncestor = (commit: string, of: string): boolean => {
+  const result = spawnSync('git', ['merge-base', '--is-ancestor', commit, of], {
+    encoding: 'utf8',
+  });
+  return result.status === 0;
+};
+
+export const gateExitCode = (eventName: string, result: GateResult): number => {
+  if (result.run) return 0;
+  if (result.reason === 'empty-develop-head') return 1;
+  if (result.reason === 'bad-sha') return 1;
+  if (eventName === 'workflow_dispatch') return 1;
+  return 0;
+};
+
 export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.sha)) {
     return { run: false, reason: 'bad-sha' };
   }
+  if (!HEX_SHA_RE.test(input.developHead ?? '')) {
+    return { run: false, reason: 'empty-develop-head' };
+  }
   if (input.eventName === 'workflow_dispatch') {
+    if (!input.shaIsAncestorOfDevelop) {
+      return { run: false, reason: 'dispatch-not-on-develop' };
+    }
     return { run: true, reason: 'dispatch' };
   }
   if (input.eventName !== 'deployment_status') {
@@ -445,19 +468,35 @@ const writeOutput = (key: string, value: string): void => {
 
 const main = async (): Promise<void> => {
   if (process.argv.includes('--gate')) {
+    const sha = process.env.TICK_SHA ?? '';
+    const developHead = process.env.DEVELOP_HEAD ?? '';
+    const eventName = process.env.EVENT_NAME ?? '';
+    const shaIsAncestorOfDevelop =
+      HEX_SHA_RE.test(sha) &&
+      HEX_SHA_RE.test(developHead) &&
+      gitIsAncestor(sha, developHead);
     const result = shouldRunTick({
-      eventName: process.env.EVENT_NAME ?? '',
-      sha: process.env.TICK_SHA ?? '',
-      developHead: process.env.DEVELOP_HEAD,
+      eventName,
+      sha,
+      developHead,
+      shaIsAncestorOfDevelop,
       deploymentState: process.env.DEPLOYMENT_STATE,
       deploymentRef: process.env.DEPLOYMENT_REF,
       environment: process.env.DEPLOYMENT_ENV,
     });
-    process.stdout.write(
-      `tick sha=${process.env.TICK_SHA ?? ''} ${result.reason}\n`,
-    );
+    process.stdout.write(`tick sha=${sha} ${result.reason}\n`);
+    if (result.reason === 'dispatch-not-on-develop') {
+      process.stderr.write(
+        'dispatch sha is not reachable from origin/develop; refusing to tick from a feature branch\n',
+      );
+    } else if (result.reason === 'empty-develop-head') {
+      process.stderr.write('DEVELOP_HEAD is empty; refusing to tick\n');
+    } else if (!result.run) {
+      process.stderr.write(`tick refused: ${result.reason}\n`);
+    }
     writeOutput('run', result.run ? 'true' : 'false');
     writeOutput('reason', result.reason);
+    process.exitCode = gateExitCode(eventName, result);
     return;
   }
 

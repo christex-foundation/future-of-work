@@ -14,6 +14,7 @@ import type {
 } from '../../scripts/tick';
 import {
   applyPlans,
+  gateExitCode,
   mergeResults,
   parseCheckboxes,
   parseJunit,
@@ -61,9 +62,18 @@ describe('[AC:I276-1] staging develop trigger', () => {
     eventName: 'deployment_status',
     sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     developHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    shaIsAncestorOfDevelop: true,
     deploymentState: 'success',
     deploymentRef: 'develop',
     environment: 'Preview',
+  };
+
+  const dispatch = {
+    ...base,
+    eventName: 'workflow_dispatch',
+    deploymentState: undefined,
+    deploymentRef: undefined,
+    environment: undefined,
   };
 
   it('runs a successful develop staging deployment whose sha is the head', () => {
@@ -85,22 +95,50 @@ describe('[AC:I276-1] staging develop trigger', () => {
     );
   });
 
-  it('allows workflow_dispatch and prints the sha from --gate', () => {
-    expect(
-      shouldRunTick({
-        ...base,
-        eventName: 'workflow_dispatch',
-        deploymentState: undefined,
-        deploymentRef: undefined,
-        environment: undefined,
-      }).run,
-    ).toBe(true);
+  it('runs workflow_dispatch when the sha is an ancestor of develop', () => {
+    const result = shouldRunTick(dispatch);
+    expect(result).toEqual({ run: true, reason: 'dispatch' });
+    expect(gateExitCode(dispatch.eventName, result)).toBe(0);
+  });
 
+  it('fails closed when a dispatch sha is not an ancestor of develop', () => {
+    const result = shouldRunTick({
+      ...dispatch,
+      shaIsAncestorOfDevelop: false,
+    });
+    expect(result).toEqual({
+      run: false,
+      reason: 'dispatch-not-on-develop',
+    });
+    expect(gateExitCode(dispatch.eventName, result)).toBe(1);
+  });
+
+  it('fails closed when DEVELOP_HEAD is empty', () => {
+    const emptyDispatch = shouldRunTick({
+      ...dispatch,
+      developHead: undefined,
+    });
+    expect(emptyDispatch).toEqual({
+      run: false,
+      reason: 'empty-develop-head',
+    });
+    expect(gateExitCode(dispatch.eventName, emptyDispatch)).toBe(1);
+
+    const emptyDeploy = shouldRunTick({ ...base, developHead: '' });
+    expect(emptyDeploy).toEqual({
+      run: false,
+      reason: 'empty-develop-head',
+    });
+    expect(gateExitCode(base.eventName, emptyDeploy)).toBe(1);
+  });
+
+  it('prints the sha from --gate on a develop deployment', () => {
     const result = spawnSync(
       process.execPath,
       ['--experimental-strip-types', '--no-warnings', script, '--gate'],
       {
         encoding: 'utf8',
+        cwd: repoRoot,
         env: {
           ...process.env,
           EVENT_NAME: 'deployment_status',
@@ -114,6 +152,69 @@ describe('[AC:I276-1] staging develop trigger', () => {
     );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`tick sha=${base.sha} develop-head`);
+  });
+
+  it('gates dispatch through git ancestry on --gate', () => {
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      cwd: repoRoot,
+    });
+    expect(head.status).toBe(0);
+    const sha = head.stdout.trim();
+    expect(sha).toMatch(/^[0-9a-f]{40}$/);
+
+    const ancestor = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', script, '--gate'],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'workflow_dispatch',
+          TICK_SHA: sha,
+          DEVELOP_HEAD: sha,
+        },
+      },
+    );
+    expect(ancestor.status).toBe(0);
+    expect(ancestor.stdout).toContain(`tick sha=${sha} dispatch`);
+
+    const feature = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', script, '--gate'],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'workflow_dispatch',
+          TICK_SHA: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          DEVELOP_HEAD: sha,
+        },
+      },
+    );
+    expect(feature.status).toBe(1);
+    expect(feature.stdout).toContain('dispatch-not-on-develop');
+    expect(feature.stderr).toContain('refusing to tick from a feature branch');
+
+    const missingHead = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', script, '--gate'],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'workflow_dispatch',
+          TICK_SHA: sha,
+          DEVELOP_HEAD: '',
+        },
+      },
+    );
+    expect(missingHead.status).toBe(1);
+    expect(missingHead.stdout).toContain('empty-develop-head');
+    expect(missingHead.stderr).toContain('DEVELOP_HEAD is empty');
   });
 });
 
@@ -296,6 +397,12 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).not.toMatch(/contents: write/);
     expect(yaml).not.toMatch(/pull-requests: write/);
     expect(yaml).not.toMatch(/secrets:/);
+    expect(yaml).toMatch(/persist-credentials: false/);
+    expect(yaml).toMatch(/fetch-depth: 0/);
+    expect(yaml).toMatch(
+      /git fetch --no-tags origin \+refs\/heads\/develop:refs\/remotes\/origin\/develop/,
+    );
+    expect(yaml).toMatch(/DEVELOP_HEAD=/);
   });
 
   it('comments only IDs, never secrets or report text', () => {
