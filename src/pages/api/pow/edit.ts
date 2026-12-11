@@ -23,6 +23,11 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   const userId = req.userId;
   const errors: string[] = [];
 
+  if (!userId) {
+    logger.warn('The user is not authenticated');
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
   logger.debug(`Request body: ${safeStringify(req.body)}`);
   if (!pows) {
     logger.warn('The "pows" field is missing in the request body');
