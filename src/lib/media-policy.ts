@@ -21,6 +21,12 @@ const DEFAULT_OPTIONS: CloudinaryDeliveryOptions = {
   extra: [],
 };
 
+const OG_SHARE_WIDTH = 'w_1200';
+const OG_SHARE_OPTIONS: CloudinaryDeliveryOptions = {
+  saveData: false,
+  extra: [OG_SHARE_WIDTH],
+};
+
 /**
  * True when the client asked for a lighter payload via the Save-Data hint.
  */
@@ -85,4 +91,15 @@ export function cloudinaryDeliveryUrl(
   const trimmed = src.replace(/^\/+/, '');
   const base = ASSET_URL.replace(/\/+$/, '');
   return insertTransforms(`${base}/${trimmed}`, transform);
+}
+
+/**
+ * Delivery transforms for `og:image`. Cloudinary URLs get f_auto, q_auto
+ * and a width. Same-origin share-card URLs are left unchanged.
+ */
+export function ogShareImageUrl(src: string): string {
+  if (!src.includes('res.cloudinary.com')) {
+    return src;
+  }
+  return cloudinaryDeliveryUrl(src, OG_SHARE_OPTIONS);
 }
