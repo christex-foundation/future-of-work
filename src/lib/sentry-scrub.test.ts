@@ -238,6 +238,36 @@ describe('scrubSentryBreadcrumb', () => {
     expect(raw).not.toContain('?');
     expect(scrubbed.message).toContain('[email]');
   });
+
+  it('drops provider webhook signature and id headers from breadcrumb data', () => {
+    const signature = 'v1,deadbeefdeadbeefdeadbeefdeadbeef';
+    const webhookSignature = 'v1,cafecafecafecafecafecafecafecafe';
+    const svixId = 'msg_unit_svix_id';
+    const webhookId = 'msg_unit_webhook_id';
+    const scrubbed = scrubSentryBreadcrumb({
+      data: {
+        headers: {
+          'svix-signature': signature,
+          'webhook-signature': webhookSignature,
+          'svix-id': svixId,
+          'webhook-id': webhookId,
+          accept: 'application/json',
+        },
+      },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(signature);
+    expect(raw).not.toContain(webhookSignature);
+    expect(raw).not.toContain(svixId);
+    expect(raw).not.toContain(webhookId);
+    expect(raw.toLowerCase()).not.toContain('svix-signature');
+    expect(raw.toLowerCase()).not.toContain('webhook-signature');
+    expect(raw.toLowerCase()).not.toContain('svix-id');
+    expect(raw.toLowerCase()).not.toContain('webhook-id');
+    expect(
+      (scrubbed.data as { headers?: Record<string, string> }).headers?.accept,
+    ).toBe('application/json');
+  });
 });
 
 describe('initSentryServer', () => {

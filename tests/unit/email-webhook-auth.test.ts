@@ -25,7 +25,8 @@ const prisma = vi.hoisted(() => ({
   emailSettings: { deleteMany: vi.fn() },
   blockedEmail: { create: vi.fn() },
   resendLogs: { create: vi.fn(), findMany: vi.fn() },
-  resendWebhookDelivery: { create: vi.fn() },
+  resendWebhookDelivery: { create: vi.fn(), deleteMany: vi.fn() },
+  $transaction: vi.fn(),
 }));
 
 vi.hoisted(() => {
@@ -131,6 +132,8 @@ function assertRejected(result: {
   expect(prisma.resendLogs.create).not.toHaveBeenCalled();
   expect(prisma.resendLogs.findMany).not.toHaveBeenCalled();
   expect(prisma.resendWebhookDelivery.create).not.toHaveBeenCalled();
+  expect(prisma.resendWebhookDelivery.deleteMany).not.toHaveBeenCalled();
+  expect(prisma.$transaction).not.toHaveBeenCalled();
 }
 
 function uniqueConstraintError(): PrismaClientKnownRequestError {
@@ -151,9 +154,15 @@ describe('POST /api/email/webhook signature', () => {
     prisma.resendLogs.create.mockReset();
     prisma.resendLogs.findMany.mockReset();
     prisma.resendWebhookDelivery.create.mockReset();
+    prisma.resendWebhookDelivery.deleteMany.mockReset();
+    prisma.$transaction.mockReset();
     prisma.resendWebhookDelivery.create.mockResolvedValue({
       eventId: 'msg_unit_delivery_webhook',
     });
+    prisma.resendWebhookDelivery.deleteMany.mockResolvedValue({ count: 0 });
+    prisma.$transaction.mockImplementation(
+      async (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+    );
   });
 
   afterEach(() => {
@@ -188,10 +197,18 @@ describe('POST /api/email/webhook signature', () => {
   it('processes a delivery event when the provider signature matches', async () => {
     prisma.user.findMany.mockResolvedValue([]);
     prisma.resendLogs.create.mockResolvedValue({ id: '1' });
+    const before = Date.now();
     const result = await post(signedHeaders());
     expect(result.statusCode).toBe(200);
     expect(prisma.resendWebhookDelivery.create).toHaveBeenCalledOnce();
     expect(prisma.resendLogs.create).toHaveBeenCalledOnce();
+    expect(prisma.resendWebhookDelivery.deleteMany).toHaveBeenCalledOnce();
+    const cutoff = prisma.resendWebhookDelivery.deleteMany.mock.calls[0]?.[0]
+      ?.where?.createdAt?.lt as Date;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    expect(cutoff).toBeInstanceOf(Date);
+    expect(before - cutoff.getTime()).toBeGreaterThan(sevenDaysMs - 1000);
+    expect(before - cutoff.getTime()).toBeLessThan(sevenDaysMs + 1000);
   });
 
   it('replays a signed payload inside 300s with no second side effect and 200', async () => {
@@ -217,6 +234,45 @@ describe('POST /api/email/webhook signature', () => {
     expect(prisma.resendLogs.findMany).not.toHaveBeenCalled();
     expect(prisma.blockedEmail.create).not.toHaveBeenCalled();
     expect(prisma.resendWebhookDelivery.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a retry process after a failed first delivery', async () => {
+    prisma.user.findMany.mockResolvedValue([{ id: 'user-1' }]);
+    prisma.emailSettings.deleteMany.mockResolvedValue({ count: 1 });
+    prisma.resendLogs.create
+      .mockRejectedValueOnce(new Error('resend_logs write failed'))
+      .mockResolvedValue({ id: '1' });
+
+    let stored = false;
+    prisma.resendWebhookDelivery.create.mockImplementation(async () => {
+      if (stored) {
+        throw uniqueConstraintError();
+      }
+      stored = true;
+      return { eventId: 'msg_unit_delivery_webhook' };
+    });
+    prisma.$transaction.mockImplementation(
+      async (run: (tx: typeof prisma) => Promise<unknown>) => {
+        const snapshot = stored;
+        try {
+          return await run(prisma);
+        } catch (error) {
+          stored = snapshot;
+          throw error;
+        }
+      },
+    );
+
+    const headers = signedHeaders();
+    const first = await post(headers);
+    expect(first.statusCode).toBe(500);
+    expect(prisma.emailSettings.deleteMany).toHaveBeenCalledOnce();
+    expect(prisma.resendLogs.create).toHaveBeenCalledOnce();
+
+    const retry = await post(headers);
+    expect(retry.statusCode).toBe(200);
+    expect(prisma.emailSettings.deleteMany).toHaveBeenCalledTimes(2);
+    expect(prisma.resendLogs.create).toHaveBeenCalledTimes(2);
   });
 
   it('handles a concurrent duplicate as a unique-constraint 200', async () => {
