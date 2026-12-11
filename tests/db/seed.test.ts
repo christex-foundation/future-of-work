@@ -16,7 +16,7 @@ import {
 } from '../../prisma/seed';
 
 describe('synthetic QA seed', () => {
-  it('refuses to run unless SEED_ALLOW is staging', async () => {
+  it('[AC:A9] refuses to run unless SEED_ALLOW is staging', async () => {
     const previous = process.env.SEED_ALLOW;
     delete process.env.SEED_ALLOW;
     try {
@@ -32,7 +32,7 @@ describe('synthetic QA seed', () => {
     }
   });
 
-  it('refuses to run in a production environment', () => {
+  it('[AC:A9] refuses to run in a production environment', () => {
     process.env.SEED_ALLOW = 'staging';
     const previousApp = process.env.APP_ENV;
     const previousVercel = process.env.VERCEL_ENV;
@@ -78,7 +78,7 @@ describe('synthetic QA seed', () => {
     }
   });
 
-  it('upserts the same row counts on a second run', async () => {
+  it('[AC:A9] upserts the same row counts on a second run with no duplicates', async () => {
     process.env.SEED_ALLOW = 'staging';
     delete process.env.SEED_TALENT_SUBJECT;
     delete process.env.SEED_SPONSOR_SUBJECT;

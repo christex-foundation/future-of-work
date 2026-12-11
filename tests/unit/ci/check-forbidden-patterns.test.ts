@@ -63,7 +63,7 @@ describe('check-forbidden-patterns', () => {
     expect(result.status).toBe(0);
   });
 
-  it('fails a leftover dead-integration string in src', () => {
+  it('[AC:I109-1] fails a leftover dead-integration string in src', () => {
     const root = writeTree({
       'src/legacy.ts': `import "${deadNeedle}";\n`,
     });
@@ -93,7 +93,7 @@ describe('check-forbidden-patterns', () => {
     expect(result.status).toBe(0);
   });
 
-  it('passes this repository', () => {
+  it('[AC:I109-1] passes this repository', () => {
     const result = runChecker(repoRoot);
 
     expect(result.stdout, result.stdout).toBe('OK\n');
