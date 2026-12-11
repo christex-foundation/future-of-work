@@ -3,7 +3,7 @@
 // J6 Submit to a paid task (credits deducted) and apply to a job.
 // F-35, F-36, F-39.
 import type { APIRequestContext } from '@playwright/test';
-import { journey } from '../support/ac';
+import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -18,7 +18,7 @@ async function listingId(
 }
 
 test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
-  test(`${journey()} a submission to a paid task is saved and one credit is deducted`, async ({
+  test(`${journey(6)} a submission to a paid task is saved and one credit is deducted`, async ({
     talentPage,
   }) => {
     const me = (await (await talentPage.request.get('/api/user')).json()) as {
@@ -51,7 +51,7 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     }
   });
 
-  test(`${journey()} the applicant sees the status of their submission`, async ({
+  test(`${journey(6)} the applicant sees the status of their submission`, async ({
     talentPage,
   }) => {
     await talentPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
@@ -60,24 +60,23 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey()} a job shows the apply control`, async ({ talentPage }) => {
+  test(`${journey(6)} a job shows the apply control`, async ({
+    talentPage,
+  }) => {
     await talentPage.goto(`/earn/listing/${SEED.openProject.slug}`);
     await expect(
       talentPage.getByRole('button', { name: /apply now|edit application/i }),
     ).toBeVisible();
   });
 
-  test(`${journey()} a talent with no credits is told how to earn them and nothing is saved`, async () => {
+  test(`${journey(6)} a talent with no credits is told how to earn them and nothing is saved`, async () => {
     test.skip(
       true,
       'skipped: missing spent-allowance talent (every seeded user has the default credit allowance)',
     );
   });
 
-  test(`${journey('J6')} a flagged submission goes to the admin spam queue`, async () => {
-    test.skip(
-      true,
-      'skipped: missing in-app spam queue (J18 / admin queues are R1)',
-    );
+  test(`${ac('#109/J6')}${journey(6)} a spam dispute writes one row and makes no outbound request`, async () => {
+    test.skip(true, 'blocked: missing in-app spam queue (#109)');
   });
 });

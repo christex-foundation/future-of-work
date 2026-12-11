@@ -1311,18 +1311,24 @@ describe('staging-checks cli', () => {
     }
   });
 
-  it('[AC:G9] acceptance.yml verify is a develop-only smoke job with no secrets', () => {
+  it('[AC:G9] tick.yml verify is a develop-only smoke job with no secrets', () => {
     expect(
       existsSync(path.join(repoRoot, '.github/workflows/staging-smoke.yml')),
     ).toBe(false);
-    const workflow = readFileSync(
+    const acceptance = readFileSync(
       path.join(repoRoot, '.github/workflows/acceptance.yml'),
+      'utf8',
+    );
+    expect(acceptance).not.toContain('\n  verify:\n');
+    const workflow = readFileSync(
+      path.join(repoRoot, '.github/workflows/tick.yml'),
       'utf8',
     );
     expect(workflow).toContain('\n  verify:\n');
     expect(workflow).toContain(
       "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'",
     );
+    expect(workflow).toContain('needs: tick');
     expect(workflow).toContain('node scripts/staging-checks.mjs smoke');
     expect(workflow).toContain('STAGING_BASE_URL:');
     expect(workflow).toContain('vars.STAGING_URL');

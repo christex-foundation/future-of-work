@@ -8,7 +8,7 @@ import { expect, test } from '../support/fixtures';
 import { submitWrongCode } from '../support/session';
 
 test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
-  test(`${journey()} the sign-in dialog offers the email-code route`, {
+  test(`${journey(1)} the sign-in dialog offers the email-code route`, {
     tag: ['@public'],
   }, async ({ page }) => {
     await page.goto('/earn/all');
@@ -25,7 +25,7 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey()} a wrong code is refused with a plain message`, async ({
+  test(`${journey(1)} a wrong code is refused with a plain message`, async ({
     page,
   }) => {
     const account = accountFor('talent');
@@ -39,7 +39,7 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
     await submitWrongCode(page, account);
   });
 
-  test(`${journey()} a correct code signs the talent in and the session reads back`, async ({
+  test(`${journey(1)} a correct code signs the talent in and the session reads back`, async ({
     talentPage,
   }) => {
     const account = accountFor('talent');
@@ -53,7 +53,7 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
     expect(body.email?.toLowerCase()).toBe(account?.email);
   });
 
-  test(`${journey()} the signed-in talent sees the Edit Profile control on their own page`, async ({
+  test(`${journey(1)} the signed-in talent sees the Edit Profile control on their own page`, async ({
     talentPage,
   }) => {
     const me = (await (await talentPage.request.get('/api/user')).json()) as {
@@ -66,7 +66,7 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey()} a new user completes the talent profile and sees no hub or district question`, async () => {
+  test(`${journey(1)} a new user completes the talent profile and sees no hub or district question`, async () => {
     test.skip(
       true,
       'skipped: missing unused Privy test login (the seeded talent is not new after first sign-in)',

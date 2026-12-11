@@ -1,0 +1,229 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Ticks fow-board checkboxes from staging Playwright and ci JUnit.
+# This is the only workflow that runs tests/acceptance against staging
+# and the only thing that ticks, unticks, closes, or reopens issues.
+# Staging URL is vars.STAGING_URL only. Artifact name:
+# develop-acceptance-report (JUnit + JSON, 14-day retention). A later
+# regression gate compares against that name.
+# Trigger is push to develop so GitHub uses this file from develop, not main.
+name: Tick
+
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tick-develop
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+      deployments: read
+    env:
+      HUSKY: 0
+      TICK_SHA: ${{ github.sha }}
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - name: Ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status="$(
+            gh api "repos/${GITHUB_REPOSITORY}/compare/develop...${TICK_SHA}" --jq .status
+          )"
+          case "$status" in
+            identical|behind)
+              echo "tick ancestry=$status"
+              ;;
+            *)
+              echo "TICK_SHA is not an ancestor of develop (compare status=$status)"
+              exit 1
+              ;;
+          esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: refs/heads/develop
+          fetch-depth: 0
+      - id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/develop:refs/remotes/origin/develop
+          DEVELOP_HEAD="$(git rev-parse --verify refs/remotes/origin/develop)"
+          export DEVELOP_HEAD
+          if [ -z "$DEVELOP_HEAD" ]; then
+            echo "DEVELOP_HEAD is empty after fetching origin/develop"
+            exit 1
+          fi
+          node --experimental-strip-types --no-warnings scripts/tick.ts --gate
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        if: steps.gate.outputs.run == 'true'
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Wait for staging
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings scripts/tick.ts --wait-staging
+      - name: Mask OTP and email secrets
+        if: steps.gate.outputs.run == 'true'
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/mask-e2e-secrets.mjs
+      - name: Acceptance
+        if: steps.gate.outputs.run == 'true'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${STAGING_URL:-}" ]; then
+            echo "STAGING_URL is not set"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/junit/acceptance" test-results
+          export E2E_BASE_URL="$STAGING_URL"
+          export E2E_ALLOW_HOSTS
+          E2E_ALLOW_HOSTS="$(
+            node --experimental-strip-types --no-warnings -e \
+              'process.stdout.write(new URL(process.env.STAGING_URL).hostname)'
+          )"
+          if [ ! -f playwright.config.ts ] || [ ! -d tests/acceptance/specs ]; then
+            echo "acceptance suite is missing"
+            exit 1
+          fi
+          pnpm exec playwright install chromium --with-deps
+          set +e
+          pnpm exec playwright test
+          set -e
+          if [ ! -s test-results/junit.xml ]; then
+            echo "acceptance JUnit is missing or empty"
+            exit 1
+          fi
+          if [ ! -s test-results/report.json ]; then
+            echo "acceptance report is missing or empty"
+            exit 1
+          fi
+          node --experimental-strip-types --no-warnings scripts/tick.ts \
+            --assert-acceptance test-results/junit.xml
+          cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
+          cp test-results/report.json "$RUNNER_TEMP/junit/acceptance/report.json"
+      - name: Upload develop acceptance report
+        if: ${{ always() && steps.gate.outputs.run == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: develop-acceptance-report
+          path: |
+            test-results/report.json
+            test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Fetch ci JUnit
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$TICK_SHA"
+          run_id=""
+          for _ in $(seq 1 80); do
+            runs="$(
+              gh run list --workflow=CI --event push --branch develop \
+                --commit "$sha" --limit 5 \
+                --json databaseId,status,conclusion
+            )"
+            if run_id="$(
+              printf '%s' "$runs" \
+                | node --experimental-strip-types --no-warnings scripts/tick.ts --pick-ci-run
+            )"; then
+              break
+            fi
+            sleep 15
+          done
+          if [ -z "$run_id" ]; then
+            echo "no successful ci run for this sha"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/ci-junit" "$RUNNER_TEMP/junit/ci"
+          if ! gh run download "$run_id" -n ci-unit-report -D "$RUNNER_TEMP/ci-junit"; then
+            echo "ci-unit-report artifact missing"
+            exit 1
+          fi
+          gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
+          find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/ci/" \;
+      - name: Tick issues
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings scripts/tick.ts \
+            --acceptance-dir "$RUNNER_TEMP/junit/acceptance" \
+            --ci-dir "$RUNNER_TEMP/junit/ci" \
+            --repo "$GITHUB_REPOSITORY"
+
+  # G9 / R-27: healthz, home, robots, seeded listing, home image. No secrets.
+  # Sign-in stays in tick's staging Playwright run. No new trigger.
+  verify:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    needs: tick
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HUSKY: 0
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Smoke
+        env:
+          STAGING_BASE_URL: ${{ vars.STAGING_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${STAGING_BASE_URL}" ]; then
+            echo "fail staging STAGING_URL unset"
+            exit 1
+          fi
+          node scripts/staging-checks.mjs smoke

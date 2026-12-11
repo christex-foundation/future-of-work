@@ -7,7 +7,7 @@ import { runTag, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
-  test(`${journey('I236-11')} the seeded templates are readable by a signed-in business`, async ({
+  test(`${journey(4)} the seeded templates are readable by a signed-in business`, async ({
     businessPage,
   }) => {
     for (const type of ['bounty', 'project'] as const) {
@@ -23,7 +23,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     }
   });
 
-  test(`${journey('I236-11')} templates are not readable without a session`, {
+  test(`${journey(4)} templates are not readable without a session`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get(
@@ -33,7 +33,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     expect(await response.text()).not.toMatch(/prisma|invocation/i);
   });
 
-  test(`${journey('I236-11')} the AI writer drafts a description for one prompt`, async ({
+  test(`${journey(4)} the AI writer drafts a description for one prompt`, async ({
     businessPage,
   }) => {
     const response = await businessPage.request.post(
@@ -61,7 +61,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     expect(payload).not.toMatch(/prisma|internal server error/i);
   });
 
-  test(`${journey('I236-11')} a member posts a paid task from the template and it goes live`, async ({
+  test(`${journey(4)} a member posts a paid task from the template and it goes live`, async ({
     businessPage,
   }) => {
     const title = `${runTag()} paid task`;
@@ -87,7 +87,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey('I236-11')} a business that is not yet approved cannot publish`, async () => {
+  test(`${journey(4)} a business that is not yet approved cannot publish`, async () => {
     test.skip(
       true,
       'skipped: missing pending-business seed (every seeded business is verified)',

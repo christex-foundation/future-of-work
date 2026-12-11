@@ -2,14 +2,14 @@
 // Copyright (c) 2026 Christex Foundation
 // J8 Token listing, wallet and payout. F-49, F-51, F-52.
 // Devnet payout is not in R0. Staging carries no fee-payer (I241-3 / G7).
-import { ac, journey } from '../support/ac';
+import { ac } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 const NOT_IN_R0 = 'not in R0 scope: fee-payer is post-launch (Exit Bar G7)';
 
 test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
-  test(`${journey()} the token list carries the seeded token`, {
+  test('the token list carries the seeded token', {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/api/tokens');
@@ -17,7 +17,7 @@ test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
     expect(JSON.stringify(await response.json())).toContain(SEED.tokenSymbol);
   });
 
-  test(`${journey()} wallet routes refuse a visitor`, {
+  test('wallet routes refuse a visitor', {
     tag: ['@public'],
   }, async ({ request }) => {
     for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {
@@ -25,7 +25,7 @@ test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
     }
   });
 
-  test(`${journey()} a signed-in talent reaches the wallet routes`, async ({
+  test('a signed-in talent reaches the wallet routes', async ({
     talentPage,
   }) => {
     for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {

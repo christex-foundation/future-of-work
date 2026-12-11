@@ -1,0 +1,755 @@
+[
+  {
+    "number": 300,
+    "state": "open",
+    "body": "- [ ] I300-1 A `ci` job compares the PR's acceptance results with the latest green `develop` acceptance report, and fails if any `[AC:ID]` test that passed there fails or is missing in the PR run. Its failure output lists each regressed ID and test name. Pass check: fixture cases for no change, one regression, a deleted test and a newly added passing test (which must pass).\n- [ ] I300-2 If no green `develop` report exists, or it can't be fetched, the regression job fails closed with a clear message. It never passes silently. Pass check: a fixture with the baseline missing.\n- [ ] I300-3 A `ci` job measures Vitest line coverage on the lines a PR changes under `src/**`, and fails below 80%. Lines outside `src/**`, deleted lines, and PRs with no changed `src/**` lines are not counted, and a PR with no countable lines passes. Pass check: fixture diffs at 79%, 80% and with zero `src/**` changes.\n- [ ] I300-4 Both jobs are part of the required `ci` aggregate, so a red result blocks auto-merge, and the docs-only path from #277 still passes `ci` without running them. Pass check: a test PR with a regression stays unmerged, and a docs-only PR passes.\n- [ ] I300-5 The coverage threshold and the baseline source are set in one config file in the repo. Changes to that file sit on a CTO-gated path under #278. Pass check: the config file, and a `gates` test case for a PR that edits it without the label.\n- [ ] I300-6 Each job posts a short summary in the run (regressed IDs, changed-line coverage %, the uncovered files) that contains no secrets or personal data. Pass check: the run summary."
+  },
+  {
+    "number": 279,
+    "state": "open",
+    "body": "- [ ] I279-1 A scheduled workflow runs daily and on manual dispatch, and checks that the organisation requires two-factor sign-in for every member. Pass check: the run summary shows the setting's value, and a test fixture with the setting off fails the run.\n- [ ] I279-2 It lists outside collaborators and org owners on this repo, and fails if anyone who is not on the approved list in the repo has access. Pass check: a fixture with an extra collaborator fails, and the approved list holds roles or handles only, no emails.\n- [ ] I279-3 A failing run opens a single `fow-board` issue naming the failed check, or updates the one already open, and never opens duplicates. Pass check: two failing dry runs produce one issue.\n- [ ] I279-4 The workflow reads with the least permissions it needs, only through the automation app's read-only org scopes, and makes no settings changes. Pass check: the permissions block and the app scopes.\n- [ ] I279-5 Where a check is automated, the matching manual acceptance line names this workflow as its evidence, and a passing run is enough to tick it. Pass check: each S11 org line links to this workflow's latest green run."
+  },
+  {
+    "number": 278,
+    "state": "open",
+    "body": "- [ ] I278-1 Auto-merge is allowed in the repo settings, and every non-draft PR into `develop` has squash auto-merge enabled when it opens or becomes ready. Pass check: the repo setting, and a test PR that shows auto-merge enabled with no human action.\n- [ ] I278-2 A `develop` ruleset requires the `ci`, Semgrep and `gates` checks, requires branches to be up to date, and blocks force pushes and deletion. Pass check: the exported ruleset, and a test PR with a red required check that stays unmerged.\n- [ ] I278-3 The `gates` check fails when a PR touches a gated path without its label: security-sensitive code (payments, auth, migrations) needs `security-cleared`, `tests/acceptance` needs `qa-approved`, workflows need `cto-approved`, and dependency manifests or lockfiles need `deps-approved`. A label applied by an account outside that gate's owner role does not count. Pass check: test cases for each path with the label, without it, and applied by the wrong account.\n- [ ] I278-4 `gates` fails when the PR body has no \"Part of #N\" line, or uses a closing keyword, and its failure message says why. Pass check: test cases for a missing reference, a closing keyword and a valid reference.\n- [ ] I278-5 `gates` re-runs when labels or the PR body change, so adding the right label turns it green with no new push. Pass check: a test PR goes from red to green after its label is added.\n- [ ] I278-6 CODEOWNERS assigns each gated path to its owner role, and the path list in CODEOWNERS matches the one `gates` uses. A check fails if they drift apart. Pass check: a test that compares the two lists.\n- [ ] I278-7 Draft PRs, PRs into `main`, and PRs from forks are never auto-merged. Pass check: test PRs for each case."
+  },
+  {
+    "number": 277,
+    "state": "open",
+    "body": "- [ ] I277-1 The package store and Next.js build cache are restored between runs, keyed on the lockfile and the source hash. Pass check: the run logs show cache hits on a second run with an unchanged lockfile.\n- [ ] I277-2 A new push to a PR cancels that PR's in-progress ci run, and runs on `develop` and `main` are never cancelled. Pass check: the workflow's concurrency settings, and a test push that shows the earlier run cancelled.\n- [ ] I277-3 A docs-only PR passes the required `ci` check through a no-op job, and any PR that touches code or config runs the full suite. Pass check: a docs-only PR finishes `ci` in under 1 minute, and a PR with a one-line code change runs every job.\n- [ ] I277-4 The median PR ci time over the next 10 code PRs is at least 30% below the baseline before this change, and no job or test was removed to get there. Pass check: a timing comparison posted on this issue, and the diff shows no deleted test steps."
+  },
+  {
+    "number": 276,
+    "state": "open",
+    "body": "- [ ] I276-1 The workflow triggers on a successful staging deployment of a `develop` commit, and runs the acceptance suite against that deployment. Pass check: the run log shows the deployment SHA, and it matches the `develop` head.\n- [ ] I276-2 It merges the staging acceptance results with the ci JUnit results for the same SHA. An ID ticks only when every test carrying it passed in both runs, and an ID with no tests never ticks. Pass check: fixture tests cover an all-pass ID, a mixed ID, a missing-results ID and an untested ID.\n- [ ] I276-3 A failing test unticks its box, and `(manual: \u2026)` lines are never changed by the workflow. Pass check: a fixture with a previously ticked failing ID and a manual line asserts the untick and that the manual line is untouched.\n- [ ] I276-4 Rollup lines tick only when every listed child is ticked, and untick when any child unticks. A rollup that lists an unknown ID is reported as a failure. Pass check: fixture tests for the complete, partial and unknown-child cases.\n- [ ] I276-5 An open issue whose boxes are all ticked is closed as completed, and a closed issue with an unticked box is reopened with a comment naming the failing IDs. Pass check: fixture issues are closed and reopened in a dry run, and the comment lists the IDs.\n- [ ] I276-6 The workflow is idempotent: re-running it on the same SHA makes no edits. Its edits are limited to checkbox state, open or closed state, and its own comments, and it touches only `fow-board` issues. Pass check: a second dry run shows zero changes, and a diff of an edited body shows only checkbox characters changed.\n- [ ] I276-7 It uses the built-in workflow token with the least permissions it needs (issues write, contents read), and no secret or test output containing personal data is posted in comments. Pass check: the workflow file's permissions block, and a log scan."
+  },
+  {
+    "number": 275,
+    "state": "open",
+    "body": "- [ ] I275-1 A sensitive admin action without a step-up in the last N minutes returns 403 with a step-up-required error, and nothing changes. Pass check: the test calls the action as an admin without step-up and asserts the 403 and that the record is unchanged.\n- [ ] I275-2 A correct code within its expiry allows the action. An expired, reused or wrong code is refused, and repeated failures are rate-limited. Pass check: the test covers valid, expired, reused and wrong codes and asserts the limit response after the threshold.\n- [ ] I275-3 Non-admins can't request or use a step-up code. Pass check: the test asserts 403 for a learner and a business user.\n- [ ] I275-4 Each step-up attempt is audit-logged with the actor, result and time, and the code never appears in logs, URLs or responses. Pass check: the test reads the audit entry and scans the logs for the code."
+  },
+  {
+    "number": 274,
+    "state": "open",
+    "body": "- [ ] J12 A shared listing URL renders its preview: the listing page's `og:image` points to the share-card endpoint, and that endpoint returns 200 with an `image/png` body of the declared size for a published listing. Pass check: the acceptance test fetches a seeded listing page, follows `og:image` and asserts the status, content type and dimensions.\n- [ ] I274-2 A missing, unpublished or malformed listing id never returns 5xx: the endpoint returns the generic site card (200) or 404, and the response reveals no data from an unpublished listing. Pass check: the test requests an unknown id, an unpublished listing's id and a malformed id and asserts no 5xx and no listing title in the response.\n- [ ] I274-3 The card shows no personal data beyond what the public listing page shows, and the endpoint sets a cache header so repeat shares don't re-render. Pass check: the test asserts a `Cache-Control` header with a public lifetime above zero, and a reviewer compares the card with the public page.\n- [ ] I274-4 Query parameters cannot change the card: a request with extra parameters (for example a title or name) returns the same image bytes as the request with the listing id alone. Pass check: the test compares both responses byte for byte.\n- [ ] I274-5 A listing with a very long title or non-Latin characters still returns 200 with a valid image of the declared size. Pass check: the test requests seeded listings with a 300-character title and with non-Latin text and asserts status, content type and dimensions."
+  },
+  {
+    "number": 264,
+    "state": "open",
+    "body": "- [ ] I264-1 Work may be split into PRs by module; each PR lowers the ratchet's exactOptionalPropertyTypes error count and none raises it.\n- [ ] I264-2 The last PR enables `exactOptionalPropertyTypes` in `tsconfig`, and `tsc --noEmit` reports zero errors.\n- [ ] I264-3 The ratchet baseline entry for these errors is removed.\n- [ ] I264-4 No behaviour change: existing unit and journey tests pass unchanged. Pass check: no test assertion is changed by these PRs, and the unit suite and the #242 journey checks are green on the last PR.\n- [ ] I264-5 CI green."
+  },
+  {
+    "number": 263,
+    "state": "open",
+    "body": "- [ ] I263-1 The main-branch CI gate allows only `release/*` and `hotfix/*` as head branches; `develop` and `ops/*` are removed.\n- [ ] I263-2 A test PR from `develop` into `main` fails the gate; a PR from a `release/*` branch passes.\n- [ ] I263-3 Release docs (AGENTS.md / docs) describe cutting `release/x.y` at the candidate tag and opening the release PR from it.\n- [ ] I263-4 The stale `integration` branch is deleted and `docs/spec.md` no longer refers to it.\n- [ ] I263-5 CI green."
+  },
+  {
+    "number": 262,
+    "state": "open",
+    "body": "- [ ] I262-1 `launch.sh` unsets the third-party media-upload and payment-signing environment variables before starting the app, so local verify runs never reach real external services.\n- [ ] I262-2 The launcher refuses to reuse an already-running app process that is stale (not started by the current run or not matching the current checkout), and says why.\n- [ ] I262-3 (manual: TL) The doc and test nits raised in the review are fixed.\n- [ ] I262-4 (manual: TL) The browse-listings drive still passes on an empty Postgres 17 database.\n- [ ] I262-5 CI green."
+  },
+  {
+    "number": 259,
+    "state": "open",
+    "body": "- [x] I259-1 h3 resolves to 1.15.11 through a scoped override, and dompurify, socket.io-parser and rollup are at their patched versions on `develop`.\n- [x] I259-2 `pnpm audit --audit-level=high` exits 0.\n- [x] I259-3 Both update entries in `.github/dependabot.yml` target `develop`.\n- [ ] I259-4 The client error beacon is no longer imported from first-load JavaScript, and the bundle exception caps are unchanged. Delivered by #251 (under #124).\n- [x] I259-5 CI green."
+  },
+  { "number": 258, "state": "closed", "body": "" },
+  {
+    "number": 257,
+    "state": "open",
+    "body": "- [ ] I257-1 `env-matrix --slot preview` passes when the public site URL is not set on preview.\n- [ ] I257-2 The same check on staging and production still fails when the public site URL is missing.\n- [ ] I257-3 Unit tests cover both cases.\n- [ ] I257-4 CI green."
+  },
+  {
+    "number": 256,
+    "state": "open",
+    "body": "- [ ] I256-1 Staging and production fail at startup if the shared rate-limit store is not configured; development, test and preview keep the in-memory store.\n- [ ] I256-2 On the hosting platform, the client IP comes only from the platform's forwarded-for header; the client-set real-IP header is not read, and missing or invalid values share one bucket.\n- [ ] I256-3 The staging rate-limit drill sends no spoofed IP headers, and the 61st request from one client returns 429.\n- [ ] I256-4 Unit tests cover the 429 on the 61st request, a spoofed IP not changing the bucket, and two limiter instances sharing a count.\n- [ ] I256-5 CI green."
+  },
+  {
+    "number": 255,
+    "state": "open",
+    "body": "- [ ] I255-1 With capture switched on in a non-production environment, an email that would be sent is stored in `resend_logs` with status `captured`, including its body and template, through an additive migration.\n- [ ] I255-2 The captured-mail read route returns the recipient, subject, body, template and extracted links only with the correct capture secret; a wrong or missing secret, or production, returns 404.\n- [ ] I255-3 The app refuses to boot if the capture settings are present in production, and capture never runs in production.\n- [ ] I255-4 No real mail is sent outside production. Pass check: with capture on in staging, a journey run that sends sign-in, invite and winner email leaves only captured rows, and the mail provider receives no send call.\n- [ ] I255-5 CI green."
+  },
+  { "number": 254, "state": "closed", "body": "" },
+  {
+    "number": 242,
+    "state": "open",
+    "body": "- [ ] I242-1 Each of J1\u2013J13 is run on staging on the release candidate commit, using synthetic data only. Pass check: the run records the commit SHA it ran against, uses only seeded synthetic accounts, and runs every per-journey check on this issue (I242-5 to I242-19).\n- [ ] G5 J1 to J13 pass on staging after PR 6 and after PR 7. Pass check: QA result comment on the PR head.\n- [ ] I242-2 (manual: CTO) Each journey's result (pass or fail, with evidence) is recorded in the evidence pack.\n- [ ] I242-3 (manual: CTO) Every failure has an issue linked here, and it is fixed and re-run, or carries a written CTO waiver.\n- [ ] I242-4\n- [ ] I242-5 J1 sign-in and profile. A new synthetic email signs in with the emailed code and lands on the welcome page. A wrong code and an expired code each show a plain-English message (no raw error code) with a resend option, and create no session. A completed talent profile is still there after reload, and the form asks no hub or district question. At 400 kbps and 300 ms latency, sign-in completes within 10 s of entering the code. Pass check: journey test asserts the landing page, both error messages, the resend control, no session cookie after a failed code, the saved fields after reload and the timing.\n- [ ] I242-6 J2 proof of work and likes. A proof-of-work item added by a talent user shows on their public profile when viewed signed out. A like by another user raises the count by exactly 1; a second like by the same user, including two fast clicks, leaves the count unchanged. Submission likes and the activity feed have no control on any page, and their old URLs return 404 or one redirect to a kept page. Pass check: journey test asserts the counts before and after, and the status of each old URL.\n- [ ] I242-7 J3 business create, invite and switch. Creating a business makes the creator its admin member, with exactly one membership row. An invite sends one email to the invited address only; after that person signs in with that address they are a member, and a different signed-in account opening the invite link does not become a member. A user in two businesses who switches sees only the chosen business's listings on the dashboard. A user who is not a member gets 403 on the other business's dashboard and data routes. Pass check: journey test with captured mail and membership rows.\n- [ ] I242-8 J4 post a paid task. A member of an approved business posts a paid task from a template; it is published, appears in the public jobs list, and every user-facing label reads \"Paid task\", never \"bounty\". A missing required field shows a field-level message and publishes nothing. A talent user who is not a member gets 403 on the create and publish routes. The AI writer's outgoing request carries only the task text: no email, phone, name or profile field of the member; with the AI key unset, the writer shows an error and the post still saves. Pass check: journey test plus an intercepted outbound AI request.\n- [ ] I242-9 J5 browse, search and discussion. Filtering by type and skill returns only matching published listings, never drafts, unpublished or another business's private items. Searching with the user-facing names (Job, Paid task, Opportunity) finds matching listings; a search with no match shows an empty state, not an error. A bookmark, a comment, a business member's reply and its pin all show after reload; a talent user cannot pin (403), and a signed-out user is asked to sign in and nothing is saved. At 400 kbps and 300 ms latency the first page of results renders within 5 s with below-the-fold images loading lazily. Pass check: journey test asserts each result set, the statuses and the timing.\n- [ ] I242-10 J6 submit, credits and apply. With a balance of at least 1, a submission is saved and exactly one \u22121 credit entry is written for it, and the shown balance drops by 1. With a balance of 0 the submit is refused, the user is told how to earn credits, and no submission and no credit entry are written. Submitting twice to the same listing, or two submits sent at the same time with a balance of 1, ends with at most one submission and one \u22121 entry, and the balance never goes below 0. Submitting to a closed or unpublished listing is refused. An application to a job shows on that business's dashboard and on no other business's. A spam dispute writes one dispute row in our database and makes no outside call. Pass check: journey test plus a concurrency test on the submit route, asserting submission and credit rows.\n- [ ] I242-11 J7 review, winners and export. On a closed paid task, the business picks winners and announces: each winner gets exactly one email, and the public results page shows exactly the picked winners in position order. Announcing again sends no second email. A user who is not a member of the listing's business gets 403 on the winner, announce and export routes, and nothing changes. The CSV export holds only that listing's submissions, and its header equals the documented list of fields a business may see. Pass check: journey test with captured mail; the export test compares the CSV header with the allowed-field list.\n- [ ] I242-12 J8 crypto payout on the test network. On staging, a business pays a winner in a listed token on the test network; the payment is stored only after the transaction check confirms it, and the winner's earnings page shows the amount and token. An unknown or failed transaction id is refused with the transaction-validation message and the winner stays unpaid. Wherever crypto is offered, an off-platform payment option is shown beside it. A new user who never opts in to crypto has no wallet created. Pass check: journey test on the test network; a route test for the refused transaction; a sign-up test asserting no wallet.\n- [ ] I242-13 J9 referral credit and Pro page. A user who signs up through a referral link is linked to the referrer. When the triggering event happens, the referrer and the invitee each get exactly one referral credit entry per bonus type, however many times the event is retried or repeated. A user's own referral code gives no credit, and an invalid code shows a plain message while sign-up still completes. The Pro page shows the right offer and status for a Pro and for a non-Pro seeded user. Pass check: journey test asserting credit entries after a retry.\n- [ ] I242-14 J10 agent access. An agent with a valid key reads listings, comments and submits; the submission shows as agent work to the business and one \u22121 credit entry is written on the owning user; with 0 credits the agent is refused like a person. A revoked key gets 401 or 403 on every agent route, writes nothing, and the refusal is logged with the agent id and never the key. An agent key on any admin or business route is refused. Requests past the per-key limit get 429. Pass check: route tests per case, plus a log assertion.\n- [ ] I242-15 J11 email and unsubscribe. A sign-in, invite and winner email each go through the single email interface and arrive in the staging mail capture with their template name. A valid unsubscribe link stops further marketing and digest email to that user; repeating it answers \"already unsubscribed\" and adds no second record; a tampered signature gets 403 and changes nothing. After unsubscribing, the user still gets transactional email (sign-in code, winner). Pass check: journey test against captured mail.\n- [ ] I242-19 J11 delivery webhook. An unsigned or bad-signature delivery webhook is rejected with 401 (or 403 per spec), and nothing is processed. A 5xx is never a pass. Pass check: journey test posting an unsigned and a bad-signature delivery event, asserting the status code and that no delivery record changes.\n- [ ] I242-16 J12 health, sitemap and removed URLs. `/healthz` answers 200 with the deployed SHA. Every URL in the sitemap returns 200 and none is a removed page. Every URL from the removal list returns 404 or one redirect to a kept page, never a 5xx. The security headers are present on a page, an API route and a static asset, and the home page and a listing page have a share image that returns 200 as an image. Pass check: journey test walks the sitemap and the removal list.\n- [ ] I242-17 J13 mark a winner paid. A member of the listing's business marks a winner paid with the amount and reference: the submission reads as paid and the stored payment entry holds the amount, tranche, reference, who recorded it and when, and it shows on the business dashboard, the admin view and the winner's earnings. A member of another business gets 403 and nothing changes. A non-winner gets the \"no winner position\" error, a wrong tranche gets the expected-tranche error, and neither writes anything. Recording a further tranche appends an entry and leaves earlier entries unchanged; sending the same tranche twice leaves one entry. Pass check: journey test plus route tests asserting the stored entries.\n- [ ] I242-18 Privacy across the run. Over the full J1\u2013J13 run on staging, the app logs contain no email address, phone number, sign-in code, API key or token, and no URL the app built or redirected to carries an email address or a sign-in code. Pass check: the run's logs and its recorded URLs are scanned for these patterns and the scan finds none."
+  },
+  {
+    "number": 241,
+    "state": "open",
+    "body": "- [ ] I241-1 (manual: TL) Solana RPC, Jupiter and CoinGecko accounts exist and keys are stored as sensitive environment variables.\n- [ ] I241-2 (manual: CTO) The fee-payer key is production-only, with an owner and a rotation date, and about a week of fees funded.\n- [ ] I241-3 No fee-payer key exists on staging."
+  },
+  {
+    "number": 240,
+    "state": "open",
+    "body": "- [ ] I240-1 (manual: TL) The pack storage bucket and container registry exist in europe-west1.\n- [ ] I240-2 (manual: TL) A DNS provider with a DNS-01 API and the pack domain exist.\n- [ ] I240-3 (manual: CTO) The signing key is held as a protected release-environment secret with an offline backup held by the CTO."
+  },
+  {
+    "number": 239,
+    "state": "open",
+    "body": "- [ ] I239-1 (manual: org owner) The plan is chosen and recorded."
+  },
+  {
+    "number": 238,
+    "state": "open",
+    "body": "- [ ] I238-1 (manual: org owner) Written approval of the sub-processor list is on file before G1."
+  },
+  {
+    "number": 237,
+    "state": "open",
+    "body": "- [ ] I237-1 (manual: org owner) The final domain names are decided and recorded.\n- [ ] I237-2 The production `AGENT_EMAIL_DOMAIN` value (A10) and DNS records are unblocked."
+  },
+  {
+    "number": 236,
+    "state": "open",
+    "body": "- [ ] I236-1 (manual: QA) UAT is closed with no open critical or high defects on core journeys (or each is accepted with a mitigation).\n- [ ] I236-2 (manual: QA) The k6 300-user test passed on staging (GAP-14 k6 part).\n- [ ] I236-3 (manual: QA) The UAT-01 purge is run and verified: domain data purged; audit rows kept, flagged as synthetic and excluded from reports.\n- [ ] I236-4 (manual: org owner) One small mainnet crypto payout at G1 (CRY-01).\n- [ ] I236-5 (manual: TL) R-27 smoke test passed on production.\n- [ ] I236-6 (manual: TL) Test journeys TST-09, TST-10 and TST-11 are green in CI; the 'no assessment content in any bundle' API test is green; the spec \u00a720.2 done-when is met for each offline slice.\n- [ ] I236-7 (manual: QA) A partial real-device matrix exists for OFL-06 (the full matrix is an R3 exit check); the signed manifest verifies in the PWA and the cloud fallback works.\n- [ ] I236-8 A6 bundle half: the first flagged route (FEATURE_LEARN) adds itself to budgets.json, and the budget check shows that flagged code is absent from every other route's bundle.\n- [ ] I236-9 (manual: QA) WCAG 2.1 AA baseline on the learning journeys (axe in CI plus a manual pass).\n- [ ] I236-10 (manual: CTO) All G1 rows of spec \u00a723.2 pass with evidence linked from the release checklist.\n- [ ] I236-11 Reshaped flows pass the cleanup journeys that cover them (J3, J4, J5, J7, J11, J13) on staging, then on production.\n- [ ] I236-12 The three admin queues return 200 for an admin and 403 for everyone else (R1).\n- [ ] I236-13 (manual: QA) UAT runs on production with synthetic test accounts, tagged at creation; after UAT, and before any real learner data, their domain data is purged."
+  },
+  {
+    "number": 235,
+    "state": "open",
+    "body": "- [ ] S8 (manual: CTO) AuditLog grants INSERT only to the app role; reads go through an admin or reporting role. Payment records and corrections, role changes, admin actions and step-ups each write a row with actor, role, action, target and request ID. Pass check: CI database test: with the app role, SELECT, UPDATE and DELETE on the audit table fail; INSERT works. A test per action class checks that a row appears.\n- [ ] I235-2 Given a winner on a paid task, when the business marks them paid with the amount and method, then a payment record is stored in our database and shown on the business and admin dashboards (J13), re-run against the Payment table.\n- [ ] I235-3 A business member can record payments only for their own business's submissions.\n- [ ] I235-4 Corrections to a payment record are audit-logged, not edited in place.\n- [ ] I235-5 A crypto payout writes its Payment row only after on-chain confirmation, with the transaction hash.\n- [ ] I235-6 The migration passes the migration guard (FND-26) and the drift check."
+  },
+  {
+    "number": 234,
+    "state": "open",
+    "body": "- [ ] I234-1 Given a new user with an email address, when they enter it and the emailed code, then they are signed in and land on the welcome page with suggested courses and opportunities."
+  },
+  {
+    "number": 233,
+    "state": "open",
+    "body": "- [ ] I233-1 Given an event that sends email (sign-in code, winner, approval), when it fires, then the email is sent through the EmailProvider interface and arrives.\n- [ ] I233-2 Given a marketing or digest email, when the user clicks unsubscribe, then they receive no more of that type and transactional emails still arrive."
+  },
+  {
+    "number": 232,
+    "state": "open",
+    "body": "- [ ] I232-1 Given a user reports an opportunity or comment, when an admin opens the report queue, then the report is there and the admin can hide, dismiss or escalate it.\n- [ ] I232-2 Given a dispute about a paid-task result, when an admin resolves it, then both parties are notified and the outcome is recorded.\n- [ ] I232-3 Given an admin exports CSV, when the export runs, then it is controlled by role and written to the audit log."
+  },
+  {
+    "number": 231,
+    "state": "open",
+    "body": "- [ ] I231-1 New opportunities are posted to the platform's own channels."
+  },
+  {
+    "number": 230,
+    "state": "open",
+    "body": "- [ ] I230-1 Given an agent with a valid API key, when it claims and submits to a paid task, then the submission is labelled as agent work and credits are spent.\n- [ ] I230-2 Given a revoked key, when the agent calls the API, then the call is refused and logged."
+  },
+  {
+    "number": 229,
+    "state": "open",
+    "body": "- [ ] I229-1 Given a winner on a paid task, when the business marks them paid with the amount and method, then a payment record is stored in our database and shown on the business and admin dashboards.\n- [ ] I229-2\n- [ ] I229-3 Given a talent user, when they open earnings, then the recorded payment shows."
+  },
+  {
+    "number": 228,
+    "state": "open",
+    "body": "- [ ] I228-1 Given a signed-in talent user, when they add a proof-of-work item, then it appears on their public profile.\n- [ ] I228-2 Given another user, when they like the proof-of-work item, then the like count increases by one and a second like by the same user is not counted.\n- [ ] I228-3 Given completed and rewarded work, when the leaderboard is opened, then the user appears ranked by the agreed rule: skills learnt and placements (F-18).\n- [ ] I228-4 Given a user with a referral link, when a new user signs up through it and completes a profile, then the referrer gets the agreed credit once.\n- [ ] I228-5 Given the Pro page, when a user opens it, then it shows the Pro offer and status correctly."
+  },
+  {
+    "number": 227,
+    "state": "open",
+    "body": "- [ ] I227-1 Given submissions on a closed paid task, when the business picks winners and announces, then winners are notified and the results page shows them.\n- [ ] I227-2 Given applications, when the business exports CSV, then the file contains only the fields the business is allowed to see and the export is written to the audit log.\n- [ ] I227-3 Given a business that selected an applicant for a job, when it records the hire (Hire on FoW), then a placement record is stored and the talent user is notified.\n- [ ] I227-4 Given placements, when the viewer opens the S2J report, then they are counted."
+  },
+  {
+    "number": 226,
+    "state": "open",
+    "body": "- [ ] I226-1 Given a talent user with credits, when they submit to a paid task, then the submission is saved and one credit is deducted.\n- [ ] I226-2 Given a talent user with no credits, when they try to submit, then they are told how to earn credits and the submission is not saved.\n- [ ] I226-3 Given a job, when the user applies through the apply flow, then the business sees the application.\n- [ ] I226-4 Given a submission flagged by the in-app spam check, when it is saved, then it goes to the admin spam queue (J18)."
+  },
+  {
+    "number": 225,
+    "state": "open",
+    "body": "- [ ] I225-1 Given a signed-in user, when they create a business, then it is created in 'pending approval' status and they are its admin member.\n- [ ] I225-2 Given a business member, when they invite a colleague by email, then the colleague gets an email and, after signing in, is a member.\n- [ ] I225-3 Given a user in two businesses, when they switch business, then the dashboard shows only that business's opportunities.\n- [ ] I225-4 Given a business that is not yet approved, when a member tries to publish, then publishing is blocked with a message that an admin must approve the business first.\n- [ ] I225-5 Given a new business in 'pending approval', when an admin opens the Business approval queue, then it is listed with the details submitted.\n- [ ] I225-6 Given the admin approves it, when a member next posts, then publishing is allowed and the business gets an approval email.\n- [ ] I225-7 Given the admin rejects it with a reason, then the business sees the reason and cannot publish.\n- [ ] I225-8 Given the admin action, when it completes, then it is in the audit log; the admin had to step up with an emailed code first."
+  },
+  {
+    "number": 224,
+    "state": "open",
+    "body": "- [ ] I224-1 The app runs on the hosting provider in fra1 with data in Western Europe.\n- [ ] I224-2 (manual: CTO) All G1 rows of spec \u00a723.2 pass with evidence linked from the release checklist."
+  },
+  {
+    "number": 223,
+    "state": "open",
+    "body": "- [ ] I223-1 Given an approved business, when a member posts a paid task (bounty) from a template, then it is published with the user-facing name 'Paid task'.\n- [ ] I223-2 Given published opportunities, when a talent user filters by type, region and skill, then only matching opportunities show.\n- [ ] I223-3 Given a search term, when the user searches, then matching opportunities appear and the search works with the user-facing names (Job, Paid task, Opportunity).\n- [ ] I223-4 Given an opportunity, when a user bookmarks it, comments and a business member replies and pins the reply, then the bookmark and pinned reply show on reload.\n- [ ] I223-5 Edge, low bandwidth: given a 400 kbps connection, when the Jobs list is opened, then the first page of results renders within 5 seconds with images loading lazily."
+  },
+  {
+    "number": 222,
+    "state": "open",
+    "body": "- [ ] I222-1 Given staging with the staging fee-payer key, when a business pays a winner in a listed token on devnet, then the payout succeeds and the transaction appears on the winner's earnings.\n- [ ] I222-2 Given production at launch, when crypto is offered, then it is shown as an option alongside off-platform payment and never as the only way to be paid.\n- [ ] I222-3 Given a UAT script, when it is run, then it contains no crypto, referral, credit, Pro or agent step (internal rule)."
+  },
+  {
+    "number": 221,
+    "state": "open",
+    "body": "- [ ] I221-1 Launch metrics are recorded in PostHog EU.\n- [ ] I221-2 Splits by gender and disability are used only where consent exists.\n- [ ] I221-3 Analytics scripts are loaded after the load event (R0 budget)."
+  },
+  {
+    "number": 220,
+    "state": "open",
+    "body": "- [ ] I220-1 Given an approved business, when a member uses the AI writer for a job (project), then a draft description is produced with no personal data sent in the prompt and the AI spend counts against the hard cap."
+  },
+  {
+    "number": 219,
+    "state": "open",
+    "body": "- [ ] I219-1 The location check runs and defaults to the programme country.\n- [ ] I219-2 It never blocks a user."
+  },
+  {
+    "number": 218,
+    "state": "open",
+    "body": "- [ ] I218-1 Given the admin action, when it completes, then it is in the audit log; the admin had to step up with an emailed code first.\n- [ ] I218-2 Given an admin exports CSV, when the export runs, then it is controlled by role and written to the audit log."
+  },
+  {
+    "number": 217,
+    "state": "open",
+    "body": "- [ ] I217-1 LinkedIn, GitHub and X accounts can be linked through the sign-in provider and show as profile trust signals."
+  },
+  {
+    "number": 216,
+    "state": "open",
+    "body": "- [ ] I216-1 The production database is Postgres on Neon in the EU.\n- [ ] I216-2 Sign-in provider, email and media accounts are platform-owned.\n- [ ] I216-3 Every key is rotated and stored as a sensitive environment variable; the secrets inventory records name, owner and storage place (never values).\n- [ ] I216-4 R-27 smoke test passes on production."
+  },
+  {
+    "number": 215,
+    "state": "open",
+    "body": "- [ ] I215-1 (manual: QA) Measured at the origin over the 20-minute hold: API route p95 under 500 ms and page TTFB p95 under 800 ms (hosting and error-tracking metrics); database query p95 under 50 ms (database metrics).\n- [ ] I215-2 (manual: QA) Client-side p95 and a failed-request rate under 1% are supporting evidence, not the gate.\n- [ ] I215-3 Staging uses the real rate-limit store, never the in-memory fallback. Authenticated routes are keyed per user. Unauthenticated routes get a staging-only allow-list for the k6 source IPs, switched on only for the run and off right after, never in production.\n- [ ] I215-4 (manual: QA) Each virtual user signs in once in setup with test accounts; the 10% slice is session refresh plus offline-progress sync.\n- [ ] I215-5 (manual: QA) The 100 quiz takers start and submit within the same few minutes so scoring writes overlap.\n- [ ] I215-6 (manual: QA) Only UAT-01 synthetic accounts are used, purged after the run."
+  },
+  {
+    "number": 214,
+    "state": "open",
+    "body": "- [ ] I214-1 A unit test asserts report queries split cohort and non-cohort counts by CohortMember membership, and the viewer shows both separately.\n- [ ] I214-2 Given cohort and non-cohort learners, when the viewer opens the cohort reports, then only CohortMember learners count toward the cohort indicators and non-cohort learners are reported separately."
+  },
+  {
+    "number": 213,
+    "state": "open",
+    "body": "- [ ] I213-1 Given a viewer account, when they sign in, then they see read-only dashboards with aggregate and programme data only, no personal data, and cannot change any data; their sessions are audit-logged."
+  },
+  {
+    "number": 212,
+    "state": "open",
+    "body": "- [ ] I212-1 Given a 400 kbps connection with 300 ms latency, when the user opens the home page, Learn and Jobs, then each first view loads within the agreed budget and images load lazily.\n- [ ] I212-2 Given a data-light setting, when it is on, then video does not autoplay and images are compressed.\n- [ ] I212-3 Given a 400 kbps connection, when the Jobs list is opened, then the first page of results renders within 5 seconds with images loading lazily."
+  },
+  {
+    "number": 211,
+    "state": "open",
+    "body": "- [ ] I211-1 J8 passes on devnet in staging, then one small mainnet payout at G1.\n- [ ] I211-2 Crypto is shown as an option alongside off-platform payment and never as the only way to be paid."
+  },
+  {
+    "number": 210,
+    "state": "open",
+    "body": "- [ ] I210-1 UAT-01 purge is run and verified: zero synthetic-linked domain rows (audit rows may remain, flagged), sign-in provider lookups not found.\n- [ ] I210-2 Synthetic accounts are tagged at creation, their domain data is purged after UAT, and their audit-log rows are kept, flagged as synthetic and excluded from reports.\n- [ ] I210-3 The QA lead files the purge verification (no synthetic domain data left, reports exclude synthetic audit rows) as G1 evidence."
+  },
+  {
+    "number": 209,
+    "state": "open",
+    "body": "- [ ] R1 given a learner on the hub LAN, when they download a lesson, then it comes from the hub server; when the hub server is off, then it falls back to the cloud.\n- [ ] I209-2 Signed manifest verifies in the PWA and the cloud fallback works (R1 exit check)."
+  },
+  {
+    "number": 208,
+    "state": "open",
+    "body": "- [ ] R1 given a signed content pack, when the hub server pulls it, then the signature is checked and a tampered pack is refused."
+  },
+  {
+    "number": 207,
+    "state": "open",
+    "body": "- [ ] I207-1 Given a screen reader user, when they complete J1, J14 and J6, then every step can be done with the keyboard and screen reader alone.\n- [ ] I207-2 Given video lessons, when played, then captions are available; given text, then contrast meets WCAG 2.1 AA.\n- [ ] I207-3 Given UAT, when the accessibility journey runs, then it includes participants with disabilities (at least 15% of participants) using assistive technology.\n- [ ] I207-4 axe runs in CI and a manual pass covers keyboard, screen reader, contrast, 200% resize and reduced motion."
+  },
+  {
+    "number": 206,
+    "state": "open",
+    "body": "- [ ] I206-1 Given video lessons, when played, then captions are available; given text, then contrast meets WCAG 2.1 AA."
+  },
+  {
+    "number": 205,
+    "state": "open",
+    "body": "- [ ] I205-1 Given any page, when it loads, then the interface is in English and there is no language switch offering Krio.\n- [ ] I205-2 Strings are externalised with next-intl and the lang attribute is set.\n- [ ] I205-3 A CI check fails on missing keys."
+  },
+  {
+    "number": 204,
+    "state": "open",
+    "body": "- [ ] I204-1 TST-10 and TST-11 are green in CI.\n- [ ] I204-2 Unit tests cover scoring, enrolment and sync."
+  },
+  {
+    "number": 203,
+    "state": "open",
+    "body": "- [ ] O1 given an online learner, when they open the download list, then each lesson shows its size and downloads with progress.\n- [ ] O2 given downloaded lessons and no connection, when the learner opens them, then they play; when the learner opens Jobs, then they see 'you need a connection'.\n- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] O4 given no connection, when an assessment is opened, then it is blocked; given a forged sync payload, when it is sent, then the server rejects it.\n- [ ] O12 given no connection, when the learner takes a practice quiz, then it works offline and ungraded.\n- [ ] I203-6 Done when (spec \u00a720.2): Green in CI on every PR to develop"
+  },
+  {
+    "number": 202,
+    "state": "open",
+    "body": "- [ ] O1 given an online learner, when they open the download list, then each lesson shows its size and downloads with progress.\n- [ ] O2 given downloaded lessons and no connection, when the learner opens them, then they play; when the learner opens Jobs, then they see 'you need a connection'.\n- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] O4 given no connection, when an assessment is opened, then it is blocked; given a forged sync payload, when it is sent, then the server rejects it.\n- [ ] O12 given no connection, when the learner takes a practice quiz, then it works offline and ungraded.\n- [ ] I202-6 Device coverage: O1 to O5 and O12 pass on real devices before the R1 release candidate; the code for O5 to O10 lands in R1; the full OFL-06 device matrix is accepted in R3."
+  },
+  {
+    "number": 201,
+    "state": "open",
+    "body": "- [ ] O4 given no connection, when an assessment is opened, then it is blocked; given a forged sync payload, when it is sent, then the server rejects it.\n- [ ] I201-2 Given the learner is offline, when they open a summative, then it is blocked with 'you need a connection' (see J15 O4).\n- [ ] I201-3 Done when (spec \u00a720.2): O4 and O5 pass. The \u00a719.6 API tests pass"
+  },
+  {
+    "number": 200,
+    "state": "open",
+    "body": "- [ ] O2 given downloaded lessons and no connection, when the learner opens them, then they play; when the learner opens Jobs, then they see 'you need a connection'.\n- [ ] I200-2 Done when (spec \u00a720.2): Those routes show the page offline"
+  },
+  {
+    "number": 199,
+    "state": "open",
+    "body": "- [ ] O12 given no connection, when the learner takes a practice quiz, then it works offline and ungraded.\n- [ ] I199-2 Done when (spec \u00a720.2): O12 passes. Practice results never change a stage result (API test)"
+  },
+  {
+    "number": 198,
+    "state": "open",
+    "body": "- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] I198-2 Done when (spec \u00a720.2): O3 passes, including a replayed batch"
+  },
+  {
+    "number": 197,
+    "state": "open",
+    "body": "- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] O4 given no connection, when an assessment is opened, then it is blocked; given a forged sync payload, when it is sent, then the server rejects it.\n- [ ] I197-3 Done when (spec \u00a720.2): API tests for idempotency, clamping, wrong learner and wrong types"
+  },
+  {
+    "number": 196,
+    "state": "open",
+    "body": "- [ ] I196-1 O5 to O10 (code lands in R1; accepted on the real-device matrix in R3): attempt expiry; session expiry offline and a second learner on the same device; content update; app update; low storage; shared-device wipe.\n- [ ] I196-2 Done when (spec \u00a720.2): O6 and O10 pass"
+  },
+  {
+    "number": 195,
+    "state": "open",
+    "body": "- [ ] I195-1 O5 to O10 (code lands in R1; accepted on the real-device matrix in R3): attempt expiry; session expiry offline and a second learner on the same device; content update; app update; low storage; shared-device wipe.\n- [ ] I195-2 Done when (spec \u00a720.2): O7 passes"
+  },
+  {
+    "number": 194,
+    "state": "open",
+    "body": "- [ ] O2 given downloaded lessons and no connection, when the learner opens them, then they play; when the learner opens Jobs, then they see 'you need a connection'.\n- [ ] I194-2 Done when (spec \u00a720.2): Seek works offline on a low-end Android phone"
+  },
+  {
+    "number": 193,
+    "state": "open",
+    "body": "- [ ] O1 given an online learner, when they open the download list, then each lesson shows its size and downloads with progress.\n- [ ] I193-2 Edge, low bandwidth: given an interrupted download, when the connection returns, then the learner retries the lesson and keeps finished lessons.\n- [ ] I193-3 Done when (spec \u00a720.2): O1 and O9 pass on Android Chrome and iOS Safari"
+  },
+  {
+    "number": 192,
+    "state": "open",
+    "body": "- [ ] I192-1 Done when (spec \u00a720.2): API tests pass, including \"no assessment content in any bundle\""
+  },
+  {
+    "number": 191,
+    "state": "open",
+    "body": "- [ ] O1 given an online learner, when they open the download list, then each lesson shows its size and downloads with progress.\n- [ ] I191-2 Done when (spec \u00a720.2): Every published video lesson has all three renditions and stored sizes"
+  },
+  {
+    "number": 190,
+    "state": "open",
+    "body": "- [ ] I190-1 Web app manifest is present.\n- [ ] I190-2 An Android install prompt and iOS Add to Home Screen guidance show on /learn."
+  },
+  {
+    "number": 189,
+    "state": "open",
+    "body": "- [ ] I189-1 O5 to O10 (code lands in R1; accepted on the real-device matrix in R3): attempt expiry; session expiry offline and a second learner on the same device; content update; app update; low storage; shared-device wipe.\n- [ ] I189-2 Done when (spec \u00a720.2): O8 passes"
+  },
+  {
+    "number": 188,
+    "state": "open",
+    "body": "- [ ] O2 given downloaded lessons and no connection, when the learner opens them, then they play; when the learner opens Jobs, then they see 'you need a connection'.\n- [ ] I188-2 Done when (spec \u00a720.2): O2 passes against stub data"
+  },
+  {
+    "number": 187,
+    "state": "open",
+    "body": "- [ ] I187-1 Given the admin action, when it completes, then it is in the audit log; the admin had to step up with an emailed code first.\n- [ ] I187-2 Given an admin exports CSV, when the export runs, then it is controlled by role and written to the audit log.\n- [ ] I187-3 R1 learning rule: Hubs and AuditLog roles land early in R1."
+  },
+  {
+    "number": 186,
+    "state": "open",
+    "body": "- [ ] I186-1 Given the admin action, when it completes, then it is in the audit log; the admin had to step up with an emailed code first.\n- [ ] I186-2 Step-up applies to certificate revoke, personal-data exports, role changes and CSV imports."
+  },
+  {
+    "number": 185,
+    "state": "open",
+    "body": "- [ ] I185-1 Given a user who wants Krio, when they use the feedback channel, then the request is recorded for the language review.\n- [ ] I185-2 Learners and trainers can flag content and leave short course feedback.\n- [ ] I185-3 Admins can review the feedback log."
+  },
+  {
+    "number": 184,
+    "state": "open",
+    "body": "- [ ] I184-1 Given a hub manager with the hub staff permission, when they open the Hub roster, then they see only their hub's cohort members.\n- [ ] I184-2 Given a hub manager without the permission for another hub, when they try to open that hub, then access is refused.\n- [ ] I184-3 R1 learning rule: Hub staff set the track for cohort members. Non-cohort learners choose their own.\n- [ ] I184-4 R1 learning rule: Hubs and AuditLog roles land early in R1."
+  },
+  {
+    "number": 183,
+    "state": "open",
+    "body": "- [ ] I183-1 Given a session, when attendance is recorded, then it saves; when an entry is voided with a reason, then it is excluded from reports and the void is logged.\n- [ ] I183-2 R1 learning rule: Hubs and AuditLog roles land early in R1."
+  },
+  {
+    "number": 182,
+    "state": "open",
+    "body": "- [ ] I182-1 Given a hub manager with the hub staff permission, when they open the Hub roster, then they see only their hub's cohort members.\n- [ ] I182-2 Given a session, when attendance is recorded, then it saves; when an entry is voided with a reason, then it is excluded from reports and the void is logged.\n- [ ] I182-3 Given a hub manager without the permission for another hub, when they try to open that hub, then access is refused.\n- [ ] I182-4 R1 learning rule: Hubs and AuditLog roles land early in R1.\n- [ ] I182-5 R1 learning rule: An expired attempt is scored from saved answers unless a hub manager voids it."
+  },
+  {
+    "number": 181,
+    "state": "open",
+    "body": "- [ ] I181-1 Given a business that selected an applicant for a job, when it records the hire (Hire on FoW), then a placement record is stored and the talent user is notified.\n- [ ] I181-2 Given placements, when the viewer opens the S2J report, then they are counted.\n- [ ] I181-3 Given a talent user with a certificate and verified skills, when a business views their application or searches candidates, then the certificates and verified skills show on the profile, each linking to its QR verification page."
+  },
+  {
+    "number": 180,
+    "state": "open",
+    "body": "- [ ] I180-1 Given a talent user with a certificate and verified skills, when a business searches candidates, then verified skills are shown apart from self-declared skills (F-15).\n- [ ] I180-2 Verified skills weigh more than self-declared skills in matching.\n- [ ] I180-3 Matched skills are shown as the reason."
+  },
+  {
+    "number": 179,
+    "state": "open",
+    "body": "- [ ] I179-1 Given a talent user with a certificate and verified skills, when a business views their application or searches candidates, then the certificates and verified skills show on the profile, each linking to its QR verification page, and self-declared skills are shown apart from verified skills for stages actually passed (F-15)."
+  },
+  {
+    "number": 178,
+    "state": "open",
+    "body": "- [ ] I178-1 Issue is idempotent.\n- [ ] I178-2 Verification and revoke behave as in CRT-03 and CRT-04.\n- [ ] I178-3 Authorisation is tested."
+  },
+  {
+    "number": 177,
+    "state": "open",
+    "body": "- [ ] I177-1 Given a revoked certificate, when its QR is scanned, then the page says it is not valid.\n- [ ] I177-2 R1 learning rule: On erasure the certificate is revoked and the verify page shows 'not valid'. This is pending the external credential-format agreement.\n- [ ] I177-3 Learner can open the certificate from the profile.\n- [ ] I177-4 Admin revoke and reissue require step-up and are audit-logged."
+  },
+  {
+    "number": 176,
+    "state": "open",
+    "body": "- [ ] I176-1 Given the certificate QR code, when anyone scans it, then a public page confirms the name, programme and date without exposing other personal data.\n- [ ] I176-2 Given a revoked certificate, when its QR is scanned, then the page says it is not valid.\n- [ ] I176-3 The page is rate limited."
+  },
+  {
+    "number": 175,
+    "state": "open",
+    "body": "- [ ] I175-1 R1 learning rule: The certificate is a printable A4 page with a QR code; there is no PDF in R1.\n- [ ] I175-2 Name, programme, date, serial and QR code are shown on the A4 printable page."
+  },
+  {
+    "number": 174,
+    "state": "open",
+    "body": "- [ ] I174-1 Given a learner who has passed Stage 3 (both the stage summative and the portfolio stub), when whichever of those two passes last, then a single programme certificate is issued and shown on the talent profile. A learner who places into Stage 3 and passes Stage 3 earns the certificate without completing Stages 1 and 2. Verified skills are written only for stages actually passed.\n- [ ] I174-2 Given a learner outside the programme cohort, when they earn the programme certificate, then they receive the single programme certificate (one per learner, not one per course) and verified skills for stages actually passed, like a cohort member; given cohort reports, when they run, then only cohort members (CohortMember) count towards the cohort indicators and non-cohort learners are reported separately.\n- [ ] I174-3 Random serial; registry of issued certificates.\n- [ ] I174-4 The certificate is issued in the same transaction as whichever of the Stage 3 summative and the portfolio stub passes last."
+  },
+  {
+    "number": 173,
+    "state": "open",
+    "body": "- [ ] I173-1 Given an admin exports CSV, when the export runs, then it is controlled by role and written to the audit log.\n- [ ] I173-2 Given cohort data, when the viewer opens a report, then figures are disaggregated by district, gender, age band and disability where consent exists, and small counts are suppressed.\n- [ ] I173-3 Exports are hub-scoped for hub managers and national for admins."
+  },
+  {
+    "number": 172,
+    "state": "open",
+    "body": "- [ ] I172-1 Per-course scores CSV can be exported.\n- [ ] I172-2 Scores appear on the hub roster."
+  },
+  {
+    "number": 171,
+    "state": "open",
+    "body": "- [ ] I171-1 R1 learning rule: The post self-assessment is optional, is offered on the certificate screen, and never blocks the certificate.\n- [ ] I171-2 Self-assessment offered at enrolment and at programme end."
+  },
+  {
+    "number": 170,
+    "state": "open",
+    "body": "- [ ] I170-1 R1 learning rule: Extra time is 0 by default. With an accommodation, 25% is standard and hub staff can raise it to a maximum of 50%. It is set on request and never derived from disability data.\n- [ ] I170-2 R1 learning rule: An expired attempt is scored from saved answers unless a hub manager voids it.\n- [ ] I170-3 Per-quiz time limit with a visible countdown and auto-submit.\n- [ ] I170-4 Online only; an expired attempt counts unless voided by a hub manager."
+  },
+  {
+    "number": 169,
+    "state": "open",
+    "body": "- [ ] I169-1 Given a learner who has passed Stage 3 (both the stage summative and the portfolio stub), when whichever of those two passes last, then a single programme certificate is issued and shown on the talent profile. A learner who places into Stage 3 and passes Stage 3 earns the certificate without completing Stages 1 and 2. Verified skills are written only for stages actually passed.\n- [ ] I169-2 R1 test uses synthetic accounts and the STG-04 stub; R4 repeats it with real portfolio marking.\n- [ ] I169-3 R1 learning rule: The portfolio can be resubmitted after a FAIL. Each submission is audited."
+  },
+  {
+    "number": 168,
+    "state": "open",
+    "body": "- [ ] I168-1 Given a stage summative, when the learner scores 60% or more, then the stage is passed; below 60% they get targeted remediation and one re-attempt.\n- [ ] I168-2 Given the learner is offline, when they open a summative, then it is blocked with 'you need a connection' (see J15 O4).\n- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] I168-4 R1 learning rule: A stage test unlocks when every module in that stage's enrolled courses is complete. A 'module' is a lesson section, and every lesson has one. A module with no assessment completes at 80% of its live lessons, rounded up. Stage 3 counts only the learner's track.\n- [ ] I168-5 R1 learning rule: An expired attempt is scored from saved answers unless a hub manager voids it.\n- [ ] I168-6 R1 learning rule: Learners may enrol early in any published course. The order is enforced only at the stage summative."
+  },
+  {
+    "number": 167,
+    "state": "open",
+    "body": "- [ ] I167-1 Given any enrolled learner, in the cohort or not, when they take the placement test online, then they are placed at the right stage.\n- [ ] I167-2 Given a learner who places into Stage 3 and then passes Stage 3 (both the summative and the portfolio stub), when whichever of those two passes last, then they earn the single programme certificate without completing Stages 1 and 2. Verified skills are written only for stages actually passed.\n- [ ] I167-3 R1 learning rule: Placement is offered once, on first Learn entry. It is blocked once any stage attempt exists. Skipping placement starts the learner at Stage 1.\n- [ ] I167-4 The result sets the starting stage (1, 2 or 3).\n- [ ] I167-5 Skipped stages are recorded as completed."
+  },
+  {
+    "number": 166,
+    "state": "open",
+    "body": "- [ ] I166-1 Tests cover scoring, attempt limit and authorisation.\n- [ ] I166-2 Tests cover expiry counting as an attempt and the hub-manager void.\n- [ ] I166-3 Tests cover synced lesson completions unlocking an assessment."
+  },
+  {
+    "number": 165,
+    "state": "open",
+    "body": "- [ ] I165-1 Given a learner who places into Stage 3 and then passes Stage 3 (both the summative and the portfolio stub), when whichever of those two passes last, then they earn the single programme certificate without completing Stages 1 and 2. Verified skills are written only for stages actually passed.\n- [ ] I165-2 Stage completes on summative pass (plus portfolio stub for Stage 3) or placement skip.\n- [ ] I165-3 Programme completes when all three stages are complete.\n- [ ] I165-4 Formative quizzes do not count."
+  },
+  {
+    "number": 164,
+    "state": "open",
+    "body": "- [ ] O4 given no connection, when an assessment is opened, then it is blocked; given a forged sync payload, when it is sent, then the server rejects it.\n- [ ] I164-2 R1 learning rule: An expired attempt is scored from saved answers unless a hub manager voids it.\n- [ ] I164-3 R1 learning rule: Question and choice order is shuffled per attempt.\n- [ ] I164-4 Correct answers never reach the browser.\n- [ ] I164-5 Pass mark and attempt limit enforced server-side; score stored.\n- [ ] I164-6 An expired attempt counts unless a hub manager voids it."
+  },
+  {
+    "number": 163,
+    "state": "open",
+    "body": "- [ ] I163-1 R1 learning rule: Question and choice order is shuffled per attempt.\n- [ ] I163-2 Single-choice questions, including true/false as a two-option question.\n- [ ] I163-3 Keyboard operable, clear errors, result page."
+  },
+  {
+    "number": 162,
+    "state": "open",
+    "body": "- [ ] I162-1 Quiz, Question, Choice, Attempt and Answer models exist.\n- [ ] I162-2 Quizzes load by JSON import with a pass mark and an attempt limit."
+  },
+  {
+    "number": 161,
+    "state": "open",
+    "body": "- [ ] I161-1 The admin import page accepts a JSON package.\n- [ ] I161-2 A dry run shows what will change before anything is written.\n- [ ] I161-3 Every import is written to the audit log (AUT-08).\n- [ ] I161-4 Re-import bumps the course version.\n- [ ] I161-5 Access is limited to staff behind step-up (AUT-10)."
+  },
+  {
+    "number": 160,
+    "state": "open",
+    "body": "- [ ] I160-1 A pilot course is loaded through COU-06.\n- [ ] I160-2 A functional test across devices passes."
+  },
+  {
+    "number": 159,
+    "state": "open",
+    "body": "- [ ] O3 given lessons completed offline, when the device reconnects, then completions sync once (idempotent) and count towards unlocking.\n- [ ] I159-2 Mark lesson complete.\n- [ ] I159-3 Stage and programme progress with a progress bar and learner dashboard.\n- [ ] I159-4 'Continue where you left off'."
+  },
+  {
+    "number": 158,
+    "state": "open",
+    "body": "- [ ] I158-1 360p and 720p renditions are served from the CDN with range requests.\n- [ ] I158-2 The page-weight budget is recorded.\n- [ ] I158-3 (manual: org owner) Related decision: media plan (OD-7 Decision issue)."
+  },
+  {
+    "number": 157,
+    "state": "open",
+    "body": "- [ ] I157-1 Given video lessons, when played, then captions are available; given text, then contrast meets WCAG 2.1 AA.\n- [ ] I157-2 Given a screen reader user, when they complete J1, J14 and J6, then every step can be done with the keyboard and screen reader alone.\n- [ ] I157-3 Markdown text, HTML5 video with WebVTT captions, PDF and poster image are supported on the lesson page."
+  },
+  {
+    "number": 155,
+    "state": "open",
+    "body": "- [ ] I155-1 Given a hub manager without the permission for another hub, when they try to open that hub, then access is refused.\n- [ ] I155-2 R1 learning rule: Hub staff set the track for cohort members. Non-cohort learners choose their own.\n- [ ] I155-3 Enrolment of selected learners or a CSV batch into a course.\n- [ ] I155-4 A hub manager can only enrol learners of their own hub."
+  },
+  {
+    "number": 156,
+    "state": "open",
+    "body": "- [ ] I156-1 R1 learning rule: Hub staff set the track for cohort members. Non-cohort learners choose their own.\n- [ ] I156-2 Three stages exist in order and the previous stage must be complete before the next summative (QUZ-04).\n- [ ] I156-3 Stage 3 offers two tracks.\n- [ ] I156-4 The final track list is confirmed before the curriculum is loaded."
+  },
+  {
+    "number": 154,
+    "state": "open",
+    "body": "- [ ] I154-1 Given any signed-in user, when they open Learn and enrol in a course, then enrolment succeeds (Learn is open to all) and the course appears on their learning record.\n- [ ] I154-2 Given a learner outside the programme cohort, when they earn the programme certificate, then they receive the single programme certificate (one per learner, not one per course) and verified skills for stages actually passed, like a cohort member; given cohort reports, when they run, then only cohort members (CohortMember) count towards the cohort indicators and non-cohort learners are reported separately.\n- [ ] I154-3 R1 learning rule: Learners may enrol early in any published course. The order is enforced only at the stage summative.\n- [ ] I154-4 Catalogue grouped by the three stages, Stage 3 by track.\n- [ ] I154-5 Course description page and My courses list."
+  },
+  {
+    "number": 153,
+    "state": "open",
+    "body": "- [ ] I153-1 The structure above exists in the schema as additive migrations after the baseline.\n- [ ] I153-2 Stages and tracks follow STG-01.\n- [ ] I153-3 A course carries version, stage, track, level, locale and published flag."
+  },
+  {
+    "number": 152,
+    "state": "open",
+    "body": "- [ ] I152-1 Given a signed-in user, when they choose to join the cohort in Learn, then a cohort record is created with hub, district and age band, and gender and disability only if they consent.\n- [ ] I152-2 Given a cohort member, when they browse Jobs, then they see all public opportunities plus their hub's hub-only posts.\n- [ ] I152-3 Given they submit to a paid task and win, when the business marks them paid (J13), then the payment shows on their earnings and counts in cohort outcome reports.\n- [ ] I152-4 Given a hub manager posting a hub-only opportunity (F-32), when it is published, then only that hub's cohort members can see it."
+  },
+  {
+    "number": 151,
+    "state": "open",
+    "body": "- [ ] I151-1 Given a hub manager with a CSV of participants, when they import it, then cohort records are created or matched to existing users by email, with a report of rows that failed and why.\n- [ ] I151-2 The import has a dry run before anything is written.\n- [ ] I151-3 Duplicates are detected before accounts are created.\n- [ ] I151-4 The import is staff step-up protected and written to the audit log (see AUT-10 and AUT-08)."
+  },
+  {
+    "number": 150,
+    "state": "open",
+    "body": "- [ ] I150-1 Given a signed-in user with an empty profile, when they complete the talent profile, then it saves and shows a learning record section (empty) and no learner profile or hub or district question.\n- [ ] I150-2 Given any signed-in user, when they open Learn and enrol in a course, then enrolment succeeds (Learn is open to all) and the course appears on their learning record.\n- [ ] I150-3 Given a talent user with a certificate and verified skills, when a business views their application or searches candidates, then the certificates and verified skills show on the profile, each linking to its QR verification page."
+  },
+  {
+    "number": 149,
+    "state": "open",
+    "body": "- [ ] I149-1 R1 (F-09): given a new user, when they finish sign-up, then they accept the terms in force and the terms version and time are stored; cohort members give a separate consent for the gender and disability questions.\n- [ ] I149-2 Given a user who is not in the cohort, when they use the platform, then they are never asked for hub or district.\n- [ ] I149-3 Given a cohort member withdraws consent, when they update it, then gender and disability data are removed from their record and from new reports."
+  },
+  {
+    "number": 148,
+    "state": "open",
+    "body": "- [ ] I148-1 Given a new user with an email address, when they enter it and the emailed code, then they are signed in and land on the welcome page with suggested courses and opportunities.\n- [ ] I148-2 Given a wrong or expired code, when the user submits it, then sign-in fails with a plain-English message and a resend option.\n- [ ] I148-3 Edge, low bandwidth: given a 3G connection throttled to 400 kbps, when the user signs in, then sign-in completes within 10 seconds of entering the code.\n- [ ] I148-4 Edge, accessibility: given a screen reader, when the user completes sign-in, then every field and error is announced."
+  },
+  {
+    "number": 146,
+    "state": "open",
+    "body": "- [ ] I146-1 (manual: TL) Production runs on Neon after the develop-to-main PR and the smoke test (R-27). A `vX.Y` tag on that commit is the release record only; there are no tag-triggered deploys.\n- [ ] I146-2 (manual: CTO) Preview and staging share no secret with production.\n- [ ] I146-3 (manual: org owner) The interim database is set read-only, dumped and archived after the production switch. Archiving happens only on the org owner's go-ahead.\n- [ ] I146-4 (manual: TL) The old TLS PR (#25) is closed as superseded (TLS becomes sslmode=require).\n- [ ] I146-5 (manual: TL) After the switch, production `/healthz` returns 200 with the release SHA, a synthetic account can sign in and save a profile change on production, and the interim database receives no new connection from the app. Pass check: the smoke-test output and the interim database's connection count are in the evidence pack."
+  },
+  {
+    "number": 145,
+    "state": "open",
+    "body": "- [ ] I145-1 (manual: TL) Cleanup PRs 1 to 7 merged, each with CI green and the removal checker printing OK.\n- [ ] I145-2\n- [ ] I145-3 The 22-model baseline applies to an empty postgres:17, drift check green, kept delete paths tested under real foreign keys.\n- [ ] I145-4 (manual: TL) Production runs on Neon after a tagged deploy and the R-27 smoke test.\n- [ ] I145-5 (manual: CTO) Preview and staging share no secret with production.\n- [ ] I145-6 (manual: CTO) ADR-0028 accepted before the data PRs; ADRs 0029 to 0036 landed.\n- [ ] I145-7 `develop` exists and no `integration` branch remains. Pass check: the repository's branch list shows `develop` and no `integration`.\n- [ ] G1 Staging is the `develop` branch deployment on a stable hosting domain, with no custom hosting environment, and production deploys only from a `vX.Y.Z` tag.\n- [ ] I145-14 (manual: TL) A merge into `develop` deploys staging, and a merge into `main` alone leaves production unchanged. Pass check: Merge a trivial commit into `develop` and see staging update. Merge a trivial commit into a test branch standing in for `main` and see production unchanged.\n- [ ] I145-8 (rollup: P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15) Low-bandwidth budget P1\u2013P15 pass (200 KB eager JavaScript per public and learner route, enforced in `ci`).\n- [ ] I145-9 (rollup: A1, A2, A3, A4, A5, A6, A7, A8, A9, I132-1, A10, A11, A12) Agent-ready repo checks A1\u2013A12 pass (including the cold-start agent test).\n- [ ] I145-10 (rollup: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12) Security baseline S1\u2013S12 pass, including the Sentry personal-data scrub unit test (H11).\n- [ ] I145-11 (rollup: G1, I145-14, G2, G3, G4, I132-2, G5, G6, G7, I140-1, G8, G9) Staging G1\u2013G9 pass.\n- [ ] I145-12 QA journey pass J1\u2013J13 on staging recorded (#242). Pass check: every criterion on #242 is ticked or carries a written CTO waiver.\n- [ ] I145-13 (manual: CTO) Every criterion has evidence in the evidence pack or a written CTO waiver."
+  },
+  {
+    "number": 144,
+    "state": "open",
+    "body": "- [ ] S12 (manual: CTO) the old project stays paused. Nothing deploys to it. Every key it held is revoked at the issuer after its replacement is live. Pass check: provider consoles show the old keys revoked; the hosting provider shows no deployment to the old project."
+  },
+  {
+    "number": 143,
+    "state": "open",
+    "body": "- [ ] S11 (manual: CTO) the current hosting and database admins are organisation members. Pass check: recorded in the S11 checklist in the evidence pack."
+  },
+  {
+    "number": 142,
+    "state": "open",
+    "body": "- [ ] I142-1 (manual: CTO) The environment list shows `AGENT_EMAIL_DOMAIN` on Production."
+  },
+  {
+    "number": 141,
+    "state": "open",
+    "body": "- [ ] G6 (manual: CTO) an external monitor outside the hosting provider polls `/healthz` every minute. Two failures alert the tech lead and the CTO. One staged outage proves it. Pass check: alert received during a deliberate outage (for example point the monitor at a bad path, or pause the deployment); the alert emails are recorded in the evidence pack."
+  },
+  {
+    "number": 140,
+    "state": "open",
+    "body": "- [ ] S6 rate limiting uses a real rate-limit store on staging; no \"not configured\" warning in staging logs; a burst test gets 429; the forged X-Forwarded-For test does not change the key.\n- [ ] H11 (manual: TL) a deliberate browser error and a deliberate server error appear in the non-production error-tracking project with the release SHA and no personal data.\n- [ ] G7 Staging identity: responses carry `X-Robots-Tag: noindex` and no fee-payer key is present on staging. Pass check: `curl -sI` shows noindex; the fee-payer endpoint reports disabled.\n- [ ] I140-1 (manual: TL) Staging identity, the parts a test can't prove: the environment flag reads staging, previews require hosting login, and every third-party service uses staging-only credentials. Pass check: the env matrix (S3) matches; a preview URL asks for login.\n- [ ] S3 no value is shared across production, staging and preview. A names-only env matrix report per environment matches spec \u00a716.3. Pass check: the matrix report diff is empty; for each secret the provisioner records the distinct account or project ID (never the value)."
+  },
+  {
+    "number": 139,
+    "state": "open",
+    "body": "- [ ] S11 (manual: CTO) two-factor sign-in and a second organisation admin on source control, hosting, database, error tracking, rate-limit store and media accounts. Pass check: the S11 checklist in the evidence pack lists the admin accounts per service (no codes)."
+  },
+  {
+    "number": 138,
+    "state": "open",
+    "body": "- [ ] S11 (manual: CTO) (database part) the database provider's require-MFA setting is true. Pass check: the organisation read-back shows `require_mfa: true`."
+  },
+  {
+    "number": 137,
+    "state": "open",
+    "body": "- [ ] S11 (manual: CTO) (organisation part) the GitHub organisation requires 2FA. Pass check: the same settings page shows the requirement on; recorded in the evidence-pack checklist."
+  },
+  {
+    "number": 136,
+    "state": "open",
+    "body": "- [ ] H7 (manual: CTO) `develop` exists and deploys to staging; stale `dev` deleted. `main` and `develop` are protected: required `ci`, no force push, no direct push. CI rejects any PR into `main` whose head is not `release/*` or `hotfix/*`. Pass check: try to push to `develop`: rejected. Open a PR from `feat/x` into `main`: `ci` fails on the head-branch gate.\n- [ ] I136-2 No workflow, doc or ADR still points at `integration` (the branch can then be retired). Pass check: a search of the workflows, docs, ADRs, README and AGENTS.md for `integration` finds no reference to it as a branch."
+  },
+  {
+    "number": 135,
+    "state": "open",
+    "body": "- [ ] P4 Critical bytes for the first view are 220 KB compressed or less: HTML, eager JS, CSS, fonts and above-the-fold images. HTML 40 KB or less, CSS 30 KB or less, fonts 90 KB or less in total, woff2 only, self-hosted, `font-display: swap`. Pass check: Script sums the budget routes' transferred bytes from a Playwright run on the staging build with a 400 kbps, 300 ms profile; fails above 220 KB.\n- [ ] P6 Lab timing on Lighthouse mobile (emulated mid-range Android, 4x CPU) with the spec's \"Slow 4G\" profile: LCP 2.5 s or less, CLS 0.1 or less, total blocking time 300 ms or less, server response 800 ms or less. Pass check: Lighthouse CI on staging after each deploy (P13), median of three runs.\n- [ ] P7 J26 profile (400 kbps, 300 ms): home, jobs list and job detail show their main content in 5 s or less and respond to the first tap in 8 s or less. Pass check: Same Lighthouse CI run with a custom throttle for these three URLs.\n- [ ] P8 Page navigation after the first visit stays small. A client-side navigation to a Learn or Jobs page costs 20 KB gzipped or less, excluding media. Pass check: Playwright counts bytes for a second navigation with a warm cache.\n- [ ] P13 Enforced in CI in two places. (1) In `ci`, on every PR: `scripts/check-bundle-budget.mjs` with `budgets.json` (no new dependency; `size-limit` is an acceptable alternative the tech lead may choose). A route with no entry in `budgets.json` fails, so new routes cannot skip the budget. (2) After every deploy to staging: Lighthouse CI (action pinned to a SHA). A red staging run blocks the release-candidate tag. Results are kept as run artefacts. Pass check: Both jobs exist and have failed once on purpose.\n- [ ] P14 Offline shell with Serwist. `next-pwa` removed; Serwist and `idb-keyval` in place (ADR-0011). The service worker precaches an app shell of 300 KB gzipped or less and serves an offline fallback page. A new version does not break open tabs. Pass check: Playwright: load the home page, go offline, reload, see the shell and the offline page. The build emits `sw.js`.\n- [ ] P15 Server-side budget on staging. Page TTFB 800 ms or less and API p95 500 ms or less for single-user requests on five key pages, measured at the origin. This is a smoke check; the 300-user k6 test stays an R1 gate. Pass check: Lighthouse CI server-response audit plus Vercel logs."
+  },
+  {
+    "number": 134,
+    "state": "open",
+    "body": "- [ ] G9 Smoke test script (R-27) runs after every staging deploy: `/healthz`, home page, Privy sign-in with a test account, a listing page, a Cloudinary image, a test email. Pass check: Script output attached to the deploy.\n- [ ] S3 Secrets handling. .env.example holds names only. Hosting secrets are sensitive variables. A names-only env matrix report per environment matches Spec \u00a716.3, with no value shared across production, staging and preview. A starter secrets inventory lists name, owner, account owner and storage place for each secret. A full-history Gitleaks scan is clean, or every hit is rotated and logged. Pass check: the matrix report diff is empty; for each secret the provisioner records the distinct account or project ID (never the value); Gitleaks history scan exits 0.\n- [ ] S6 Rate limiting uses real Upstash on staging. No \"Upstash not configured\" warning in staging logs. A burst test gets 429. The forged `X-Forwarded-For` test does not change the key. Pass check: Burst and forged-header test run against staging and pass.\n- [ ] S9 (manual: CTO) Backup, restore and portability drill on Neon. On staging: restore a branch to a chosen point in time, boot the app against it, pass the smoke test, record how long it took. Take a `pg_dump` of staging and restore it into a plain postgres:17 to prove portability. Before the production switch, take a snapshot branch. The plan used for production gives 30-day restore history (R-10). Pass check: A drill log in the evidence pack with steps, result and elapsed time.\n- [ ] G8 (manual: CTO) Rollback drill on staging. Promote the previous deployment, check `/healthz`, record the time. No down-migration needed. Pass check: Drill log in the evidence pack.\n- [ ] P12 Caching headers by class, checked on staging. `/_next/static/*` and hashed files: `public, max-age=31536000, immutable`. Public HTML that is not personalised: `public, s-maxage=60, stale-while-revalidate=600`. Personal or authenticated responses and `/healthz`: `no-store`. Images from Cloudinary: long-lived. Compression is Brotli or gzip. Pass check: A script runs `curl -sI` on one URL per class and asserts the header.\n- [ ] G4 The seed contains only synthetic data and no real email addresses, and a scan of the seed proves it. Pass check: Seed script exit 0; scan query returns zero rows.\n- [ ] I134-1 The smoke test fails loudly: when any step fails it exits non-zero and names the failing step, and a run with the database unreachable fails at the health step. Pass check: a test run against a stubbed failing health check exits non-zero with that step named."
+  },
+  {
+    "number": 133,
+    "state": "open",
+    "body": "- [ ] A7 Strict TypeScript, ratcheted. Already `strict` plus `noUncheckedIndexedAccess`. Add `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`. `any` is an error in Biome. `@ts-ignore` banned; `@ts-expect-error` needs a reason. Counts may fall, never rise. Pass check: `pnpm check-types` and `biome check` pass. A script compares counts of `any` and suppression comments with the saved baseline."
+  },
+  {
+    "number": 132,
+    "state": "open",
+    "body": "- [ ] A9 The seed runs only when allowed for staging, production is refused, and it is idempotent and contains no real email addresses.\n- [ ] I132-1 (manual: TL) On a fresh machine, `mise run setup` then `mise run dev` start cleanly. Pass check: they give a working app with seeded accounts and a green `/healthz`. The README steps match.\n- [x] A10 README meets the handbook minimum. What it is, prerequisites from mise, setup, env var names linked to `.env.example`, run, test, deploy. Pass check: `ci` checks the seven headings exist.\n- [ ] G4 The seed contains only synthetic data and no real email addresses, and a scan of the seed proves it. Pass check: Seed script exit 0; scan query returns zero rows.\n- [ ] I132-2 (manual: QA) A scan of live staging data finds no real personal data.\n- [ ] I132-3 The seed covers every role the journeys need: a talent user with credits, one with zero credits, a member of one business, a member of two businesses, an admin, an active and a revoked agent key, a published paid task, a closed paid task with submissions and a picked winner, and a job with an application. Pass check: a test seeds an empty database and asserts each of these exists, so the #242 journey checks can run on a fresh database."
+  },
+  { "number": 131, "state": "closed", "body": "" },
+  {
+    "number": 130,
+    "state": "open",
+    "body": "- [ ] H5 Every handbook gate runs inside `ci`: lint, format, typecheck, unit tests, licence allowlist check, secret scan, dependency audit, removal-list check, migrations to empty postgres:17 plus drift check. The `db push` call in the test job is replaced by `migrate deploy`, so R-16's grep for `db push` passes. Pass check: A PR that breaks each gate in turn turns `ci` red at that gate. `rg \"db push\" .github scripts package.json` returns nothing.\n- [ ] H6 (manual: TL) CI speed and determinism. `ci` finishes in 10 minutes or less at the median of the last 10 runs on develop. Unit tests finish in 90 seconds or less. Cheapest gates run first so a failure shows early. No test retries. No test calls the network. Pass check: CI summary prints per-step times; a small script reads the last 10 runs through `gh run list` and fails over 10 minutes. Two runs on one SHA give the same result.\n- [x] H15"
+  },
+  {
+    "number": 129,
+    "state": "open",
+    "body": "- [x] H3 Biome replaces oxlint and oxfmt. a Biome config (biome.json or biome.jsonc) exists. `pnpm lint` runs `biome check`; the format check is a separate CI step. oxlint, oxfmt, `.oxlintrc.json`, `.oxfmtrc.json` removed. Husky and lint-staged call Biome. Pass check: `pnpm lint` and `pnpm exec biome format --check .` exit 0. `rg -i \"oxlint|oxfmt\"` returns nothing.\n- [ ] A7 Strict TypeScript, ratcheted. Already `strict` plus `noUncheckedIndexedAccess`. Add `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`. `any` is an error in Biome. `@ts-ignore` banned; `@ts-expect-error` needs a reason. Counts may fall, never rise. Pass check: `pnpm check-types` and `biome check` pass. A script compares counts of `any` and suppression comments with the saved baseline."
+  },
+  {
+    "number": 128,
+    "state": "open",
+    "body": "- [x] H13 Licences. `LICENSE` is verbatim AGPL-3.0. New files carry an SPDX header. A licence check in `ci` fails on anything outside the handbook allowlist. Third-party notices kept. Footer links to the source of the running tag. Pass check: `ci` licence step passes. A test dependency under SSPL fails it. A header check script passes on files added after R0 starts.\n- [ ] H14 ADRs current. Every file in `docs/adr/` is in the index with a valid status. Numbers 0020 and 0025 are listed as skipped, with a reason. ADR-0028 is Accepted. 0029 to 0036 exist before the PR that depends on them merges. Pass check: A script fails `ci` if an ADR is missing from the index or has an invalid status."
+  },
+  {
+    "number": 127,
+    "state": "open",
+    "body": "- [x] A8 Inputs validated at every boundary. Every HTTP handler parses body, query and params with zod and returns errors as `{ error: { code, message } }`. Env is validated at boot (`src/lib/env.ts`). A route inventory marks each route `validated`, `no-input` or `legacy`. The `legacy` list may only shrink. New or edited routes must be `validated`. Pass check: `ci` runs the inventory script and fails if a new route is `legacy` or the count rises.\n- [ ] S5 Auth and session fail closed. Missing, forged or expired Privy token gives 401. A learner token on an admin route gives 403. Admin actions need step-up. A route inventory lists every route as public, authenticated or role-gated; a test fails on any route not listed. Pass check: Authorisation matrix test (role by route class) green in `ci`.\n- [ ] I127-1 Business scoping in the matrix: a member of one business calling any business route for a listing or submission of another business gets 403 and nothing changes, and an agent key on any admin or business route gets 401 or 403. Pass check: the authorisation matrix test includes the other-business member and the agent key as callers for every business and admin route.\n- [ ] I127-2 Fail closed when the role lookup fails: with the database unreachable, a role-gated route returns 401, 403 or 503 and no data, never a 2xx. Pass check: a unit test stubs the role lookup to throw and asserts the status and an empty body."
+  },
+  {
+    "number": 126,
+    "state": "open",
+    "body": "- [ ] H9 JSON logs with request IDs, one schema. Every line has `time`, `level`, `msg`, `requestId`, and request lines also `route` and `status` (Spec R-06). One name for the timestamp field, recorded in ADR-0026. Pass check: Five staging log lines checked against the schema by a script.\n- [ ] H10 `/healthz`. 200 with `{\"status\":\"ok\",\"version\":\"<git sha>\"}`, 503 when the database check fails or takes over 1 s, `no-store`, no config. A unit test stops the database and expects 503. Uptime monitor polls it (see G6). Pass check: `curl -i` on staging shows 200 and the develop SHA. The unit test passes in `ci`.\n- [x] S10 No personal data in logs. A CI grep fails on banned field names (email, phone, name, NIN, token, body) inside log calls. Pass check: Seeded violation fails `ci`.\n- [ ] I126-1 No URL the app builds carries personal data: links in emails (unsubscribe included), redirects and query strings hold no email address, phone number, sign-in code or token, so request lines in the logs stay clean. Pass check: a test renders every email template and redirect with seeded data and finds no email address or token-shaped value in any URL.\n- [ ] I126-2 Errors never echo personal data: a forced 500 on a route returns the generic error body with the request id, and its log line holds no request body, email or token. Pass check: a unit test forces an error with a body that contains an email and asserts the response and the captured log line."
+  },
+  {
+    "number": 125,
+    "state": "open",
+    "body": "- [ ] P14 Offline shell with Serwist. `next-pwa` removed; Serwist and `idb-keyval` in place (ADR-0011). The service worker precaches an app shell of 300 KB gzipped or less and serves an offline fallback page. A new version does not break open tabs. Pass check: Playwright: load the home page, go offline, reload, see the shell and the offline page. The build emits `sw.js`.\n- [ ] OFL-01a (roadmap J15, R0) given a staging build, when a user loads the home page, goes offline and reloads, then the Serwist shell and the offline page show; the build emits sw.js, next-pwa is removed, the precached shell is 300 KB gzipped or less, and a new version does not break open tabs.\n- [ ] OFL-01b (spec \u00a720.2 done-when) CI asserts the manifest. The worker installs on staging. The kill switch unregisters it and keeps the outbox. Pass check: a CI test reads the built manifest and asserts its name, icons and start URL; a staging browser test sees the worker reach the activated state; after a build with the kill switch, the next load shows no registered worker, no app-shell cache, and the outbox store still holds its queued items.\n- [ ] I125-1 The worker serves only the learning pages, the learning bundle and versions routes and lesson media; jobs, business and admin pages and every other API go to the network and are never served from a cache. Pass check: a staging browser test opens a jobs page and a dashboard page online, goes offline and reloads them, and gets the offline page rather than a cached copy; the cache storage holds no jobs, business or admin entries.\n- [ ] I125-2 The worker file is served with `Cache-Control: no-cache`, and the CSP allows `worker-src 'self'` and `manifest-src 'self'`. Pass check: a header test on staging for the worker file and a page.\n- [ ] I125-3 No personal data is cached on the device: after signing in and browsing, the cache storage and the browser database hold no email address, phone number or sign-in token. Pass check: a browser test inspects every cache entry and the stored keys after a signed-in session."
+  },
+  {
+    "number": 124,
+    "state": "open",
+    "body": "- [ ] S7\n- [ ] H11 (manual: TL) Sentry EU with PII scrubbing, server and browser. Server init exists and scrubs. The browser reports errors too, without adding a Sentry SDK to first-load JavaScript (see P2 and decision D6). Unit test: NIN, phone, email, name, gender and disability values must not survive in an event. Pass check: A deliberate server error and a deliberate browser error appear in the nonprod Sentry project with release SHA and `APP_ENV` and no personal data. Unit test passes.\n- [ ] P2 Auth and wallet code load on intent, not on first paint. Privy loads after first paint or when the user starts sign-in. Solana, wallet adapters, gsap, motion, tiptap, and posthog (after the load event) never appear in the eager bundle of a public route. Browser error capture is a 1 KB beacon to `/api/client-error`, logged and forwarded to Sentry on the server (decision D1, D6). Pass check: Forbidden-module list in `budgets.json`; the script fails if any listed package is in a public route's eager chunks.\n- [x] PLT-25 A Sentry beforeSend / beforeBreadcrumb scrubber plus server-side data scrubbing settings; a unit test feeds events containing NIN, phone, email, name, gender and disability fields and asserts none survive."
+  },
+  {
+    "number": 123,
+    "state": "open",
+    "body": "- [ ] S7\n- [ ] I123-1 (manual: CTO) ADR-0039 is accepted and records the measured inline-script inventory, the libraries that need eval, the chosen method (nonce or hash), its caching cost for public pages and the option rejected. Pass check: the ADR index lists ADR-0039 as Accepted and the ADR holds those five items."
+  },
+  {
+    "number": 122,
+    "state": "open",
+    "body": "- [ ] A1 AGENTS.md at the repo root, 200 lines or fewer. It holds: one-command setup, test and lint commands, the module map, the five rules that cause most mistakes (data access only through the data layer, validated inputs, no secrets, JSON logging only through the log helper, budgets for bundle size), a \"never do\" list, and a link to the handbook. `CLAUDE.md` and Cursor rules point to it, not copy it. Pass check: File exists and is under 200 lines. Cold-start test: an agent with only AGENTS.md and the READMEs makes a small change (one validated endpoint plus a test) and `ci` is green on the first run. The PR records it.\n- [x] A2 Cursor rules audited. Each `.cursor/rules/*.mdc` is kept, rewritten or deleted so none contradicts the handbook (for example rules on enums, default exports and JSDoc). Pass check: A table in the PR lists the 21 rules and the decision on each.\n- [x] A3 Module READMEs. Each folder under the module folders has a README: purpose, public API (what `index.ts` exports), allowed imports, spec section, journeys, where its tests live. Kept Earn areas (`src/features`) get one short README each for the areas the plan reuses. Pass check: `ci` fails if a the module folders folder lacks `README.md`.\n- [x] A4 Module skeleton in place. the six module folders (auth, learning, skills, hubs, admin, platform) under the programme source folder exist, each with `index.ts`, README and a types file. Reporting lives in the admin module folder (decision D4). Pages and API routes stay thin. Pass check: Directory listing matches ADR-0009. The skeleton builds and typechecks with no behaviour.\n- [x] A5 Module boundaries are enforced. A module imports another only through its `index.ts`. Nothing under the module folders imports from `src/pages`. Database access only through `lib/server/data/` (ADR-0028). Enforced by Biome restricted-import rules or a Semgrep rule, not a new dependency. Pass check: A fixture file with a forbidden import fails `ci`.\n- [ ] A6 Feature flags, simple and typed. One `flags.ts` reads `FEATURE_LEARN`, `FEATURE_JOBS_V2`, `FEATURE_REPORTING` from the environment and defaults to off in production. A flagged-off route returns 404, and its code is not in any other route's bundle. No flag vendor (YAGNI). Reuse the pattern in `src/lib/post-launch-feature.ts`. Pass check: Unit test: with each flag off in production, the flagged routes return 404. Bundle check shows flagged code absent from public routes.\n- [x] A12 Architecture docs stay in step. `docs/architecture/` is updated in the PR that changes an interface, table or trust boundary. A one-page module map (Mermaid) shows the the module folders modules and what they may import. Pass check: The map exists and matches A5's rules.\n- [ ] S1 Secure Coding Standard rules run in `ci`. The shared Semgrep CE ruleset from the organisation's shared engineering-standards repository runs inside the required check: database access only through `lib/server/data/`, deny-by-default routes, outbound fetch only through `safe-fetch`, no `unsafe-inline` or `unsafe-eval` in `script-src`, no secrets in URLs, logging only through the log helper. Pass check: A seeded violation of each rule fails `ci`."
+  },
+  {
+    "number": 121,
+    "state": "open",
+    "body": "- [ ] P12 Caching headers by class, checked on staging. `/_next/static/*` and hashed files: `public, max-age=31536000, immutable`. Public HTML that is not personalised: `public, s-maxage=60, stale-while-revalidate=600`. Personal or authenticated responses and `/healthz`: `no-store`. Images from Cloudinary: long-lived. Compression is Brotli or gzip. Pass check: A script runs `curl -sI` on one URL per class and asserts the header.\n- [ ] G2 Function region is fra1. Set in project settings and `vercel.json`. Pass check: The `x-vercel-id` response header on an API route names `fra1` as the function region."
+  },
+  {
+    "number": 120,
+    "state": "open",
+    "body": "- [ ] P4 Critical bytes for the first view are 220 KB compressed or less: HTML, eager JS, CSS, fonts and above-the-fold images. HTML 40 KB or less, CSS 30 KB or less, fonts 90 KB or less in total, woff2 only, self-hosted, `font-display: swap`. Pass check: Script sums the budget routes' transferred bytes from a Playwright run on the staging build with a 400 kbps, 300 ms profile; fails above 220 KB.\n- [ ] P5 No third-party render-blocking origins on first view. At most two origins: our own and Cloudinary. PostHog stays on the same-origin proxy and loads after the load event. Fonts and CSS are self-hosted. Pass check: The Playwright run lists every request origin on the budget routes; more than two fails.\n- [ ] P9 Image policy. All Cloudinary URLs carry `f_auto` and `q_auto` and a width; images use `next/image` or a Cloudinary loader with explicit dimensions and lazy loading below the fold. No above-fold image over 40 KB; no image over 100 KB on any learner route. The site honours `Save-Data: on` and `navigator.connection.saveData`: lower quality, no autoplay, no carousels. Pass check: `ci` script scans rendered HTML for `<img>` without dimensions and for Cloudinary URLs without `f_auto,q_auto`. Playwright with `Save-Data: on` shows smaller image bytes.\n- [ ] P10 (manual: QA) Video policy. Cloudinary adaptive streaming with a 360p rendition or lower first (Spec \u00a714). `preload=\"none\"`, no autoplay, poster 20 KB or less. Pass check: Lint rule fails `autoplay` on `<video>`. The policy is in AGENTS.md.\n- [x] P11 No unreferenced assets. Every file in `public/` is referenced by code, or listed in an allowlist. Files from removed features (for example the MP3s and fast-track SVGs, about 4.9 MB under `public/assets`) are deleted. Pass check: Script in `ci` lists unreferenced files; the list is empty.\n- [ ] S7"
+  },
+  {
+    "number": 119,
+    "state": "open",
+    "body": "- [ ] P1 Eager JavaScript per route. Hard limit 200 KB gzipped for each public and learner route (home, jobs list, job detail, sign-in, and every route added later). Warning at 170 KB. Eager means loaded before the page can be read. Pass check: Bundle budget script in `ci` (P13) reads `.next/build-manifest.json`, gzips each route's files and fails over 200 KB.\n- [x] P2 Auth and wallet code load on intent, not on first paint. Privy loads after first paint or when the user starts sign-in. Solana, wallet adapters, gsap, motion, tiptap, and posthog (after the load event) never appear in the eager bundle of a public route. Browser error capture is a 1 KB beacon to `/api/client-error`, logged and forwarded to Sentry on the server (decision D1, D6). Pass check: Forbidden-module list in `budgets.json`; the script fails if any listed package is in a public route's eager chunks.\n- [ ] P3 Total JavaScript a route can ever download (eager plus deferred) is 500 KB gzipped or less on public and learner routes. Pass check: Same script, second limit."
+  },
+  {
+    "number": 118,
+    "state": "open",
+    "body": "- [x] P2 Auth and wallet code load on intent, not on first paint. Privy loads after first paint or when the user starts sign-in. Solana, wallet adapters, gsap, motion, tiptap, and posthog (after the load event) never appear in the eager bundle of a public route. Browser error capture is a 1 KB beacon to `/api/client-error`, logged and forwarded to Sentry on the server (decision D1, D6). Pass check: Forbidden-module list in `budgets.json`; the script fails if any listed package is in a public route's eager chunks.\n- [ ] P1 Eager JavaScript per route. Hard limit 200 KB gzipped for each public and learner route (home, jobs list, job detail, sign-in, and every route added later). Warning at 170 KB. Eager means loaded before the page can be read. Pass check: Bundle budget script in `ci` (P13) reads `.next/build-manifest.json`, gzips each route's files and fails over 200 KB."
+  },
+  {
+    "number": 117,
+    "state": "open",
+    "body": "- [x] P2 Auth and wallet code load on intent, not on first paint. Privy loads after first paint or when the user starts sign-in. Solana, wallet adapters, gsap, motion, tiptap, and posthog (after the load event) never appear in the eager bundle of a public route. Browser error capture is a 1 KB beacon to `/api/client-error`, logged and forwarded to Sentry on the server (decision D1, D6). Pass check: Forbidden-module list in `budgets.json`; the script fails if any listed package is in a public route's eager chunks.\n- [ ] P1 Eager JavaScript per route. Hard limit 200 KB gzipped for each public and learner route (home, jobs list, job detail, sign-in, and every route added later). Warning at 170 KB. Eager means loaded before the page can be read. Pass check: Bundle budget script in `ci` (P13) reads `.next/build-manifest.json`, gzips each route's files and fails over 200 KB."
+  },
+  {
+    "number": 116,
+    "state": "open",
+    "body": "- [ ] P1 Eager JavaScript per route. Hard limit 200 KB gzipped for each public and learner route (home, jobs list, job detail, sign-in, and every route added later). Warning at 170 KB. Eager means loaded before the page can be read. Pass check: Bundle budget script in `ci` (P13) reads `.next/build-manifest.json`, gzips each route's files and fails over 200 KB.\n- [x] P2 Auth and wallet code load on intent, not on first paint. Privy loads after first paint or when the user starts sign-in. Solana, wallet adapters, gsap, motion, tiptap, and posthog (after the load event) never appear in the eager bundle of a public route. Browser error capture is a 1 KB beacon to `/api/client-error`, logged and forwarded to Sentry on the server (decision D1, D6). Pass check: Forbidden-module list in `budgets.json`; the script fails if any listed package is in a public route's eager chunks.\n- [ ] P3 Total JavaScript a route can ever download (eager plus deferred) is 500 KB gzipped or less on public and learner routes. Pass check: Same script, second limit.\n- [ ] P13 Enforced in CI in two places. (1) In `ci`, on every PR: `scripts/check-bundle-budget.mjs` with `budgets.json` (no new dependency; `size-limit` is an acceptable alternative the tech lead may choose). A route with no entry in `budgets.json` fails, so new routes cannot skip the budget. (2) After every deploy to staging: Lighthouse CI (action pinned to a SHA). A red staging run blocks the release-candidate tag. Results are kept as run artefacts. Pass check: Both jobs exist and have failed once on purpose."
+  },
+  {
+    "number": 115,
+    "state": "open",
+    "body": "- [ ] H4 One required check, `ci`. A single aggregate job `ci` depends on every gate. Branch protection requires only `ci`. It exits green early on doc-only changes and cancels superseded runs. Pass check: `gh api` on branch protection lists `ci` as the only required check. A doc-only PR shows `ci` green within one minute of start.\n- [ ] H5 Every handbook gate runs inside `ci`: lint, format, typecheck, unit tests, licence allowlist check, secret scan, dependency audit, removal-list check, migrations to empty postgres:17 plus drift check. The `db push` call in the test job is replaced by `migrate deploy`, so R-16's grep for `db push` passes. Pass check: A PR that breaks each gate in turn turns `ci` red at that gate. `rg \"db push\" .github scripts package.json` returns nothing.\n- [ ] H7 (manual: CTO) Branching. `develop` exists and deploys to staging; stale `dev` deleted. `main` and `develop` protected: required `ci`, no force push, no direct push. CI rejects any PR into `main` whose head is not `release/*` or `hotfix/*`. Pass check: Try to push to `develop`: rejected. Open a PR from `feat/x` into `main`: `ci` fails on the head-branch gate.\n- [x] H8 PR hygiene is machine-checked. PR template carries the seven handbook sections in order. PR title follows Conventional Commits (checked in `ci`). Pass check: `.github/PULL_REQUEST_TEMPLATE.md` headings match the handbook list. A PR titled \"update stuff\" fails the title check.\n- [ ] S1 Secure Coding Standard rules run in `ci`. The shared Semgrep CE ruleset from the organisation's shared engineering-standards repository runs inside the required check: database access only through `lib/server/data/`, deny-by-default routes, outbound fetch only through `safe-fetch`, no `unsafe-inline` or `unsafe-eval` in `script-src`, no secrets in URLs, logging only through the log helper. Pass check: A seeded violation of each rule fails `ci`.\n- [ ] S4 Dependency control. `pnpm audit --audit-level=high` passes with no unwaived advisory. New direct dependencies need the `deps-approved` label (CI fails without it). Third-party GitHub Actions are pinned to a commit SHA. pnpm settings `minimumReleaseAge` and an `onlyBuiltDependencies` allowlist are set. Pass check: A PR adding a dependency without the label fails. `rg \"uses: .*@v\" .github` shows only `actions/*`."
+  },
+  {
+    "number": 114,
+    "state": "open",
+    "body": "- [x] H1 mise pins the toolchain. `mise.toml` pins node and pnpm. `.nvmrc` is removed or generated from it. CI installs tools through mise. Pass check: A clean clone runs `mise install` and `node -v` and `pnpm -v` match `mise.toml`. CI log shows the same versions.\n- [x] H2 pnpm only, frozen installs. `packageManager` set; `pnpm install --frozen-lockfile` in CI and Vercel; no npm or yarn lockfile. Package `name` is `future-of-work`, not `superteam`. Pass check: `ls` shows only `pnpm-lock.yaml`. CI step passes. `package.json` name checked.\n- [x] S4 Dependency control. `pnpm audit --audit-level=high` passes with no unwaived advisory. New direct dependencies need the `deps-approved` label (CI fails without it). Third-party GitHub Actions are pinned to a commit SHA. pnpm settings `minimumReleaseAge` and an `onlyBuiltDependencies` allowlist are set. Pass check: A PR adding a dependency without the label fails. `rg \"uses: .*@v\" .github` shows only `actions/*`.\n- [ ] A11 CODEOWNERS routes security-sensitive paths to the CTO. Auth, payments, data layer, migrations, CSP and headers. It notifies; it does not block, because the handbook sets no required reviews. Pass check: File exists; a PR touching `prisma/migrations` shows the CTO as requested reviewer.\n- [ ] S2 (manual: CTO) GitHub security features on: secret scanning, push protection, Dependabot alerts and security updates. A Dependabot config groups updates weekly. Pass check: Repo settings read back through the API show `enabled`."
+  },
+  {
+    "number": 113,
+    "state": "open",
+    "body": "- [ ] I113-1 (manual: TL) A short written result is filed that confirms or changes spec \u00a719.2, \u00a719.3, \u00a719.7 and \u00a719.11. Pass check: the result names the devices and browsers tested, states for each of the four sections 'confirmed' or the change needed, and is linked from this issue.\n- [ ] I113-2 (manual: TL) The OFL-00 spike result is filed before OFL-01a merges (roadmap J15)."
+  },
+  {
+    "number": 112,
+    "state": "open",
+    "body": "- [x] I112-1 The merged baseline is the agreed 22-model baseline and it applies to an empty postgres:17 with the drift check green.\n- [x] I112-2 Every kept delete path is tested under real foreign keys.\n- [x] I112-3 (manual: TL) AuditLog: confirm whether it is needed in R0. It is needed only if R0 writes audit events. If it is not needed, it moves to the R1 additive migration.\n- [ ] I112-4 (manual: DL) Every remaining table (learning tables, new tables, Payment, and AuditLog if deferred) is mapped to R1 or later in the Build Plan traceability table. Pass check: every model in the final data model that is not in the 22-model baseline has a release in the table, and none is blank.\n- [ ] I112-5 J1\u2013J13 pass on staging after PR 7. Pass check: the #242 per-journey checks (I242-5 to I242-18) are green on a staging deployment of a commit that contains PR 7.\n- [x] I112-6 (manual: TL) The R1 Payment migration issue is updated if the AuditLog decision changes its scope."
+  },
+  {
+    "number": 111,
+    "state": "open",
+    "body": "- [x] I111-1 `prisma validate` passes.\n- [x] I111-2 Expected model and key counts for the 22-model baseline are checked.\n- [x] I111-3 The baseline applies to an empty postgres:17 and the drift check is green.\n- [x] I111-4 Every kept delete path is tested under real foreign keys.\n- [ ] I111-5 J1\u2013J13 pass again on staging (exit-bar G5). Pass check: the #242 per-journey checks are green on a staging deployment of a commit that contains this change."
+  },
+  {
+    "number": 110,
+    "state": "open",
+    "body": "- [x] I110-1 A Postgres test exists for each kept raw SQL call.\n- [x] I110-2 Case-only duplicates are rejected.\n- [ ] I110-3 The preview runs on its own Neon branch. Pass check: a preview deployment's database connection points at a branch created for that PR, never at the staging or production database.\n- [ ] I110-4 J1\u2013J13 pass on a Neon preview branch (and exit-bar G5: after PR 6 and after PR 7). Pass check: the #242 per-journey checks are green against a preview of this change.\n- [ ] G3 (manual: TL) The managed database has production and staging branches, a branch per PR through the hosting integration, a no-login app role, a login role per environment and a migration role, TLS required, and pooled and direct connection URLs set. Pass check: the project shows the expected region and version, the branch list shows staging, and a preview deploy creates a branch.\n- [ ] I110-6 Lookups that were case-insensitive before the move still are: sign-in, email lookups, usernames and listing slugs match regardless of letter case, so an account created as a mixed-case email is found by its lower-case form, and a search for a mixed-case term returns the same listings as its lower-case form. Pass check: Postgres tests with mixed-case seeded values."
+  },
+  {
+    "number": 109,
+    "state": "open",
+    "body": "- [x] I109-1\n- [ ] I109-2\n- [ ] J6\n- [ ] I109-4 (manual: TL) J1\u2013J13 pass; CI green and the removal checker prints OK.\n- [ ] I109-5 Own-business rule. Only a member of the listing's business can record a payment: the add-payment and external-payment routes return 403 for a member of another business, for a talent user and for an agent key, and the submission is unchanged. Pass check: route tests for each caller.\n- [ ] I109-6 Payments append, never edit. Recording a further tranche appends an entry that carries who recorded it and when, and earlier entries are byte-identical afterwards. A paid task accepts only one payment, tranche 1. A wrong tranche number returns 400 with the expected-tranche message and writes nothing. Pass check: route tests compare the stored entries before and after.\n- [ ] I109-7 Payment retries are safe. Sending the same payment twice (a retry or a double click) leaves one entry and the stored amount unchanged; the second request gets the expected-tranche error. Pass check: a route test sends the same request twice and counts entries.\n- [ ] I109-8 A crypto payment is stored only after the transaction check passes: an unknown or failed transaction id returns 400 with the validation message and the submission stays unpaid. Pass check: a route test with a stubbed failed check.\n- [ ] I109-9 Reporting a listing writes one listing-report row in our database with the listing and the reporter, and makes no outbound request to a removed service. Pass check: a route test asserts the row and no outbound call."
+  },
+  {
+    "number": 108,
+    "state": "open",
+    "body": "- [ ] J2 submission likes are gone. Pass check: no page shows a like control on a submission, the submission-like routes return 404, and proof-of-work likes still count once per user.\n- [ ] J12 removed URLs redirect to a kept page or return 404. Pass check: a test requests every removed chapter, activity-feed and submission-like URL and gets 404 or one redirect to a kept page, never a 5xx, and the sitemap lists none of them.\n- [ ] I108-3 (manual: TL) J1\u2013J13 pass; CI green and the removal checker prints OK. Pass check: the #242 per-journey checks are green on a staging preview of this change."
+  },
+  {
+    "number": 107,
+    "state": "open",
+    "body": "- [ ] I107-1 J1\u2013J13 pass; J12 redirects: removed URLs redirect to a kept page or return 404. Pass check: the #242 per-journey checks are green on a staging preview of this change, and every removed hackathon, partner and hello URL returns 404 or one redirect to a kept page, never a 5xx.\n- [x] I107-2 CI green and the removal checker prints OK."
+  },
+  {
+    "number": 106,
+    "state": "open",
+    "body": "- [ ] I106-1 J5 and J7 pass in full. Pass check: the #242 checks I242-9 and I242-11 are green on a staging preview of this change, and no listing, filter, search result or dashboard shows a grant.\n- [ ] J12 removed URLs redirect to a kept page or return 404. Pass check: a test requests every removed grant URL and gets 404 or one redirect to a kept page, never a 5xx, and the sitemap lists none of them.\n- [x] I106-3 CI green and the removal checker prints OK."
+  },
+  {
+    "number": 105,
+    "state": "open",
+    "body": "- [x] I105-1 The checker prints OK.\n- [x] I105-2 A test PR that re-adds a removed file fails.\n- [ ] I105-3 (manual: TL) J1\u2013J13 baseline run done before cleanup. Pass check: the per-journey results of the baseline run, with the commit they ran on, are in the evidence pack."
+  }
+]

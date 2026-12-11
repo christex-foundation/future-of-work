@@ -12,7 +12,7 @@ interface Pow {
 }
 
 test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
-  test(`${journey()} the leaderboard page renders`, {
+  test(`${journey(2)} the leaderboard page renders`, {
     tag: ['@public'],
   }, async ({ page }) => {
     const response = await page.goto('/earn/leaderboard');
@@ -21,7 +21,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     await expect(page.getByRole('heading').first()).toBeVisible();
   });
 
-  test(`${journey('J2')} submission likes and the activity feed are gone`, {
+  test(`${journey(2)} submission likes and the activity feed are gone`, {
     tag: ['@public'],
   }, async ({ request }) => {
     for (const path of ['/earn/feed', '/api/submission/like']) {
@@ -31,7 +31,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     }
   });
 
-  test(`${journey()} proof of work shows on the public profile, and a second like by one user counts once`, async ({
+  test(`${journey(2)} proof of work shows on the public profile, and a second like by one user counts once`, async ({
     talentPage,
     businessPage,
   }) => {
@@ -78,7 +78,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     expect(counted).toBeLessThanOrEqual(1);
   });
 
-  test(`${journey()} a rewarded user is ranked on the leaderboard by the agreed rule`, async () => {
+  test(`${journey(2)} a rewarded user is ranked on the leaderboard by the agreed rule`, async () => {
     test.skip(
       true,
       'skipped: missing TalentRankings seed rows (F-18 ranking reshape is R1)',

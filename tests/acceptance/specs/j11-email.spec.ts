@@ -24,14 +24,14 @@ const COMPLAINED = {
 } as const;
 
 test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
-  test(`${journey('I236-11')} the unsubscribe route refuses a request with no signature`, {
+  test(`${journey(11)} the unsubscribe route refuses a request with no signature`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/api/email/unsubscribe');
     expect(response.status()).toBe(400);
   });
 
-  test(`${ac('I242-19')} an unsigned or bad-signature delivery webhook is rejected with 401`, {
+  test(`${ac('#242/I242-19')} an unsigned or bad-signature delivery webhook is rejected with 401`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const unsigned = await request.post(WEBHOOK, { data: COMPLAINED });
@@ -48,7 +48,7 @@ test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
     expect(badSignature.status(), 'bad signature').toBe(401);
   });
 
-  test(`${journey('I236-11')} a signed-in talent can read and save email preferences`, async ({
+  test(`${journey(11)} a signed-in talent can read and save email preferences`, async ({
     talentPage,
   }) => {
     const response = await talentPage.request.post(

@@ -165,25 +165,49 @@ const isHtml = (item: Resource): boolean =>
 test.describe('performance budgets', { tag: ['@public'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test(`${ac('P4')} first-view bytes on public routes are 220 KB compressed or less`, async ({
-    page,
-  }) => {
-    for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, true);
-      const html = sumBy(resources, isHtml);
-      const css = sumBy(resources, isCss);
-      const fonts = sumBy(resources, isFont);
-      const images = sumBy(resources, isImage);
-      const js = sumBy(resources, isJs);
-      const total = html + css + fonts + images + js;
-      expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
-      expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
-      expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
-      expect
-        .soft(total, `${path} first view`)
-        .toBeLessThanOrEqual(FIRST_VIEW_MAX);
-    }
-  });
+  for (const p4 of ['#120/P4', '#135/P4'] as const) {
+    test(`${ac(p4)} first-view bytes on public routes are 220 KB compressed or less`, async ({
+      page,
+    }) => {
+      for (const path of BUDGET_PATHS) {
+        const resources = await captureFirstView(page, path, true);
+        const html = sumBy(resources, isHtml);
+        const css = sumBy(resources, isCss);
+        const fonts = sumBy(resources, isFont);
+        const images = sumBy(resources, isImage);
+        const js = sumBy(resources, isJs);
+        const total = html + css + fonts + images + js;
+        expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
+        expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
+        expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
+        expect
+          .soft(total, `${path} first view`)
+          .toBeLessThanOrEqual(FIRST_VIEW_MAX);
+        const fontsOnPath = resources.filter(isFont);
+        for (const font of fontsOnPath) {
+          const host = hostnameOf(font.url);
+          const siteHost = hostnameOf(page.url());
+          expect.soft(host, `${path} font host ${font.url}`).toBe(siteHost);
+          expect
+            .soft(font.url + font.mime, `${path} woff2 ${font.url}`)
+            .toMatch(/woff2|font-woff2/i);
+        }
+        const cssText = await Promise.all(
+          resources.filter(isCss).map(async (item) => {
+            const response = await page.request.get(item.url);
+            return response.ok() ? await response.text() : '';
+          }),
+        );
+        const joined = cssText.join('\n');
+        if (joined.includes('@font-face')) {
+          expect
+            .soft(joined, `${path} font-display: swap`)
+            .toMatch(/font-display:\s*swap/);
+          expect.soft(joined, `${path} woff2 in CSS`).toMatch(/woff2/i);
+        }
+      }
+    });
+  }
 
   test(`${ac('P5')} first view uses at most our origin and Cloudinary`, async ({
     page,
@@ -208,7 +232,7 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     }
   });
 
-  test(`${ac('P1')} eager JavaScript per public route is 200 KB gzipped or less`, async ({
+  test('eager JavaScript per public route is 200 KB gzipped or less', async ({
     page,
   }) => {
     for (const path of BUDGET_PATHS) {
@@ -219,7 +243,7 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     }
   });
 
-  test(`${ac('P3')} total JavaScript per public route is 500 KB gzipped or less`, async ({
+  test('total JavaScript per public route is 500 KB gzipped or less', async ({
     page,
   }) => {
     for (const path of BUDGET_PATHS) {
@@ -230,7 +254,7 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     }
   });
 
-  test(`${ac('P2')} Privy, Solana, gsap, motion, tiptap, PostHog and the client error beacon are not on the first load of home`, async ({
+  test('Privy, Solana, gsap, motion, tiptap, PostHog and the client error beacon are not on the first load of home', async ({
     page,
   }) => {
     const resources = await captureFirstView(page, '/', false);

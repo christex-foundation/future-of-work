@@ -36,7 +36,7 @@ describe('quarantine marker', () => {
   it('builds [quarantine #<issue>] for a positive issue number', () => {
     expect(quarantine(274)).toBe('[quarantine #274]');
     expect(`${ac('I274-2')}${quarantine(274)}`).toBe(
-      '[AC:I274-2][quarantine #274]',
+      '[AC:#274/I274-2][quarantine #274]',
     );
   });
 
@@ -50,7 +50,9 @@ describe('quarantine marker', () => {
     const title = `${ac('I274-2')}${quarantine(274)} share card`;
     expect(parseTitleMarkers(title).issue).toBe(274);
     expect(tickableAcIds(title)).toEqual([]);
-    expect(tickableAcIds(`${ac('I274-2')} share card`)).toEqual(['I274-2']);
+    expect(tickableAcIds(`${ac('I274-2')} share card`)).toEqual([
+      '#274/I274-2',
+    ]);
   });
 
   it('ticks issue-scoped local criterion ids', () => {
