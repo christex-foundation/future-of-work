@@ -8,7 +8,7 @@ import userSearch from '@/pages/api/user/search';
 import { createSponsor, createUser, dbId, pagesResponse } from './helpers';
 
 describe('case-insensitive unique keys', () => {
-  it('rejects a second email that differs only in case after lower()', async () => {
+  it('[AC:I110-2] rejects a second email that differs only in case after lower()', async () => {
     const nonce = dbId().slice(0, 8);
     const first = await createUser({ email: `Case.User.${nonce}@Example.COM` });
     expect(first.email).toBe(`case.user.${nonce}@example.com`);
@@ -23,7 +23,7 @@ describe('case-insensitive unique keys', () => {
     ).rejects.toThrow();
   });
 
-  it('rejects a username and a listing slug that differ only in case', async () => {
+  it('[AC:I110-2] rejects a username and a listing slug that differ only in case', async () => {
     const handle = `AdaLovelace${dbId().slice(0, 8)}`;
     await createUser({ username: lower(handle) });
     await expect(
@@ -50,7 +50,7 @@ describe('case-insensitive unique keys', () => {
     ).rejects.toThrow();
   });
 
-  it('rejects an email that is not stored lower-cased', async () => {
+  it('[AC:I110-2] rejects an email that is not stored lower-cased', async () => {
     await expect(
       prisma.user.create({
         data: {
@@ -61,7 +61,7 @@ describe('case-insensitive unique keys', () => {
     ).rejects.toThrow();
   });
 
-  it('contains search finds Alice for alice', async () => {
+  it('[AC:I110-2] contains search finds Alice for alice', async () => {
     const user = await createUser({
       username: `alice-${crypto.randomUUID().slice(0, 8)}`,
       firstName: 'Alice',

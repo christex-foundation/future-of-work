@@ -34,5 +34,5 @@ Preconditions:
 
 - Without the `PRIVY_TEST_*` names, sign-in cannot start. Stop at `Continue with Email` and record `auth=blocked`. Do not skip the credit or the `Submission` row to call the button a pass.
 - `src/pages/api/submission/create.ts` returns `Insufficient credits` when the user has no credit. The seed does not insert `CreditLedger`. A signed-in talent with an empty ledger still fails this journey.
-- `/api/email/validate` writes `{ isValid: true }` when `VERCEL_ENV` is not `production`. There is no `SKIP_EMAIL_VALIDATION` flag that skips ZeroBounce on this tree unless `.env.example` has it set.
+- `/api/email/validate` writes `{ isValid: true }` when `VERCEL_ENV` is not `production`. There is no `SKIP_EMAIL_VALIDATION` flag on this tree unless `.env.example` has it set.
 - `Submit Now` is the bounty label. `Apply Now` is the project label. Slug `qa-open-bounty` is a bounty.

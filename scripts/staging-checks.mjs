@@ -11,6 +11,7 @@ import {
   pgAdapterConfig,
 } from '../src/lib/server/pg-ssl.ts';
 import { assertStagingDatabaseUrl } from './assert-staging-database-url.mjs';
+import { isAllowedProtectionBypassHost } from './protection-bypass-host.ts';
 
 const SLOTS = ['development', 'staging', 'preview', 'production'];
 const SLOT_INDEX = { development: 0, staging: 1, preview: 2, production: 3 };
@@ -113,8 +114,6 @@ export function parseStagingOrigin(raw) {
   }
 }
 
-const VERCEL_APP_SUFFIX = '.vercel.app';
-
 const splitHostList = (raw) => {
   if (typeof raw !== 'string') return [];
   return raw
@@ -123,33 +122,7 @@ const splitHostList = (raw) => {
     .filter((part) => part.length > 0);
 };
 
-/**
- * True when hostname is a `.vercel.app` DNS label suffix or an exact staging
- * host, and is not an exact production host. Pass PRODUCTION_HOST. If
- * production is a `.vercel.app` host and productionHosts is empty, the
- * suffix rule allows it.
- */
-export function isAllowedProtectionBypassHost(
-  hostname,
-  productionHosts,
-  stagingHosts,
-) {
-  if (typeof hostname !== 'string' || hostname.length === 0) return false;
-  const host = hostname.toLowerCase();
-  for (const item of productionHosts) {
-    if (item.toLowerCase() === host) return false;
-  }
-  if (
-    host.endsWith(VERCEL_APP_SUFFIX) &&
-    host.length > VERCEL_APP_SUFFIX.length
-  ) {
-    return true;
-  }
-  for (const item of stagingHosts) {
-    if (item.toLowerCase() === host) return true;
-  }
-  return false;
-}
+export { isAllowedProtectionBypassHost };
 
 const mayAttachProtectionBypass = (hostname) =>
   isAllowedProtectionBypassHost(

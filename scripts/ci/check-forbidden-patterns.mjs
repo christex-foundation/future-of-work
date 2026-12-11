@@ -16,9 +16,12 @@ const root = path.resolve(arg('--root', '.'));
 
 const DEAD = [
   'sumsub',
+  'earncognito',
   'airtable',
+  'zerobounce',
   'next-auth',
   'next-axiom',
+  'third-parties',
   'mysql',
   'mariadb',
   'planetscale',
@@ -35,6 +38,7 @@ const SKIP_DIR = new Set([
   'node_modules',
   'out',
   'src/generated',
+  'test-results',
 ]);
 
 // prefix, pattern (null = every dead-integration needle), reason

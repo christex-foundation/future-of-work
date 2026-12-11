@@ -9,7 +9,16 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'tests/unit/**/*.test.ts',
+      'tests/acceptance/ci/**/*.test.ts',
+    ],
+    reporters: ['default', 'junit', 'json'],
+    outputFile: {
+      junit: 'test-results/unit-junit.xml',
+      json: 'test-results/unit-report.json',
+    },
     // Next compiles every file under src/pages as a route.
     exclude: [...configDefaults.exclude, 'src/pages/**'],
     retry: 0,

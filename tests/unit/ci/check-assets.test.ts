@@ -78,7 +78,7 @@ describe('check-assets media', () => {
 });
 
 describe('check-assets unreferenced', () => {
-  it('accepts the repo', () => {
+  it('[AC:P11] accepts the repo', () => {
     const result = runChecker('unreferenced', repoRoot);
     expect(result.stdout).toBe('OK\n');
     expect(result.status).toBe(0);

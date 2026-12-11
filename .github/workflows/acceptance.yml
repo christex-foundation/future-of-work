@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Report-only for Playwright results. Failures do not block merge. JSON and
+# JUnit keep full `[AC:<ID>]` titles, including `[quarantine #<issue>]`.
+# Install must succeed. The job never receives production or staging
+# database credentials. Prisma generate uses a placeholder URL only.
+#
+# pull_request (and workflow_dispatch on a non-develop ref) never receive
+# secrets. Signed-in env is only injected on push/dispatch to develop.
+name: Acceptance
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: acceptance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HUSKY: 0
+      E2E_BASE_URL: https://cf-future-of-work.vercel.app
+      # prisma.config.ts requires DATABASE_URL_UNPOOLED at `pnpm install`
+      # (postinstall `prisma generate`). Generate does not open a connection.
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Playwright suite
+        # Signed-in tests skip with a blocked: reason when a Privy secret is unset.
+        continue-on-error: true
+        run: pnpm exec playwright test
+      - name: Upload reporters
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: acceptance-report
+          path: |
+            test-results/report.json
+            test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  acceptance-signed-in:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HUSKY: 0
+      E2E_BASE_URL: https://cf-future-of-work.vercel.app
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Mask OTP and email secrets
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/mask-e2e-secrets.mjs
+      - name: Playwright suite
+        continue-on-error: true
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm exec playwright test
+      - name: Upload reporters
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: acceptance-signed-in-report
+          path: |
+            test-results/report.json
+            test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 1
