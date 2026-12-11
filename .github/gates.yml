@@ -42,6 +42,7 @@ gates:
   - paths:
       - .github/workflows/**
       - .github/gates.yml
+      - .github/coverage.yml
       - LICENSE
       - scripts/ci/license-exceptions.txt
       - scripts/ci/license-texts/**

@@ -223,6 +223,8 @@ describe('aggregate', () => {
     POLICY_RESULT: 'success',
     CSP_RESULT: 'success',
     BUNDLE_RESULT: 'success',
+    ACCEPTANCE_REGRESSION_RESULT: 'success',
+    DIFF_COVERAGE_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -253,6 +255,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -269,6 +273,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(1);
@@ -331,6 +337,8 @@ describe('aggregate', () => {
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -351,6 +359,8 @@ describe('aggregate', () => {
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -370,6 +380,8 @@ describe('aggregate', () => {
       CSP_RESULT: 'skipped',
       BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -439,6 +451,46 @@ describe('aggregate', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toBe('check is cancelled, required success\n');
   });
+
+  it('[AC:I300-4] fails the aggregate when acceptance-regression fails', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      ACCEPTANCE_REGRESSION_RESULT: 'failure',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'acceptance-regression is failure, required success\n',
+    );
+  });
+
+  it('[AC:I300-4] fails the aggregate when diff-coverage fails', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      DIFF_COVERAGE_RESULT: 'failure',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('diff-coverage is failure, required success\n');
+  });
+
+  it('[AC:I300-4] passes a docs-only PR that skipped both new gates', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      DOCS_ONLY: 'true',
+      CHECK_RESULT: 'skipped',
+      AUDIT_RESULT: 'skipped',
+      IMAGE_RESULT: 'skipped',
+      GITLEAKS_RESULT: 'skipped',
+      SEMGREP_RESULT: 'skipped',
+      CSP_RESULT: 'skipped',
+      BUNDLE_RESULT: 'skipped',
+      ACCEPTANCE_REGRESSION_RESULT: 'skipped',
+      DIFF_COVERAGE_RESULT: 'skipped',
+    });
+
+    expect(result.status).toBe(0);
+  });
 });
 
 describe('ci.yml aggregate', () => {
@@ -477,5 +529,14 @@ describe('ci.yml aggregate', () => {
     for (const job of other) {
       expect(ciBlock).toContain(`- ${job}`);
     }
+  });
+
+  it('[AC:I300-4] needs acceptance-regression and diff-coverage', () => {
+    const ciBlock = jobsSection.slice(jobsSection.indexOf('\n  ci:\n'));
+    expect(jobs).toContain('acceptance-regression');
+    expect(jobs).toContain('diff-coverage');
+    expect(ciBlock).toContain('- acceptance-regression');
+    expect(ciBlock).toContain('- diff-coverage');
+    expect(ciYml).toContain("needs.changes.outputs.docs_only != 'true'");
   });
 });

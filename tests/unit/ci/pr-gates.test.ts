@@ -406,6 +406,26 @@ describe('pr-gates', () => {
     );
   });
 
+  it('[AC:I300-5] fails a PR that edits .github/coverage.yml without cto-approved', () => {
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CHANGED_FILES: '.github/coverage.yml\n',
+          PR_LABELS: '',
+          PR_BODY: 'Part of #300',
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label cto-approved (paths: .github/coverage.yml)\n',
+    );
+  });
+
   it('[AC:I278-3] fails a PR that adds .github/workflows/fake.yml without cto-approved', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/fake.yml\n',

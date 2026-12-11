@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+#
+# Diff-coverage threshold and acceptance-regression baseline. CTO-gated.
+threshold: 80
+exempt:
+  - src/generated/**
+  - src/**/*.d.ts
+baseline:
+  workflow: acceptance.yml
+  artifact: acceptance-report
+  path: test-results/report.json
+  branch: develop
