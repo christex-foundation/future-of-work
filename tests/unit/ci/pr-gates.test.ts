@@ -761,6 +761,41 @@ actors:
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
   });
+
+  it('** matches a path that contains a newline', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'pr-gates-'));
+    const configPath = path.join(dir, 'gates.yml');
+    writeFileSync(
+      configPath,
+      `gates:
+  - paths:
+      - "**"
+    labels:
+      - cto-approved
+actors:
+  cto-approved:
+    - cto-bot
+`,
+    );
+    const env = { ...process.env };
+    delete env.CHANGED_FILES;
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', configPath],
+      {
+        encoding: 'utf8',
+        input: 'foo\nbar.yml\0',
+        env: {
+          ...env,
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+          BASE_REF: 'develop',
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('missing label cto-approved');
+  });
 });
 
 describe('commit-tied labels', () => {
@@ -860,6 +895,53 @@ describe('commit-tied labels', () => {
         ...labeledAt(
           'security-cleared',
           'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        {
+          event: 'committed',
+          sha: after,
+          author: { date: '2026-01-01T00:00:02Z' },
+        },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+
+  it('does not count the label after an indentation-only change to gated YAML', () => {
+    const cwd = initRepo();
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(
+      cwd,
+      '.github/workflows/gated.yml',
+      'jobs:\n  ci:\n    name: ci\n',
+    );
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated yaml']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(
+      cwd,
+      '.github/workflows/gated.yml',
+      'jobs:\n   ci:\n    name: ci\n',
+    );
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'indent only']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: '.github/workflows/gated.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_SHA: base,
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'cto-approved',
+          'cto-bot',
           before,
           '2026-01-01T00:00:00Z',
           '2026-01-01T00:00:01Z',
