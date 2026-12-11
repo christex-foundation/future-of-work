@@ -40,7 +40,7 @@ Option 3. `resolveRedisMode` reads the two variables. An empty string is unset.
 
 When Upstash is configured and the REST call throws, the request does not fall back to memory.
 
-Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. `ogMetadataRateLimiter` sets `onUnavailable: 'allow'`. `GET /api/og/get` is allowed through, and the service logs one warning. That is the only unauthenticated GET limiter.
+Each limiter has `onUnavailable`. The default is `deny`. `checkAndApplyRateLimitApp` and `checkAndApplyRateLimitPages` answer HTTP 503 with `{ error: { code: 'rate_limit_unavailable', message: 'Service temporarily unavailable. Please try again shortly.' } }`. Support email, the agent limiters, AI generation, OG metadata, and every `withRedisLock` caller use `deny`. A lock whose `SET` throws raises `RedisUnavailableError`, and the route returns that same 503. A limiter that rejects answers HTTP 429 with `Retry-After` set to seconds until the window resets. A missing identifier uses the `unknown` bucket. The wrappers never answer HTTP 400.
 
 The client address for a limiter is `clientIp` in `src/lib/client-ip.ts`. On Vercel (`VERCEL=1`) it is the first hop of `x-vercel-forwarded-for`, parsed as an IP. Vercel overwrites that header with the client address. The function does not read `x-real-ip` or `x-forwarded-for`. A missing or unusable header uses the single key `unknown`, so a client cannot mint a bucket per request. `TRUSTED_PROXY_IPS` is ignored.
 
@@ -53,6 +53,8 @@ Unset, empty, or unusable `TRUSTED_PROXY_IPS`, and any other `TRUSTED_PROXY_HEAD
 Amended 2026-12-01. The previous text left every off-Vercel caller on one key and said trusted-proxy configuration had to come first. This is that configuration.
 
 Amended 2026-12-08. Staging and production require both Upstash variables at import. The in-memory fallback stays for development, test, and preview. On Vercel the key is the first `x-vercel-forwarded-for` hop only. A spoofed `x-real-ip` does not change the bucket.
+
+Amended 2026-12-11. The OG metadata limiter uses `deny`. A reject is 429 with `Retry-After`. A missing identifier uses the `unknown` bucket. The wrappers do not answer 400.
 
 The in-memory slots are `MEMORY_APP_ENVS` in `src/lib/redis.ts`: `development`, `test`, and `preview`.
 
