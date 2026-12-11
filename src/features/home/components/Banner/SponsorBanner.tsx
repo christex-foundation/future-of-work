@@ -8,8 +8,8 @@ import { roundToNearestTenth, roundToNearestTenThousand } from '@/utils/number';
 import { sponsorCountQuery } from '../../queries/sponsor-count';
 
 interface HomeSponsorBannerProps {
-  readonly totalUsers?: number | null;
-  readonly totalSponsors?: number | null;
+  readonly totalUsers?: number | null | undefined;
+  readonly totalSponsors?: number | null | undefined;
 }
 
 export function HomeSponsorBanner({

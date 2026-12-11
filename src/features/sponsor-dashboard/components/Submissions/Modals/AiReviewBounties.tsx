@@ -107,12 +107,13 @@ export default function AiReviewBountiesSubmissionsModal({
           !!user?.currentSponsorId &&
           user?.currentSponsorId === listing?.sponsorId,
       ),
-      enabled:
-        !!listing &&
-        listing.type === 'bounty' &&
-        !!user?.currentSponsorId &&
-        user?.currentSponsorId === listing?.sponsorId &&
-        (listing?.ai as unknown as BountiesAi)?.evaluationCompleted,
+      enabled: Boolean(
+        listing &&
+          listing.type === 'bounty' &&
+          user?.currentSponsorId &&
+          user.currentSponsorId === listing.sponsorId &&
+          (listing.ai as unknown as BountiesAi)?.evaluationCompleted,
+      ),
       refetchOnMount: false,
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,
@@ -539,7 +540,7 @@ export default function AiReviewBountiesSubmissionsModal({
 
 interface StatItemProps {
   label: string;
-  post?: React.ReactNode;
+  post?: React.ReactNode | undefined;
   value: string | number;
   dotColor: string;
 }

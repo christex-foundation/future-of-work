@@ -27,10 +27,10 @@ export interface RichEditorProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
-  height?: string;
-  placeholder?: string;
-  error?: boolean;
-  isPro?: boolean;
+  height?: string | undefined;
+  placeholder?: string | undefined;
+  error?: boolean | undefined;
+  isPro?: boolean | undefined;
 }
 
 export const RichEditor: React.FC<RichEditorProps> = ({
@@ -56,7 +56,7 @@ export const RichEditor: React.FC<RichEditorProps> = ({
         placeholder,
       }),
     ],
-    content: value || undefined,
+    ...(value ? { content: value } : {}),
     editorProps: {
       attributes: {
         class: 'mx-auto focus:outline-hidden',

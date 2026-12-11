@@ -5,7 +5,7 @@ import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
 
 interface HomeTalentBannerProps {
-  readonly totalUsers?: number | null;
+  readonly totalUsers?: number | null | undefined;
 }
 
 const avatars = [

@@ -4,11 +4,11 @@ import {
   MAX_PODIUMS,
 } from '@/features/listing-builder/constants';
 
-type PromptProps = Pick<
-  AutoGenerateChatInput,
-  'company' | 'token' | 'tokenUsdAmount'
-> & {
-  tokenName?: string | null;
+type PromptProps = {
+  readonly company: AutoGenerateChatInput['company'];
+  readonly token: AutoGenerateChatInput['token'] | undefined;
+  readonly tokenUsdAmount: AutoGenerateChatInput['tokenUsdAmount'] | undefined;
+  readonly tokenName: string | null | undefined;
 };
 
 const descriptionPromptBounty = (props: PromptProps) => `

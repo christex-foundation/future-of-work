@@ -21,11 +21,11 @@ interface Props {
   defaultSuggestions: Map<string, User>;
   refId: string;
   refType: CommentRefType;
-  isTemplate?: boolean;
+  isTemplate?: boolean | undefined;
   poc?: User | undefined;
   onSuccess?: (newComment: Comment) => void;
-  isDisabled?: boolean;
-  isListingAndUserPro?: boolean;
+  isDisabled?: boolean | undefined;
+  isListingAndUserPro?: boolean | undefined;
 }
 
 export const CommentForm = ({

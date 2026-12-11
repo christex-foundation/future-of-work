@@ -20,8 +20,8 @@ export const InfoBox = ({
   isHtml = false,
 }: {
   label: string;
-  content?: string | null;
-  isHtml?: boolean;
+  content?: string | null | undefined;
+  isHtml?: boolean | undefined;
 }) => (
   <div className="mb-4">
     <p className="mt-1 text-xs font-semibold tracking-[0.04em] text-[#6B5E50] uppercase">

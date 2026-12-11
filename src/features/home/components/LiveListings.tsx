@@ -9,8 +9,8 @@ import { liveListingsQuery } from '@/features/listings/queries/live-listings';
 
 interface LiveListingProps {
   children: ReactNode;
-  excludeIds?: string[];
-  exclusiveSponsorId?: string;
+  excludeIds?: string[] | undefined;
+  exclusiveSponsorId?: string | undefined;
 }
 
 export const LiveListings = ({

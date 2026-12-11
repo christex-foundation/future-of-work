@@ -30,10 +30,10 @@ type EmailType =
 interface EmailNotificationParams {
   type: EmailType;
   id: string;
-  userId?: string;
-  otherInfo?: any;
+  userId?: string | undefined;
+  otherInfo?: any | undefined;
   triggeredBy: any;
-  delay?: number;
+  delay?: number | undefined;
 }
 
 let emailQueue: Queue | undefined;
@@ -88,7 +88,7 @@ export async function queueEmail({
         priority: 1,
         removeOnComplete: true,
         removeOnFail: 500,
-        delay,
+        ...(delay === undefined ? {} : { delay }),
       },
     );
 

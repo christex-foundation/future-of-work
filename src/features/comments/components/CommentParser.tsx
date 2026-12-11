@@ -15,8 +15,8 @@ interface Props {
   value: string;
   type: CommentType;
   isAnnounced: boolean;
-  submissionId?: string;
-  isListingAndUserPro?: boolean;
+  submissionId?: string | undefined;
+  isListingAndUserPro?: boolean | undefined;
 }
 
 export const CommentParser = ({

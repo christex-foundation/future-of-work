@@ -85,7 +85,7 @@ function FormLabel({
   isRequired,
   ...props
 }: React.ComponentProps<typeof LabelPrimitive.Root> & {
-  isRequired?: boolean;
+  isRequired?: boolean | undefined;
 }) {
   const { error, formItemId } = useFormField();
 

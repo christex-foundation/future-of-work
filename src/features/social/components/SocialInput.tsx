@@ -32,7 +32,7 @@ const getDisplayValue = (name: SocialType, value: string) => {
 
 type SocialInputAllProps = {
   control: Control<any>;
-  required?: SocialType[];
+  required?: SocialType[] | undefined;
 };
 
 export const SocialInputAll = ({ control, required }: SocialInputAllProps) => {
@@ -59,21 +59,21 @@ interface SocialInputProps {
   control: Control<any>;
   name: string;
   socialName: SocialType;
-  required?: boolean;
-  placeholder?: string;
-  formLabel?: string;
-  formDescription?: string;
-  height?: string;
+  required?: boolean | undefined;
+  placeholder?: string | undefined;
+  formLabel?: string | undefined;
+  formDescription?: string | undefined;
+  height?: string | undefined;
   classNames?: {
-    input?: string;
+    input?: string | undefined;
   };
-  showIcon?: boolean;
-  showVerification?: boolean;
-  needsVerification?: boolean;
-  isVerified?: boolean;
+  showIcon?: boolean | undefined;
+  showVerification?: boolean | undefined;
+  needsVerification?: boolean | undefined;
+  isVerified?: boolean | undefined;
   onVerify?: () => void;
-  isPro?: boolean;
-  readOnly?: boolean;
+  isPro?: boolean | undefined;
+  readOnly?: boolean | undefined;
 }
 export const SocialInput = ({
   control,

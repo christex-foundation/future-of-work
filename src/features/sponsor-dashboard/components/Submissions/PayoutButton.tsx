@@ -70,7 +70,7 @@ export const PayoutButton = ({ bounty, submission }: Props) => {
   const [isPaying, setIsPaying] = useState(false);
   const [warning, setWarning] = useState<{
     firstName: string;
-    signature?: string;
+    signature?: string | undefined;
   } | null>(null);
 
   const { connected, publicKey, wallet } = useWallet();

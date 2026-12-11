@@ -5,9 +5,9 @@ import { LocalImage } from './local-image';
 import { Skeleton } from './skeleton';
 
 interface TokenIconProps {
-  symbol?: string | null;
-  alt?: string;
-  className?: string;
+  symbol?: string | null | undefined;
+  alt?: string | undefined;
+  className?: string | undefined;
 }
 
 export function TokenIcon({

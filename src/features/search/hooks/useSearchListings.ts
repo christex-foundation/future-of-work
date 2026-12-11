@@ -7,11 +7,11 @@ import type { SearchResult } from '../types';
 
 interface SearchListingsParams {
   query: string;
-  status?: SearchStatus[];
-  skills?: SearchSkills[];
-  bountiesLimit?: number;
-  userRegion?: string[];
-  initialData?: SearchListingsResponse | null;
+  status?: SearchStatus[] | undefined;
+  skills?: SearchSkills[] | undefined;
+  bountiesLimit?: number | undefined;
+  userRegion?: string[] | undefined;
+  initialData?: SearchListingsResponse | null | undefined;
 }
 
 interface SearchListingsResponse {
@@ -28,7 +28,7 @@ export const fetchSearchListings = async ({
   bountiesOffset = 0,
   userRegion,
 }: SearchListingsParams & {
-  bountiesOffset?: number;
+  bountiesOffset?: number | undefined;
 }): Promise<SearchListingsResponse> => {
   const queryParams = new URLSearchParams({
     bountiesLimit: bountiesLimit.toString(),

@@ -13,7 +13,7 @@ export function generateListingRewardsPrompt({
   tokenName,
   tokenUsdValue,
   type,
-}: RewardInputSchema & { tokenName?: string | null }): string {
+}: RewardInputSchema & { tokenName?: string | null | undefined }): string {
   const targetTokenSymbol = token || 'USDG';
   const targetTokenName = tokenName || 'Global Dollar (USDG)';
   const targetTokenUsdValue = tokenUsdValue || 1;

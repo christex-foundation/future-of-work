@@ -72,43 +72,43 @@ export type DateTimePickerProps = {
    * The minimum datetime value allowed.
    * @default undefined
    */
-  min?: Date;
+  min?: Date | undefined;
   /**
    * The maximum datetime value allowed.
    */
-  max?: Date;
+  max?: Date | undefined;
   /**
    * The timezone to display the datetime in, based on the date-fns.
    * For a complete list of valid time zone identifiers, refer to:
    * https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
    * @default undefined
    */
-  timezone?: string;
+  timezone?: string | undefined;
   /**
    * Whether the datetime picker is disabled.
    * @default false
    */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /**
    * Whether to show the time picker.
    * @default false
    */
-  hideTime?: boolean;
+  hideTime?: boolean | undefined;
   /**
    * Whether to use 12-hour format.
    * @default false
    */
-  hideSeconds?: boolean;
+  hideSeconds?: boolean | undefined;
   /**
    * Whether to hide seconds in dropdown.
    * @default false
    */
-  use12HourFormat?: boolean;
+  use12HourFormat?: boolean | undefined;
   /**
    * Whether to show the clear button.
    * @default false
    */
-  clearable?: boolean;
+  clearable?: boolean | undefined;
   /**
    * Custom class names for the component.
    */
@@ -116,12 +116,12 @@ export type DateTimePickerProps = {
     /**
      * Custom class names for the trigger (the button that opens the picker).
      */
-    trigger?: string;
+    trigger?: string | undefined;
   };
   timePicker?: {
-    hour?: boolean;
-    minute?: boolean;
-    second?: boolean;
+    hour?: boolean | undefined;
+    minute?: boolean | undefined;
+    second?: boolean | undefined;
   };
   /**
    * Custom render function for the trigger.
@@ -130,32 +130,32 @@ export type DateTimePickerProps = {
   /**
    * Content to show in tooltip for dates before minDate
    */
-  minDateTooltipContent?: string;
+  minDateTooltipContent?: string | undefined;
 
   /**
    * Content to show in tooltip for dates after maxDate
    */
-  maxDateTooltipContent?: string;
+  maxDateTooltipContent?: string | undefined;
 
   /**
    * The default display value to show when the picker is empty.
    */
-  defaultDisplayValue?: string;
+  defaultDisplayValue?: string | undefined;
   /**
    * Whether to use pro theme styling.
    * @default false
    */
-  isPro?: boolean;
+  isPro?: boolean | undefined;
 };
 
 export type DateTimeRenderTriggerProps = {
   value: Date | undefined;
   open: boolean;
-  timezone?: string;
-  disabled?: boolean;
-  use12HourFormat?: boolean;
+  timezone?: string | undefined;
+  disabled?: boolean | undefined;
+  use12HourFormat?: boolean | undefined;
   setOpen: (open: boolean) => void;
-  hideSeconds?: boolean;
+  hideSeconds?: boolean | undefined;
 };
 
 export function DateTimePicker({
@@ -489,11 +489,11 @@ function MonthYearPicker({
 }: {
   value: Date;
   mode: 'month' | 'year';
-  minDate?: Date;
-  maxDate?: Date;
+  minDate?: Date | undefined;
+  maxDate?: Date | undefined;
   onChange: (value: Date, mode: 'month' | 'year') => void;
-  className?: string;
-  isPro?: boolean;
+  className?: string | undefined;
+  isPro?: boolean | undefined;
 }) {
   const yearRef = useRef<HTMLDivElement>(null);
   const years = useMemo(() => {
@@ -610,13 +610,13 @@ function TimePicker({
   timePicker,
   hideSeconds,
 }: {
-  use12HourFormat?: boolean;
+  use12HourFormat?: boolean | undefined;
   value: Date;
   onChange: (date: Date, uiOnly?: boolean) => void;
-  min?: Date;
-  max?: Date;
-  timePicker?: DateTimePickerProps['timePicker'];
-  hideSeconds?: DateTimePickerProps['hideSeconds'];
+  min?: Date | undefined;
+  max?: Date | undefined;
+  timePicker?: DateTimePickerProps['timePicker'] | undefined;
+  hideSeconds?: DateTimePickerProps['hideSeconds'] | undefined;
 }) {
   // hours24h = HH
   // hours12h = hh
@@ -1012,8 +1012,8 @@ const TimeItem = ({
   option: TimeOption;
   selected: boolean;
   onSelect: (option: TimeOption) => void;
-  className?: string;
-  disabled?: boolean;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
 }) => {
   return (
     <Button
@@ -1031,7 +1031,7 @@ const TimeItem = ({
 };
 
 interface BuildTimeOptions {
-  use12HourFormat?: boolean;
+  use12HourFormat?: boolean | undefined;
   value: Date;
   formatStr: string;
   hour: number;

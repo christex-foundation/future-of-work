@@ -7,9 +7,12 @@ import { privy } from '@/lib/privy';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import type { InputJsonValue } from '@/prisma/internal/prismaNamespace';
+import type { UserUncheckedUpdateInput } from '@/prisma/models/User';
 import { cleanSkills } from '@/utils/cleanSkills';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { filterAllowedFields } from '@/utils/filterAllowedFields';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { lower } from '@/utils/normalize';
 import { generateUniqueReferralCode } from '@/utils/referralCodeGenerator';
 import { safeStringify } from '@/utils/safeStringify';
@@ -29,8 +32,8 @@ function isZodValidationError(error: unknown): error is ZodError {
   if (!error || typeof error !== 'object') return false;
 
   const candidate = error as {
-    name?: unknown;
-    flatten?: unknown;
+    name?: unknown | undefined;
+    flatten?: unknown | undefined;
   };
 
   return (
@@ -251,28 +254,33 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
     const referralCode =
       user.referralCode ?? (await generateUniqueReferralCode());
 
+    const { interests, community, skills, ...restUpdatedData } = updatedData;
+    void skills;
+
+    const updateData: UserUncheckedUpdateInput = {
+      ...omitUndefined(restUpdatedData),
+      isTalentFilled: true,
+      walletAddress,
+      referralCode,
+    };
+    if (referredByUpdate.referredById !== undefined) {
+      updateData.referredById = referredByUpdate.referredById;
+    }
+    if (correctedSkills) {
+      updateData.skills = correctedSkills as InputJsonValue;
+    }
+    if (interests) {
+      updateData.interests = JSON.stringify(interests);
+    }
+    if (community) {
+      updateData.community = JSON.stringify(community);
+    }
+
     await prisma.user.update({
       where: {
         id: userId,
       },
-      data: {
-        ...updatedData,
-        ...referredByUpdate,
-        ...(correctedSkills
-          ? {
-              skills: correctedSkills,
-            }
-          : {}),
-        interests: updatedData.interests
-          ? JSON.stringify(updatedData.interests)
-          : undefined,
-        community: updatedData.community
-          ? JSON.stringify(updatedData.community)
-          : undefined,
-        isTalentFilled: true,
-        walletAddress,
-        referralCode,
-      },
+      data: updateData,
     });
 
     const result = await prisma.user.findUnique({

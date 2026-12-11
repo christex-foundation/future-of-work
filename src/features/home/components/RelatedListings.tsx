@@ -13,8 +13,8 @@ import { relatedlistingsQuery } from '@/features/listings/queries/related-listin
 interface LiveListingProps {
   children: ReactNode;
   listingId: string;
-  excludeIds?: string[];
-  exclusiveSponsorId?: string;
+  excludeIds?: string[] | undefined;
+  exclusiveSponsorId?: string | undefined;
 }
 
 const SHOW_LIMIT = 3;

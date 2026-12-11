@@ -8,8 +8,8 @@ interface NavLinkProps extends React.ComponentPropsWithoutRef<typeof Link> {
   href: string;
   label: string | JSX.Element;
   isActive: boolean;
-  className?: string;
-  isPro?: boolean;
+  className?: string | undefined;
+  isPro?: boolean | undefined;
 }
 
 export const NavLink = ({

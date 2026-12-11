@@ -41,7 +41,7 @@ interface RegionComboboxProps {
   /**
    * The currently selected value. Can be `null` for no selection.
    */
-  value?: string | null;
+  value?: string | null | undefined;
 
   /**
    * Callback function triggered when the selection changes.
@@ -52,35 +52,35 @@ interface RegionComboboxProps {
    * Placeholder text displayed in the combobox.
    * @default 'Select a region...'
    */
-  placeholder?: string;
+  placeholder?: string | undefined;
 
   /**
    * Whether to include a "global" option in the dropdown.
    * @default false
    */
-  global?: boolean;
+  global?: boolean | undefined;
 
   /**
    * Additional CSS class names to apply to the root element.
    */
-  className?: string;
+  className?: string | undefined;
 
   /**
    * Whether to show an "unset" option that allows clearing the selection.
    */
-  unset?: boolean;
+  unset?: boolean | undefined;
 
   /**
    * Whether to show identified regions in the list or not.
    * @default false
    */
-  regions?: boolean;
+  regions?: boolean | undefined;
 
   /**
    * Whether the combobox should be disabled.
    * @default false
    */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 
   /**
    * Object containing class names for specific subcomponents.
@@ -89,7 +89,7 @@ interface RegionComboboxProps {
     /**
      * Additional CSS class names for the popover content.
      */
-    popoverContent?: string;
+    popoverContent?: string | undefined;
   };
 }
 
@@ -235,7 +235,6 @@ export function RegionCombobox({
             <CommandGroup>
               {!!value && unset && (
                 <CommandItem
-                  value={undefined}
                   onSelect={() => {
                     onChange?.(null!);
                     setOpen(false);

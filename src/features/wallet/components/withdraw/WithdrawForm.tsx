@@ -19,7 +19,7 @@ import { TokenAmountInput } from './TokenAmountInput';
 
 interface WithdrawFormProps {
   form: UseFormReturn<WithdrawFormData>;
-  selectedToken?: TokenAsset;
+  selectedToken?: TokenAsset | undefined;
   onSubmit: (values: WithdrawFormData) => Promise<string>;
   tokens: TokenAsset[];
   isProcessing: boolean;

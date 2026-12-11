@@ -7,10 +7,10 @@ import { cn } from '@/utils/cn';
 
 interface NavItemProps {
   icon: IconType;
-  link?: string;
+  link?: string | undefined;
   children: ReactNode;
-  className?: string;
-  onClick?: () => void;
+  className?: string | undefined;
+  onClick?: (() => void) | undefined;
 }
 
 export const NavItem = ({
@@ -31,10 +31,6 @@ export const NavItem = ({
   return (
     <Link
       href={resolvedLink || '#'}
-      target={isExternalLink ? '_blank' : undefined}
-      rel={isExternalLink ? 'noopener noreferrer' : undefined}
-      onClick={onClick}
-      aria-label={typeof children === 'string' ? children : undefined}
       className={cn(
         'group relative grid size-[46px] place-items-center rounded-[14px] border-2 transition-all duration-200',
         isActiveLink
@@ -42,6 +38,12 @@ export const NavItem = ({
           : 'border-transparent text-[#5C5147] hover:bg-[#F2EAD9] hover:text-[#221A14]',
         className,
       )}
+      target={(isExternalLink ? '_blank' : undefined) as '_blank'}
+      rel={(isExternalLink ? 'noopener noreferrer' : undefined) as string}
+      onClick={onClick as () => void}
+      aria-label={
+        (typeof children === 'string' ? children : undefined) as string
+      }
     >
       {/* active indicator bar */}
       {isActiveLink && (

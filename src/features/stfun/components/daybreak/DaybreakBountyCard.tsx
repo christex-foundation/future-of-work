@@ -14,26 +14,26 @@ export type LiveBounty = {
   slug: string;
   sponsor: string;
   /** Sponsor logo URL; falls back to the sponsor initial when absent. */
-  sponsorLogo?: string | null;
+  sponsorLogo?: string | null | undefined;
   cat: string;
   reward: number | null;
   /** Preformatted prize string (e.g. "1.5K", "Variable"); overrides `reward`. */
-  prizeLabel?: string;
+  prizeLabel?: string | undefined;
   token: string;
   tags: string[];
   daysLeft: number | null;
   /** Top-right status pill. Defaults to "Open". */
-  status?: string;
+  status?: string | undefined;
   /** When set, replaces the computed deadline meta (e.g. "Winners announced"). */
-  dueLabel?: string;
+  dueLabel?: string | undefined;
   /** 'project' switches the card to the hire framing. Defaults to 'bounty'. */
-  type?: 'bounty' | 'project';
+  type?: 'bounty' | 'project' | undefined;
   /** Submission count (bounty) or application count (project); null hides it. */
-  submissions?: number | null;
+  submissions?: number | null | undefined;
   /** 0–100 elapsed-time meter for bounties; null hides the meter. */
-  elapsedPct?: number | null;
+  elapsedPct?: number | null | undefined;
   /** Formatted apply-by date for projects (e.g. "Jul 2"). */
-  applyBy?: string | null;
+  applyBy?: string | null | undefined;
 };
 
 const initialOf = (name: string) => (name?.trim()?.[0] ?? '·').toUpperCase();
@@ -58,9 +58,9 @@ export function DaybreakBountyCard({
   href,
 }: {
   bounty: LiveBounty;
-  featured?: boolean;
+  featured?: boolean | undefined;
   /** Destination override. Defaults to the public listing page. */
-  href?: string;
+  href?: string | undefined;
 }) {
   const isProject = b.type === 'project';
   const cardHref = href ?? `/earn/listing/${b.slug}`;

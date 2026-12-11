@@ -12,10 +12,10 @@ import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
 
 interface EarnerProps {
   name: string;
-  avatar?: string;
+  avatar?: string | undefined;
   amount: number;
-  bounty?: string;
-  token?: string;
+  bounty?: string | undefined;
+  token?: string | undefined;
   username: string;
   id: string;
 }
@@ -64,7 +64,11 @@ const Earner = ({
   );
 };
 
-export const RecentEarners = ({ earners }: { earners?: User[] }) => {
+export const RecentEarners = ({
+  earners,
+}: {
+  earners?: User[] | undefined;
+}) => {
   const marqueeRef = useRef<HTMLDivElement>(null);
   const animationFrameRef = useRef<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);

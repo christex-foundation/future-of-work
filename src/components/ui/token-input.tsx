@@ -14,8 +14,8 @@ function TokenInput({
 }: React.ComponentProps<typeof Input> & {
   token: string | undefined;
   onChange?: (value: number | null) => void;
-  value?: number | null;
-  isPro?: boolean;
+  value?: number | null | undefined;
+  isPro?: boolean | undefined;
 }) {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;

@@ -123,7 +123,7 @@ export const TalentForm = () => {
         telegram:
           extractSocialUsername('telegram', user.telegram || '') || undefined,
         website: user.website || undefined,
-      });
+      } as NewTalentFormData);
       setSkillsRefreshKey((s) => s + 1);
     }
   }, [user, getValues, reset]);

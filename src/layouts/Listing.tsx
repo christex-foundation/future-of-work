@@ -37,8 +37,18 @@ const RelatedListings = dynamic(() =>
 interface ListingPageProps {
   listing: Listing | null;
   children: React.ReactNode;
-  maxW?: '7xl' | '6xl' | '5xl' | '4xl' | '3xl' | '2xl' | 'xl' | 'lg' | 'md';
-  isTemplate?: boolean;
+  maxW?:
+    | '7xl'
+    | '6xl'
+    | '5xl'
+    | '4xl'
+    | '3xl'
+    | '2xl'
+    | 'xl'
+    | 'lg'
+    | 'md'
+    | undefined;
+  isTemplate?: boolean | undefined;
 }
 
 function WhatWeExpect({ requirements }: { requirements: string }) {

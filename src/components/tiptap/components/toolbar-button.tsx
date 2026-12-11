@@ -7,9 +7,9 @@ import { cn } from '@/utils/cn';
 
 interface ToolbarButtonProps
   extends React.ComponentPropsWithoutRef<typeof Toggle> {
-  isActive?: boolean;
-  tooltip?: string;
-  tooltipOptions?: TooltipContentProps;
+  isActive?: boolean | undefined;
+  tooltip?: string | undefined;
+  tooltipOptions?: TooltipContentProps | undefined;
 }
 
 export const ToolbarButton = React.forwardRef<

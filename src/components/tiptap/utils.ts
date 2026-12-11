@@ -14,7 +14,7 @@ export type FileError = {
 
 export type FileValidationOptions = {
   allowedMimeTypes: string[];
-  maxFileSize?: number;
+  maxFileSize?: number | undefined;
   allowBase64: boolean;
 };
 
@@ -95,10 +95,12 @@ const sanitizeUrl = (
       : undefined;
   }
 
-  return isUrl(url, {
-    requireHostname: false,
-    allowBase64: options.allowBase64,
-  }) || /^(\/|#|mailto:|sms:|fax:|tel:)/.test(url)
+  return isUrl(
+    url,
+    options.allowBase64 === undefined
+      ? { requireHostname: false }
+      : { requireHostname: false, allowBase64: options.allowBase64 },
+  ) || /^(\/|#|mailto:|sms:|fax:|tel:)/.test(url)
     ? url
     : `https://${url}`;
 };

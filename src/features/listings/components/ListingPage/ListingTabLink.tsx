@@ -6,10 +6,10 @@ type ListingTabLinkProps = {
   href: string;
   text: string;
   isActive: boolean;
-  subText?: string;
-  onClick?: () => void;
-  className?: string;
-  isPro?: boolean;
+  subText?: string | undefined;
+  onClick?: (() => void) | undefined;
+  className?: string | undefined;
+  isPro?: boolean | undefined;
 };
 
 export const ListingTabLink = ({
@@ -30,7 +30,7 @@ export const ListingTabLink = ({
         className,
       )}
       href={href}
-      onClick={onClick}
+      onClick={onClick as () => void}
     >
       {text}
       {subText && (

@@ -14,7 +14,7 @@ type BountySnackbarType = {
   rewardAmount: number | undefined;
   type: string | undefined;
   isPublished: boolean | undefined;
-  status?: status;
+  status?: status | undefined;
   sponsorId: string | undefined;
   slug: string | undefined;
 };
@@ -46,7 +46,7 @@ export const BountySnackbar = () => {
 
   const isPreview = !!query['preview'];
   // nsb == no snackbar, but only for previews or drafts, solves edge case of isCaution listing snackbar
-  if (!!query['nsb'] && !isPublished) return null;
+  if (query['nsb'] && !isPublished) return null;
 
   const isExpired = deadline && dayjs(deadline).isBefore(dayjs());
 

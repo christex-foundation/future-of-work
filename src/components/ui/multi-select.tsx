@@ -15,11 +15,11 @@ import { cn } from '@/utils/cn';
 export interface Option {
   value: string;
   label: string;
-  disable?: boolean;
+  disable?: boolean | undefined;
   /** fixed option that can't be removed. */
-  fixed?: boolean;
+  fixed?: boolean | undefined;
   /** fixed option that can't be seen. */
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   /** Group the options by providing key. */
   [key: string]: string | boolean | undefined;
 }
@@ -28,22 +28,22 @@ interface GroupOption {
 }
 
 interface MultiSelectProps {
-  value?: Option[];
-  defaultOptions?: Option[];
+  value?: Option[] | undefined;
+  defaultOptions?: Option[] | undefined;
   /** manually controlled options */
-  options?: Option[];
-  placeholder?: string;
+  options?: Option[] | undefined;
+  placeholder?: string | undefined;
   /** Loading component. */
-  loadingIndicator?: React.ReactNode;
+  loadingIndicator?: React.ReactNode | undefined;
   /** Empty component. */
-  emptyIndicator?: React.ReactNode;
+  emptyIndicator?: React.ReactNode | undefined;
   /** Debounce time for async search. Only work with `onSearch`. */
-  delay?: number;
+  delay?: number | undefined;
   /**
    * Only work with `onSearch` prop. Trigger search when `onFocus`.
    * For example, when user click on the input, it will trigger the search to get initial options.
    **/
-  triggerSearchOnFocus?: boolean;
+  triggerSearchOnFocus?: boolean | undefined;
   /** async search */
   onSearch?: (value: string) => Promise<Option[]>;
   /**
@@ -54,34 +54,34 @@ interface MultiSelectProps {
   onSearchSync?: (value: string) => Option[];
   onChange?: (options: Option[]) => void;
   /** Limit the maximum number of selected options. */
-  maxSelected?: number;
+  maxSelected?: number | undefined;
   /** When the number of selected options exceeds the limit, the onMaxSelected will be called. */
   onMaxSelected?: (maxLimit: number) => void;
   /** Hide the placeholder when there are options selected. */
-  hidePlaceholderWhenSelected?: boolean;
-  disabled?: boolean;
+  hidePlaceholderWhenSelected?: boolean | undefined;
+  disabled?: boolean | undefined;
   /** Group the options base on provided key. */
-  groupBy?: string;
-  className?: string;
-  badgeClassName?: string;
+  groupBy?: string | undefined;
+  className?: string | undefined;
+  badgeClassName?: string | undefined;
   /**
    * First item selected is a default behavior by cmdk. That is why the default is true.
    * This is a workaround solution by add a dummy item.
    *
    * @reference: https://github.com/pacocoursey/cmdk/issues/171
    */
-  selectFirstItem?: boolean;
+  selectFirstItem?: boolean | undefined;
   /** Allow user to create option when there is no option matched. */
-  creatable?: boolean;
+  creatable?: boolean | undefined;
   /** Props of `Command` */
-  commandProps?: React.ComponentPropsWithoutRef<typeof Command>;
+  commandProps?: React.ComponentPropsWithoutRef<typeof Command> | undefined;
   /** Props of `CommandInput` */
   inputProps?: Omit<
     React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>,
     'value' | 'placeholder' | 'disabled'
   >;
   /** hide the clear all button. */
-  hideClearAllButton?: boolean;
+  hideClearAllButton?: boolean | undefined;
 }
 
 export interface MultiSelectRef {
@@ -450,7 +450,11 @@ const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             ? commandProps.shouldFilter
             : !onSearch
         } // When onSearch is provided, we don't want to filter the options. You can still override it.
-        filter={commandFilter()}
+        filter={
+          commandFilter() as NonNullable<
+            React.ComponentProps<typeof Command>['filter']
+          >
+        }
       >
         <div
           className={cn(
@@ -593,7 +597,7 @@ const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                             <CommandItem
                               key={option.value}
                               value={option.value}
-                              disabled={option.disable}
+                              disabled={option.disable as boolean}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();

@@ -7,7 +7,7 @@ import type { TokenAsset } from '../../types/TokenAsset';
 import type { WithdrawFormData } from '../../utils/withdrawFormSchema';
 
 interface ATAConfirmationProps {
-  selectedToken?: TokenAsset;
+  selectedToken?: TokenAsset | undefined;
   formData: WithdrawFormData;
   onConfirm: () => void;
   onCancel: () => void;

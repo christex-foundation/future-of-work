@@ -80,7 +80,7 @@ async function getListings(request: NextRequest): Promise<NextResponse> {
     const listings = await prisma.bounties.findMany({
       where,
       orderBy,
-      take,
+      ...(take === undefined ? {} : { take }),
       select: {
         ...listingSelect,
         ...(queryData.category === 'For You' && user?.id

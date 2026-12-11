@@ -15,7 +15,7 @@ export const SubmissionTerms = ({
   isOpen: boolean;
   onClose: () => void;
   sponsorName: string;
-  entityName?: string;
+  entityName?: string | undefined;
 }) => {
   return (
     <Dialog open={isOpen} onOpenChange={onClose} modal>

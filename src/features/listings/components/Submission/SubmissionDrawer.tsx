@@ -42,7 +42,7 @@ export interface SubmissionDrawerProps {
   onClose: () => void;
   editMode: boolean;
   listing: Listing;
-  isTemplate?: boolean;
+  isTemplate?: boolean | undefined;
   isSubmitDisabled: boolean;
   showEasterEgg: () => void;
   onSurveyOpen: () => void;
@@ -61,7 +61,7 @@ function StepScreen({
   show: boolean;
   kicker: string;
   title: ReactNode;
-  help?: string;
+  help?: string | undefined;
   children: ReactNode;
 }) {
   if (!show) return null;
@@ -87,8 +87,8 @@ function StepNav({
 }: {
   onNext: () => void;
   onBack?: () => void;
-  nextLabel?: string;
-  optional?: boolean;
+  nextLabel?: string | undefined;
+  optional?: boolean | undefined;
 }) {
   return (
     <div className="mt-7 flex items-center gap-4">

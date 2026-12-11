@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import { prisma } from '@/prisma';
+import type { InputJsonValue } from '@/prisma/internal/prismaNamespace';
+import type { SubmissionUncheckedCreateInput } from '@/prisma/models/Submission';
+import type { UserUncheckedCreateInput } from '@/prisma/models/User';
 import { lower } from '@/utils/normalize';
 
 export async function resetDb(): Promise<void> {
@@ -25,34 +28,39 @@ export const dbId = (): string => randomUUID();
 
 export async function createUser(
   overrides: {
-    readonly email?: string;
-    readonly username?: string | null;
-    readonly firstName?: string | null;
-    readonly location?: string | null;
-    readonly skills?: unknown;
-    readonly role?: string;
-    readonly currentSponsorId?: string | null;
-    readonly isTalentFilled?: boolean;
+    readonly email?: string | undefined;
+    readonly username?: string | null | undefined;
+    readonly firstName?: string | null | undefined;
+    readonly location?: string | null | undefined;
+    readonly skills?: InputJsonValue | undefined;
+    readonly role?: string | undefined;
+    readonly currentSponsorId?: string | null | undefined;
+    readonly isTalentFilled?: boolean | undefined;
   } = {},
 ) {
   const id = dbId();
+  const data: UserUncheckedCreateInput = {
+    id,
+    email: lower(overrides.email ?? `user-${id}@example.com`),
+    username:
+      overrides.username === undefined
+        ? `user-${id.slice(0, 8)}`
+        : overrides.username,
+    firstName: overrides.firstName ?? 'Ada',
+    lastName: 'Lovelace',
+    privyDid: `privy:${id}`,
+    location: overrides.location ?? null,
+    role: overrides.role ?? 'USER',
+    isTalentFilled: overrides.isTalentFilled ?? true,
+  };
+  if (overrides.skills !== undefined) {
+    data.skills = overrides.skills;
+  }
+  if (overrides.currentSponsorId !== undefined) {
+    data.currentSponsorId = overrides.currentSponsorId;
+  }
   return prisma.user.create({
-    data: {
-      id,
-      email: lower(overrides.email ?? `user-${id}@example.com`),
-      username:
-        overrides.username === undefined
-          ? `user-${id.slice(0, 8)}`
-          : overrides.username,
-      firstName: overrides.firstName ?? 'Ada',
-      lastName: 'Lovelace',
-      privyDid: `privy:${id}`,
-      location: overrides.location ?? null,
-      skills: overrides.skills ?? undefined,
-      role: overrides.role ?? 'USER',
-      currentSponsorId: overrides.currentSponsorId ?? undefined,
-      isTalentFilled: overrides.isTalentFilled ?? true,
-    },
+    data,
   });
 }
 
@@ -75,15 +83,15 @@ export async function createSponsor(
 export async function createListing(input: {
   readonly sponsorId: string;
   readonly pocId: string;
-  readonly title?: string;
-  readonly slug?: string;
-  readonly skills?: unknown;
-  readonly isPublished?: boolean;
-  readonly isWinnersAnnounced?: boolean;
-  readonly deadline?: Date | null;
-  readonly region?: string;
-  readonly type?: 'bounty' | 'project';
-  readonly rewards?: Record<string, number>;
+  readonly title?: string | undefined;
+  readonly slug?: string | undefined;
+  readonly skills?: unknown | undefined;
+  readonly isPublished?: boolean | undefined;
+  readonly isWinnersAnnounced?: boolean | undefined;
+  readonly deadline?: Date | null | undefined;
+  readonly region?: string | undefined;
+  readonly type?: 'bounty' | 'project' | undefined;
+  readonly rewards?: Record<string, number> | undefined;
 }) {
   const id = dbId();
   const rewards = input.rewards ?? { '1': 100 };
@@ -118,24 +126,27 @@ export async function createListing(input: {
 export async function createSubmission(input: {
   readonly userId: string;
   readonly listingId: string;
-  readonly isWinner?: boolean;
-  readonly winnerPosition?: number | null;
-  readonly rewardInUSD?: number;
-  readonly paymentDetails?: unknown;
+  readonly isWinner?: boolean | undefined;
+  readonly winnerPosition?: number | null | undefined;
+  readonly rewardInUSD?: number | undefined;
+  readonly paymentDetails?: InputJsonValue | undefined;
 }) {
+  const data: SubmissionUncheckedCreateInput = {
+    id: dbId(),
+    userId: input.userId,
+    listingId: input.listingId,
+    isWinner: input.isWinner ?? false,
+    winnerPosition: input.winnerPosition ?? (input.isWinner ? 1 : null),
+    rewardInUSD: input.rewardInUSD ?? 0,
+    isActive: true,
+    isArchived: false,
+    status: 'Pending',
+  };
+  if (input.paymentDetails !== undefined) {
+    data.paymentDetails = input.paymentDetails;
+  }
   return prisma.submission.create({
-    data: {
-      id: dbId(),
-      userId: input.userId,
-      listingId: input.listingId,
-      isWinner: input.isWinner ?? false,
-      winnerPosition: input.winnerPosition ?? (input.isWinner ? 1 : null),
-      rewardInUSD: input.rewardInUSD ?? 0,
-      paymentDetails: input.paymentDetails ?? undefined,
-      isActive: true,
-      isArchived: false,
-      status: 'Pending',
-    },
+    data,
   });
 }
 

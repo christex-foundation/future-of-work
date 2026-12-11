@@ -40,7 +40,7 @@ interface DaybreakBrowseHeaderProps {
   activeSortBy: ListingSortOption;
   activeOrder: OrderDirection;
   onSortChange: (sortBy: ListingSortOption, order: OrderDirection) => void;
-  resultCount?: number;
+  resultCount?: number | undefined;
 }
 
 export const DaybreakBrowseHeader = ({
