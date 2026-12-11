@@ -7,7 +7,7 @@
 
 ## Amendment (Exit Bar P2, PLT-25)
 
-Browser errors do not load `@sentry/nextjs`. `src/instrumentation-client.ts` two-hops `installClientErrorBeacon` through `client-error-beacon-lazy` so the reporter is not first-load JS. That reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, and returns 204 with `Cache-Control: no-store`. It logs through `src/lib/server/log` and does not call Sentry.
+Browser errors do not load `@sentry/nextjs`. `src/instrumentation-client.ts` two-hops `installClientErrorBeacon` through `client-error-beacon-lazy` so the reporter is not first-load JS. That reporter sends uncaught errors and unhandled rejections to `POST /api/client-error` with `navigator.sendBeacon`, or `fetch` with `keepalive` when sendBeacon is missing or returns false. The route is public, schema-validated, and returns 204 with `Cache-Control: private, no-store`. It logs through `src/lib/server/log` and does not call Sentry.
 
 The handler order is: same-origin (`Origin` / `Sec-Fetch-Site`), then the IP rate limiter, then `Content-Length` (missing or over 4096 is 413), then a byte-counted stream read that cancels at 4097 bytes, then UTF-8 decode and zod. The cap is bytes, not UTF-16 length.
 
