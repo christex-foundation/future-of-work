@@ -8,7 +8,7 @@ const WEBHOOK = '/api/email/webhook';
 
 /**
  * A payload that would write ResendLogs and, for complained, delete email
- * settings — if verify succeeded. I242-17 requires 401 and no processing.
+ * settings — if verify succeeded. I242-19 requires 401 and no processing.
  * docs/spec.md §21.3 is the SMS webhook and does not say 403 for this route.
  */
 const COMPLAINED = {
@@ -31,7 +31,7 @@ test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
     expect(response.status()).toBe(400);
   });
 
-  test(`${ac('I242-17')} an unsigned or bad-signature delivery webhook is rejected with 401`, {
+  test(`${ac('I242-19')} an unsigned or bad-signature delivery webhook is rejected with 401`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const unsigned = await request.post(WEBHOOK, { data: COMPLAINED });
