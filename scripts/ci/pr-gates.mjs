@@ -11,6 +11,7 @@ const PART_OF_RE = /Part of #\d+/;
 const CLOSING_RE = /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+/i;
 const REVALIDATE =
   'Re-validate: an allowed account removes the label and adds it again at the current head.';
+const PROCESS_GLOBS = ['.github/**', 'scripts/ci/**', 'CODEOWNERS'];
 
 const fail = (message) => {
   process.stderr.write(`${message}\n`);
@@ -211,6 +212,10 @@ const formatFailure = (failure) => {
   }
   if (failure.kind === 'missing-label') {
     return `missing label ${failure.labels.join(' or ')} (paths: ${failure.paths.join(', ')})`;
+  }
+  if (failure.kind === 'missing-overlaps') return 'missing Overlaps: section';
+  if (failure.kind === 'process-in-flight') {
+    return `process PR in flight: #${failure.other} (paths: ${failure.paths.join(', ')})`;
   }
   if (failure.kind === 'release-ancestry') return failure.reason;
   const given = failure.sha ? ` (given at ${failure.sha})` : '';
@@ -542,6 +547,133 @@ const checkReleaseAncestry = (cwd, headSha) => {
   return { ok: false, reason: RELEASE_CHECK_FAIL };
 };
 
+const isProcessPath = (file) =>
+  PROCESS_GLOBS.some((glob) => matchGlob(file, glob));
+
+const touchesProcess = (files) => files.some(isProcessPath);
+
+/**
+ * Require an Overlaps: section when the PR touches process paths.
+ * The section may be a heading or a `Overlaps:` line. Body after the
+ * colon, or the next non-empty lines until the next heading, counts.
+ */
+const hasOverlapsSection = (body) => {
+  const lines = body.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = /^#{0,3}\s*Overlaps:\s*(.*)$/.exec(lines[i] ?? '');
+    if (!match) continue;
+    if ((match[1] ?? '').trim().length > 0) return true;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const next = lines[j] ?? '';
+      if (/^#{1,6}\s+\S/.test(next)) return false;
+      if (next.trim().length > 0) return true;
+    }
+    return false;
+  }
+  return false;
+};
+
+const parseProcessPrs = () => {
+  if (process.env.PROCESS_OPEN_PRS !== undefined) {
+    try {
+      const parsed = JSON.parse(process.env.PROCESS_OPEN_PRS);
+      if (!Array.isArray(parsed)) {
+        fail('process PRs: PROCESS_OPEN_PRS must be an array');
+      }
+      return parsed.filter((pr) => pr && pr.draft !== true);
+    } catch (error) {
+      if (error && typeof error === 'object' && 'message' in error) {
+        fail(`process PRs: ${String(error.message)}`);
+      }
+      fail('process PRs: invalid PROCESS_OPEN_PRS JSON');
+    }
+  }
+  if (process.env.GITHUB_ACTIONS !== 'true') return [];
+  const repo = process.env.GITHUB_REPOSITORY ?? '';
+  if (!repo) fail('process PRs: missing GITHUB_REPOSITORY');
+  const list = spawnSync(
+    'gh',
+    ['api', '--paginate', `repos/${repo}/pulls?state=open&per_page=100`],
+    { encoding: 'utf8', maxBuffer: 10_000_000, env: process.env },
+  );
+  if (list.status !== 0) {
+    fail(`process PRs: ${(list.stderr || list.stdout).trim()}`);
+  }
+  let pulls;
+  try {
+    pulls = JSON.parse(list.stdout);
+  } catch {
+    fail('process PRs: invalid GitHub response');
+  }
+  if (!Array.isArray(pulls)) {
+    fail('process PRs: GitHub response is not an array');
+  }
+  const current = Number(process.env.PR_NUMBER ?? '0');
+  const others = pulls.filter(
+    (pr) =>
+      pr &&
+      typeof pr === 'object' &&
+      pr.draft !== true &&
+      Number(pr.number) !== current,
+  );
+  return others.map((pr) => {
+    const number = Number(pr.number);
+    const filesRes = spawnSync(
+      'gh',
+      ['api', '--paginate', `repos/${repo}/pulls/${number}/files?per_page=100`],
+      { encoding: 'utf8', maxBuffer: 10_000_000, env: process.env },
+    );
+    if (filesRes.status !== 0) {
+      fail(
+        `process PRs: #${number} files ${(filesRes.stderr || filesRes.stdout).trim()}`,
+      );
+    }
+    let files;
+    try {
+      files = JSON.parse(filesRes.stdout);
+    } catch {
+      fail(`process PRs: #${number} invalid files`);
+    }
+    if (!Array.isArray(files)) {
+      fail(`process PRs: #${number} files not an array`);
+    }
+    return {
+      number,
+      files: files
+        .map((file) =>
+          file && typeof file === 'object' ? file.filename : null,
+        )
+        .filter((name) => typeof name === 'string' && name.length > 0),
+    };
+  });
+};
+
+const checkProcessExclusive = () => {
+  const current = Number(process.env.PR_NUMBER ?? '0');
+  const others = parseProcessPrs();
+  for (const other of others) {
+    if (Number(other.number) === current) continue;
+    const hit = (other.files ?? []).filter((file) => isProcessPath(file));
+    if (hit.length > 0) {
+      return {
+        kind: 'process-in-flight',
+        other: Number(other.number),
+        paths: [...hit].sort(),
+      };
+    }
+  }
+  return null;
+};
+
+const checkProcessRules = (files, body, failures) => {
+  if (!touchesProcess(files)) return;
+  if (!hasOverlapsSection(body)) {
+    failures.push({ kind: 'missing-overlaps' });
+  }
+  const inFlight = checkProcessExclusive();
+  if (inFlight) failures.push(inFlight);
+};
+
 const runCheck = (config) => {
   const files = readPaths();
   const labels = parseLabels(process.env.PR_LABELS);
@@ -583,6 +715,7 @@ const runCheck = (config) => {
       if (bound) failures.push(bound);
     }
     bindPresent({ config, files: [], labels, failures, baseRef });
+    checkProcessRules(files, body, failures);
     emitFailures(failures);
     return;
   }
@@ -594,6 +727,7 @@ const runCheck = (config) => {
     baseRef,
   });
   bindPresent({ config, files, labels, failures, baseRef });
+  checkProcessRules(files, body, failures);
   emitFailures(failures);
 };
 

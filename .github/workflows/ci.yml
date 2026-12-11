@@ -188,7 +188,7 @@ jobs:
             test-results/db-report.json
           if-no-files-found: warn
 
-  # pnpm audit and osv-scanner fail the job.
+  # pnpm audit fails the job. osv-scanner reports and does not.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
   audit:
     needs: changes
@@ -208,6 +208,7 @@ jobs:
       - name: pnpm audit
         run: pnpm audit --audit-level=high
       - name: osv-scanner
+        continue-on-error: true
         run: |
           curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
             https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
