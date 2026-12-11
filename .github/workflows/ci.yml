@@ -427,10 +427,11 @@ jobs:
       - name: Bundle budget
         run: node scripts/check-bundle-budget.mjs
 
-  # Required check. Fails if a gate fails, or if a gate is skipped when it should have run.
+  # Required check. Fails if a gate fails, is cancelled, or is skipped when it should have run.
+  # if: always() so a cancelled workflow still reports this check as failure, not skip.
   ci:
     name: ci
-    if: ${{ always() && !cancelled() }}
+    if: always()
     needs:
       - changes
       - hygiene
@@ -445,6 +446,11 @@ jobs:
       - bundle
     runs-on: ubuntu-latest
     steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "needed job failed or was cancelled" >&2
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
