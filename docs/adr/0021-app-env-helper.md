@@ -44,6 +44,7 @@ Option 2. `src/lib/env.ts` is the boot read until `src/sldtp/platform` exists.
 - Good: a production process cannot silently skip email validation or advertise `superteam.fun`. Staging is not indexed.
 - Bad: `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Rebuild to change them. Never promote a build across environments. `headers()`, `/robots.txt`, and the sitemap stay as they were at `next build`. The browser must not call `getAppEnv()`.
 - Outside production, `next.config.ts` sets `NEXT_PUBLIC_SITE_URL` to `https://${VERCEL_URL}` when the site URL is unset and `VERCEL_URL` is set. Production still requires `NEXT_PUBLIC_SITE_URL`. `getSiteUrl()` does not read `APP_ENV`.
+- The env-matrix preview slot treats `NEXT_PUBLIC_SITE_URL` as optional because `next.config.ts` derives it. Staging and production still require it.
 
 ### Confirmation
 

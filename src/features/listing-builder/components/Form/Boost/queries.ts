@@ -4,6 +4,7 @@ import { loadTokenList } from '@/constants/tokenList';
 
 import { fetchTokenUSDValue } from '@/features/wallet/utils/fetchTokenUSDValue';
 
+import { omitUndefined } from '../../../utils/omit-undefined';
 import { isSkillsSelected } from './constants';
 
 export const tokenUsdValueQuery = (tokenSymbol?: string | null) => {
@@ -37,7 +38,7 @@ export const featuredAvailabilityQuery = () =>
       const data = (await res.json()) as { count?: number };
       const isAvailable =
         typeof data.count === 'number' ? data.count < 2 : true;
-      return { isAvailable, count: data.count };
+      return omitUndefined({ isAvailable, count: data.count });
     },
     staleTime: 1000 * 60,
   });
