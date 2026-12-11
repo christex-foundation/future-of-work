@@ -7,6 +7,7 @@ import {
   baselineSecurityHeaders,
   contentSecurityPolicy,
   CSP_DEAD_HOSTS,
+  isMissingProductionCspHashes,
   parseCspManifest,
 } from '@/lib/security-headers';
 
@@ -173,6 +174,18 @@ describe('parseCspManifest', () => {
     expect(
       parseCspManifest(JSON.stringify({ hashes: [PRODUCTION_HASH] })),
     ).toEqual({ hashes: [PRODUCTION_HASH] });
+  });
+});
+
+describe('isMissingProductionCspHashes', () => {
+  it('is true only for production with an empty hash list', () => {
+    expect(isMissingProductionCspHashes('production', [])).toBe(true);
+    expect(isMissingProductionCspHashes('production', [PRODUCTION_HASH])).toBe(
+      false,
+    );
+    expect(isMissingProductionCspHashes('development', [])).toBe(false);
+    expect(isMissingProductionCspHashes('test', [])).toBe(false);
+    expect(isMissingProductionCspHashes('staging', [])).toBe(false);
   });
 });
 

@@ -21,6 +21,8 @@ const { htmlEscapeJsonString } = require('next/dist/shared/lib/htmlescape.js');
 
 const SCRIPT_RE = /<script\b([^>]*)>(.*?)<\/script>/gi;
 const CSP_MANIFEST_REL = '.next/csp-manifest.json';
+const NFT_ENTRY = 'csp-manifest.json';
+const PROXY_NFT_NAME_RE = /(?:^|\/)(?:middleware|proxy)[^/]*\.nft\.json$/;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -129,6 +131,77 @@ const writeManifest = (hashes) => {
   }
 };
 
+const walkProxyNft = (dir, out) => {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkProxyNft(abs, out);
+    else if (PROXY_NFT_NAME_RE.test(abs.split(path.sep).join('/'))) {
+      out.push(abs);
+    }
+  }
+};
+
+const listProxyNftFiles = () => {
+  const found = [];
+  walkProxyNft(path.join(root, '.next/server'), found);
+  walkProxyNft(path.join(root, '.next/standalone/.next/server'), found);
+  return found;
+};
+
+const nftRel = (abs) => path.relative(root, abs).split(path.sep).join('/');
+
+const readNft = (abs) => {
+  try {
+    return { ok: true, value: JSON.parse(fs.readFileSync(abs, 'utf8')) };
+  } catch {
+    return { ok: false, value: undefined };
+  }
+};
+
+const nftListsManifest = (parsed) =>
+  parsed !== null &&
+  typeof parsed === 'object' &&
+  Array.isArray(parsed.files) &&
+  parsed.files.includes(NFT_ENTRY);
+
+// Next traces nft files during `next build`, before this script writes the
+// manifest. Append the relative path so Vercel packages it with the proxy.
+const patchProxyNftFiles = () => {
+  for (const abs of listProxyNftFiles()) {
+    const parsed = readNft(abs);
+    if (
+      !parsed.ok ||
+      parsed.value === null ||
+      typeof parsed.value !== 'object' ||
+      !Array.isArray(parsed.value.files)
+    ) {
+      continue;
+    }
+    if (parsed.value.files.includes(NFT_ENTRY)) continue;
+    parsed.value.files.push(NFT_ENTRY);
+    fs.writeFileSync(abs, `${JSON.stringify(parsed.value, null, 2)}\n`);
+  }
+};
+
+const checkProxyNftFiles = () => {
+  const files = listProxyNftFiles();
+  if (files.length === 0) {
+    problems.push('proxy nft missing');
+    return;
+  }
+  for (const abs of files) {
+    const parsed = readNft(abs);
+    if (!parsed.ok) {
+      problems.push(`nft ${nftRel(abs)} is not JSON`);
+      continue;
+    }
+    if (!nftListsManifest(parsed.value)) {
+      problems.push(`untraced ${nftRel(abs)}`);
+    }
+  }
+};
+
 const loadPolicy = async (hashes) => {
   const moduleUrl = pathToFileURL(
     path.join(repoRoot, 'src/lib/security-headers.ts'),
@@ -153,7 +226,10 @@ if (hashes.length === 0) {
 
 if (!checkOnly) {
   writeManifest(hashes);
+  patchProxyNftFiles();
 }
+
+checkProxyNftFiles();
 
 const manifestPath = path.join(root, CSP_MANIFEST_REL);
 let manifestHashes = [];

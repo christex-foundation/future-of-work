@@ -89,6 +89,13 @@ export function contentSecurityPolicy(
   return `${directives.join('; ')};`;
 }
 
+export function isMissingProductionCspHashes(
+  nodeEnv: string,
+  hashes: readonly string[],
+): boolean {
+  return nodeEnv === 'production' && hashes.length === 0;
+}
+
 export function parseCspManifest(raw: string): CspManifest {
   const parsed: unknown = JSON.parse(raw);
   if (
