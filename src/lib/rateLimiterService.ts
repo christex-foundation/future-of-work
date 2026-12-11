@@ -17,30 +17,44 @@ interface RateLimitResult {
   limit: number;
   remaining: number;
   reset: number;
-  retryAfter?: number;
-  error?: string;
+  retryAfter: number;
 }
 
 type RateLimitCheckResult =
   | { readonly allowed: true; readonly result: RateLimitResult }
   | { readonly allowed: false; readonly result: RateLimitResult }
-  | { readonly allowed: false; readonly unavailable: true }
-  | { readonly allowed: false; readonly error: string };
+  | { readonly allowed: false; readonly unavailable: true };
+
+const UNKNOWN_IDENTIFIER = 'unknown';
+
+function retryAfterSeconds(reset: number): number {
+  const seconds = Math.ceil((reset - Date.now()) / 1000);
+  return seconds > 0 ? seconds : 1;
+}
+
+function tooManyRequests(result: RateLimitResult): {
+  readonly body: { readonly message: string; readonly retryAfter: number };
+  readonly headers: Record<string, string>;
+} {
+  return {
+    body: {
+      message: 'Too many requests. Please wait before trying again.',
+      retryAfter: result.retryAfter,
+    },
+    headers: {
+      'X-RateLimit-Limit': result.limit.toString(),
+      'X-RateLimit-Remaining': result.remaining.toString(),
+      'X-RateLimit-Reset': Math.floor(result.reset / 1000).toString(),
+      'Retry-After': result.retryAfter.toString(),
+    },
+  };
+}
 
 async function checkRateLimit(
   options: ApplyRateLimitOptions,
 ): Promise<RateLimitCheckResult> {
-  const { limiter, identifier, routeName } = options;
-
-  if (!identifier) {
-    logger.warn(
-      `[RateLimiterService][${routeName}] Identifier not provided for rate limiting.`,
-    );
-    return {
-      allowed: false,
-      error: 'User identifier not available for rate limiting.',
-    };
-  }
+  const { limiter, routeName } = options;
+  const identifier = options.identifier || UNKNOWN_IDENTIFIER;
 
   logger.info(`[RateLimiterService][${routeName}] Applying rate limit`);
 
@@ -51,9 +65,9 @@ async function checkRateLimit(
     );
 
     const { success, limit, remaining, reset } = ratelimitResult;
+    const retryAfter = retryAfterSeconds(reset);
 
     if (!success) {
-      const retryAfter = Math.ceil((reset - Date.now()) / 1000);
       logger.warn(
         `[RateLimiterService][${routeName}] Rate limit exceeded. Details: ${safeStringify({ limit, remaining, reset, retryAfter })}`,
       );
@@ -65,7 +79,7 @@ async function checkRateLimit(
           limit,
           remaining,
           reset,
-          retryAfter: retryAfter > 0 ? retryAfter : 1,
+          retryAfter,
         },
       };
     }
@@ -77,6 +91,7 @@ async function checkRateLimit(
         limit,
         remaining,
         reset,
+        retryAfter,
       },
     };
   } catch (error: unknown) {
@@ -91,6 +106,7 @@ async function checkRateLimit(
           limit: 0,
           remaining: 0,
           reset: 0,
+          retryAfter: 1,
         },
       };
     }
@@ -115,25 +131,8 @@ export async function checkAndApplyRateLimitApp(
     if ('unavailable' in checkResult) {
       return NextResponse.json(RATE_LIMIT_UNAVAILABLE, { status: 503 });
     }
-    if ('error' in checkResult) {
-      return NextResponse.json({ message: checkResult.error }, { status: 400 });
-    }
-    const { limit, remaining, reset, retryAfter } = checkResult.result;
-    const headers: Record<string, string> = {
-      'X-RateLimit-Limit': limit.toString(),
-      'X-RateLimit-Remaining': remaining.toString(),
-      'X-RateLimit-Reset': Math.floor(reset / 1000).toString(),
-    };
-    if (retryAfter !== undefined) {
-      headers['Retry-After'] = retryAfter.toString();
-    }
-    return NextResponse.json(
-      {
-        message: 'Too many requests. Please wait before trying again.',
-        retryAfter,
-      },
-      { status: 429, headers },
-    );
+    const { body, headers } = tooManyRequests(checkResult.result);
+    return NextResponse.json(body, { status: 429, headers });
   }
 
   return null;
@@ -154,21 +153,11 @@ export async function checkAndApplyRateLimitPages(
       res.status(503).json(RATE_LIMIT_UNAVAILABLE);
       return false;
     }
-    if ('error' in checkResult) {
-      res.status(400).json({ message: checkResult.error });
-      return false;
+    const { body, headers } = tooManyRequests(checkResult.result);
+    for (const [name, value] of Object.entries(headers)) {
+      res.setHeader(name, value);
     }
-    const { limit, remaining, reset, retryAfter } = checkResult.result;
-    res.setHeader('X-RateLimit-Limit', limit.toString());
-    res.setHeader('X-RateLimit-Remaining', remaining.toString());
-    res.setHeader('X-RateLimit-Reset', Math.floor(reset / 1000).toString());
-    if (retryAfter !== undefined) {
-      res.setHeader('Retry-After', retryAfter.toString());
-    }
-    res.status(429).json({
-      message: 'Too many requests. Please wait before trying again.',
-      retryAfter,
-    });
+    res.status(429).json(body);
     return false;
   }
 
