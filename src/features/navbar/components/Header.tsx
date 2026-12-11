@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import posthog from '@/lib/analytics';
 import { useCallback, useEffect } from 'react';
 
+import { restorePendingLogin } from '@/features/auth/auth-facade';
 import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 
@@ -99,6 +100,12 @@ export const Header = () => {
     requestAuth();
     onLoginOpen();
   }, [onLoginOpen, requestAuth]);
+
+  useEffect(() => {
+    if (restorePendingLogin(mounted)) {
+      onLoginOpen();
+    }
+  }, [mounted, onLoginOpen]);
 
   function searchOpenWithEvent() {
     posthog.capture('initiate_search');

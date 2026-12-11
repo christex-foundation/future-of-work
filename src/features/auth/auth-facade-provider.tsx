@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   decideAuthMount,
   hasReturningSession,
+  markPendingLogin,
   setPrivyClientFlags,
 } from './auth-facade';
 import type { AuthFacadeSession } from './use-auth';
@@ -26,6 +27,7 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
   const [PrivyTree, setPrivyTree] = useState<PrivyTreeComponent | null>(null);
 
   const requestAuth = useCallback((): void => {
+    markPendingLogin();
     setIntent(true);
   }, []);
 

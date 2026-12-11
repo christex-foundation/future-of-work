@@ -90,3 +90,18 @@ export const setPrivyClientFlags = (flags: PrivyClientFlags): void => {
 export const resetPrivyClientFlags = (): void => {
   privyFlags = { ready: false, initializing: false };
 };
+
+let pendingLogin = false;
+
+export const markPendingLogin = (): void => {
+  pendingLogin = true;
+};
+
+/** After Privy mounts, the first caller consumes login intent. */
+export const restorePendingLogin = (mounted: boolean): boolean => {
+  if (!mounted || !pendingLogin) {
+    return false;
+  }
+  pendingLogin = false;
+  return true;
+};

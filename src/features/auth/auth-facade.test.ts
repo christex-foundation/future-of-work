@@ -8,10 +8,12 @@ import {
   isPrivyClientReady,
   isPrivyInitializing,
   resetPrivyClientFlags,
+  restorePendingLogin,
   setPrivyClientFlags,
 } from './auth-facade';
 
 afterEach(() => {
+  restorePendingLogin(true);
   resetPrivyClientFlags();
 });
 
