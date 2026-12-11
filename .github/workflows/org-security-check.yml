@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Daily organisation 2FA and access-list check. Logic lives in
+# scripts/org-security-check.ts. Org reads use a GitHub App installation
+# token. Issue writes use GITHUB_TOKEN. Schedule and workflow_dispatch
+# start from the default branch only.
+name: Org security check
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: org-security-check
+  cancel-in-progress: false
+
+jobs:
+  org-security-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Require App credentials
+        env:
+          ORG_SECURITY_APP_CLIENT_ID: ${{ vars.ORG_SECURITY_APP_CLIENT_ID }}
+          ORG_SECURITY_APP_PRIVATE_KEY: ${{ secrets.ORG_SECURITY_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings \
+            scripts/org-security-check.ts --require-credentials
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ORG_SECURITY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ORG_SECURITY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-organization-administration: read
+          permission-members: read
+          permission-metadata: read
+      - name: Check
+        env:
+          ORG_SECURITY_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings \
+            scripts/org-security-check.ts --repo "$GITHUB_REPOSITORY"

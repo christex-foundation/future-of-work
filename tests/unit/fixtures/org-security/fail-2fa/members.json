@@ -1,0 +1,9 @@
+[
+  {
+    "login": "placeholder-owner",
+    "id": 1,
+    "node_id": "PLACEHOLDER_USER",
+    "type": "User",
+    "site_admin": false
+  }
+]

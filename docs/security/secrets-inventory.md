@@ -19,7 +19,7 @@ Store types used here:
 
 - `Vercel project env` for app secrets on preview, staging, and production. Spec §16.3 and S3 require those hosting entries to be sensitive variables.
 - `local .env` for a developer machine. Copy names from `.env.example`. Do not commit values.
-- `GitHub Actions secret` and `GitHub Actions variable` for the staging seed workflow, including optional `SEED_*_SUBJECT` secrets.
+- `GitHub Actions secret` and `GitHub Actions variable` for the staging seed workflow, including optional `SEED_*_SUBJECT` secrets, and for the daily org security-check App.
 
 This file does not add a rotation policy. A rotation note appears only where another repo doc already states one. Spec R-24 is the general rule: rotate inherited keys before G1, and rotate every key again at handover.
 
@@ -70,6 +70,15 @@ These two names are in `GITHUB_STAGING_NAMES`. They are not Vercel app environme
 | --- | --- | --- | --- | --- | --- |
 | `STAGING_DATABASE_URL_UNPOOLED` | Unpooled staging database URL for the manual seed job | Tech Lead | GitHub Environment `staging` only | GitHub Actions secret | |
 | `STAGING_NEON_ENDPOINT` | Staging marker for the seed URL guard | Tech Lead | GitHub Environment `staging` only. Local seed when `PRODUCTION_DATABASE_URL` is unset | GitHub Actions variable, and local `.env` when seeding | |
+
+## GitHub Actions org security-check names
+
+These two names are not Vercel app environment variables. `.github/workflows/org-security-check.yml` reads them as a repository variable and a repository secret. Empty values fail the job with `Org security-check GitHub App secrets are unset.` They are unset until the App is installed. Do not put values, app ids, installation ids, or private keys in the repository.
+
+| Name | Purpose | Owner | Store | Rotation |
+| --- | --- | --- | --- | --- |
+| `ORG_SECURITY_APP_CLIENT_ID` | GitHub App client id for the daily org security-check | Tech Lead | GitHub Actions variable | |
+| `ORG_SECURITY_APP_PRIVATE_KEY` | GitHub App private key for the daily org security-check | Tech Lead | GitHub Actions secret | |
 
 ## Not in this list
 
