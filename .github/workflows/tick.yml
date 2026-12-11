@@ -2,52 +2,60 @@
 # Copyright (c) 2026 Christex Foundation
 # Ticks fow-board checkboxes from staging Playwright and ci JUnit.
 # Staging URL is vars.STAGING_URL only. This workflow owns close and reopen.
+# Trigger is push to develop so GitHub uses this file from develop, not main.
 name: Tick
 
 on:
-  deployment_status:
-  workflow_dispatch:
-    inputs:
-      sha:
-        description: Commit SHA on develop
-        required: true
-        type: string
+  push:
+    branches:
+      - develop
 
 permissions:
   contents: read
 
 concurrency:
-  group: tick-${{ github.event.deployment.sha || inputs.sha }}
+  group: tick-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
   tick:
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       (github.event.deployment.ref == 'develop' ||
-        github.event.deployment.ref == 'refs/heads/develop'))
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
       issues: write
       actions: read
+      deployments: read
     env:
       HUSKY: 0
-      TICK_SHA: ${{ github.event.deployment.sha || inputs.sha }}
+      TICK_SHA: ${{ github.sha }}
     steps:
+      - name: Ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status="$(
+            gh api "repos/${GITHUB_REPOSITORY}/compare/develop...${TICK_SHA}" --jq .status
+          )"
+          case "$status" in
+            identical|behind)
+              echo "tick ancestry=$status"
+              ;;
+            *)
+              echo "TICK_SHA is not an ancestor of develop (compare status=$status)"
+              exit 1
+              ;;
+          esac
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          ref: ${{ github.event.deployment.sha || inputs.sha }}
+          ref: refs/heads/develop
           fetch-depth: 0
       - id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
-          DEPLOYMENT_STATE: ${{ github.event.deployment_status.state }}
-          DEPLOYMENT_REF: ${{ github.event.deployment.ref }}
-          DEPLOYMENT_ENV: ${{ github.event.deployment_status.environment }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin +refs/heads/develop:refs/remotes/origin/develop
@@ -63,6 +71,13 @@ jobs:
       - name: Install
         if: steps.gate.outputs.run == 'true'
         run: pnpm install --frozen-lockfile
+      - name: Wait for staging
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings scripts/tick.ts --wait-staging
       - name: Acceptance
         if: steps.gate.outputs.run == 'true'
         env:
@@ -104,18 +119,20 @@ jobs:
           sha="$TICK_SHA"
           run_id=""
           for _ in $(seq 1 80); do
-            run_id="$(
+            runs="$(
               gh run list --workflow=CI --commit "$sha" --limit 5 \
-                --json databaseId,status,conclusion \
-                --jq '[.[] | select(.status=="completed")][0].databaseId // empty'
+                --json databaseId,status,conclusion
             )"
-            if [ -n "$run_id" ]; then
+            if run_id="$(
+              printf '%s' "$runs" \
+                | node --experimental-strip-types --no-warnings scripts/tick.ts --pick-ci-run
+            )"; then
               break
             fi
             sleep 15
           done
           if [ -z "$run_id" ]; then
-            echo "no completed ci run for this sha"
+            echo "no successful ci run for this sha"
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/ci-junit"

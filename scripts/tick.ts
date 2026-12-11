@@ -60,9 +60,18 @@ export type GateInput = {
   readonly sha: string;
   readonly developHead: string | undefined;
   readonly shaIsAncestorOfDevelop: boolean;
-  readonly deploymentState: string | undefined;
-  readonly deploymentRef: string | undefined;
-  readonly environment: string | undefined;
+};
+
+export type CiRun = {
+  readonly databaseId: number;
+  readonly status: string;
+  readonly conclusion: string | undefined;
+};
+
+export type StagingCandidate = {
+  readonly ref: string;
+  readonly environment: string;
+  readonly state: string;
 };
 
 export type GateResult = {
@@ -216,13 +225,25 @@ export const gitIsAncestor = (commit: string, of: string): boolean => {
   return result.status === 0;
 };
 
-export const gateExitCode = (eventName: string, result: GateResult): number => {
-  if (result.run) return 0;
-  if (result.reason === 'empty-develop-head') return 1;
-  if (result.reason === 'bad-sha') return 1;
-  if (eventName === 'workflow_dispatch') return 1;
-  return 0;
-};
+export const gateExitCode = (result: GateResult): number =>
+  result.run ? 0 : 1;
+
+export const compareStatusIsAncestor = (status: string): boolean =>
+  status === 'identical' || status === 'behind';
+
+export const pickSuccessfulCiRun = (
+  runs: readonly CiRun[],
+): CiRun | undefined =>
+  runs.find(
+    (run) => run.status === 'completed' && run.conclusion === 'success',
+  );
+
+export const isUsableStagingDeployment = (
+  candidate: StagingCandidate,
+): boolean =>
+  candidate.state === 'success' &&
+  DEVELOP_REFS.has(candidate.ref) &&
+  !OTHER_PROJECT_RE.test(candidate.environment);
 
 export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.sha)) {
@@ -231,23 +252,11 @@ export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.developHead ?? '')) {
     return { run: false, reason: 'empty-develop-head' };
   }
-  if (input.eventName === 'workflow_dispatch') {
-    if (!input.shaIsAncestorOfDevelop) {
-      return { run: false, reason: 'dispatch-not-on-develop' };
-    }
-    return { run: true, reason: 'dispatch' };
+  if (!input.shaIsAncestorOfDevelop) {
+    return { run: false, reason: 'not-on-develop' };
   }
-  if (input.eventName !== 'deployment_status') {
+  if (input.eventName !== 'push') {
     return { run: false, reason: 'wrong-event' };
-  }
-  if (input.deploymentState !== 'success') {
-    return { run: false, reason: 'not-success' };
-  }
-  if (!DEVELOP_REFS.has(input.deploymentRef ?? '')) {
-    return { run: false, reason: 'not-develop' };
-  }
-  if (OTHER_PROJECT_RE.test(input.environment ?? '')) {
-    return { run: false, reason: 'other-project' };
   }
   if (input.developHead && input.sha !== input.developHead) {
     return { run: true, reason: 'develop-sha' };
@@ -548,7 +557,106 @@ const writeOutput = (key: string, value: string): void => {
   fs.appendFileSync(file, `${key}=${value}\n`);
 };
 
+const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+
+const parseCiRuns = (value: unknown): readonly CiRun[] => {
+  if (!Array.isArray(value)) return [];
+  const runs: CiRun[] = [];
+  for (const row of value) {
+    const rec = asRecord(row);
+    if (!rec) continue;
+    const databaseId = rec.databaseId;
+    const status = rec.status;
+    const conclusion = rec.conclusion;
+    if (typeof databaseId !== 'number' || typeof status !== 'string') continue;
+    runs.push({
+      databaseId,
+      status,
+      conclusion: typeof conclusion === 'string' ? conclusion : undefined,
+    });
+  }
+  return runs;
+};
+
+const waitMs = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const waitForStaging = async (
+  repo: string,
+  token: string,
+  sha: string,
+): Promise<void> => {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const rows = (await api(
+      repo,
+      token,
+      `/deployments?sha=${encodeURIComponent(sha)}&per_page=20`,
+      { method: 'GET' },
+    )) as unknown;
+    const list = Array.isArray(rows) ? rows : [];
+    for (const row of list) {
+      const rec = asRecord(row);
+      if (!rec || typeof rec.id !== 'number') continue;
+      const ref = typeof rec.ref === 'string' ? rec.ref : '';
+      const environment =
+        typeof rec.environment === 'string' ? rec.environment : '';
+      const statuses = (await api(
+        repo,
+        token,
+        `/deployments/${rec.id}/statuses?per_page=1`,
+        { method: 'GET' },
+      )) as unknown;
+      const latest = Array.isArray(statuses)
+        ? asRecord(statuses[0])
+        : undefined;
+      const state = typeof latest?.state === 'string' ? latest.state : '';
+      if (isUsableStagingDeployment({ ref, environment, state })) {
+        process.stdout.write('tick staging-ready\n');
+        return;
+      }
+    }
+    await waitMs(15_000);
+  }
+  throw new Error('no successful develop staging deployment for this sha');
+};
+
 const main = async (): Promise<void> => {
+  if (process.argv.includes('--pick-ci-run')) {
+    const raw = fs.readFileSync(0, 'utf8');
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw) as unknown;
+    } catch {
+      process.stderr.write('no successful ci run\n');
+      process.exitCode = 1;
+      return;
+    }
+    const picked = pickSuccessfulCiRun(parseCiRuns(parsed));
+    if (!picked) {
+      process.stderr.write('no successful ci run\n');
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write(`${picked.databaseId}\n`);
+    return;
+  }
+
+  if (process.argv.includes('--wait-staging')) {
+    const sha = process.env.TICK_SHA ?? '';
+    const repo = process.env.GITHUB_REPOSITORY ?? '';
+    const token = process.env.GITHUB_TOKEN ?? '';
+    if (!HEX_SHA_RE.test(sha) || !repo) {
+      throw new Error('TICK_SHA and GITHUB_REPOSITORY are required');
+    }
+    await waitForStaging(repo, token, sha);
+    return;
+  }
+
   if (process.argv.includes('--gate')) {
     const sha = process.env.TICK_SHA ?? '';
     const developHead = process.env.DEVELOP_HEAD ?? '';
@@ -562,14 +670,11 @@ const main = async (): Promise<void> => {
       sha,
       developHead,
       shaIsAncestorOfDevelop,
-      deploymentState: process.env.DEPLOYMENT_STATE,
-      deploymentRef: process.env.DEPLOYMENT_REF,
-      environment: process.env.DEPLOYMENT_ENV,
     });
     process.stdout.write(`tick sha=${sha} ${result.reason}\n`);
-    if (result.reason === 'dispatch-not-on-develop') {
+    if (result.reason === 'not-on-develop') {
       process.stderr.write(
-        'dispatch sha is not reachable from origin/develop; refusing to tick from a feature branch\n',
+        'sha is not reachable from origin/develop; refusing to tick from a feature branch\n',
       );
     } else if (result.reason === 'empty-develop-head') {
       process.stderr.write('DEVELOP_HEAD is empty; refusing to tick\n');
@@ -578,7 +683,7 @@ const main = async (): Promise<void> => {
     }
     writeOutput('run', result.run ? 'true' : 'false');
     writeOutput('reason', result.reason);
-    process.exitCode = gateExitCode(eventName, result);
+    process.exitCode = gateExitCode(result);
     return;
   }
 
