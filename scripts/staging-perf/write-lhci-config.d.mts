@@ -33,7 +33,9 @@ export type LhciConfig = {
 
 export function buildLhciConfig(options: LhciConfigOptions): LhciConfig;
 
-export function gateAndDiscover(origin: string): Promise<
+export function gateAndDiscover(
+  origin: string,
+): Promise<
   | { readonly ok: true; readonly path: string }
   | { readonly ok: false; readonly reason: string }
 >;
