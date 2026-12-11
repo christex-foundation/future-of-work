@@ -19,7 +19,7 @@ Store types used here:
 
 - `Vercel project env` for app secrets on preview, staging, and production. Spec §16.3 and S3 require those hosting entries to be sensitive variables.
 - `local .env` for a developer machine. Copy names from `.env.example`. Do not commit values.
-- `GitHub Actions secret` and `GitHub Actions variable` for the staging seed workflow.
+- `GitHub Actions secret` and `GitHub Actions variable` for the staging seed workflow, including optional `SEED_*_SUBJECT` secrets.
 
 This file does not add a rotation policy. A rotation note appears only where another repo doc already states one. Spec R-24 is the general rule: rotate inherited keys before G1, and rotate every key again at handover.
 
@@ -48,9 +48,9 @@ That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [d
 | `OPENROUTER_API_KEY` | OpenRouter key for AI task writing and review | CTO | optional | optional | optional | optional | local `.env` when set, and Vercel project env | |
 | `SENTRY_DSN` | Sentry DSN. The SDK starts only for the EU ingest | CTO | optional | optional | optional | optional | local `.env` when set, and Vercel project env | |
 | `JUPITER_API_KEY` | Jupiter key for token prices | CTO | optional | optional | optional | optional | local `.env` when set, and Vercel project env | |
-| `SEED_TALENT_SUBJECT` | Optional login subject for the talent seed user | Tech Lead | optional | forbidden | forbidden | forbidden | local `.env` | |
-| `SEED_SPONSOR_SUBJECT` | Optional login subject for the sponsor-member seed user | Tech Lead | optional | forbidden | forbidden | forbidden | local `.env` | |
-| `SEED_ADMIN_SUBJECT` | Optional login subject for the admin seed user | Tech Lead | optional | forbidden | forbidden | forbidden | local `.env` | |
+| `SEED_TALENT_SUBJECT` | Optional login subject for the talent seed user | Tech Lead | forbidden | forbidden | optional | forbidden | GitHub Actions secret | |
+| `SEED_SPONSOR_SUBJECT` | Optional login subject for the sponsor-member seed user | Tech Lead | forbidden | forbidden | optional | forbidden | GitHub Actions secret | |
+| `SEED_ADMIN_SUBJECT` | Optional login subject for the admin seed user | Tech Lead | forbidden | forbidden | optional | forbidden | GitHub Actions secret | |
 | `PRODUCTION_DATABASE_URL` | Seed guard. Seed refuses when a host on `DATABASE_URL` matches a host on this URL | Tech Lead | optional | forbidden | forbidden | forbidden | local `.env` | |
 
 Upstash is a pair. Staging and production require both names. Local and preview may set both or neither. One name alone fails at startup. [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
@@ -58,6 +58,8 @@ Upstash is a pair. Staging and production require both names. Local and preview 
 `FEEPAYER_PRIVATE_KEY` is optional in the production slot of the script. Spec §10 still says it is a production-only sensitive variable and must not be set in staging or preview.
 
 `WEBHOOK_SECRET` is not in `MATRIX_ROWS`. `src/lib/webhook.ts` reads it at import. The four slots say used, not required, because the env matrix does not classify this name. Repo docs do not state a rotation note for it.
+
+The three `SEED_*_SUBJECT` names are optional in staging and forbidden in local, preview, and production. The seed workflow reads them as GitHub Environment `staging` secrets. An empty value leaves that seed user unlinked.
 
 ## GitHub Actions staging names
 
