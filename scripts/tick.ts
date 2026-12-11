@@ -6,14 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const FOW_BOARD_LABEL = 'fow-board';
+import { isAcId, parseAcIds, tickableAcIds } from './parse-ac.ts';
 
-const AC_RE = /\[AC:([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)\]/g;
-const ID_RE = /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/;
+export const FOW_BOARD_LABEL = 'fow-board';
+export const DEVELOP_ACCEPTANCE_ARTIFACT = 'develop-acceptance-report';
+
 const CHECKBOX_RE = /^(\s*- )\[([ xX])\] (\S+)(.*)$/;
 const MANUAL_RE = /\(manual:[^)]*\)/;
 const ROLLUP_RE = /\(rollup:\s*([^)]*)\)/;
-const TESTCASE_RE = /<testcase\b([^>]*)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
+const TESTCASE_RE = /<testcase\b([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/testcase>)/g;
 const ATTR_RE = /([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g;
 const OTHER_PROJECT_RE = /dthp|mitchel/i;
 const DEVELOP_REFS = new Set(['develop', 'refs/heads/develop']);
@@ -114,18 +115,6 @@ const attrsOf = (raw: string): Record<string, string> => {
   return attrs;
 };
 
-export const acIdsIn = (title: string): readonly string[] => {
-  const ids: string[] = [];
-  AC_RE.lastIndex = 0;
-  let match = AC_RE.exec(title);
-  while (match) {
-    const id = match[1];
-    if (id) ids.push(id);
-    match = AC_RE.exec(title);
-  }
-  return ids;
-};
-
 export const parseJunit = (xml: string): readonly TestCaseResult[] => {
   const cases: TestCaseResult[] = [];
   TESTCASE_RE.lastIndex = 0;
@@ -141,22 +130,31 @@ export const parseJunit = (xml: string): readonly TestCaseResult[] => {
   return cases;
 };
 
-export const mergeResults = (
-  suites: readonly (readonly TestCaseResult[])[],
-): ReadonlyMap<string, IdStatus> => {
-  const byId = new Map<string, boolean[]>();
-  for (const suite of suites) {
-    for (const test of suite) {
-      for (const id of acIdsIn(test.title)) {
-        const list = byId.get(id) ?? [];
-        list.push(test.passed);
-        byId.set(id, list);
-      }
+/**
+ * Acceptance JUnit may tick (all tickable tests for an ID passed).
+ * ci JUnit may only fail an ID (untick). Untested IDs stay untested.
+ */
+export const mergeResults = (input: {
+  readonly acceptance: readonly TestCaseResult[];
+  readonly ci: readonly TestCaseResult[];
+}): ReadonlyMap<string, IdStatus> => {
+  const failed = new Set<string>();
+  const acceptancePassed = new Set<string>();
+  for (const test of input.acceptance) {
+    for (const id of tickableAcIds(test.title)) {
+      if (test.passed) acceptancePassed.add(id);
+      else failed.add(id);
+    }
+  }
+  for (const test of input.ci) {
+    for (const id of parseAcIds(test.title)) {
+      if (!test.passed) failed.add(id);
     }
   }
   const statuses = new Map<string, IdStatus>();
-  for (const [id, bits] of byId) {
-    statuses.set(id, bits.every(Boolean) ? 'pass' : 'fail');
+  for (const id of failed) statuses.set(id, 'fail');
+  for (const id of acceptancePassed) {
+    if (!statuses.has(id)) statuses.set(id, 'pass');
   }
   return statuses;
 };
@@ -167,7 +165,7 @@ export const parseCheckboxes = (body: string): readonly Checkbox[] => {
     const match = CHECKBOX_RE.exec(raw);
     if (!match) continue;
     const id = match[3];
-    if (!id || !ID_RE.test(id)) continue;
+    if (!id || !isAcId(id)) continue;
     const rest = match[4] ?? '';
     const rollup = ROLLUP_RE.exec(rest);
     const children = (rollup?.[1] ?? '')
@@ -687,18 +685,25 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const junitDir = argValue('--junit-dir');
+  const acceptanceDir = argValue('--acceptance-dir');
+  const ciDir = argValue('--ci-dir');
   const repo = argValue('--repo') ?? process.env.GITHUB_REPOSITORY ?? '';
   const token = argValue('--token') ?? process.env.GITHUB_TOKEN ?? '';
   const dryRun = process.argv.includes('--dry-run');
-  if (!junitDir || !repo)
-    throw new Error('usage: --junit-dir <dir> --repo <owner/name>');
+  if (!acceptanceDir || !ciDir || !repo) {
+    throw new Error(
+      'usage: --acceptance-dir <dir> --ci-dir <dir> --repo <owner/name>',
+    );
+  }
 
   const tickSha = process.env.TICK_SHA ?? '';
   if (!HEX_SHA_RE.test(tickSha)) {
     throw new Error('TICK_SHA is missing');
   }
-  const statuses = mergeResults(collectXml(junitDir).map(parseJunit));
+  const statuses = mergeResults({
+    acceptance: collectXml(acceptanceDir).flatMap(parseJunit),
+    ci: collectXml(ciDir).flatMap(parseJunit),
+  });
   const store = githubStore(repo, token);
   const issues = await store.listFowBoardIssues();
   const developHead = fetchDevelopHead();

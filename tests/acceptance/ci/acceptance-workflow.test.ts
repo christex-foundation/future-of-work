@@ -148,10 +148,11 @@ jobs:
   it('uploads only report.json and junit.xml from the acceptance artifact', () => {
     const workflow = readFileSync(WORKFLOW, 'utf8');
     const lists = uploadArtifactPathLists(workflow);
-    expect(lists.length).toBeGreaterThan(0);
-    for (const list of lists) {
-      expect(list).toEqual([...ARTIFACT_PATHS]);
-    }
+    expect(lists.length).toBe(1);
+    expect(lists[0]).toEqual([...ARTIFACT_PATHS]);
+    expect(workflow).toContain('name: acceptance-report');
+    expect(workflow).not.toContain('acceptance-signed-in');
+    expect(workflow).not.toMatch(/push:\s*\n\s+branches:/);
   });
 
   it('turns traces, screenshots and video off in CI and never sets extraHTTPHeaders', () => {

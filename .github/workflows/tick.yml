@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 Christex Foundation
 # Ticks fow-board checkboxes from staging Playwright and ci JUnit.
-# Staging URL is vars.STAGING_URL only. This workflow owns close and reopen.
+# This is the only workflow that runs tests/acceptance against staging
+# and the only thing that ticks, unticks, closes, or reopens issues.
+# Staging URL is vars.STAGING_URL only. Artifact name:
+# develop-acceptance-report (JUnit + JSON, 14-day retention). A later
+# regression gate compares against that name.
 # Trigger is push to develop so GitHub uses this file from develop, not main.
 name: Tick
 
@@ -14,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: tick-${{ github.sha }}
-  cancel-in-progress: true
+  group: tick-develop
+  cancel-in-progress: false
 
 jobs:
   tick:
@@ -30,6 +34,8 @@ jobs:
     env:
       HUSKY: 0
       TICK_SHA: ${{ github.sha }}
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
     steps:
       - name: Ancestry
         env:
@@ -78,10 +84,31 @@ jobs:
         run: |
           set -euo pipefail
           node --experimental-strip-types --no-warnings scripts/tick.ts --wait-staging
+      - name: Mask OTP and email secrets
+        if: steps.gate.outputs.run == 'true'
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/mask-e2e-secrets.mjs
       - name: Acceptance
         if: steps.gate.outputs.run == 'true'
         env:
           STAGING_URL: ${{ vars.STAGING_URL }}
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           set -euo pipefail
@@ -89,7 +116,7 @@ jobs:
             echo "STAGING_URL is not set"
             exit 1
           fi
-          mkdir -p "$RUNNER_TEMP/junit" test-results
+          mkdir -p "$RUNNER_TEMP/junit/acceptance" test-results
           export E2E_BASE_URL="$STAGING_URL"
           export E2E_ALLOW_HOSTS
           E2E_ALLOW_HOSTS="$(
@@ -105,11 +132,23 @@ jobs:
               echo "playwright produced no junit"
               exit 1
             fi
-            cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance.xml"
+            cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
           else
             printf '%s\n' '<?xml version="1.0"?><testsuites></testsuites>' \
-              > "$RUNNER_TEMP/junit/acceptance.xml"
+              > test-results/junit.xml
+            printf '%s\n' '{}' > test-results/report.json
+            cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
           fi
+      - name: Upload develop acceptance report
+        if: ${{ always() && steps.gate.outputs.run == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: develop-acceptance-report
+          path: |
+            test-results/report.json
+            test-results/junit.xml
+          if-no-files-found: error
+          retention-days: 14
       - name: Fetch ci JUnit
         if: steps.gate.outputs.run == 'true'
         env:
@@ -120,7 +159,8 @@ jobs:
           run_id=""
           for _ in $(seq 1 80); do
             runs="$(
-              gh run list --workflow=CI --commit "$sha" --limit 5 \
+              gh run list --workflow=CI --event push --branch develop \
+                --commit "$sha" --limit 5 \
                 --json databaseId,status,conclusion
             )"
             if run_id="$(
@@ -135,13 +175,13 @@ jobs:
             echo "no successful ci run for this sha"
             exit 1
           fi
-          mkdir -p "$RUNNER_TEMP/ci-junit"
+          mkdir -p "$RUNNER_TEMP/ci-junit" "$RUNNER_TEMP/junit/ci"
           if ! gh run download "$run_id" -n ci-unit-report -D "$RUNNER_TEMP/ci-junit"; then
             echo "ci-unit-report artifact missing"
             exit 1
           fi
           gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
-          find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/" \;
+          find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/ci/" \;
       - name: Tick issues
         if: steps.gate.outputs.run == 'true'
         env:
@@ -149,5 +189,6 @@ jobs:
         run: |
           set -euo pipefail
           node --experimental-strip-types --no-warnings scripts/tick.ts \
-            --junit-dir "$RUNNER_TEMP/junit" \
+            --acceptance-dir "$RUNNER_TEMP/junit/acceptance" \
+            --ci-dir "$RUNNER_TEMP/junit/ci" \
             --repo "$GITHUB_REPOSITORY"
