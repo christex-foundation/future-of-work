@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +17,7 @@ import {
   applyPlans,
   compareStatusIsAncestor,
   DEVELOP_ACCEPTANCE_ARTIFACT,
+  formatDryRun,
   gateExitCode,
   isUsableStagingDeployment,
   mergeResults,
@@ -26,9 +28,11 @@ import {
   planIssues,
   reopenComment,
   requireAcceptanceCases,
+  requireAcceptanceReport,
   shouldRunTick,
   shouldSkipStaleTick,
 } from '../../scripts/tick';
+import { CLOSED_BOARD_SNAPSHOTS } from './fixtures/tick-closed-board-issues';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -384,6 +388,8 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toMatch(/acceptance suite is missing/);
     expect(yaml).toMatch(/--assert-acceptance test-results\/junit\.xml/);
     expect(yaml).not.toMatch(/<testsuites><\/testsuites>/);
+    expect(yaml).toContain('acceptance report is missing or empty');
+    expect(yaml).toContain('junit/acceptance/report.json');
     expect(yaml).toContain('secrets.PRIVY_TEST_TALENT_EMAIL');
     expect(yaml).toContain('scripts/mask-e2e-secrets.mjs');
   });
@@ -440,6 +446,9 @@ describe('parseCheckboxes', () => {
           '- [x] Set up provider',
           '- [ ] Word of the day',
           '- [x] **H12**: migrations',
+          '- [x] The five spec diagrams',
+          '- [x] CI green.',
+          '- [ ] Rate-limit store',
           '- [ ] G5 real',
         ].join('\n'),
       ),
@@ -471,6 +480,34 @@ describe('untested and empty-box issues', () => {
     expect(plan?.comment).toBeUndefined();
     expect(plan?.nextBody).toBe(body);
   });
+
+  it('does not reopen a closed issue whose ticked boxes have no matching tests', () => {
+    const [plan] = planIssues(
+      [issue(122, '- [x] I259-1 done', { state: 'closed' })],
+      new Map(),
+    );
+    expect(plan?.bodyChanged).toBe(false);
+    expect(plan?.stateChanged).toBe(false);
+    expect(plan?.nextState).toBe('closed');
+    expect(plan?.nextBody).toContain('- [x] I259-1 done');
+  });
+
+  it('does not rewrite prose lines mixed with real AC boxes', () => {
+    const body = [
+      '- [ ] S6 rate limiting',
+      '- [ ] Rate-limit store',
+      '- [x] CI green.',
+      '- [ ] Error tracking',
+    ].join('\n');
+    const [plan] = planIssues(
+      [issue(140, body)],
+      statusesFrom([{ title: '[AC:S6] limit', passed: true }]),
+    );
+    expect(plan?.nextBody).toContain('- [x] S6 rate limiting');
+    expect(plan?.nextBody).toContain('- [ ] Rate-limit store');
+    expect(plan?.nextBody).toContain('- [x] CI green.');
+    expect(plan?.nextBody).toContain('- [ ] Error tracking');
+  });
 });
 
 describe('requireAcceptanceCases', () => {
@@ -489,6 +526,114 @@ describe('requireAcceptanceCases', () => {
         '<testsuite><testcase name="[AC:G5] a"></testcase></testsuite>',
       ]),
     ).toEqual([{ title: '[AC:G5] a', passed: true }]);
+  });
+
+  it('rejects a missing, empty, or {} acceptance report', () => {
+    expect(() => requireAcceptanceReport(undefined)).toThrow('missing');
+    expect(() => requireAcceptanceReport('')).toThrow('empty');
+    expect(() => requireAcceptanceReport('{}')).toThrow('empty');
+    expect(() => requireAcceptanceReport('{')).toThrow('empty');
+    expect(() =>
+      requireAcceptanceReport('{"stats":{"expected":1}}'),
+    ).not.toThrow();
+  });
+});
+
+describe('first run against closed snapshot issues makes zero changes', () => {
+  it('leaves closed #131, #254, and #258 unchanged when acceptance IDs pass', async () => {
+    const tickSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const statuses = statusesFrom(
+      ['G5', 'P1', 'S6', 'H11', 'H12', 'I259-1', 'I242-1', 'OFL-01a'].map(
+        (id) => ({ title: `[AC:${id}] pass`, passed: true }),
+      ),
+    );
+    for (const snapshot of CLOSED_BOARD_SNAPSHOTS) {
+      expect(parseCheckboxes(snapshot.body)).toEqual([]);
+    }
+    const plans = planIssues(CLOSED_BOARD_SNAPSHOTS, statuses, tickSha);
+    expect(plans).toHaveLength(3);
+    for (const plan of plans) {
+      expect(plan.bodyChanged).toBe(false);
+      expect(plan.stateChanged).toBe(false);
+      expect(plan.comment).toBeUndefined();
+      expect(plan.nextState).toBe('closed');
+    }
+    expect(formatDryRun(plans)).toBe('[]\n');
+    const writes: unknown[] = [];
+    const store: IssueStore = {
+      listFowBoardIssues: async () => CLOSED_BOARD_SNAPSHOTS,
+      updateIssue: async (patch) => {
+        writes.push(patch);
+      },
+      createComment: async (number, body) => {
+        writes.push({ number, body });
+      },
+    };
+    const applied = await applyPlans(store, plans);
+    expect(applied.edits).toBe(0);
+    expect(writes).toEqual([]);
+  });
+});
+
+describe('dry-run prints planned changes', () => {
+  it('prints JSON of plans that would edit', () => {
+    const plans = planIssues(
+      [issue(42, '- [ ] G5 go')],
+      statusesFrom([{ title: '[AC:G5] journey', passed: true }]),
+    );
+    expect(JSON.parse(formatDryRun(plans))).toEqual([
+      {
+        number: 42,
+        bodyChanged: true,
+        stateChanged: true,
+        comment: false,
+        failingIds: [],
+        unknownChildren: [],
+      },
+    ]);
+    expect(readFileSync(script, 'utf8')).toContain('--dry-run');
+  });
+});
+
+describe('missing acceptance suite fails closed on the CLI', () => {
+  it('exits non-zero before any issue write when JUnit is empty', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'tick-empty-'));
+    try {
+      writeFileSync(
+        path.join(dir, 'acceptance.xml'),
+        '<?xml version="1.0"?><testsuites></testsuites>\n',
+      );
+      writeFileSync(path.join(dir, 'report.json'), '{}\n');
+      const result = spawnSync(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          '--no-warnings',
+          script,
+          '--acceptance-dir',
+          dir,
+          '--ci-dir',
+          dir,
+          '--repo',
+          'owner/name',
+          '--dry-run',
+        ],
+        {
+          encoding: 'utf8',
+          cwd: repoRoot,
+          env: {
+            ...process.env,
+            TICK_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            GITHUB_TOKEN: 'should-not-be-used',
+          },
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/acceptance junit/i);
+      expect(result.stdout).not.toMatch(/tick edits=/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

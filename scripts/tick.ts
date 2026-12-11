@@ -225,6 +225,49 @@ export const requireAcceptanceCases = (
   return cases;
 };
 
+/**
+ * Fail closed when the Playwright JSON report is missing, empty, or `{}`.
+ */
+export const requireAcceptanceReport = (
+  reportJson: string | undefined,
+): void => {
+  if (reportJson === undefined) {
+    throw new Error('acceptance report is missing');
+  }
+  if (reportJson.trim() === '') {
+    throw new Error('acceptance report is empty');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(reportJson) as unknown;
+  } catch {
+    throw new Error('acceptance report is empty');
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('acceptance report is empty');
+  }
+  if (Object.keys(parsed).length === 0) {
+    throw new Error('acceptance report is empty');
+  }
+};
+
+export const formatDryRun = (plans: readonly IssuePlan[]): string => {
+  const changes = plans
+    .filter(
+      (plan) =>
+        plan.bodyChanged || plan.stateChanged || plan.comment !== undefined,
+    )
+    .map((plan) => ({
+      number: plan.number,
+      bodyChanged: plan.bodyChanged,
+      stateChanged: plan.stateChanged,
+      comment: plan.comment !== undefined,
+      failingIds: plan.failingIds,
+      unknownChildren: plan.unknownChildren,
+    }));
+  return `${JSON.stringify(changes)}\n`;
+};
+
 const applyMarks = (
   body: string,
   checked: ReadonlyMap<string, boolean>,
@@ -422,22 +465,6 @@ export const planIssues = (
         unknownChildren: [],
       };
     }
-    const marked = applyMarks(issue.body, desired);
-    const nextBody = HEX_SHA_RE.test(tickSha)
-      ? applyTickShaMarker(marked, tickSha)
-      : marked;
-    const nextChecked = new Map(
-      parseCheckboxes(nextBody).map((box) => [box.id, box.checked]),
-    );
-    const allTicked =
-      boxes.length > 0 &&
-      boxes.every((box) => nextChecked.get(box.id) === true);
-    const failingIds = boxes
-      .filter((box) => box.kind !== 'manual' && statuses.get(box.id) === 'fail')
-      .map((box) => box.id);
-    const untickedIds = boxes
-      .filter((box) => nextChecked.get(box.id) !== true)
-      .map((box) => box.id);
     const unknownChildren = [
       ...new Set(
         boxes.flatMap((box) =>
@@ -447,7 +474,35 @@ export const planIssues = (
         ),
       ),
     ];
-    const nextState: 'open' | 'closed' = allTicked ? 'closed' : 'open';
+    const edits = new Map<string, boolean>();
+    for (const box of boxes) {
+      const next = desired.get(box.id);
+      if (next !== undefined && next !== box.checked) {
+        edits.set(box.id, next);
+      }
+    }
+    const marked = applyMarks(issue.body, edits);
+    const nextBody =
+      HEX_SHA_RE.test(tickSha) && marked !== issue.body
+        ? applyTickShaMarker(marked, tickSha)
+        : marked;
+    const allTicked = boxes.every(
+      (box) => (desired.get(box.id) ?? box.checked) === true,
+    );
+    const failingIds = boxes
+      .filter((box) => box.kind !== 'manual' && statuses.get(box.id) === 'fail')
+      .map((box) => box.id);
+    const failedTickedIds = boxes
+      .filter(
+        (box) =>
+          box.kind !== 'manual' &&
+          box.checked &&
+          statuses.get(box.id) === 'fail',
+      )
+      .map((box) => box.id);
+    let nextState: 'open' | 'closed' = issue.state;
+    if (allTicked) nextState = 'closed';
+    else if (failedTickedIds.length > 0) nextState = 'open';
     const reopen = issue.state === 'closed' && nextState === 'open';
     return {
       number: issue.number,
@@ -455,9 +510,7 @@ export const planIssues = (
       bodyChanged: nextBody !== issue.body,
       nextState,
       stateChanged: nextState !== issue.state,
-      comment: reopen
-        ? reopenComment(failingIds.length > 0 ? failingIds : untickedIds)
-        : undefined,
+      comment: reopen ? reopenComment(failedTickedIds) : undefined,
       failingIds,
       unknownChildren,
     };
@@ -507,6 +560,11 @@ const collectXml = (dir: string): string[] => {
   };
   walk(dir);
   return out;
+};
+
+const readReportJson = (file: string): string | undefined => {
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return undefined;
+  return fs.readFileSync(file, 'utf8');
 };
 
 const api = async (
@@ -671,6 +729,9 @@ const main = async (): Promise<void> => {
       throw new Error('usage: --assert-acceptance <junit.xml>');
     }
     requireAcceptanceCases([fs.readFileSync(file, 'utf8')]);
+    requireAcceptanceReport(
+      readReportJson(path.join(path.dirname(file), 'report.json')),
+    );
     return;
   }
 
@@ -750,8 +811,12 @@ const main = async (): Promise<void> => {
   if (!HEX_SHA_RE.test(tickSha)) {
     throw new Error('TICK_SHA is missing');
   }
+  const acceptanceCases = requireAcceptanceCases(collectXml(acceptanceDir));
+  requireAcceptanceReport(
+    readReportJson(path.join(acceptanceDir, 'report.json')),
+  );
   const statuses = mergeResults({
-    acceptance: requireAcceptanceCases(collectXml(acceptanceDir)),
+    acceptance: acceptanceCases,
     ci: collectXml(ciDir).flatMap(parseJunit),
   });
   const store = githubStore(repo, token);
@@ -769,18 +834,7 @@ const main = async (): Promise<void> => {
   }
   const plans = planIssues(issues, statuses, tickSha);
   if (dryRun) {
-    process.stdout.write(
-      `${JSON.stringify(
-        plans.map((plan) => ({
-          number: plan.number,
-          bodyChanged: plan.bodyChanged,
-          stateChanged: plan.stateChanged,
-          comment: plan.comment !== undefined,
-          failingIds: plan.failingIds,
-          unknownChildren: plan.unknownChildren,
-        })),
-      )}\n`,
-    );
+    process.stdout.write(formatDryRun(plans));
     return;
   }
   const applied = await applyPlans(store, plans);

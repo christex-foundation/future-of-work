@@ -53,6 +53,9 @@ describe('isAcId', () => {
     expect(isAcId('H12')).toBe(true);
     expect(isAcId('Word')).toBe(false);
     expect(isAcId('Set')).toBe(false);
+    expect(isAcId('The')).toBe(false);
+    expect(isAcId('CI')).toBe(false);
+    expect(isAcId('Rate-limit')).toBe(false);
     expect(isAcId('**H12**:')).toBe(false);
     expect(isAcId('1G')).toBe(false);
     expect(isAcId('G_5')).toBe(false);

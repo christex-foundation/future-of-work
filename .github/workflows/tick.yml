@@ -131,13 +131,18 @@ jobs:
           set +e
           pnpm exec playwright test
           set -e
-          if [ ! -f test-results/junit.xml ]; then
-            echo "playwright produced no junit"
+          if [ ! -s test-results/junit.xml ]; then
+            echo "acceptance JUnit is missing or empty"
+            exit 1
+          fi
+          if [ ! -s test-results/report.json ]; then
+            echo "acceptance report is missing or empty"
             exit 1
           fi
           node --experimental-strip-types --no-warnings scripts/tick.ts \
             --assert-acceptance test-results/junit.xml
           cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
+          cp test-results/report.json "$RUNNER_TEMP/junit/acceptance/report.json"
       - name: Upload develop acceptance report
         if: ${{ always() && steps.gate.outputs.run == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
