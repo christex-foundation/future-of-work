@@ -36,7 +36,7 @@ describe('quarantine marker', () => {
   it('builds [quarantine #<issue>] for a positive issue number', () => {
     expect(quarantine(274)).toBe('[quarantine #274]');
     expect(`${ac('I274-2')}${quarantine(274)}`).toBe(
-      '[AC:I274-2][quarantine #274]',
+      '[AC:#274/I274-2][quarantine #274]',
     );
   });
 

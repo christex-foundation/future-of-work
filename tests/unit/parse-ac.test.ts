@@ -5,43 +5,88 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { isAcId, parseAcIds, tickableAcIds } from '../../scripts/parse-ac';
+import {
+  acKey,
+  hasBareAcTag,
+  isAcId,
+  parseAcIds,
+  parseAcRefs,
+  parseUnscopedAcIds,
+  tickableAcIds,
+  tickableAcRefs,
+} from '../../scripts/parse-ac';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..',
 );
 
-describe('parseAcIds', () => {
-  it('reads one or more [AC:ID] tags from a title', () => {
-    expect(parseAcIds('[AC:G5] journey')).toEqual(['G5']);
-    expect(parseAcIds('[AC:G2][AC:S7] security headers')).toEqual(['G2', 'S7']);
-    expect(parseAcIds('[AC:I242-1][AC:OFL-01a] local ids')).toEqual([
-      'I242-1',
-      'OFL-01a',
+describe('parseAcRefs', () => {
+  it('reads scoped [AC:#<issue>/<ID>] tags from a title', () => {
+    expect(parseAcRefs('[AC:#242/G5] journey')).toEqual([
+      { issue: 242, id: 'G5' },
     ]);
+    expect(parseAcRefs('[AC:#121/G2][AC:#120/S7] security headers')).toEqual([
+      { issue: 121, id: 'G2' },
+      { issue: 120, id: 'S7' },
+    ]);
+    expect(parseAcRefs('[AC:#242/I242-1][AC:#125/OFL-01a] local ids')).toEqual([
+      { issue: 242, id: 'I242-1' },
+      { issue: 125, id: 'OFL-01a' },
+    ]);
+    expect(parseAcRefs('[AC:#115/S4] collision')).toEqual([
+      { issue: 115, id: 'S4' },
+    ]);
+  });
+
+  it('does not treat bare [AC:ID] as a scoped ref', () => {
+    expect(parseAcRefs('[AC:G5] journey')).toEqual([]);
+    expect(parseAcRefs('[AC:S4] spec')).toEqual([]);
+    expect(parseAcIds('[AC:G5] journey')).toEqual([]);
   });
 
   it('skips tags that are not board IDs', () => {
-    expect(parseAcIds('[AC:] empty')).toEqual([]);
-    expect(parseAcIds('[AC:1] leading digit')).toEqual([]);
-    expect(parseAcIds('[AC:Word] plain word')).toEqual([]);
-    expect(parseAcIds('[AC: foo] space')).toEqual([]);
-    expect(parseAcIds('[AC:G5_1] underscore')).toEqual([]);
-    expect(parseAcIds('no tags here')).toEqual([]);
+    expect(parseAcRefs('[AC:#1/] empty')).toEqual([]);
+    expect(parseAcRefs('[AC:#1/1] leading digit')).toEqual([]);
+    expect(parseAcRefs('[AC:#1/Word] plain word')).toEqual([]);
+    expect(parseAcRefs('[AC:#0/G5] issue zero')).toEqual([]);
+    expect(parseAcRefs('[AC:#/G5] missing issue')).toEqual([]);
+    expect(parseAcRefs('no tags here')).toEqual([]);
   });
 
-  it('still returns IDs when the title is also quarantined', () => {
-    expect(parseAcIds('[AC:I274-2][quarantine #274] share card')).toEqual([
-      'I274-2',
-    ]);
-  });
-
-  it('tickableAcIds is empty when the title is quarantined', () => {
-    expect(tickableAcIds('[AC:I274-2][quarantine #274] share card')).toEqual(
-      [],
+  it('still returns scoped refs when the title is also quarantined', () => {
+    expect(parseAcRefs('[AC:#274/I274-2][quarantine #274] share card')).toEqual(
+      [{ issue: 274, id: 'I274-2' }],
     );
-    expect(tickableAcIds('[AC:G5] journey')).toEqual(['G5']);
+  });
+
+  it('tickableAcRefs is empty when the title is quarantined', () => {
+    expect(
+      tickableAcRefs('[AC:#274/I274-2][quarantine #274] share card'),
+    ).toEqual([]);
+    expect(tickableAcRefs('[AC:#242/G5] journey')).toEqual([
+      { issue: 242, id: 'G5' },
+    ]);
+    expect(tickableAcIds('[AC:#242/G5] journey')).toEqual(['G5']);
+    expect(tickableAcIds('[AC:G5] journey')).toEqual([]);
+  });
+});
+
+describe('parseUnscopedAcIds', () => {
+  it('reads legacy bare [AC:ID] tags and ignores scoped ones', () => {
+    expect(parseUnscopedAcIds('[AC:G5] journey')).toEqual(['G5']);
+    expect(parseUnscopedAcIds('[AC:S4] spec')).toEqual(['S4']);
+    expect(parseUnscopedAcIds('[AC:#115/S4] spec')).toEqual([]);
+    expect(parseUnscopedAcIds('[AC:#114/S4][AC:P1] mixed')).toEqual(['P1']);
+    expect(hasBareAcTag('[AC:S4] spec')).toBe(true);
+    expect(hasBareAcTag('[AC:#115/S4] spec')).toBe(false);
+  });
+});
+
+describe('acKey', () => {
+  it('is the (issue, ID) identity', () => {
+    expect(acKey(115, 'S4')).toBe('115/S4');
+    expect(acKey(114, 'S4')).toBe('114/S4');
   });
 });
 
@@ -64,7 +109,7 @@ describe('isAcId', () => {
 });
 
 describe('shared parser wiring', () => {
-  it('is the module tick and quarantine import for [AC:ID] tags', () => {
+  it('is the module tick and quarantine import for [AC:#N/ID] tags', () => {
     const tick = readFileSync(path.join(repoRoot, 'scripts/tick.ts'), 'utf8');
     const quarantine = readFileSync(
       path.join(repoRoot, 'tests/acceptance/support/quarantine.ts'),

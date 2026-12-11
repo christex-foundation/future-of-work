@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { acKey } from '../../scripts/parse-ac';
 import type {
   IdStatus,
   IssueSnapshot,
@@ -32,6 +39,8 @@ import {
   shouldRunTick,
   shouldSkipStaleTick,
 } from '../../scripts/tick';
+import { R0_JOURNEYS } from '../acceptance/support/ac';
+import { AC_ISSUE_BY_ID } from '../acceptance/support/ac-issue-map';
 import { CLOSED_BOARD_SNAPSHOTS } from './fixtures/tick-closed-board-issues';
 
 const repoRoot = path.resolve(
@@ -62,6 +71,9 @@ const issue = (
   ...extra,
 });
 
+const scoped = (issue: number, id: string, rest: string): string =>
+  `[AC:#${issue}/${id}] ${rest}`;
+
 const statusesFrom = (
   acceptance: readonly TestCaseResult[],
   ci: readonly TestCaseResult[] = [],
@@ -69,7 +81,7 @@ const statusesFrom = (
   mergeResults({
     acceptance: parseJunit(junit(acceptance)),
     ci: parseJunit(junit(ci)),
-  });
+  }).statuses;
 
 describe('[AC:I276-1] staging develop trigger', () => {
   const base = {
@@ -175,37 +187,37 @@ describe('[AC:I276-2] merge ci and acceptance JUnit', () => {
   it('ticks only from passing tests/acceptance results; ci may only untick', () => {
     const statuses = statusesFrom(
       [
-        { title: '[AC:G5] journey', passed: true },
-        { title: '[AC:P1] only acceptance', passed: true },
+        { title: scoped(1, 'G5', 'journey'), passed: true },
+        { title: scoped(1, 'P1', 'only acceptance'), passed: true },
       ],
-      [{ title: '[AC:G5] unit', passed: true }],
+      [{ title: scoped(1, 'G5', 'unit'), passed: true }],
     );
-    expect(statuses.get('G5')).toBe('pass');
-    expect(statuses.get('P1')).toBe('pass');
+    expect(statuses.get(acKey(1, 'G5'))).toBe('pass');
+    expect(statuses.get(acKey(1, 'P1'))).toBe('pass');
 
     const mixed = statusesFrom(
-      [{ title: '[AC:G5] journey', passed: false }],
-      [{ title: '[AC:G5] unit', passed: true }],
+      [{ title: scoped(1, 'G5', 'journey'), passed: false }],
+      [{ title: scoped(1, 'G5', 'unit'), passed: true }],
     );
-    expect(mixed.get('G5')).toBe('fail');
+    expect(mixed.get(acKey(1, 'G5'))).toBe('fail');
     expect(mixed.has('MISSING')).toBe(false);
 
     const ciOnlyPass = statusesFrom(
       [],
-      [{ title: '[AC:G5] unit', passed: true }],
+      [{ title: scoped(1, 'G5', 'unit'), passed: true }],
     );
-    expect(ciOnlyPass.has('G5')).toBe(false);
+    expect(ciOnlyPass.has(acKey(1, 'G5'))).toBe(false);
 
     const ciVeto = statusesFrom(
-      [{ title: '[AC:G5] journey', passed: true }],
-      [{ title: '[AC:G5] unit', passed: false }],
+      [{ title: scoped(1, 'G5', 'journey'), passed: true }],
+      [{ title: scoped(1, 'G5', 'unit'), passed: false }],
     );
-    expect(ciVeto.get('G5')).toBe('fail');
+    expect(ciVeto.get(acKey(1, 'G5'))).toBe('fail');
 
     const quarantined = statusesFrom([
-      { title: '[AC:G5][quarantine #1] still runs', passed: true },
+      { title: '[AC:#1/G5][quarantine #1] still runs', passed: true },
     ]);
-    expect(quarantined.has('G5')).toBe(false);
+    expect(quarantined.has(acKey(1, 'G5'))).toBe(false);
 
     const body = ['- [ ] G5 text', '- [ ] P1 text', '- [ ] Z9 never'].join(
       '\n',
@@ -225,7 +237,7 @@ describe('[AC:I276-3] untick failures and leave manual lines', () => {
       '- [x] I145-5 (manual: CTO) secrets',
     ].join('\n');
     const statuses = statusesFrom([
-      { title: '[AC:G5] journey', passed: false },
+      { title: scoped(1, 'G5', 'journey'), passed: false },
     ]);
     const [plan] = planIssues([issue(1, body)], statuses);
     expect(plan?.nextBody).toContain('- [ ] G5');
@@ -242,16 +254,16 @@ describe('[AC:I276-4] rollup from listed children only', () => {
       '- [ ] I145-8 (rollup: P1, P2) budget',
     ].join('\n');
     const complete = statusesFrom([
-      { title: '[AC:P1] a', passed: true },
-      { title: '[AC:P2] b', passed: true },
+      { title: scoped(1, 'P1', 'a'), passed: true },
+      { title: scoped(1, 'P2', 'b'), passed: true },
     ]);
     expect(planIssues([issue(1, body)], complete)[0]?.nextBody).toContain(
       '- [x] I145-8',
     );
 
     const partial = statusesFrom([
-      { title: '[AC:P1] a', passed: true },
-      { title: '[AC:P2] b', passed: false },
+      { title: scoped(1, 'P1', 'a'), passed: true },
+      { title: scoped(1, 'P2', 'b'), passed: false },
     ]);
     expect(planIssues([issue(1, body)], partial)[0]?.nextBody).toContain(
       '- [ ] I145-8',
@@ -265,8 +277,8 @@ describe('[AC:I276-4] rollup from listed children only', () => {
       ['- [ ] P1 leaf', '- [ ] P2 leaf'].join('\n'),
     );
     const statuses = statusesFrom([
-      { title: '[AC:P1] a', passed: true },
-      { title: '[AC:P2] b', passed: true },
+      { title: scoped(120, 'P1', 'a'), passed: true },
+      { title: scoped(120, 'P2', 'b'), passed: true },
     ]);
     const plans = planIssues([parent, childIssue], statuses);
     const parentPlan = plans.find((plan) => plan.number === 145);
@@ -295,7 +307,9 @@ describe('[AC:I276-4] rollup from listed children only', () => {
 
   it('reports a rollup child that is not on any board issue', () => {
     const body = '- [ ] I145-8 (rollup: P1, UNKNOWN) budget';
-    const statuses = statusesFrom([{ title: '[AC:P1] a', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(1, 'P1', 'a'), passed: true },
+    ]);
     const [plan] = planIssues([issue(1, `${body}\n- [ ] P1 leaf`)], statuses);
     expect(plan?.unknownChildren).toEqual(['UNKNOWN']);
     expect(plan?.nextBody).toContain('- [ ] I145-8');
@@ -307,14 +321,16 @@ describe('[AC:I276-5] close completed issues and reopen with a comment', () => {
     const openBody = ['- [ ] G5 go', '- [x] I145-1 (manual: TL) pack'].join(
       '\n',
     );
-    const pass = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const pass = statusesFrom([
+      { title: scoped(42, 'G5', 'journey'), passed: true },
+    ]);
     const closePlan = planIssues([issue(42, openBody)], pass)[0];
     expect(closePlan?.nextState).toBe('closed');
     expect(closePlan?.comment).toBeUndefined();
 
     const closedFail = planIssues(
       [issue(42, '- [x] G5 go', { state: 'closed' })],
-      statusesFrom([{ title: '[AC:G5] journey', passed: false }]),
+      statusesFrom([{ title: scoped(42, 'G5', 'journey'), passed: false }]),
     )[0];
     expect(closedFail?.nextState).toBe('open');
     expect(closedFail?.comment).toBe(reopenComment(['G5']));
@@ -336,7 +352,9 @@ describe('[AC:I276-5] close completed issues and reopen with a comment', () => {
 describe('[AC:I276-6] idempotent fow-board-only edits', () => {
   it('makes no plan edits on a second run and ignores other issues', async () => {
     const body = '- [x] G5 go';
-    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(1, 'G5', 'journey'), passed: true },
+    ]);
     const first = planIssues(
       [issue(1, body, { state: 'closed' })],
       statuses,
@@ -481,7 +499,7 @@ describe('untested and empty-box issues', () => {
     const body = ['- [x] G5 go', '- [ ] P1 go', '- [ ] Z9 never'].join('\n');
     const [plan] = planIssues(
       [issue(259, body)],
-      statusesFrom([{ title: '[AC:P1] a', passed: true }]),
+      statusesFrom([{ title: scoped(259, 'P1', 'a'), passed: true }]),
     );
     expect(plan?.nextBody).toContain('- [x] G5');
     expect(plan?.nextBody).toContain('- [x] P1');
@@ -515,7 +533,9 @@ describe('untested and empty-box issues', () => {
   it('does not copy an untested mark from one issue onto another', () => {
     const checked = issue(114, '- [x] S4 go');
     const unchecked = issue(115, '- [ ] S4 go');
-    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(242, 'G5', 'journey'), passed: true },
+    ]);
     for (const board of [
       [checked, unchecked],
       [unchecked, checked],
@@ -530,22 +550,87 @@ describe('untested and empty-box issues', () => {
     }
   });
 
-  it('ticks every copy when that ID passes and unticks every copy when it fails', () => {
+  it('a result for #114/S4 does not tick or untick #115/S4', () => {
     const board = [issue(114, '- [x] S4 go'), issue(115, '- [ ] S4 go')];
-    const pass = planIssues(
+    const pass114 = planIssues(
       board,
-      statusesFrom([{ title: '[AC:S4] spec', passed: true }]),
+      statusesFrom([{ title: scoped(114, 'S4', 'spec'), passed: true }]),
     );
-    expect(pass.find((plan) => plan.number === 115)?.nextBody).toContain(
-      '- [x] S4',
+    expect(pass114.find((plan) => plan.number === 114)?.bodyChanged).toBe(
+      false,
     );
-    const fail = planIssues(
-      board,
-      statusesFrom([{ title: '[AC:S4] spec', passed: false }]),
+    expect(pass114.find((plan) => plan.number === 115)?.bodyChanged).toBe(
+      false,
     );
-    expect(fail.find((plan) => plan.number === 114)?.nextBody).toContain(
+    expect(pass114.find((plan) => plan.number === 115)?.nextBody).toContain(
       '- [ ] S4',
     );
+
+    const fail114 = planIssues(
+      board,
+      statusesFrom([{ title: scoped(114, 'S4', 'spec'), passed: false }]),
+    );
+    expect(fail114.find((plan) => plan.number === 114)?.nextBody).toContain(
+      '- [ ] S4',
+    );
+    expect(fail114.find((plan) => plan.number === 115)?.nextBody).toContain(
+      '- [ ] S4',
+    );
+    expect(fail114.find((plan) => plan.number === 115)?.bodyChanged).toBe(
+      false,
+    );
+  });
+
+  it('a result for #115/S4 ticks only #115', () => {
+    const board = [issue(114, '- [x] S4 go'), issue(115, '- [ ] S4 go')];
+    const pass115 = planIssues(
+      board,
+      statusesFrom([{ title: scoped(115, 'S4', 'spec'), passed: true }]),
+    );
+    expect(pass115.find((plan) => plan.number === 114)?.nextBody).toContain(
+      '- [x] S4',
+    );
+    expect(pass115.find((plan) => plan.number === 114)?.bodyChanged).toBe(
+      false,
+    );
+    expect(pass115.find((plan) => plan.number === 115)?.nextBody).toContain(
+      '- [x] S4',
+    );
+
+    const fail115 = planIssues(
+      board,
+      statusesFrom([{ title: scoped(115, 'S4', 'spec'), passed: false }]),
+    );
+    expect(fail115.find((plan) => plan.number === 114)?.nextBody).toContain(
+      '- [x] S4',
+    );
+    expect(fail115.find((plan) => plan.number === 114)?.bodyChanged).toBe(
+      false,
+    );
+    expect(fail115.find((plan) => plan.number === 115)?.nextBody).toContain(
+      '- [ ] S4',
+    );
+  });
+
+  it('ignores bare [AC:S4] titles and never ticks from them', () => {
+    const board = [
+      issue(114, '- [x] S4 go\n- [ ] H1 home'),
+      issue(115, '- [ ] S4 go\n- [ ] H4 other'),
+    ];
+    const merged = mergeResults({
+      acceptance: [{ title: '[AC:S4] spec', passed: true }],
+      ci: [],
+    });
+    expect(merged.unscoped).toEqual(['S4']);
+    expect(merged.statuses.size).toBe(0);
+    const plans = planIssues(board, merged.statuses);
+    expect(plans.find((plan) => plan.number === 114)?.bodyChanged).toBe(false);
+    expect(plans.find((plan) => plan.number === 115)?.bodyChanged).toBe(false);
+    expect(JSON.parse(formatDryRun(plans, merged.unscoped))).toEqual({
+      changes: [],
+      unscoped: ['S4'],
+      note: 'unscoped results, ignored',
+    });
   });
 
   it('does not rewrite prose lines mixed with real AC boxes', () => {
@@ -557,7 +642,7 @@ describe('untested and empty-box issues', () => {
     ].join('\n');
     const [plan] = planIssues(
       [issue(140, body)],
-      statusesFrom([{ title: '[AC:S6] limit', passed: true }]),
+      statusesFrom([{ title: scoped(140, 'S6', 'limit'), passed: true }]),
     );
     expect(plan?.nextBody).toContain('- [x] S6 rate limiting');
     expect(plan?.nextBody).toContain('- [ ] Rate-limit store');
@@ -614,7 +699,10 @@ describe('first run against closed snapshot issues makes zero changes', () => {
       expect(plan.comment).toBeUndefined();
       expect(plan.nextState).toBe('closed');
     }
-    expect(formatDryRun(plans)).toBe('[]\n');
+    expect(JSON.parse(formatDryRun(plans))).toEqual({
+      changes: [],
+      unscoped: [],
+    });
     const writes: unknown[] = [];
     const store: IssueStore = {
       listFowBoardIssues: async () => CLOSED_BOARD_SNAPSHOTS,
@@ -635,18 +723,21 @@ describe('dry-run prints planned changes', () => {
   it('prints JSON of plans that would edit', () => {
     const plans = planIssues(
       [issue(42, '- [ ] G5 go')],
-      statusesFrom([{ title: '[AC:G5] journey', passed: true }]),
+      statusesFrom([{ title: scoped(42, 'G5', 'journey'), passed: true }]),
     );
-    expect(JSON.parse(formatDryRun(plans))).toEqual([
-      {
-        number: 42,
-        bodyChanged: true,
-        stateChanged: true,
-        comment: false,
-        failingIds: [],
-        unknownChildren: [],
-      },
-    ]);
+    expect(JSON.parse(formatDryRun(plans))).toEqual({
+      changes: [
+        {
+          number: 42,
+          bodyChanged: true,
+          stateChanged: true,
+          comment: false,
+          failingIds: [],
+          unknownChildren: [],
+        },
+      ],
+      unscoped: [],
+    });
     expect(readFileSync(script, 'utf8')).toContain('--dry-run');
   });
 });
@@ -730,7 +821,9 @@ describe('stale tick runs', () => {
       reason: 'newer-sha-already-ticked',
     });
     const store = countingStore();
-    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(1, 'G5', 'journey'), passed: true },
+    ]);
     const plans = decision.skip
       ? []
       : planIssues([issue(1, '- [ ] G5 go')], statuses, OLD);
@@ -748,7 +841,9 @@ describe('stale tick runs', () => {
     });
     expect(decision.skip).toBe(false);
     const store = countingStore();
-    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(1, 'G5', 'journey'), passed: true },
+    ]);
     const plans = planIssues(
       [issue(1, `- [ ] G5 go\n\n<!-- tick-sha:${OLD} -->\n`)],
       statuses,
@@ -764,7 +859,9 @@ describe('stale tick runs', () => {
   });
 
   it('the same sha run twice is idempotent', async () => {
-    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const statuses = statusesFrom([
+      { title: scoped(1, 'G5', 'journey'), passed: true },
+    ]);
     const first = planIssues([issue(1, '- [ ] G5 go')], statuses, NEW);
     const stamped = first[0]?.nextBody ?? '';
     expect(stamped).toContain(`<!-- tick-sha:${NEW} -->`);
@@ -914,5 +1011,111 @@ describe('trusted tick inputs', () => {
         state: 'success',
       }),
     ).toBe(false);
+  });
+});
+
+const AC_CALL_RE = /\bac\(\s*((?:'[^']+'|"[^"]+"|\s*,\s*)+)\s*\)/g;
+const JOURNEY_CALL_RE = /\bjourney\(\s*((?:'[^']+'|"[^"]+"|\s*,\s*)*)\s*\)/g;
+const STR_RE = /['"]([^'"]+)['"]/g;
+
+const walkSpecFiles = (dir: string, out: string[]): void => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkSpecFiles(abs, out);
+    else if (entry.name.endsWith('.spec.ts')) out.push(abs);
+  }
+};
+
+const specAcIds = (): readonly string[] => {
+  const files: string[] = [];
+  walkSpecFiles(path.join(repoRoot, 'tests/acceptance/specs'), files);
+  const ids = new Set<string>();
+  for (const abs of files) {
+    const text = readFileSync(abs, 'utf8');
+    for (const match of text.matchAll(AC_CALL_RE)) {
+      const inner = match[1] ?? '';
+      for (const str of inner.matchAll(STR_RE)) {
+        const id = str[1];
+        if (id !== undefined) ids.add(id);
+      }
+    }
+    for (const match of text.matchAll(JOURNEY_CALL_RE)) {
+      for (const id of R0_JOURNEYS) ids.add(id);
+      const inner = match[1] ?? '';
+      for (const str of inner.matchAll(STR_RE)) {
+        const extra = str[1];
+        if (extra !== undefined) ids.add(extra);
+      }
+    }
+  }
+  return [...ids].sort();
+};
+
+describe('first-run dry-run against the live board snapshot', () => {
+  it('ticks only uniquely mapped spec IDs and closes completed issues', () => {
+    const raw = JSON.parse(
+      readFileSync(
+        path.join(repoRoot, 'tests/unit/fixtures/tick-board-snapshot.json'),
+        'utf8',
+      ),
+    ) as readonly {
+      readonly number: number;
+      readonly state: 'open' | 'closed';
+      readonly body: string;
+    }[];
+    const board = raw.map(
+      (row): IssueSnapshot => ({
+        number: row.number,
+        state: row.state,
+        labels: ['fow-board'],
+        body: row.body,
+        isPullRequest: false,
+      }),
+    );
+    const unmapped: string[] = [];
+    const statuses = new Map<string, IdStatus>();
+    for (const id of specAcIds()) {
+      const issueNumber = AC_ISSUE_BY_ID[id];
+      if (issueNumber === undefined) {
+        unmapped.push(id);
+        continue;
+      }
+      statuses.set(acKey(issueNumber, id), 'pass');
+    }
+    expect(unmapped).toEqual([
+      'A7',
+      'H5',
+      'J12',
+      'P1',
+      'P12',
+      'P13',
+      'P14',
+      'P2',
+      'P3',
+      'P4',
+      'S3',
+      'S6',
+      'S7',
+    ]);
+    const plans = planIssues(board, statuses);
+    const ticks = plans
+      .filter((plan) => plan.bodyChanged)
+      .map((plan) => plan.number)
+      .sort((a, b) => a - b);
+    const closes = plans
+      .filter((plan) => plan.stateChanged && plan.nextState === 'closed')
+      .map((plan) => plan.number)
+      .sort((a, b) => a - b);
+    expect(ticks).toEqual([
+      106, 107, 108, 109, 111, 112, 114, 115, 120, 121, 122, 125, 126, 127, 128,
+      134, 135, 136, 140, 145, 215, 236, 241, 242, 255, 256, 263, 274,
+    ]);
+    expect(closes).toEqual([107, 111, 128]);
+    const dry = JSON.parse(formatDryRun(plans)) as {
+      readonly changes: readonly { readonly number: number }[];
+      readonly unscoped: readonly string[];
+    };
+    expect(dry.changes).toHaveLength(28);
+    expect(dry.unscoped).toEqual([]);
   });
 });
