@@ -287,9 +287,11 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     expect(sumBy(js, () => true)).toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
   });
 
-  test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, {
-    timeout: 180_000,
-  }, async ({ page, request }) => {
+  test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(180_000);
     for (const path of BUDGET_PATHS) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const ttfb = await page.evaluate(() => {
@@ -335,14 +337,17 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
         const usedServerTiming = ok.every(
           (sample) => sample.source === 'server-timing',
         );
-        expect
-          .soft(
-            p95,
-            p95Label(path, p95, usedServerTiming ? 'server-timing' : 'client'),
-          )
-          .toBeLessThanOrEqual(API_MAX_MS);
+        const source: TimingSource = usedServerTiming
+          ? 'server-timing'
+          : 'client';
+        const label = p95Label(path, p95, source);
+        console.log(`[AC:P15] ${label}`);
+        expect.soft(p95, label).toBeLessThanOrEqual(API_MAX_MS);
       }
     }
+    console.log(
+      `[AC:P15] cold-start 503 from /healthz: ${healthz503.length === 0 ? 'none' : healthz503.join(', ')}`,
+    );
     expect(healthz503, 'cold-start 503 from /healthz').toEqual([]);
   });
 });
