@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 import type { GetServerSideProps } from 'next';
 
-import { Login } from '@/features/auth/components/Login';
+import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { listUsersForAdmin } from '@/lib/server/data/admin-users';
