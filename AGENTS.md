@@ -54,12 +54,24 @@ Import another module only through its `index.ts`. Import none of `src/pages` fr
 4. **Logging.** `import logger from '@/lib/server/log'`. Do not `console.log` on the server. Do not log email, phone, NIN, gender, disability, date of birth, or address.
 5. **Bundle size.** Do not add Privy, Solana, gsap, motion, tiptap, or PostHog to first paint. Flagged-off code must not land in other routes.
 
+## Pull requests
+
+Open against `develop`. Title is a Conventional Commit. Body starts with `Part of #N`. Do not use `Closes`, `Fixes`, or `Resolves`.
+
+After you open a non-draft pull request, run:
+
+```bash
+gh pr merge --auto --squash
+```
+
+Adding a required label re-runs `gates`. Only an allowlisted account's most recent `labeled` event counts, and it is tied to the gated patch at that head. After a gated change, that account removes the label and adds it again at the current head. Do not apply `security-cleared`, `qa-approved`, `cto-approved`, or `deps-approved` yourself. After merge, David: (a) add the required check named exactly `gates / evaluate` on `protect-main-develop` and on `release/*`; (b) turn `allow_auto_merge` on. There is no merging bot. Path to label mapping and actors: `.github/gates.yml`.
+
 ## Never do
 
 - Import another `src/sldtp` module through a nested path.
 - Import `src/pages` from `src/sldtp`.
 - Import Prisma outside `src/lib/server/data/` and `src/prisma.ts`.
-- Add a direct npm dependency without the `deps-approved` label.
+- Add a direct npm dependency without the `deps-approved` label, or change `.github/workflows/**` or licence files without `cto-approved`.
 - Couple new code to Sentry, Upstash, Privy, Resend, Cloudinary, or PostHog outside the modules that already own them.
 - Turn on `FEATURE_LEARN`, `FEATURE_JOBS_V2`, or `FEATURE_REPORTING` in production. `src/lib/flags.ts` reports them off there.
 - Put hours, staffing, cost, or private hostnames in this public repo.
