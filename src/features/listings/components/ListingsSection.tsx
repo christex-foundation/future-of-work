@@ -708,11 +708,7 @@ export const ListingsSection = ({
           onSortChange={handleSortChange}
           resultCount={!isLoading && !error ? listings?.length : undefined}
         />
-        <div className="mt-8">
-          <AnimateChangeInHeight disableOnHeightZero>
-            {renderContent()}
-          </AnimateChangeInHeight>
-        </div>
+        <div className="mt-8">{renderContent()}</div>
       </div>
     );
   }

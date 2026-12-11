@@ -74,7 +74,7 @@ const SOCIAL_PLATFORMS: {
 
 const CreateSponsor = () => {
   const router = useRouter();
-  const { ready, authenticated, requestAuth } = useAuth();
+  const { authenticated, requestAuth } = useAuth();
   const { user, refetchUser } = useUser();
 
   useEffect(() => {
@@ -347,8 +347,6 @@ const CreateSponsor = () => {
     }
   };
 
-  if (!ready) return <></>;
-
   const progressPct =
     step === 0 ? 4 : Math.round((step / (steps.length - 1)) * 100);
 
@@ -371,7 +369,10 @@ const CreateSponsor = () => {
             className="pointer-events-none fixed inset-0 z-[5] opacity-[0.42] mix-blend-multiply"
             style={{ backgroundImage: GRAIN }}
           />
-          <div className="w-full max-w-[30rem] rounded-[18px] border border-[#E6DCC9] bg-white p-8 text-center shadow-[0_12px_34px_-22px_rgba(54,38,22,0.45)]">
+          <div
+            role="form"
+            className="w-full max-w-[30rem] rounded-[18px] border border-[#E6DCC9] bg-white p-8 text-center shadow-[0_12px_34px_-22px_rgba(54,38,22,0.45)]"
+          >
             <p className="text-[11px] font-semibold tracking-[0.2em] text-[#2C3A2E] uppercase">
               Future of Work / Company
             </p>

@@ -22,6 +22,7 @@ const script = path.join(repoRoot, 'scripts/ci/pr-gates.mjs');
 const SHA = '1111111111111111111111111111111111111111';
 const REVALIDATE =
   'Re-validate: an allowed account removes the label and adds it again at the current head.';
+const PROCESS_BODY = 'Part of #278\n\nOverlaps:\nnone, checked: unit fixture\n';
 
 const FIXTURE = `gates:
   - paths:
@@ -90,7 +91,11 @@ const runCli = (
   const result = spawnSync(
     process.execPath,
     [script, ...args, '--config', configPath],
-    { encoding: 'utf8', cwd, env: { ...process.env, ...env } },
+    {
+      encoding: 'utf8',
+      cwd,
+      env: { ...process.env, PROCESS_OPEN_PRS: '[]', ...env },
+    },
   );
   return {
     status: result.status ?? 1,
@@ -105,7 +110,7 @@ const runRepo = (env: Readonly<Record<string, string>>): CliResult => {
     [script, '--config', path.join(repoRoot, '.github/gates.yml')],
     {
       encoding: 'utf8',
-      env: { ...process.env, ...env },
+      env: { ...process.env, PROCESS_OPEN_PRS: '[]', ...env },
     },
   );
   return {
@@ -225,7 +230,7 @@ const evalFromBase = (
       encoding: 'utf8',
       cwd,
       input: names,
-      env: { ...process.env, ...env },
+      env: { ...process.env, PROCESS_OPEN_PRS: '[]', ...env },
     },
   );
   return {
@@ -410,7 +415,7 @@ describe('pr-gates', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/fake.yml\n',
       PR_LABELS: '',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
       BASE_REF: 'develop',
     });
     expect(result.status).toBe(1);
@@ -423,19 +428,19 @@ describe('pr-gates', () => {
     const missing = runCli([], {
       CHANGED_FILES: '.github/workflows/gates.yml\n',
       PR_LABELS: '',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
     });
     const depsOnly = runCli([], {
       CHANGED_FILES: '.github/workflows/gates.yml\n',
       PR_LABELS: 'deps-approved',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
       HEAD_SHA: SHA,
       PR_TIMELINE: timeline(labeledAt('deps-approved', 'tl-bot', SHA)),
     });
     const cto = runCli([], {
       CHANGED_FILES: '.github/workflows/gates.yml\nLICENSE\n',
       PR_LABELS: 'cto-approved',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
       HEAD_SHA: SHA,
       PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
     });
@@ -463,7 +468,7 @@ describe('pr-gates', () => {
     const ctoOnly = runRepo({
       CHANGED_FILES: '.github/workflows/ci.yml\n',
       PR_LABELS: 'cto-approved',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
       BASE_REF: 'develop',
       HEAD_SHA: SHA,
       PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
@@ -473,20 +478,24 @@ describe('pr-gates', () => {
   });
 
   it('repo gates: develop never requires security-cleared', () => {
-    for (const file of [
-      '.github/CODEOWNERS',
-      'scripts/ci/gates.mjs',
-      'playwright.config.ts',
-    ]) {
+    for (const file of ['.github/CODEOWNERS', 'scripts/ci/gates.mjs']) {
       const result = runRepo({
         CHANGED_FILES: `${file}\n`,
         PR_LABELS: '',
-        PR_BODY: 'Part of #278',
+        PR_BODY: PROCESS_BODY,
         BASE_REF: 'develop',
       });
       expect(result.status).toBe(0);
       expect(result.stderr).toBe('');
     }
+    const playwright = runRepo({
+      CHANGED_FILES: 'playwright.config.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(playwright.status).toBe(0);
+    expect(playwright.stderr).toBe('');
     const acceptance = runRepo({
       CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
       PR_LABELS: 'qa-approved',
@@ -503,7 +512,7 @@ describe('pr-gates', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/ci.yml\nplaywright.config.ts\n',
       PR_LABELS: 'cto-approved',
-      PR_BODY: 'Part of #278',
+      PR_BODY: PROCESS_BODY,
       BASE_REF: 'release/1.2.0',
       HEAD_REF: 'cursor/release-fix',
       HEAD_SHA: SHA,
@@ -753,13 +762,71 @@ actors:
 
   it('does not require security-cleared for src/lib/server on develop', () => {
     const result = runRepo({
-      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      CHANGED_FILES: 'src/lib/server/api-error.ts\n',
       PR_LABELS: '',
       PR_BODY: 'Part of #278',
       BASE_REF: 'develop',
     });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
+  });
+
+  it('** matches a path that contains a newline', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'pr-gates-'));
+    const configPath = path.join(dir, 'gates.yml');
+    writeFileSync(
+      configPath,
+      `gates:
+  - paths:
+      - "**"
+    labels:
+      - cto-approved
+actors:
+  cto-approved:
+    - cto-bot
+`,
+    );
+    const env = { ...process.env };
+    delete env.CHANGED_FILES;
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', configPath],
+      {
+        encoding: 'utf8',
+        input: 'foo\nbar.yml\0',
+        env: {
+          ...env,
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+          BASE_REF: 'develop',
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('missing label cto-approved');
+  });
+
+  it('repo gates: develop public-routes.ts needs cto-approved', () => {
+    const missing = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    const labeled = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toBe(
+      'missing label cto-approved (paths: src/lib/server/public-routes.ts)\n',
+    );
+    expect(labeled.status).toBe(0);
+    expect(labeled.stderr).toBe('');
   });
 });
 
@@ -860,6 +927,53 @@ describe('commit-tied labels', () => {
         ...labeledAt(
           'security-cleared',
           'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        {
+          event: 'committed',
+          sha: after,
+          author: { date: '2026-01-01T00:00:02Z' },
+        },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+
+  it('does not count the label after an indentation-only change to gated YAML', () => {
+    const cwd = initRepo();
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(
+      cwd,
+      '.github/workflows/gated.yml',
+      'jobs:\n  ci:\n    name: ci\n',
+    );
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated yaml']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(
+      cwd,
+      '.github/workflows/gated.yml',
+      'jobs:\n   ci:\n    name: ci\n',
+    );
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'indent only']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: '.github/workflows/gated.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_SHA: base,
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'cto-approved',
+          'cto-bot',
           before,
           '2026-01-01T00:00:00Z',
           '2026-01-01T00:00:01Z',
@@ -1180,6 +1294,354 @@ actors:
   });
 });
 
+describe('main head-pinned security-cleared', () => {
+  const mainBind = (
+    cwd: string,
+    before: string,
+    head: string,
+    extraTimeline: readonly unknown[] = [],
+  ): CliResult => {
+    const base = git(cwd, ['rev-parse', 'develop']);
+    return bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'hotfix/session',
+      BASE_SHA: base,
+      HEAD_SHA: head,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        ...extraTimeline,
+      ]),
+    });
+  };
+
+  it('[AC:I278-3] on main, a commit after security-cleared does not count', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, 'README.md', 'after label\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'ungated push']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, before, after, [
+      {
+        event: 'committed',
+        sha: after,
+        author: { date: '2026-01-01T00:00:02Z' },
+      },
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('not at current head');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+
+  it('[AC:I278-3] on main, security-cleared at the current head counts', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, head, head);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it('[AC:I278-3] on main, a workflow-only change after the label does not count', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, '.github/workflows/extra.yml', 'name: extra\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'workflow only']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, before, after, [
+      {
+        event: 'committed',
+        sha: after,
+        author: { date: '2026-01-01T00:00:02Z' },
+      },
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('not at current head');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+});
+
+describe('process overlaps and exclusive PR', () => {
+  it('fails a process-path PR with no Overlaps: section', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('missing Overlaps: section');
+  });
+
+  it('passes a process-path PR with Overlaps: none, checked', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('passes a process-path PR with ## Overlaps heading and no colon', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278\n\n## Overlaps\n\n#302, #303 (folded).\n',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('fails an empty Overlaps section with or without a colon', () => {
+    for (const heading of ['## Overlaps', '## Overlaps:', 'Overlaps:']) {
+      const result = runRepo({
+        CHANGED_FILES: '.github/workflows/ci.yml\n',
+        PR_LABELS: 'cto-approved',
+        PR_BODY: `Part of #278\n\n${heading}\n\n## Scope\n\nEvaluator.\n`,
+        BASE_REF: 'develop',
+        HEAD_SHA: SHA,
+        PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('missing Overlaps: section');
+    }
+  });
+
+  it('fails when another open non-draft PR touches process paths', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_NUMBER: '308',
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      PROCESS_OPEN_PRS: JSON.stringify([
+        { number: 286, files: ['.github/workflows/ci.yml'] },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'process PR in flight: #286 (paths: .github/workflows/ci.yml)',
+    );
+  });
+
+  it('counts a rename out of a process path as still in flight', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_NUMBER: '308',
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      PROCESS_OPEN_PRS: JSON.stringify([
+        {
+          number: 286,
+          files: [
+            {
+              filename: 'docs/moved.yml',
+              previous_filename: '.github/workflows/ci.yml',
+            },
+          ],
+        },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'process PR in flight: #286 (paths: .github/workflows/ci.yml)',
+    );
+  });
+
+  it('ignores a draft process PR still in flight', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_NUMBER: '308',
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      PROCESS_OPEN_PRS: JSON.stringify([
+        {
+          number: 286,
+          draft: true,
+          files: ['.github/workflows/ci.yml'],
+        },
+      ]),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('does not require Overlaps: for a non-process path', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'README.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+});
+
+describe('main head-pinned extras', () => {
+  it('[AC:I278-3] release into main: later commit unbinds head-pinned security-cleared', () => {
+    const { origin, cwd } = cloneOrigin();
+    git(origin, ['checkout', '--detach', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'release/1.2.0']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, 'docs/note.md', 'after label\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'after label']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['push', 'origin', `${after}:develop`]);
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        '--config',
+        path.join(repoRoot, '.github/gates.yml'),
+        '--repo',
+        cwd,
+      ],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          PROCESS_OPEN_PRS: '[]',
+          CHANGED_FILES: 'src/features/auth/session.ts\n',
+          PR_BODY: 'Part of #278',
+          BASE_REF: 'main',
+          HEAD_REF: 'release/1.2.0',
+          HEAD_SHA: after,
+          PR_LABELS: 'cto-approved,security-cleared',
+          PR_TIMELINE: timeline([
+            ...labeledAt(
+              'cto-approved',
+              'davxdo',
+              before,
+              '2026-01-01T00:00:00Z',
+              '2026-01-01T00:00:01Z',
+            ),
+            {
+              event: 'labeled',
+              created_at: '2026-01-01T00:00:02Z',
+              label: { name: 'security-cleared' },
+              actor: { login: 'davxdo' },
+            },
+            {
+              event: 'committed',
+              sha: after,
+              author: { date: '2026-01-01T00:00:03Z' },
+            },
+          ]),
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('security-cleared');
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('not at current head');
+  });
+
+  it('[AC:I278-3] on main, a workflow-only commit unbinds cto-approved', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, '.github/workflows/extra.yml', 'name: extra\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'workflow only']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        '--config',
+        path.join(repoRoot, '.github/gates.yml'),
+        '--repo',
+        cwd,
+      ],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          PROCESS_OPEN_PRS: '[]',
+          CHANGED_FILES: 'src/sldtp/auth/a.ts\n.github/workflows/extra.yml\n',
+          PR_BODY: PROCESS_BODY,
+          BASE_REF: 'main',
+          HEAD_REF: 'hotfix/session',
+          BASE_SHA: git(cwd, ['rev-parse', 'develop']),
+          HEAD_SHA: after,
+          PR_LABELS: 'cto-approved,security-cleared',
+          PR_TIMELINE: timeline([
+            ...labeledAt(
+              'cto-approved',
+              'davxdo',
+              before,
+              '2026-01-01T00:00:00Z',
+              '2026-01-01T00:00:01Z',
+            ),
+            {
+              event: 'committed',
+              sha: after,
+              author: { date: '2026-01-01T00:00:02Z' },
+            },
+            {
+              event: 'labeled',
+              created_at: '2026-01-01T00:00:03Z',
+              label: { name: 'security-cleared' },
+              actor: { login: 'davxdo' },
+            },
+          ]),
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('cto-approved');
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+  });
+});
+
 describe('workflow', () => {
   it('[AC:I278-5] re-runs on label and body events for develop, main, and release/**', () => {
     const yml = readFileSync(
@@ -1193,6 +1655,7 @@ describe('workflow', () => {
       'unlabeled',
       'edited',
       'reopened',
+      'ready_for_review',
     ]) {
       expect(yml).toContain(event);
     }
@@ -1232,7 +1695,6 @@ describe('workflow', () => {
     expect(yml).not.toContain('npm ');
     expect(yml).not.toContain('actions/setup');
     expect(yml).not.toContain('secrets.');
-    expect(yml).not.toContain('ready_for_review');
     expect(
       existsSync(path.join(repoRoot, '.github/workflows/gates-invalidate.yml')),
     ).toBe(false);
