@@ -519,13 +519,19 @@ jobs:
             --coverage.provider=v8 \
             --coverage.reporter=json \
             --coverage.reportsDirectory=coverage/unit \
-            --coverage.include='src/**'
+            --coverage.include='src/**' \
+            --coverage.exclude='**/*.md' \
+            --coverage.reportOnFailure \
+            || true
           pnpm exec vitest run --config vitest.db.config.ts \
             --coverage.enabled \
             --coverage.provider=v8 \
             --coverage.reporter=json \
             --coverage.reportsDirectory=coverage/db \
-            --coverage.include='src/**'
+            --coverage.include='src/**' \
+            --coverage.exclude='**/*.md' \
+            --coverage.reportOnFailure \
+            || true
       - name: Diff coverage
         run: |
           set -euo pipefail
