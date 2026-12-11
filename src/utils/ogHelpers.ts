@@ -1,14 +1,19 @@
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const OG_FONT_FILES: Readonly<Record<string, string>> = {
-  '400': 'Inter-latin-400.woff2',
-  '500': 'Inter-latin-500.woff2',
-  '600': 'Inter-latin-600.woff2',
-  '700': 'Inter-latin-700.woff2',
+const OG_FONT_URLS: Readonly<Record<string, URL>> = {
+  '400': new URL('../assets/og-fonts/inter-latin-400.woff', import.meta.url),
+  '500': new URL('../assets/og-fonts/inter-latin-500.woff', import.meta.url),
+  '600': new URL('../assets/og-fonts/inter-latin-600.woff', import.meta.url),
+  '700': new URL('../assets/og-fonts/inter-latin-700.woff', import.meta.url),
 };
 
 const ogFontCache = new Map<string, ArrayBuffer>();
+
+const FALLBACK_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 const formatString = (str: string, maxLength: number): string =>
   str?.length > maxLength ? `${str.slice(0, maxLength)}...` : str;
@@ -32,15 +37,14 @@ const formatNumber = (num: string): string => {
 function ogFontWeight(font: string): string {
   const match = /wght@(\d+)/.exec(font);
   const weight = match?.[1];
-  if (weight !== undefined && weight in OG_FONT_FILES) {
+  if (weight !== undefined && weight in OG_FONT_URLS) {
     return weight;
   }
   return '400';
 }
 
 /**
- * Loads a self-hosted Inter woff2 for next/og. The family string still
- * carries a wght so existing callers keep their weight.
+ * Inter latin WOFF for `next/og`. Satori rejects WOFF2 (`wOF2`).
  */
 async function loadOgFont(font: string, _text = ''): Promise<ArrayBuffer> {
   const weight = ogFontWeight(font);
@@ -48,9 +52,11 @@ async function loadOgFont(font: string, _text = ''): Promise<ArrayBuffer> {
   if (cached) {
     return cached;
   }
-  const fileName = OG_FONT_FILES[weight] ?? 'Inter-latin-400.woff2';
-  const filePath = path.join(process.cwd(), 'public/fonts', fileName);
-  const buf = await readFile(filePath);
+  const url = OG_FONT_URLS[weight] ?? OG_FONT_URLS['400'];
+  if (url === undefined) {
+    throw new Error(`Unknown OG font weight ${weight}`);
+  }
+  const buf = await readFile(fileURLToPath(url));
   const data = buf.buffer.slice(
     buf.byteOffset,
     buf.byteOffset + buf.byteLength,
@@ -59,4 +65,49 @@ async function loadOgFont(font: string, _text = ''): Promise<ArrayBuffer> {
   return data;
 }
 
-export { formatNumber, formatString, loadOgFont };
+function ogFallbackImageResponse(): Response {
+  return new Response(FALLBACK_PNG, {
+    status: 200,
+    headers: {
+      'content-type': 'image/png',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+/**
+ * Same 404 for missing, unpublished, and malformed listing ids so the
+ * response cannot fingerprint a draft.
+ */
+function ogMissingListingResponse(): Response {
+  return new Response(null, {
+    status: 404,
+    headers: {
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+/**
+ * Consume `ImageResponse` so a Satori throw cannot 500 after GET returns.
+ */
+async function finalizeOgImageResponse(image: Response): Promise<Response> {
+  try {
+    const body = await image.arrayBuffer();
+    return new Response(body, {
+      status: image.status,
+      headers: image.headers,
+    });
+  } catch {
+    return ogFallbackImageResponse();
+  }
+}
+
+export {
+  finalizeOgImageResponse,
+  formatNumber,
+  formatString,
+  loadOgFont,
+  ogFallbackImageResponse,
+  ogMissingListingResponse,
+};
