@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-import { PUBLIC_API_CACHE_CONTROL } from '@/lib/cache-control';
+import {
+  API_DEFAULT_CACHE_CONTROL,
+  PUBLIC_API_CACHE_CONTROL,
+} from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 import { safeRemoteFetch } from '@/utils/safeRemoteFetch';
 import { safeStringify } from '@/utils/safeStringify';
@@ -31,6 +34,11 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  // Errors must not inherit the allowlist public TTL. A 502 for one `url`
+  // would otherwise sit on the CDN for a day. Function Cache-Control wins
+  // over vercel.json on Vercel. Only 200 below is public.
+  res.setHeader('Cache-Control', API_DEFAULT_CACHE_CONTROL);
+
   if (req.method !== 'GET') {
     res.setHeader('Allow', ['GET']);
     return res.status(405).end();
