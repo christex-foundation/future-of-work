@@ -2,10 +2,11 @@
 // Copyright (c) 2026 Christex Foundation
 // Exit Bar P1, P2, P3, P4, P5, P8, P15. Real bars. A fail on today's
 // develop is expected until the budget work lands.
-import type { CDPSession, Page } from '@playwright/test';
+import type { APIRequestContext, CDPSession, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
+import { percentileNearestRank, serverTimingDurationMs } from '../support/p95';
 
 const KBPS_400 = 50_000;
 const LATENCY_MS = 300;
@@ -18,6 +19,40 @@ const TOTAL_JS_MAX = 500 * 1024;
 const SECOND_NAV_JS_MAX = 20 * 1024;
 const TTFB_MAX_MS = 800;
 const API_MAX_MS = 500;
+const API_SAMPLE_COUNT = 20;
+const API_PATHS = ['/healthz', '/api/server-time', '/api/listings'] as const;
+
+type TimingSource = 'server-timing' | 'client';
+
+interface ApiSample {
+  readonly status: number;
+  readonly ms: number;
+  readonly source: TimingSource;
+}
+
+async function sampleApi(
+  request: APIRequestContext,
+  path: string,
+): Promise<ApiSample> {
+  const started = Date.now();
+  const response = await request.get(path);
+  const clientMs = Date.now() - started;
+  const originMs = serverTimingDurationMs(
+    response.headers()['server-timing'] ?? '',
+  );
+  return {
+    status: response.status(),
+    ms: originMs ?? clientMs,
+    source: originMs === undefined ? 'client' : 'server-timing',
+  };
+}
+
+function p95Label(path: string, p95: number, source: TimingSource): string {
+  if (source === 'server-timing') {
+    return `${path} origin p95 ${p95}ms (Server-Timing)`;
+  }
+  return `${path} p95 ${p95}ms (client RTT included; no Server-Timing header)`;
+}
 
 const BUDGET_PATHS = [
   '/',
@@ -252,10 +287,9 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
     expect(sumBy(js, () => true)).toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
   });
 
-  test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, async ({
-    page,
-    request,
-  }) => {
+  test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, {
+    timeout: 180_000,
+  }, async ({ page, request }) => {
     for (const path of BUDGET_PATHS) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const ttfb = await page.evaluate(() => {
@@ -269,16 +303,46 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
       });
       expect.soft(ttfb, path).toBeLessThanOrEqual(TTFB_MAX_MS);
     }
-    const apiTimes: number[] = [];
-    for (const path of ['/healthz', '/api/server-time', '/api/listings']) {
-      const started = Date.now();
-      await request.get(path);
-      apiTimes.push(Date.now() - started);
+    const healthz503: string[] = [];
+    for (const path of API_PATHS) {
+      const warmup = await sampleApi(request, path);
+      if (path === '/healthz' && warmup.status === 503) {
+        healthz503.push('warm-up');
+      }
+      const samples: ApiSample[] = [];
+      for (let i = 0; i < API_SAMPLE_COUNT; i += 1) {
+        const sample = await sampleApi(request, path);
+        if (path === '/healthz' && sample.status === 503) {
+          healthz503.push(`sample ${i + 1}`);
+        }
+        samples.push(sample);
+      }
+      for (const [index, sample] of samples.entries()) {
+        expect
+          .soft(
+            sample.status,
+            `${path} sample ${index + 1} HTTP ${sample.status}`,
+          )
+          .toBe(200);
+      }
+      const ok = samples.filter((sample) => sample.status === 200);
+      expect.soft(ok.length, `${path} 200 samples`).toBe(API_SAMPLE_COUNT);
+      if (ok.length === API_SAMPLE_COUNT) {
+        const p95 = percentileNearestRank(
+          ok.map((sample) => sample.ms),
+          0.95,
+        );
+        const usedServerTiming = ok.every(
+          (sample) => sample.source === 'server-timing',
+        );
+        expect
+          .soft(
+            p95,
+            p95Label(path, p95, usedServerTiming ? 'server-timing' : 'client'),
+          )
+          .toBeLessThanOrEqual(API_MAX_MS);
+      }
     }
-    apiTimes.sort((a, b) => a - b);
-    const p95Index = Math.max(0, Math.ceil(apiTimes.length * 0.95) - 1);
-    expect(apiTimes[p95Index] ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(
-      API_MAX_MS,
-    );
+    expect(healthz503, 'cold-start 503 from /healthz').toEqual([]);
   });
 });
