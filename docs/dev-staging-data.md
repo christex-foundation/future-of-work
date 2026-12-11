@@ -4,7 +4,7 @@ Use this after migrations on an empty local or staging database. The seed is the
 
 ## What you get
 
-The seed upserts synthetic rows only. Emails use `example.com`. Slugs and usernames start with `qa-`. There are no real people or organisations.
+The seed upserts synthetic rows only. Emails use `example.com` unless a Privy test email env var is set. Slugs and usernames start with `qa-`. There are no real people or organisations.
 
 | Fixture | Key | Journey |
 | --- | --- | --- |
@@ -66,6 +66,18 @@ The seed does not call an auth vendor. Optional env vars fill the User column th
 
 When a var is unset, that user is created unlinked with a synthetic `seed:<key>` subject. Never commit the values. Change the mapping in `prisma/seed.ts` (`AUTH_SUBJECT_FIELD`) if the column name changes.
 
+## Login emails
+
+Optional env vars override the example.com emails on the three linked seed users so `/api/user` matches the Privy test login:
+
+| Env var                     | Seed user          |
+| --------------------------- | ------------------ |
+| `PRIVY_TEST_TALENT_EMAIL`   | `qa-talent-1`      |
+| `PRIVY_TEST_BUSINESS_EMAIL` | `qa-sponsor-alpha` |
+| `PRIVY_TEST_ADMIN_EMAIL`    | `qa-admin`         |
+
+Unset or blank values keep `{key}@example.com`. Set values are trimmed and lower-cased. Never commit the values. Other seed users always keep their example.com emails.
+
 ## Seed staging from Actions
 
 Open the Actions tab and run `.github/workflows/seed-staging.yml`. It does not run on a push, a pull request, or a schedule.
@@ -76,7 +88,7 @@ Set the input `confirm` to `seed-staging`. The job fails on any other value.
 
 The job uses the GitHub Environment `staging`. Set the secret `STAGING_DATABASE_URL_UNPOOLED` to the unpooled staging database URL. Set the variable `STAGING_NEON_ENDPOINT` to a value specific to staging. The full endpoint id is enough. The guard checks the URL authority host and any `host` or `hostname` query values. Each must equal that variable, or start with that variable plus a dot. The URL must have no leading or trailing space.
 
-Optional Environment `staging` secrets, names only: `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, `SEED_ADMIN_SUBJECT`. The seed steps pass them through. An empty or missing secret leaves that user unlinked. The env-matrix marks those three names optional in staging and forbidden in development, preview, and production. Do not set any other `*_SUBJECT` name.
+Optional Environment `staging` secrets, names only: `SEED_TALENT_SUBJECT`, `SEED_SPONSOR_SUBJECT`, `SEED_ADMIN_SUBJECT`, `PRIVY_TEST_TALENT_EMAIL`, `PRIVY_TEST_BUSINESS_EMAIL`, `PRIVY_TEST_ADMIN_EMAIL`. The seed steps pass them through, the same way `tick.yml` reads the email names. An empty or missing `SEED_*_SUBJECT` secret leaves that user unlinked. An empty or missing `PRIVY_TEST_*_EMAIL` secret keeps the `{key}@example.com` fallback. The env-matrix marks those three `SEED_*_SUBJECT` names optional in staging and forbidden in development, preview, and production. Do not set any other `*_SUBJECT` name.
 
 Checkout, then the guard, then `jdx/mise-action` and `pnpm install`, then seed and counts. The guard runs on the runner's preinstalled Node with Node built-ins only. Install uses `postgresql://placeholder@localhost:5432/placeholder` for `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. Only the guard, seed, and count steps receive the staging secrets. The seed steps also receive `STAGING_NEON_ENDPOINT` and unset `PRODUCTION_DATABASE_URL`, so `assertSeedAllowed` uses the same staging marker as the guard script.
 

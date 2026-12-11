@@ -58,6 +58,9 @@ jobs:
           SEED_TALENT_SUBJECT: ${{ secrets.SEED_TALENT_SUBJECT }}
           SEED_SPONSOR_SUBJECT: ${{ secrets.SEED_SPONSOR_SUBJECT }}
           SEED_ADMIN_SUBJECT: ${{ secrets.SEED_ADMIN_SUBJECT }}
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
         run: |
           unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed
@@ -76,6 +79,9 @@ jobs:
           SEED_TALENT_SUBJECT: ${{ secrets.SEED_TALENT_SUBJECT }}
           SEED_SPONSOR_SUBJECT: ${{ secrets.SEED_SPONSOR_SUBJECT }}
           SEED_ADMIN_SUBJECT: ${{ secrets.SEED_ADMIN_SUBJECT }}
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
         run: |
           unset PRODUCTION_DATABASE_URL
           SEED_ALLOW=staging pnpm db:seed

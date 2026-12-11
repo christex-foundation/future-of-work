@@ -84,6 +84,9 @@ describe('synthetic QA seed', () => {
     delete process.env.SEED_TALENT_SUBJECT;
     delete process.env.SEED_SPONSOR_SUBJECT;
     delete process.env.SEED_ADMIN_SUBJECT;
+    delete process.env.PRIVY_TEST_TALENT_EMAIL;
+    delete process.env.PRIVY_TEST_BUSINESS_EMAIL;
+    delete process.env.PRIVY_TEST_ADMIN_EMAIL;
 
     const first = await runSeed(prisma);
     expect(first).toEqual({
@@ -178,6 +181,37 @@ describe('synthetic QA seed', () => {
       where: { email: 'qa-talent-1@example.com' },
     });
     expect(linkedTalent[AUTH_SUBJECT_FIELD]).toBe('did:privy:test-0000');
+    expect(await prisma.user.count()).toBe(7);
+
+    process.env.PRIVY_TEST_TALENT_EMAIL = 'QA-Talent-1-Privy@Example.COM';
+    process.env.PRIVY_TEST_BUSINESS_EMAIL =
+      'qa-sponsor-alpha-privy@example.com';
+    process.env.PRIVY_TEST_ADMIN_EMAIL = 'qa-admin-privy@example.com';
+    const emailed = await runSeed(prisma);
+    expect(emailed).toEqual(first);
+    const emailedTalent = await prisma.user.findUniqueOrThrow({
+      where: { email: 'qa-talent-1-privy@example.com' },
+    });
+    expect(emailedTalent.id).toBe(linkedTalent.id);
+    expect(
+      await prisma.user.findUnique({
+        where: { email: 'qa-talent-1@example.com' },
+      }),
+    ).toBeNull();
+    expect(
+      (
+        await prisma.user.findUniqueOrThrow({
+          where: { email: 'qa-sponsor-alpha-privy@example.com' },
+        })
+      ).username,
+    ).toBe('qa-sponsor-alpha');
+    expect(
+      (
+        await prisma.user.findUniqueOrThrow({
+          where: { email: 'qa-admin-privy@example.com' },
+        })
+      ).role,
+    ).toBe('GOD');
     expect(await prisma.user.count()).toBe(7);
   });
 });

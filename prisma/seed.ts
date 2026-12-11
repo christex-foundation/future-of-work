@@ -111,6 +111,21 @@ export function authSubjectWrite(
   return { [AUTH_SUBJECT_FIELD]: authSubjectFor(envValue, unlinkedKey) };
 }
 
+/**
+ * Map an optional Privy test email onto a seed user.
+ * Unset or blank values write `{fallbackKey}@example.com`.
+ */
+export function seedEmailFor(
+  envValue: string | undefined,
+  fallbackKey: string,
+): string {
+  const trimmed = envValue?.trim();
+  if (trimmed !== undefined && trimmed.length > 0) {
+    return lower(trimmed);
+  }
+  return lower(`${fallbackKey}@example.com`);
+}
+
 function canonicalHost(host: string): string {
   return host.replace(/-pooler(?=\.|$)/i, '').toLowerCase();
 }
@@ -176,6 +191,14 @@ function logSubjectLink(envName: string, envValue: string | undefined): void {
   console.log(`${envName} is unset; creating the matching seed user unlinked`);
 }
 
+function logEmailOverride(envName: string, envValue: string | undefined): void {
+  if (envValue?.trim()) {
+    console.log(`${envName} is set; using it for the matching seed user email`);
+    return;
+  }
+  console.log(`${envName} is unset; using the example.com fallback email`);
+}
+
 const upsert = async (
   delegate: { upsert: (args: any) => Promise<unknown> },
   id: string,
@@ -237,9 +260,15 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
   const talentSubject = process.env.SEED_TALENT_SUBJECT;
   const sponsorSubject = process.env.SEED_SPONSOR_SUBJECT;
   const adminSubject = process.env.SEED_ADMIN_SUBJECT;
+  const talentEmail = process.env.PRIVY_TEST_TALENT_EMAIL;
+  const businessEmail = process.env.PRIVY_TEST_BUSINESS_EMAIL;
+  const adminEmail = process.env.PRIVY_TEST_ADMIN_EMAIL;
   logSubjectLink('SEED_TALENT_SUBJECT', talentSubject);
   logSubjectLink('SEED_SPONSOR_SUBJECT', sponsorSubject);
   logSubjectLink('SEED_ADMIN_SUBJECT', adminSubject);
+  logEmailOverride('PRIVY_TEST_TALENT_EMAIL', talentEmail);
+  logEmailOverride('PRIVY_TEST_BUSINESS_EMAIL', businessEmail);
+  logEmailOverride('PRIVY_TEST_ADMIN_EMAIL', adminEmail);
 
   await prisma.tokenMetadata.upsert({
     where: { tokenSymbol: 'USDC' },
@@ -295,33 +324,81 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     lastName: string,
     role: string,
     subject: string | undefined,
+    emailEnv: string | undefined,
     sponsorId: string | null,
     isTalentFilled: boolean,
   ];
   const users: readonly UserRow[] = [
-    [ID.admin, 'qa-admin', 'Admin', 'GOD', adminSubject, ID.sA, true],
+    [
+      ID.admin,
+      'qa-admin',
+      'Admin',
+      'GOD',
+      adminSubject,
+      adminEmail,
+      ID.sA,
+      true,
+    ],
     [
       ID.mA,
       'qa-sponsor-alpha',
       'SponsorAlpha',
       'USER',
       sponsorSubject,
+      businessEmail,
       ID.sA,
       false,
     ],
-    [ID.mB, 'qa-sponsor-beta', 'SponsorBeta', 'USER', undefined, ID.sB, false],
+    [
+      ID.mB,
+      'qa-sponsor-beta',
+      'SponsorBeta',
+      'USER',
+      undefined,
+      undefined,
+      ID.sB,
+      false,
+    ],
     [
       ID.mC,
       'qa-sponsor-pending',
       'SponsorPending',
       'USER',
       undefined,
+      undefined,
       ID.sC,
       false,
     ],
-    [ID.t1, 'qa-talent-1', 'TalentOne', 'USER', talentSubject, null, true],
-    [ID.t2, 'qa-talent-2', 'TalentTwo', 'USER', undefined, null, true],
-    [ID.t3, 'qa-talent-3', 'TalentThree', 'USER', undefined, null, true],
+    [
+      ID.t1,
+      'qa-talent-1',
+      'TalentOne',
+      'USER',
+      talentSubject,
+      talentEmail,
+      null,
+      true,
+    ],
+    [
+      ID.t2,
+      'qa-talent-2',
+      'TalentTwo',
+      'USER',
+      undefined,
+      undefined,
+      null,
+      true,
+    ],
+    [
+      ID.t3,
+      'qa-talent-3',
+      'TalentThree',
+      'USER',
+      undefined,
+      undefined,
+      null,
+      true,
+    ],
   ];
   for (const [
     id,
@@ -329,11 +406,12 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     lastName,
     role,
     subject,
+    emailEnv,
     sponsorId,
     isTalentFilled,
   ] of users) {
     await upsert(prisma.user, id, {
-      email: lower(`${key}@example.com`),
+      email: seedEmailFor(emailEnv, key),
       username: lower(key),
       firstName: 'QA',
       lastName,
