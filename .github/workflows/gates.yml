@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+#
+# pull_request_target: never run or check out head code here.
+name: gates
+
+permissions:
+  pull-requests: read
+  contents: read
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - synchronize
+      - labeled
+      - unlabeled
+      - edited
+      - reopened
+    branches:
+      - develop
+      - main
+      - 'release/**'
+
+concurrency:
+  group: gates-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    name: gates / evaluate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Evaluate gates
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BASE_SHA:scripts/ci/pr-gates.mjs" || \
+             ! git cat-file -e "$BASE_SHA:.github/gates.yml"; then
+            echo "gates not yet on base" >&2
+            exit 1
+          fi
+          git show "$BASE_SHA:scripts/ci/pr-gates.mjs" > "$RUNNER_TEMP/pr-gates.mjs"
+          git show "$BASE_SHA:.github/gates.yml" > "$RUNNER_TEMP/gates.yml"
+          git fetch --no-tags origin "pull/${PR_NUMBER}/head"
+          git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" \
+            | node "$RUNNER_TEMP/pr-gates.mjs" --config "$RUNNER_TEMP/gates.yml"
