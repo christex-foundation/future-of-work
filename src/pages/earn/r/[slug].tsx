@@ -9,6 +9,7 @@ import { ExternalImage } from '@/components/ui/cloudinary-image';
 import { api } from '@/lib/api';
 import { prisma } from '@/prisma';
 import { lower } from '@/utils/normalize';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
 import { getPrivyToken } from '@/features/auth/utils/getPrivyToken';
@@ -193,7 +194,9 @@ export default function ReferralLandingPage({
                 <EarnAvatar
                   className="size-20"
                   id={data?.inviter?.id}
-                  avatar={data?.inviter?.photo ?? undefined}
+                  {...omitUndefined({
+                    avatar: data?.inviter?.photo ?? undefined,
+                  })}
                 />
               </div>
 

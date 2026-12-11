@@ -2,6 +2,7 @@ import type { GetServerSideProps } from 'next';
 
 import { ListingPageLayout } from '@/layouts/Listing';
 import { api } from '@/lib/api';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import { DescriptionUI } from '@/features/listings/components/ListingPage/DescriptionUI';
@@ -21,7 +22,7 @@ function BountyDetails({ bounty }: BountyDetailsProps) {
         </div>
       )}
       <DescriptionUI
-        description={bounty?.description}
+        {...omitUndefined({ description: bounty?.description })}
         isPro={bounty?.isPro ?? false}
         type={bounty?.type ?? 'bounty'}
         sponsorId={bounty?.sponsorId ?? ''}

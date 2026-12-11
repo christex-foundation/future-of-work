@@ -23,6 +23,7 @@ import {
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 import {
   generateBreadcrumbListSchema,
   generatePersonSchema,
@@ -461,20 +462,22 @@ function TalentProfile({
 
   // Generate JSON-LD schemas for public profiles only
   const personSchema = isPublicProfile
-    ? generatePersonSchema({
-        firstName: talent?.firstName,
-        lastName: talent?.lastName,
-        username: talent?.username,
-        photo: talent?.photo,
-        workPreference: workPreferenceText,
-        currentEmployer: talent?.currentEmployer,
-        location: talent?.location,
-        skills: talent?.skills,
-        twitter: talent?.twitter,
-        linkedin: talent?.linkedin,
-        github: talent?.github,
-        website: talent?.website,
-      })
+    ? generatePersonSchema(
+        omitUndefined({
+          firstName: talent?.firstName,
+          lastName: talent?.lastName,
+          username: talent?.username,
+          photo: talent?.photo,
+          workPreference: workPreferenceText,
+          currentEmployer: talent?.currentEmployer,
+          location: talent?.location,
+          skills: talent?.skills,
+          twitter: talent?.twitter,
+          linkedin: talent?.linkedin,
+          github: talent?.github,
+          website: talent?.website,
+        }),
+      )
     : null;
 
   const breadcrumbSchema = isPublicProfile
@@ -586,7 +589,7 @@ function TalentProfile({
                   <EarnAvatar
                     className="size-full rounded-[17px]"
                     id={talent?.id}
-                    avatar={talent?.photo}
+                    {...omitUndefined({ avatar: talent?.photo })}
                     imgLoading="eager"
                     imgFetchPriority="high"
                   />
@@ -850,7 +853,11 @@ function TalentProfile({
                     </div>
                     <div className="flex items-center gap-5 px-5 py-4">
                       {socialLinks.map(({ Icon, link }, i) => (
-                        <Icon link={link} className="h-5 w-5" key={i} />
+                        <Icon
+                          {...omitUndefined({ link })}
+                          className="h-5 w-5"
+                          key={i}
+                        />
                       ))}
                     </div>
                   </div>
