@@ -15,6 +15,7 @@ import {
   diffEnvMatrix,
   envRowsForSlot,
   evaluateBurst,
+  evaluateCacheSample,
   evaluateEnvExample,
   evaluateForgedBurst,
   evaluateHeaders,
@@ -22,6 +23,8 @@ import {
   evaluateScan,
   evaluateSmoke,
   exitCodeFor,
+  extractNextStaticPath,
+  extractOgImageHref,
   formatCheckReport,
   formatEnvMatrix,
   inventoryNames,
@@ -31,6 +34,7 @@ import {
   parseNameList,
   parseStagingOrigin,
   redactText,
+  vercelCacheControl,
 } from '../../scripts/staging-checks.mjs';
 
 const repoRoot = path.resolve(
@@ -103,6 +107,63 @@ const sample = (
   headers: new Headers(headers),
   text,
 });
+
+const CACHE_HOME_HTML =
+  '<meta property="og:image" content="/og.png" /><script src="/_next/static/chunks/main.js"></script>';
+
+const serveCacheClasses = (
+  htmlCache: string,
+  onRequest:
+    | ((req: {
+        readonly method: string;
+        readonly url: string;
+        readonly encoding: string;
+      }) => void)
+    | undefined = undefined,
+) =>
+  createServer((req, res) => {
+    const url = req.url ?? '/';
+    onRequest?.({
+      method: req.method ?? '',
+      url,
+      encoding: requestHeader(req.headers['accept-encoding']) ?? '',
+    });
+    res.setHeader('x-robots-tag', 'noindex');
+    if (req.method === 'HEAD') {
+      res.setHeader('content-encoding', 'gzip');
+    }
+    if (url === '/' || url === '') {
+      res.setHeader('cache-control', htmlCache);
+      res.end(req.method === 'HEAD' ? '' : CACHE_HOME_HTML);
+      return;
+    }
+    if (url.startsWith('/_next/static/')) {
+      res.setHeader('cache-control', 'public, max-age=31536000, immutable');
+    } else if (url === '/api/user') {
+      res.statusCode = 401;
+      res.setHeader('cache-control', 'private, no-store');
+    } else if (url === '/healthz') {
+      res.setHeader('cache-control', 'no-store');
+    } else if (url === '/og.png') {
+      res.setHeader('cache-control', 'public, max-age=2592000');
+    }
+    res.end();
+  });
+
+const listen = async (
+  server: ReturnType<typeof createServer>,
+): Promise<string> => {
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const addr = server.address() as AddressInfo;
+  return `http://127.0.0.1:${addr.port}`;
+};
+
+const closeServer = (server: ReturnType<typeof createServer>): Promise<void> =>
+  new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
 
 describe('redactText', () => {
   it('strips database URLs and userinfo', () => {
@@ -551,6 +612,62 @@ describe('evaluateForgedBurst', () => {
   });
 });
 
+describe('cache class', () => {
+  const vercel = JSON.parse(
+    readFileSync(path.join(repoRoot, 'vercel.json'), 'utf8'),
+  ) as unknown;
+  const spec = (
+    tokens: readonly string[],
+    longLived: boolean,
+    encoding: boolean,
+  ) => ({ tokens, longLived, encoding, ok: 'ok' });
+
+  it('[AC:P12] uses vercel.json needles and rejects public API or a short-lived image', () => {
+    expect(vercelCacheControl(vercel, '/api/:path*')).toBe('private, no-store');
+    expect(vercelCacheControl(vercel, '/_next/static/:path*')).toContain(
+      'immutable',
+    );
+    expect(vercelCacheControl(vercel, '/')).toContain('s-maxage=60');
+    expect(vercelCacheControl(vercel, '/healthz')).toBe('no-store');
+    expect(extractNextStaticPath(CACHE_HOME_HTML)).toBe(
+      '/_next/static/chunks/main.js',
+    );
+    expect(extractOgImageHref(CACHE_HOME_HTML)).toBe('/og.png');
+    expect(
+      evaluateCacheSample(
+        'cache-personal',
+        sample(
+          401,
+          { 'cache-control': 'private, no-store', 'content-encoding': 'br' },
+          '',
+        ),
+        spec(['private', 'no-store'], false, true),
+      ).status,
+    ).toBe('pass');
+    expect(
+      evaluateCacheSample(
+        'cache-personal',
+        sample(200, { 'cache-control': 'public, s-maxage=60' }, ''),
+        spec(['private', 'no-store'], false, false),
+      ).detail,
+    ).toContain('public');
+    expect(
+      evaluateCacheSample(
+        'cache-image',
+        sample(200, { 'cache-control': 'public, max-age=60' }, ''),
+        spec([], true, false),
+      ).status,
+    ).toBe('fail');
+    expect(
+      evaluateCacheSample(
+        'cache-html',
+        sample(200, { 'cache-control': 's-maxage=60' }, ''),
+        spec(['s-maxage=60'], false, true),
+      ).detail,
+    ).toBe('encoding unset');
+  });
+});
+
 describe('evaluateScan', () => {
   it('fails an unseeded database without printing row values', () => {
     const result = evaluateScan([
@@ -623,9 +740,11 @@ describe('formatCheckReport', () => {
 
 describe('staging-checks cli', () => {
   it('skips live checks when STAGING_BASE_URL is unset', () => {
-    const result = runCli(['smoke'], { STAGING_BASE_URL: '' });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('skip staging STAGING_BASE_URL unset');
+    for (const command of ['smoke', 'cache'] as const) {
+      const result = runCli([command], { STAGING_BASE_URL: '' });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('skip staging STAGING_BASE_URL unset');
+    }
   });
 
   it('skips the scan when DATABASE_URL is unset', () => {
@@ -987,6 +1106,59 @@ describe('staging-checks cli', () => {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
       });
+    }
+  });
+
+  it('[AC:P12] HEAD-probes each cache class with Accept-Encoding br, gzip', async () => {
+    const seen: Array<{
+      readonly method: string;
+      readonly url: string;
+      readonly encoding: string;
+    }> = [];
+    const server = serveCacheClasses(
+      'public, s-maxage=60, stale-while-revalidate=600',
+      (req) => {
+        seen.push(req);
+      },
+    );
+    const origin = await listen(server);
+    try {
+      const result = await runCliAsync(['cache'], { STAGING_BASE_URL: origin });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toMatch(
+        /pass cache-static[\s\S]*pass cache-html[\s\S]*pass cache-personal[\s\S]*pass cache-healthz[\s\S]*pass cache-image/,
+      );
+      expect(result.stdout).not.toMatch(/https?:\/\//);
+      const heads = seen.filter((row) => row.method === 'HEAD');
+      expect(heads.map((row) => row.url).sort()).toEqual(
+        [
+          '/',
+          '/_next/static/chunks/main.js',
+          '/api/user',
+          '/healthz',
+          '/og.png',
+        ].sort(),
+      );
+      expect(
+        heads.every(
+          (row) => row.encoding.includes('br') && row.encoding.includes('gzip'),
+        ),
+      ).toBe(true);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it('[AC:P12] fails when public HTML is missing the vercel.json s-maxage needle', async () => {
+    const server = serveCacheClasses('public, max-age=0');
+    const origin = await listen(server);
+    try {
+      const result = await runCliAsync(['cache'], { STAGING_BASE_URL: origin });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('fail cache-html');
+      expect(result.stdout).not.toMatch(/https?:\/\//);
+    } finally {
+      await closeServer(server);
     }
   });
 
