@@ -291,6 +291,18 @@
       "notes": ["no session guard"]
     },
     {
+      "path": "/api/email/captured",
+      "file": "src/pages/api/email/captured.ts",
+      "router": "pages",
+      "kind": "api",
+      "methods": ["GET"],
+      "auth": "public",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["shared secret header, not a user session", "no session guard"]
+    },
+    {
       "path": "/api/email/manual/support",
       "file": "src/pages/api/email/manual/support.ts",
       "router": "pages",
