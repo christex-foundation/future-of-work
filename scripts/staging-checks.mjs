@@ -264,6 +264,12 @@ export function evaluateEnvExample(exampleText) {
 
 export const SMOKE_PATHS = ['/healthz', '/', '/robots.txt'];
 export const HEADER_PATHS = ['/', '/healthz', '/assets/banner/banner.avif'];
+const LISTING_PATH = '/earn/listing/qa-open-bounty';
+const LISTING_TITLE = 'QA open bounty';
+const SIGNIN_PATH = '/earn/signin';
+const SESSION_PATH = '/api/user';
+const CAPTURED_PATH = '/api/email/captured';
+const CAPTURED_TO = 'qa-talent-1@example.com';
 
 const jsonStatus = (text) => {
   try {
@@ -307,6 +313,81 @@ export function evaluateSmoke(samples) {
         ? pass('robots', 'disallow-all')
         : fail('robots', `status ${echoStatus(robots.status)}`),
   ];
+}
+
+export function extractHomeImageHref(html) {
+  const og = extractOgImageHref(html);
+  if (og) return og;
+  const match =
+    /https:\/\/res\.cloudinary\.com\/[^"'\\\s]+|\/_next\/image[^"'\\\s]*/.exec(
+      html,
+    );
+  return match ? match[0] : undefined;
+}
+
+export function evaluateListing(sample) {
+  if (!sample) return fail('listing', 'missing sample');
+  if (sample.status !== 200) {
+    return fail('listing', `status ${echoStatus(sample.status)}`);
+  }
+  if (!sample.text.includes(LISTING_TITLE)) {
+    return fail('listing', 'missing title');
+  }
+  return pass('listing', '200');
+}
+
+export function evaluateImage(sample) {
+  if (!sample) return fail('image', 'missing sample');
+  if (sample.status !== 200) {
+    return fail('image', `status ${echoStatus(sample.status)}`);
+  }
+  const type = clampRemoteText(header(sample.headers, 'content-type'))
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (!type.startsWith('image/')) return fail('image', type || 'unset');
+  return pass('image', 'image/*');
+}
+
+export function evaluateSignin(sample) {
+  if (!sample) return fail('signin', 'missing sample');
+  if (sample.status !== 200) {
+    return fail('signin', `status ${echoStatus(sample.status)}`);
+  }
+  const html = sample.text.toLowerCase();
+  if (
+    !html.includes('privy') &&
+    !html.includes('login-lazy') &&
+    !html.includes('_next')
+  ) {
+    return fail('signin', 'missing privy');
+  }
+  return pass('signin', '200');
+}
+
+export function evaluateSession(sample) {
+  if (!sample) return fail('session', 'missing sample');
+  if (sample.status !== 401) {
+    return fail('session', `status ${echoStatus(sample.status)}`);
+  }
+  return pass('session', '401');
+}
+
+export function evaluateCapturedMail(sample) {
+  if (!sample) return fail('email', 'missing sample');
+  if (sample.status === 404) return skip('email', 'route-missing');
+  if (sample.status !== 200) {
+    return fail('email', `status ${echoStatus(sample.status)}`);
+  }
+  try {
+    const body = JSON.parse(sample.text);
+    if (!body || !Array.isArray(body.messages)) {
+      return fail('email', 'unreadable');
+    }
+    return pass('email', `messages ${body.messages.length}`);
+  } catch {
+    return fail('email', 'unreadable');
+  }
 }
 
 const SECURITY = [
@@ -603,6 +684,9 @@ const FETCH_STEPS = {
   '/': 'home',
   '/robots.txt': 'robots',
   '/assets/banner/banner.avif': 'static-cache',
+  [LISTING_PATH]: 'listing',
+  [SIGNIN_PATH]: 'signin',
+  [SESSION_PATH]: 'session',
 };
 
 const stepForPath = (requestPath) => FETCH_STEPS[requestPath] ?? 'fetch';
@@ -699,6 +783,53 @@ const runHttp = (paths, evaluate) => async () => {
   return 'status' in samples
     ? [samples]
     : [...evaluate({ ...samples, '/': gated.home })];
+};
+
+const probeImage = async (get, html) => {
+  const href = extractHomeImageHref(html);
+  if (!href) return fail('image', 'missing image');
+  try {
+    return evaluateImage(await get(href));
+  } catch {
+    return fail('image', 'fetch-failed');
+  }
+};
+
+const probeEmail = async (get) => {
+  const secret = process.env.MAIL_CAPTURE_SECRET;
+  if (typeof secret !== 'string' || secret.trim().length === 0) {
+    return skip('email', 'MAIL_CAPTURE_SECRET unset');
+  }
+  try {
+    return evaluateCapturedMail(
+      await get(`${CAPTURED_PATH}?to=${encodeURIComponent(CAPTURED_TO)}`, {
+        headers: { 'x-mail-capture-secret': secret.trim() },
+      }),
+    );
+  } catch {
+    return fail('email', 'fetch-failed');
+  }
+};
+
+const runSmoke = async () => {
+  const get = stagingGet();
+  if (typeof get !== 'function') return [get];
+  const gated = await readHome(get);
+  if (!gated.home) return [gated.result];
+  const samples = await collect(
+    ['/healthz', '/robots.txt', LISTING_PATH, SIGNIN_PATH, SESSION_PATH],
+    get,
+  );
+  if ('status' in samples) return [samples];
+  const merged = { ...samples, '/': gated.home };
+  return [
+    ...evaluateSmoke(merged),
+    evaluateListing(merged[LISTING_PATH]),
+    await probeImage(get, gated.home.text),
+    evaluateSignin(merged[SIGNIN_PATH]),
+    evaluateSession(merged[SESSION_PATH]),
+    await probeEmail(get),
+  ];
 };
 
 const forgedClientHeaders = (index) => ({
@@ -847,7 +978,7 @@ const runScan = async () => {
 
 const COMMANDS = {
   'env-matrix': runEnvMatrix,
-  smoke: runHttp(SMOKE_PATHS, evaluateSmoke),
+  smoke: runSmoke,
   headers: runHttp(HEADER_PATHS, evaluateHeaders),
   'rate-limit': runRateLimit,
   cache: runCache,
