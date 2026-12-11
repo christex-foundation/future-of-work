@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  consumePendingLogin,
   decideAuthMount,
   hasReturningSession,
   setPrivyClientFlags,
@@ -34,7 +35,7 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearPendingLogin = useCallback((): boolean => {
-    if (!pendingLoginRef.current) {
+    if (!consumePendingLogin(pendingLoginRef.current)) {
       return false;
     }
     pendingLoginRef.current = false;

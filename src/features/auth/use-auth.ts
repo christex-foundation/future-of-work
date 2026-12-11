@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Christex Foundation
 import { createContext, useContext, useEffect } from 'react';
 
+import { shouldRestorePendingLogin } from './auth-facade';
+
 export type AuthFacadeSession = {
   readonly authenticated: boolean;
   readonly ready: boolean;
@@ -43,7 +45,7 @@ export function useRestorePendingLogin(onOpen: () => void): void {
   const { pendingLogin, mounted, clearPendingLogin } = useAuth();
 
   useEffect(() => {
-    if (!mounted || !pendingLogin) {
+    if (!shouldRestorePendingLogin({ pendingLogin, mounted })) {
       return;
     }
     if (clearPendingLogin()) {
