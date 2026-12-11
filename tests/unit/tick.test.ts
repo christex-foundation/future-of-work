@@ -18,9 +18,11 @@ import {
   mergeResults,
   parseCheckboxes,
   parseJunit,
+  parseTickShas,
   planIssues,
   reopenComment,
   shouldRunTick,
+  shouldSkipStaleTick,
 } from '../../scripts/tick';
 
 const repoRoot = path.resolve(
@@ -433,5 +435,116 @@ describe('parseCheckboxes', () => {
         children: ['P1', 'P2'],
       },
     ]);
+  });
+});
+
+describe('stale tick runs', () => {
+  const OLD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const NEW = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  const HEAD = 'cccccccccccccccccccccccccccccccccccccccc';
+  const chain = [OLD, NEW, HEAD];
+  const isAncestor = (commit: string, of: string): boolean => {
+    const a = chain.indexOf(commit);
+    const b = chain.indexOf(of);
+    return a !== -1 && b !== -1 && a <= b;
+  };
+
+  const countingStore = (): IssueStore & { readonly writes: unknown[] } => {
+    const writes: unknown[] = [];
+    return {
+      writes,
+      listFowBoardIssues: async () => [],
+      updateIssue: async (patch) => {
+        writes.push(patch);
+      },
+      createComment: async (number, body) => {
+        writes.push({ number, body });
+      },
+    };
+  };
+
+  it('a late older run makes no writes', async () => {
+    const decision = shouldSkipStaleTick({
+      tickSha: OLD,
+      developHead: HEAD,
+      recordedShas: [NEW],
+      isAncestor,
+    });
+    expect(decision).toEqual({
+      skip: true,
+      reason: 'newer-sha-already-ticked',
+    });
+    const store = countingStore();
+    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const plans = decision.skip
+      ? []
+      : planIssues([issue(1, '- [ ] G5 go')], statuses, OLD);
+    const applied = await applyPlans(store, plans);
+    expect(applied.edits).toBe(0);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('the newest run writes and records its sha', async () => {
+    const decision = shouldSkipStaleTick({
+      tickSha: NEW,
+      developHead: HEAD,
+      recordedShas: [OLD],
+      isAncestor,
+    });
+    expect(decision.skip).toBe(false);
+    const store = countingStore();
+    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const plans = planIssues(
+      [issue(1, `- [ ] G5 go\n\n<!-- tick-sha:${OLD} -->\n`)],
+      statuses,
+      NEW,
+    );
+    const applied = await applyPlans(store, plans);
+    expect(applied.edits).toBe(1);
+    expect(store.writes).toHaveLength(1);
+    const body = (store.writes[0] as { readonly body: string }).body;
+    expect(body).toContain('- [x] G5');
+    expect(body).toContain(`<!-- tick-sha:${NEW} -->`);
+    expect(body).not.toContain(`<!-- tick-sha:${OLD} -->`);
+  });
+
+  it('the same sha run twice is idempotent', async () => {
+    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const first = planIssues([issue(1, '- [ ] G5 go')], statuses, NEW);
+    const stamped = first[0]?.nextBody ?? '';
+    expect(stamped).toContain(`<!-- tick-sha:${NEW} -->`);
+    const store = countingStore();
+    await applyPlans(store, first);
+    expect(store.writes).toHaveLength(1);
+
+    const again = shouldSkipStaleTick({
+      tickSha: NEW,
+      developHead: HEAD,
+      recordedShas: parseTickShas(stamped),
+      isAncestor,
+    });
+    expect(again.skip).toBe(false);
+    const second = planIssues(
+      [issue(1, stamped, { state: 'closed' })],
+      statuses,
+      NEW,
+    )[0];
+    expect(second?.bodyChanged).toBe(false);
+    expect(second?.stateChanged).toBe(false);
+    const store2 = countingStore();
+    const applied = await applyPlans(store2, second ? [second] : []);
+    expect(applied.edits).toBe(0);
+    expect(store2.writes).toEqual([]);
+  });
+
+  it('skips when the tick sha is not an ancestor of current develop', () => {
+    expect(
+      shouldSkipStaleTick({
+        tickSha: NEW,
+        developHead: OLD,
+        recordedShas: [],
+        isAncestor,
+      }),
+    ).toEqual({ skip: true, reason: 'tick-sha-not-on-develop' });
   });
 });

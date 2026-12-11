@@ -18,6 +18,7 @@ const ATTR_RE = /([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g;
 const OTHER_PROJECT_RE = /dthp|mitchel/i;
 const DEVELOP_REFS = new Set(['develop', 'refs/heads/develop']);
 const HEX_SHA_RE = /^[0-9a-f]{7,40}$/i;
+const TICK_SHA_MARKER_RE = /<!-- tick-sha:([0-9a-f]{7,40}) -->/gi;
 
 export type IdStatus = 'pass' | 'fail' | 'untested';
 
@@ -68,6 +69,10 @@ export type GateResult = {
   readonly run: boolean;
   readonly reason: string;
 };
+
+export type StaleTickDecision =
+  | { readonly skip: false }
+  | { readonly skip: true; readonly reason: string };
 
 export type IssueStore = {
   listFowBoardIssues: () => Promise<readonly IssueSnapshot[]>;
@@ -253,9 +258,83 @@ export const shouldRunTick = (input: GateInput): GateResult => {
 export const isTickableIssue = (issue: IssueSnapshot): boolean =>
   !issue.isPullRequest && issue.labels.includes(FOW_BOARD_LABEL);
 
+export const tickShaMarker = (sha: string): string =>
+  `<!-- tick-sha:${sha.toLowerCase()} -->`;
+
+export const parseTickShas = (body: string): readonly string[] => {
+  const shas: string[] = [];
+  TICK_SHA_MARKER_RE.lastIndex = 0;
+  let match = TICK_SHA_MARKER_RE.exec(body);
+  while (match) {
+    const sha = match[1];
+    if (sha) shas.push(sha.toLowerCase());
+    match = TICK_SHA_MARKER_RE.exec(body);
+  }
+  return shas;
+};
+
+export const applyTickShaMarker = (body: string, sha: string): string => {
+  const marker = tickShaMarker(sha);
+  if (/<!-- tick-sha:([0-9a-f]{7,40}) -->/i.test(body)) {
+    return body.replace(/<!-- tick-sha:([0-9a-f]{7,40}) -->/gi, marker);
+  }
+  const trimmed = body.replace(/(?:\r?\n)+$/u, '');
+  if (trimmed.length === 0) return `${marker}\n`;
+  return `${trimmed}\n\n${marker}\n`;
+};
+
+export const shouldSkipStaleTick = (input: {
+  readonly tickSha: string;
+  readonly developHead: string;
+  readonly recordedShas: readonly string[];
+  readonly isAncestor: (commit: string, of: string) => boolean;
+}): StaleTickDecision => {
+  if (!HEX_SHA_RE.test(input.tickSha) || !HEX_SHA_RE.test(input.developHead)) {
+    return { skip: true, reason: 'bad-sha' };
+  }
+  if (!input.isAncestor(input.tickSha, input.developHead)) {
+    return { skip: true, reason: 'tick-sha-not-on-develop' };
+  }
+  for (const recorded of input.recordedShas) {
+    if (!HEX_SHA_RE.test(recorded)) continue;
+    if (recorded.toLowerCase() === input.tickSha.toLowerCase()) continue;
+    if (input.isAncestor(input.tickSha, recorded)) {
+      return { skip: true, reason: 'newer-sha-already-ticked' };
+    }
+  }
+  return { skip: false };
+};
+
+const fetchDevelopHead = (): string => {
+  const fetched = spawnSync(
+    'git',
+    [
+      'fetch',
+      '--no-tags',
+      'origin',
+      '+refs/heads/develop:refs/remotes/origin/develop',
+    ],
+    { encoding: 'utf8' },
+  );
+  if (fetched.status !== 0) {
+    throw new Error('failed to fetch origin/develop');
+  }
+  const parsed = spawnSync(
+    'git',
+    ['rev-parse', '--verify', 'refs/remotes/origin/develop'],
+    { encoding: 'utf8' },
+  );
+  const head = parsed.stdout.trim();
+  if (parsed.status !== 0 || !HEX_SHA_RE.test(head)) {
+    throw new Error('DEVELOP_HEAD is empty');
+  }
+  return head;
+};
+
 export const planIssues = (
   issues: readonly IssueSnapshot[],
   statuses: ReadonlyMap<string, IdStatus>,
+  tickSha = '',
 ): readonly IssuePlan[] => {
   const board = issues.filter(isTickableIssue);
   const allIds = new Set<string>();
@@ -295,7 +374,10 @@ export const planIssues = (
 
   return board.map((issue) => {
     const boxes = parseCheckboxes(issue.body);
-    const nextBody = applyMarks(issue.body, desired);
+    const marked = applyMarks(issue.body, desired);
+    const nextBody = HEX_SHA_RE.test(tickSha)
+      ? applyTickShaMarker(marked, tickSha)
+      : marked;
     const nextChecked = new Map(
       parseCheckboxes(nextBody).map((box) => [box.id, box.checked]),
     );
@@ -507,10 +589,25 @@ const main = async (): Promise<void> => {
   if (!junitDir || !repo)
     throw new Error('usage: --junit-dir <dir> --repo <owner/name>');
 
+  const tickSha = process.env.TICK_SHA ?? '';
+  if (!HEX_SHA_RE.test(tickSha)) {
+    throw new Error('TICK_SHA is missing');
+  }
   const statuses = mergeResults(collectXml(junitDir).map(parseJunit));
   const store = githubStore(repo, token);
   const issues = await store.listFowBoardIssues();
-  const plans = planIssues(issues, statuses);
+  const developHead = fetchDevelopHead();
+  const stale = shouldSkipStaleTick({
+    tickSha,
+    developHead,
+    recordedShas: issues.flatMap((issue) => parseTickShas(issue.body)),
+    isAncestor: gitIsAncestor,
+  });
+  if (stale.skip) {
+    process.stdout.write(`tick skip=${stale.reason} sha=${tickSha}\n`);
+    return;
+  }
+  const plans = planIssues(issues, statuses, tickSha);
   if (dryRun) {
     process.stdout.write(
       `${JSON.stringify(
