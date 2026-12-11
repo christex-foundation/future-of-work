@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import type { GetServerSidePropsContext } from 'next';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -10,6 +12,15 @@ vi.hoisted(() => {
 
 vi.mock('next/font/local', () => ({
   default: () => ({ className: '', variable: '--font-test', style: {} }),
+}));
+
+vi.mock('next/head', () => ({
+  default: (props: { readonly children?: import('react').ReactNode }) =>
+    createElement('head', null, props.children),
+}));
+
+vi.mock('@/features/auth/components/login-lazy', () => ({
+  LoginLazy: () => createElement('div', null, 'Sign in'),
 }));
 
 const mocks = vi.hoisted(() => ({
@@ -25,7 +36,7 @@ vi.mock('@/lib/server/data/admin-users', () => ({
   listUsersForAdmin: mocks.listUsersForAdmin,
 }));
 
-import { getServerSideProps } from '@/pages/admin/users/index';
+import AdminUsersPage, { getServerSideProps } from '@/pages/admin/users/index';
 
 function pageContext(): GetServerSidePropsContext {
   return {
@@ -39,6 +50,17 @@ describe('GET /admin/users', () => {
   beforeEach(() => {
     mocks.loadPrivilegedPage.mockReset();
     mocks.listUsersForAdmin.mockReset();
+  });
+
+  it('[AC:#316/I316-1][AC:#127/S5] signed-out visitors see the login prompt and noindex robots meta', () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminUsersPage, { kind: 'unauthenticated' }),
+    );
+
+    expect(html).toContain('href="/earn/signin"');
+    expect(html).toContain('Sign in');
+    expect(html).toContain('name="robots"');
+    expect(html).toContain('noindex, nofollow');
   });
 
   it('[AC:#316/I316-1][AC:#127/S5] does not load user records without a valid step-up', async () => {
