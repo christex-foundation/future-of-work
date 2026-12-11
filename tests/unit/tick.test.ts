@@ -273,6 +273,26 @@ describe('[AC:I276-4] rollup from listed children only', () => {
     expect(parentPlan?.nextBody).toContain('- [x] I145-8');
   });
 
+  it('does not tick a rollup from a conflicted untested child', () => {
+    const plans = planIssues(
+      [
+        issue(114, '- [x] S4 go'),
+        issue(115, '- [ ] S4 go'),
+        issue(200, '- [ ] R1 (rollup: S4) all'),
+      ],
+      new Map(),
+    );
+    expect(plans.find((plan) => plan.number === 200)?.nextBody).toContain(
+      '- [ ] R1',
+    );
+    expect(plans.find((plan) => plan.number === 114)?.nextBody).toContain(
+      '- [x] S4',
+    );
+    expect(plans.find((plan) => plan.number === 115)?.nextBody).toContain(
+      '- [ ] S4',
+    );
+  });
+
   it('reports a rollup child that is not on any board issue', () => {
     const body = '- [ ] I145-8 (rollup: P1, UNKNOWN) budget';
     const statuses = statusesFrom([{ title: '[AC:P1] a', passed: true }]);
@@ -490,6 +510,42 @@ describe('untested and empty-box issues', () => {
     expect(plan?.stateChanged).toBe(false);
     expect(plan?.nextState).toBe('closed');
     expect(plan?.nextBody).toContain('- [x] I259-1 done');
+  });
+
+  it('does not copy an untested mark from one issue onto another', () => {
+    const checked = issue(114, '- [x] S4 go');
+    const unchecked = issue(115, '- [ ] S4 go');
+    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    for (const board of [
+      [checked, unchecked],
+      [unchecked, checked],
+    ]) {
+      const plans = planIssues(board, statuses);
+      const a = plans.find((plan) => plan.number === 114);
+      const b = plans.find((plan) => plan.number === 115);
+      expect(a?.nextBody).toContain('- [x] S4');
+      expect(b?.nextBody).toContain('- [ ] S4');
+      expect(a?.bodyChanged).toBe(false);
+      expect(b?.bodyChanged).toBe(false);
+    }
+  });
+
+  it('ticks every copy when that ID passes and unticks every copy when it fails', () => {
+    const board = [issue(114, '- [x] S4 go'), issue(115, '- [ ] S4 go')];
+    const pass = planIssues(
+      board,
+      statusesFrom([{ title: '[AC:S4] spec', passed: true }]),
+    );
+    expect(pass.find((plan) => plan.number === 115)?.nextBody).toContain(
+      '- [x] S4',
+    );
+    const fail = planIssues(
+      board,
+      statusesFrom([{ title: '[AC:S4] spec', passed: false }]),
+    );
+    expect(fail.find((plan) => plan.number === 114)?.nextBody).toContain(
+      '- [ ] S4',
+    );
   });
 
   it('does not rewrite prose lines mixed with real AC boxes', () => {

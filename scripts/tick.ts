@@ -187,16 +187,6 @@ export const parseCheckboxes = (body: string): readonly Checkbox[] => {
   return boxes;
 };
 
-const desiredLeaf = (
-  box: Checkbox,
-  statuses: ReadonlyMap<string, IdStatus>,
-): boolean => {
-  if (box.kind === 'manual') return box.checked;
-  const status = statuses.get(box.id) ?? 'untested';
-  if (status === 'untested') return box.checked;
-  return status === 'pass';
-};
-
 /** True when the XML ends with a closing testsuites or testsuite tag. */
 export const acceptanceJunitComplete = (xml: string): boolean => {
   const trimmed = xml.trim();
@@ -423,12 +413,27 @@ export const planIssues = (
 
   const desired = new Map<string, boolean>();
   const unknown = new Set<string>();
+  const currentAllTicked = new Map<string, boolean>();
   for (const issue of board) {
     for (const box of parseCheckboxes(issue.body)) {
       if (box.kind === 'rollup') continue;
-      desired.set(box.id, desiredLeaf(box, statuses));
+      const prev = currentAllTicked.get(box.id);
+      currentAllTicked.set(
+        box.id,
+        prev === undefined ? box.checked : prev && box.checked,
+      );
+      if (box.kind === 'manual') continue;
+      const status = statuses.get(box.id) ?? 'untested';
+      if (status === 'untested') continue;
+      desired.set(box.id, status === 'pass');
     }
   }
+
+  const isTicked = (id: string): boolean => {
+    const fromResult = desired.get(id);
+    if (fromResult !== undefined) return fromResult;
+    return currentAllTicked.get(id) === true;
+  };
 
   let changed = true;
   let guard = 0;
@@ -441,8 +446,7 @@ export const planIssues = (
         const missing = box.children.filter((id) => !allIds.has(id));
         for (const id of missing) unknown.add(id);
         const next =
-          missing.length === 0 &&
-          box.children.every((id) => desired.get(id) === true);
+          missing.length === 0 && box.children.every((id) => isTicked(id));
         if (desired.get(box.id) !== next) {
           desired.set(box.id, next);
           changed = true;
