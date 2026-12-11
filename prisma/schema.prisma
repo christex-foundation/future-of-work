@@ -514,6 +514,13 @@ model ResendLogs {
   @@map("resend_logs")
 }
 
+model ResendWebhookDelivery {
+  eventId   String   @id @map("event_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("resend_webhook_delivery")
+}
+
 model SubscribeBounty {
   id         String    @id @default(uuid())
   userId     String @map("user_id")
