@@ -37,6 +37,7 @@ That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [d
 | `DATABASE_URL_UNPOOLED` | Direct Postgres URL for migrate and Prisma CLI | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `PRIVY_APP_SECRET` | Privy server secret for sign-in | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `PRIVY_VERIFICATION_KEY` | Privy JWT verification key | CTO | required | required | required | required | local `.env`, and Vercel project env | |
+| `STEP_UP_COOKIE_SECRET` | HMAC secret for the signed admin step-up cookie | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `CLOUDINARY_API_KEY` | Cloudinary API key for uploads | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret for signed uploads | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `RESEND_API_KEY` | Resend send key. Production only. Other slots capture mail | CTO | forbidden | forbidden | forbidden | required | Vercel project env | |

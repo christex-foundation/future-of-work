@@ -66,3 +66,17 @@ export const inviteVerifyRateLimiter = createRateLimiter({
   window: '10 m',
   prefix: 'ratelimit:invite_verify',
 });
+
+export const stepUpInitRateLimiter = createRateLimiter({
+  tokens: 5,
+  window: '15 m',
+  prefix: 'ratelimit:step_up_init',
+  onUnavailable: 'deny',
+});
+
+export const stepUpVerifyRateLimiter = createRateLimiter({
+  tokens: 10,
+  window: '15 m',
+  prefix: 'ratelimit:step_up_verify',
+  onUnavailable: 'deny',
+});

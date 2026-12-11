@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-30
 - Deciders: CEO, via the CTO. The AUT-10 limiter exception was approved by the CTO the same day.
-- Relates to: [ADR-0013](0013-no-queue-no-redis.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), [PR #17](https://github.com/christex-foundation/future-of-work/pull/17)
+- Relates to: [ADR-0013](0013-no-queue-no-redis.md), [ADR-0006](0006-identity-with-privy-roles-in-sldtp.md), issue #316
 
 Updated: grants removed (cleanup PR 2). Cleanup PR 5 turns payment recording back on. Wallet signing stays gated.
 
@@ -70,9 +70,9 @@ Set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then redeploy.
 
 ## AUT-10 limiter exception
 
-This note is forward-looking. The step-up implementation stays on open [PR #17](https://github.com/christex-foundation/future-of-work/pull/17). That pull request adds the admin email step-up. `POST /api/me/step-up/init` allows 5 requests per 15 minutes per `privyDid`.
+`POST /api/me/step-up/init` allows 5 requests per 15 minutes per `privyDid`. The limiter is `stepUpInitRateLimiter` in `src/lib/ratelimit.ts`.
 
-That init limiter will use this seam. When the two Upstash variables are unset, the limit is the in-memory fixed window. When Upstash is configured and the call errors, the init is denied. Each init call is logged with the `privyDid`, so the same id on more than one instance shows up in the logs. The in-memory counter itself is still per process.
+When the two Upstash variables are unset, the limit is the in-memory fixed window. When Upstash is configured and the call errors, the init is denied (`onUnavailable: deny`). The in-memory counter itself is still per process.
 
 Revisit this exception when Redis is restored. After both variables are set, the init count is shared. The `privyDid` log stays.
 

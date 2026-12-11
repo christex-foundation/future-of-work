@@ -132,6 +132,13 @@ function classifyAuth(text, kind) {
     return { auth: 'role-gated', failOpen: false, evidence: 'agent wrapper' };
   }
   if (
+    /\brequireRole\s*\(/.test(text) ||
+    /\brequirePrivilegedUser\s*\(/.test(text) ||
+    /\bloadPrivilegedPage\s*\(/.test(text)
+  ) {
+    return { auth: 'role-gated', failOpen: false, evidence: 'admin step-up' };
+  }
+  if (
     /\bwithSponsorAuth\s*\(/.test(text) ||
     /\bgetSponsorSession\s*\(/.test(text) ||
     /\bvalidateSession\s*\(/.test(text) ||
