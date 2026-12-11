@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# ADR-0045: Only `release/*` and `hotfix/*` merge into `main`
+# ADR-0046: Only `release/*` and `hotfix/*` merge into `main`
 
 - Status: Accepted
 - Date: 2026-12-08
