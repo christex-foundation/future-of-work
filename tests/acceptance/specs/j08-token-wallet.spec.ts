@@ -6,7 +6,7 @@ import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
-const NOT_IN_R0 = 'not in R0 scope: fee-payer payout is post-launch';
+const NOT_IN_R0 = 'not in R0 scope: fee-payer is post-launch (Exit Bar G7)';
 
 test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
   test(`${journey()} the token list carries the seeded token`, {
@@ -29,8 +29,9 @@ test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
     talentPage,
   }) => {
     for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {
-      const status = (await talentPage.request.get(path)).status();
-      expect([200, 502, 503], path).toContain(status);
+      const response = await talentPage.request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(await response.json(), path).toBeDefined();
     }
   });
 

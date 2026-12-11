@@ -3,17 +3,34 @@
 // Slugs and titles written by prisma/seed.ts (docs/dev-staging-data.md).
 // Synthetic only. Change them here when the seed changes.
 
+// IDs match prisma/seed.ts `seedId` (00000000-0000-4000-a000- + 12 hex digits).
+const seedId = (n: number): string =>
+  `00000000-0000-4000-a000-${n.toString(16).padStart(12, '0')}`;
+
 export const SEED = {
   sponsorAlpha: { slug: 'qa-sponsor-alpha', name: 'QA Sponsor Alpha' },
   sponsorBeta: { slug: 'qa-sponsor-beta', name: 'QA Sponsor Beta' },
   talentUsernames: ['qa-talent-1', 'qa-talent-2', 'qa-talent-3'],
-  openBounty: { slug: 'qa-open-bounty', title: 'QA open bounty' },
-  openProject: { slug: 'qa-open-project', title: 'QA open project' },
+  openBounty: {
+    id: seedId(0x40),
+    slug: 'qa-open-bounty',
+    title: 'QA open bounty',
+  },
+  openProject: {
+    id: seedId(0x41),
+    slug: 'qa-open-project',
+    title: 'QA open project',
+  },
   winnersBounty: {
+    id: seedId(0x42),
     slug: 'qa-winners-bounty',
     title: 'QA bounty with winners announced',
   },
-  draftBounty: { slug: 'qa-draft-bounty', title: 'QA draft bounty' },
+  draftBounty: {
+    id: seedId(0x43),
+    slug: 'qa-draft-bounty',
+    title: 'QA draft bounty',
+  },
   betaBounty: { slug: 'qa-open-bounty-beta', title: 'QA open bounty beta' },
   betaProject: { slug: 'qa-open-project-beta', title: 'QA open project beta' },
   bountyTemplate: { slug: 'qa-template-bounty', title: 'QA bounty template' },

@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 Christex Foundation
-# Report-only. Failures do not block merge. JSON and JUnit keep full
-# `[AC:<ID>]` titles for a later staging job.
+# Report-only for Playwright results. Failures do not block merge. JSON and
+# JUnit keep full `[AC:<ID>]` titles, including `[quarantine #<issue>]`.
+# Install must succeed. The job never receives production or staging
+# database credentials. Prisma generate uses a placeholder URL only.
 name: Acceptance
 
 permissions:
@@ -18,11 +20,14 @@ concurrency:
 jobs:
   acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    continue-on-error: true
+    timeout-minutes: 45
     env:
       HUSKY: 0
       E2E_BASE_URL: https://cf-future-of-work.vercel.app
+      # prisma.config.ts requires DATABASE_URL_UNPOOLED at `pnpm install`
+      # (postinstall `prisma generate`). Generate does not open a connection.
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -32,10 +37,20 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps
-      - name: Public acceptance
-        run: pnpm exec playwright test --grep @public
+      - name: Playwright suite
+        # Signed-in tests skip with a blocked: reason when a Privy secret is unset.
+        continue-on-error: true
         env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm exec playwright test
       - name: Upload reporters
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -44,4 +59,4 @@ jobs:
           path: |
             test-results/report.json
             test-results/junit.xml
-          if-no-files-found: warn
+          if-no-files-found: error

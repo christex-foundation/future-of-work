@@ -25,6 +25,7 @@ export default defineConfig({
     ['list'],
     ['json', { outputFile: 'test-results/report.json' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['./tests/acceptance/support/quarantine-reporter.ts'],
   ],
   use: {
     baseURL,

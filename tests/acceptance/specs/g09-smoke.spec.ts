@@ -7,12 +7,20 @@ import { expect, test } from '../support/fixtures';
 
 test.describe('G9 smoke', { tag: ['@public'] }, () => {
   test(`${ac('G9')} the home page returns 200`, async ({ request }) => {
-    expect((await request.get('/')).status()).toBe(200);
+    const response = await request.get('/');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type'] ?? '').toMatch(/text\/html/);
+    const html = await response.text();
+    expect(html.toLowerCase()).toContain('/earn');
+    expect(html).not.toMatch(/prisma|internal server error/i);
   });
 
   test(`${ac('G9')} a seeded listing page returns 200`, async ({ request }) => {
     const response = await request.get(`/earn/listing/${SEED.openBounty.slug}`);
     expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(SEED.openBounty.title);
+    expect(html).not.toMatch(/prisma|internal server error/i);
   });
 
   test(`${ac('G9')} a Cloudinary or same-origin image is served on the home page`, async ({

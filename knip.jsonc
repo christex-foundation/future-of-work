@@ -10,6 +10,7 @@
     ".cursor/skills/*/scripts/*.mjs",
     // Playwright acceptance suite against a deployed develop. `pnpm e2e`.
     "tests/acceptance/specs/**/*.spec.ts",
+    "tests/acceptance/support/quarantine-reporter.ts",
     // Non-browser acceptance wrappers. `pnpm test` via vitest.config.ts.
     "tests/acceptance/ci/**/*.test.ts",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.

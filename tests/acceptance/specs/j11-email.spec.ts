@@ -27,5 +27,8 @@ test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
       { data: { categories: ['productAndNewsletter'] } },
     );
     expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      message: 'Email preferences updated successfully!',
+    });
   });
 });

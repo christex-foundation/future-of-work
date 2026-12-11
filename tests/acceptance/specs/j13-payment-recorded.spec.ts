@@ -50,6 +50,13 @@ test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
   }) => {
     const response = await talentPage.request.get('/api/user/stats');
     expect(response.status()).toBe(200);
+    const stats = (await response.json()) as {
+      wins?: number;
+      totalWinnings?: number;
+    };
+    expect(typeof stats.totalWinnings).toBe('number');
+    expect(stats.totalWinnings ?? 0).toBeGreaterThan(0);
+    expect(stats.wins ?? 0).toBeGreaterThan(0);
   });
 
   test(`${journey('I242-4', 'I109-2')} nothing is sent to an external sheet when a payment is recorded`, async () => {

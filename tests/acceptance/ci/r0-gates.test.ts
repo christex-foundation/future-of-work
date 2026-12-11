@@ -166,6 +166,33 @@ describe('R0 gate wrappers', () => {
     );
   });
 
+  it(`${ac('G1')} acceptance.yml installs with a placeholder Prisma URL and runs the suite on the develop host`, () => {
+    const workflow = readRepo('.github/workflows/acceptance.yml');
+    expect(workflow).toContain(
+      'E2E_BASE_URL: https://cf-future-of-work.vercel.app',
+    );
+    expect(workflow).toContain(
+      'DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder',
+    );
+    expect(workflow).toContain('pnpm exec playwright test');
+    expect(workflow).not.toMatch(/--grep @public/);
+    expect(workflow).not.toMatch(/STAGING_DATABASE_URL/);
+    expect(workflow).not.toMatch(/PRODUCTION_DATABASE/);
+    expect(workflow).not.toMatch(/FEEPAYER_PRIVATE_KEY/);
+    for (const name of [
+      'PRIVY_TEST_TALENT_EMAIL',
+      'PRIVY_TEST_BUSINESS_EMAIL',
+      'PRIVY_TEST_ADMIN_EMAIL',
+      'PRIVY_TEST_TALENT_OTP',
+      'PRIVY_TEST_BUSINESS_OTP',
+      'PRIVY_TEST_ADMIN_OTP',
+      'PRIVY_TEST_OTP',
+      'MAIL_CAPTURE_SECRET',
+    ]) {
+      expect(workflow, name).toContain(`secrets.${name}`);
+    }
+  });
+
   it(`${ac('H13')} CI runs the SPDX header check`, () => {
     const ci = readRepo('.github/workflows/ci.yml');
     expect(ci).toContain('node scripts/ci/check-spdx.mjs');

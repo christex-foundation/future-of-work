@@ -18,6 +18,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     const response = await page.goto('/earn/leaderboard');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(/Leaderboard/i);
+    await expect(page.getByRole('heading').first()).toBeVisible();
   });
 
   test(`${journey('J2')} submission likes and the activity feed are gone`, {

@@ -10,11 +10,16 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
   test(`${journey('I236-11')} the seeded templates are readable by a signed-in business`, async ({
     businessPage,
   }) => {
-    for (const type of ['bounty', 'project']) {
+    for (const type of ['bounty', 'project'] as const) {
       const response = await businessPage.request.get(
         `/api/sponsor-dashboard/templates?type=${type}`,
       );
       expect(response.status(), type).toBe(200);
+      const title =
+        type === 'bounty'
+          ? SEED.bountyTemplate.title
+          : SEED.projectTemplate.title;
+      expect(JSON.stringify(await response.json()), type).toContain(title);
     }
   });
 
@@ -51,6 +56,9 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
       },
     );
     expect(response.status()).toBe(200);
+    const payload = JSON.stringify(await response.json());
+    expect(payload.length).toBeGreaterThan(20);
+    expect(payload).not.toMatch(/prisma|internal server error/i);
   });
 
   test(`${journey('I236-11')} a member posts a paid task from the template and it goes live`, async ({

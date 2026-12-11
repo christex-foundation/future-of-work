@@ -19,6 +19,9 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
       `/api/sponsor-dashboard/${SEED.winnersBounty.slug}/submissions`,
     );
     expect(data.status()).toBe(200);
+    const rows = (await data.json()) as ReadonlyArray<{ isWinner?: boolean }>;
+    expect(Array.isArray(rows)).toBe(true);
+    expect(rows.some((row) => row.isWinner === true)).toBe(true);
   });
 
   test(`${journey('I106-1', 'I236-11')} the CSV export returns only fields the business may see`, async ({

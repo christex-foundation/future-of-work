@@ -10,7 +10,8 @@ const repoRoot = path.resolve(
   '../../..',
 );
 
-const RETRY_OPT_IN = /\bretry\s*:\s*(?:[1-9]\d*|true)\b/;
+const RETRY_OPT_IN = /\bretries?\s*:\s*(?:[1-9]\d*|true)\b/;
+const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
 
 const walkTests = (dir: string, out: string[]): void => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -19,7 +20,7 @@ const walkTests = (dir: string, out: string[]): void => {
       walkTests(abs, out);
       continue;
     }
-    if (entry.name.endsWith('.test.ts') || entry.name.endsWith('.test.tsx')) {
+    if (TEST_FILE.test(entry.name)) {
       out.push(abs);
     }
   }
@@ -27,14 +28,24 @@ const walkTests = (dir: string, out: string[]): void => {
 
 describe('unit-test determinism', () => {
   it('locks Vitest retry at 0', () => {
-    const text = readFileSync(path.join(repoRoot, 'vitest.config.ts'), 'utf8');
-    expect(text.includes('retry: 0')).toBe(true);
+    const unit = readFileSync(path.join(repoRoot, 'vitest.config.ts'), 'utf8');
+    const db = readFileSync(path.join(repoRoot, 'vitest.db.config.ts'), 'utf8');
+    expect(unit.includes('retry: 0')).toBe(true);
+    expect(db.includes('retry: 0')).toBe(true);
+  });
+
+  it('locks Playwright retries at 0', () => {
+    const text = readFileSync(
+      path.join(repoRoot, 'playwright.config.ts'),
+      'utf8',
+    );
+    expect(text.includes('retries: 0')).toBe(true);
   });
 
   it('does not let a test file opt into retries', () => {
     const files: string[] = [];
     walkTests(path.join(repoRoot, 'src'), files);
-    walkTests(path.join(repoRoot, 'tests/unit'), files);
+    walkTests(path.join(repoRoot, 'tests'), files);
     const hits: string[] = [];
     for (const abs of files) {
       const text = readFileSync(abs, 'utf8');

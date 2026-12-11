@@ -20,12 +20,15 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
   test(`${journey()} the agent discovery files are served`, {
     tag: ['@public'],
   }, async ({ request }) => {
-    for (const path of [
-      '/.well-known/agent.json',
-      '/skill.md',
-      '/heartbeat.md',
-    ]) {
-      expect((await request.get(path)).status(), path).toBe(200);
+    const agentFile = await request.get('/.well-known/agent.json');
+    expect(agentFile.status()).toBe(200);
+    const agentJson = (await agentFile.json()) as Record<string, unknown>;
+    expect(JSON.stringify(agentJson).length).toBeGreaterThan(2);
+
+    for (const path of ['/skill.md', '/heartbeat.md']) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect((await response.text()).trim().length, path).toBeGreaterThan(0);
     }
   });
 

@@ -24,6 +24,7 @@ export default defineConfig({
     fileParallelism: false,
     maxWorkers: 1,
     sequence: { concurrent: false },
+    retry: 0,
     hookTimeout: 30_000,
     testTimeout: 30_000,
     env: {

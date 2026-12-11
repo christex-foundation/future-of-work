@@ -11,6 +11,17 @@ export function ac(...ids: readonly string[]): string {
 }
 
 /**
+ * Title marker for a test that still runs and reports, but whose `[AC:ID]`s
+ * must not tick. `issue` is the GitHub issue that tracks the quarantine.
+ */
+export function quarantine(issue: number): string {
+  if (!Number.isInteger(issue) || issue < 1) {
+    throw new Error('quarantine() requires a positive GitHub issue number');
+  }
+  return `[quarantine #${issue}]`;
+}
+
+/**
  * Gate + staging journey IDs that a J1–J13 test on staging contributes to.
  */
 export const R0_JOURNEYS = [
