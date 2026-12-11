@@ -4,6 +4,7 @@ import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithSponsor } from '@/features/auth/types';
@@ -202,13 +203,15 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           expectedAmount = 0;
         }
 
-        const rpcValidationResult: ValidationResult = await validatePayment({
-          txId: paymentLink.txId,
-          recipientPublicKey: walletAddress!,
-          expectedAmount,
-          tokenMint: dbToken,
-          tokenPriceUSD,
-        });
+        const rpcValidationResult: ValidationResult = await validatePayment(
+          omitUndefined({
+            txId: paymentLink.txId,
+            recipientPublicKey: walletAddress!,
+            expectedAmount,
+            tokenMint: dbToken,
+            tokenPriceUSD,
+          }),
+        );
 
         if (!rpcValidationResult.isValid) {
           throw new Error(`Failed (${rpcValidationResult.error})`);

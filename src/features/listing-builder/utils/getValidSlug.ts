@@ -9,6 +9,7 @@ import type { BountiesGetPayload } from '@/prisma/models/Bounties';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { fetchSlugCheck } from '../queries/slug-check';
+import { omitUndefined } from './omit-undefined';
 
 export const checkSlug = async (
   slug: string,
@@ -18,7 +19,7 @@ export const checkSlug = async (
     const existingBounty = await prisma.bounties.findFirst({
       where: {
         slug: lower(slug),
-        NOT: id ? { id } : undefined,
+        ...(id ? { NOT: { id } } : {}),
       },
       select: { id: true },
     });
@@ -42,7 +43,7 @@ export const generateUniqueSlug = async (
           startsWith: baseSlug,
           mode: 'insensitive',
         },
-        NOT: id ? { id } : undefined,
+        ...(id ? { NOT: { id } } : {}),
       },
       select: { slug: true },
     })
@@ -84,11 +85,13 @@ export async function getValidSlug({
   let reSlug = slug;
   if (reSlug && id && reSlug !== listing?.slug) {
     try {
-      await fetchSlugCheck({
-        slug: reSlug,
-        id: id || undefined,
-        check: true,
-      });
+      await fetchSlugCheck(
+        omitUndefined({
+          slug: reSlug,
+          id: id || undefined,
+          check: true,
+        }),
+      );
     } catch (error) {
       // If slug is already used, fallback to previous slug
       reSlug = listing?.slug;
