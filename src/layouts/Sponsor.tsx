@@ -33,7 +33,8 @@ import { isCreateListingAllowedQuery } from '@/features/listing-builder/queries/
 import { NavItem } from '@/features/sponsor-dashboard/components/NavItems';
 
 const Login = dynamic(
-  () => import('@/features/auth/components/Login').then((m) => m.Login),
+  () =>
+    import('@/features/auth/components/login-lazy').then((m) => m.LoginLazy),
   { ssr: false },
 );
 
