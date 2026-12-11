@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +37,7 @@ const globToRegExp = (glob) => {
       source += '(?:.+/)?';
       i += 3;
     } else if (glob.startsWith('**', i) && i + 2 === glob.length) {
-      source += '.*';
+      source += '[\\s\\S]*';
       i += 2;
     } else if (glob[i] === '*') {
       source += '[^/]*';
@@ -243,7 +244,9 @@ const diffNames = (cwd, from, to) => {
 };
 
 /**
- * Stable patch-id of merge-base(base, sha)...sha on gated paths only.
+ * Whitespace-sensitive hash of merge-base(base, sha)...sha on gated
+ * paths only. `git patch-id --stable` ignores whitespace, which would
+ * keep an old approval valid for an indent-only YAML change.
  */
 const gatedPatchId = (cwd, base, sha, globs) => {
   if (!reachable(cwd, base) || !reachable(cwd, sha)) return null;
@@ -257,9 +260,7 @@ const gatedPatchId = (cwd, base, sha, globs) => {
   if (gated.length === 0) return '';
   const diff = gitRun(cwd, ['diff', '--no-renames', mb, sha, '--', ...gated]);
   if (diff.status !== 0) return null;
-  const id = gitRun(cwd, ['patch-id', '--stable'], diff.stdout);
-  if (id.status !== 0) return null;
-  return (id.stdout.split(/\s/)[0] ?? '').trim();
+  return createHash('sha256').update(diff.stdout, 'utf8').digest('hex');
 };
 
 const eventTime = (raw) => {
