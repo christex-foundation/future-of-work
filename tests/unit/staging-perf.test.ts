@@ -263,27 +263,44 @@ describe('qa published listing', () => {
   });
 });
 
+describe('staging-perf.yml', () => {
+  it('runs after Tick on develop and checks out that SHA', () => {
+    const yaml = fs.readFileSync(
+      path.join(repoRoot, '.github/workflows/staging-perf.yml'),
+      'utf8',
+    );
+    expect(yaml).toContain('workflow_run:');
+    expect(yaml).toContain('- Tick');
+    expect(yaml).toContain('github.event.workflow_run.head_sha || github.sha');
+    expect(yaml).toContain(
+      "github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'",
+    );
+    expect(yaml).not.toContain('deployment_status');
+    expect(yaml).not.toContain('github.event.deployment.ref');
+  });
+});
+
 describe('evaluateAggregate', () => {
-  it('skips a preview deployment_status', () => {
+  it('skips an event that is not dispatch or Tick workflow_run', () => {
     expect(
       evaluateAggregate({
-        eventName: 'deployment_status',
-        state: 'success',
-        environment: 'Preview',
-        deployRef: 'feature/x',
+        eventName: 'pull_request',
+        state: '',
+        environment: '',
+        deployRef: '',
         lighthouse: 'skipped',
         playwright: 'skipped',
       }),
     ).toMatchObject({ ok: true, skip: true });
   });
 
-  it('fails when a required child skipped on develop', () => {
+  it('fails when a required child skipped after Tick', () => {
     expect(
       evaluateAggregate({
-        eventName: 'deployment_status',
-        state: 'success',
-        environment: 'Preview',
-        deployRef: 'develop',
+        eventName: 'workflow_run',
+        state: '',
+        environment: '',
+        deployRef: '',
         lighthouse: 'skipped',
         playwright: 'success',
       }),
@@ -293,17 +310,17 @@ describe('evaluateAggregate', () => {
     });
   });
 
-  it('skips a production deployment_status', () => {
+  it('measures workflow_dispatch', () => {
     expect(
       evaluateAggregate({
-        eventName: 'deployment_status',
-        state: 'success',
-        environment: 'production',
-        deployRef: 'develop',
+        eventName: 'workflow_dispatch',
+        state: '',
+        environment: '',
+        deployRef: '',
         lighthouse: 'success',
         playwright: 'success',
       }),
-    ).toMatchObject({ ok: true, skip: true });
+    ).toMatchObject({ ok: true, skip: false, reason: 'ok' });
   });
 });
 

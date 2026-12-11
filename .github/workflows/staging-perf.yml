@@ -5,7 +5,13 @@ permissions:
   contents: read
 
 on:
-  deployment_status:
+  workflow_run:
+    workflows:
+      - Tick
+    types:
+      - completed
+    branches:
+      - develop
   workflow_dispatch:
     inputs:
       impossible_budget:
@@ -21,7 +27,7 @@ env:
   DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
 
 concurrency:
-  group: staging-perf-${{ github.event.deployment.id || github.run_id }}
+  group: staging-perf-${{ github.event.workflow_run.id || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +35,7 @@ jobs:
     name: lighthouse
     permissions:
       contents: read
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -44,6 +50,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -108,7 +115,7 @@ jobs:
     name: playwright
     permissions:
       contents: read
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -123,6 +130,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -147,7 +155,7 @@ jobs:
     name: staging-perf
     permissions:
       contents: read
-    if: ${{ always() && !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop'))) }}
+    if: ${{ always() && !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     needs:
       - lighthouse
       - playwright
@@ -157,12 +165,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Aggregate
         env:
           EVENT_NAME: ${{ github.event_name }}
-          DEPLOY_STATE: ${{ github.event.deployment_status.state }}
-          DEPLOY_ENV: ${{ github.event.deployment.environment }}
-          DEPLOY_REF: ${{ github.event.deployment.ref }}
           LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
           PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
         run: node scripts/staging-perf/budget.mjs

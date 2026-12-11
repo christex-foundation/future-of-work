@@ -302,14 +302,8 @@ export function lhciAssertions(profile, impossible) {
   };
 }
 
-export function shouldMeasure(eventName, state, environment, ref) {
-  if (eventName === 'workflow_dispatch') return true;
-  return (
-    eventName === 'deployment_status' &&
-    state === 'success' &&
-    String(environment).toLowerCase() !== 'production' &&
-    (ref === 'develop' || ref === 'refs/heads/develop')
-  );
+export function shouldMeasure(eventName, _state, _environment, _ref) {
+  return eventName === 'workflow_dispatch' || eventName === 'workflow_run';
 }
 
 export function evaluateAggregate(input) {
