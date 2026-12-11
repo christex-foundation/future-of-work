@@ -3,7 +3,6 @@ import type React from 'react';
 import { useState } from 'react';
 
 import { cn } from '@/utils/cn';
-import { omitUndefined } from '@/utils/omit-undefined';
 
 interface EarnAvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   id: string | undefined;
@@ -57,7 +56,7 @@ export const EarnAvatar = ({
             className="h-full! w-full!"
             size="100%"
             variant="marble"
-            {...omitUndefined({ name: id })}
+            {...(id !== undefined ? { name: id } : {})}
             colors={[
               '#da4c65',
               '#5e25c2',
