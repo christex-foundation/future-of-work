@@ -44,6 +44,7 @@ export const SEED = {
 /** URLs the cleanup removed. Each must 404 or redirect to a kept page. */
 export const REMOVED_URLS: readonly string[] = [
   '/earn/grants',
+  '/earn/hackathon',
   '/earn/hackathon/all',
   '/earn/feed',
   '/earn/regions',

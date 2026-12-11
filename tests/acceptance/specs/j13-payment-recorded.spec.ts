@@ -11,7 +11,7 @@ interface Submission {
 }
 
 test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
-  test(`${journey(13, 'I242-4', 'I109-2')} the winner is marked paid and the record shows on the dashboard`, async ({
+  test(`${journey(13)} the winner is marked paid and the record shows on the dashboard`, async ({
     businessPage,
   }) => {
     const rows = (await (
@@ -45,7 +45,7 @@ test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey(13, 'I242-4', 'I109-2')} the recorded payment shows in the winner earnings`, async ({
+  test(`${journey(13)} the recorded payment shows in the winner earnings`, async ({
     talentPage,
   }) => {
     const response = await talentPage.request.get('/api/user/stats');
@@ -59,7 +59,7 @@ test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
     expect(stats.wins ?? 0).toBeGreaterThan(0);
   });
 
-  test(`${journey(13, 'I242-4', 'I109-2')} nothing is sent to an external sheet when a payment is recorded`, async () => {
+  test(`${journey(13)} nothing is sent to an external sheet when a payment is recorded`, async () => {
     test.skip(
       true,
       'skipped: missing outbound-mail/sheet capture (the route imports no sheet client; CI forbidden-pattern is the repo check)',

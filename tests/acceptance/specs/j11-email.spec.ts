@@ -24,7 +24,7 @@ const COMPLAINED = {
 } as const;
 
 test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
-  test(`${journey(11, 'I236-11')} the unsubscribe route refuses a request with no signature`, {
+  test(`${journey(11)} the unsubscribe route refuses a request with no signature`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/api/email/unsubscribe');
@@ -48,7 +48,7 @@ test.describe('J11 emails and unsubscribe', { tag: ['@J11'] }, () => {
     expect(badSignature.status(), 'bad signature').toBe(401);
   });
 
-  test(`${journey(11, 'I236-11')} a signed-in talent can read and save email preferences`, async ({
+  test(`${journey(11)} a signed-in talent can read and save email preferences`, async ({
     talentPage,
   }) => {
     const response = await talentPage.request.post(

@@ -17,7 +17,7 @@ const LIST =
   '/api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc';
 
 test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
-  test(`${journey(5, 'I106-1', 'I236-11')} the board lists the seeded open listings and not the draft`, {
+  test(`${journey(5)} the board lists the seeded open listings and not the draft`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const listings = (await (await request.get(LIST)).json()) as Listing[];
@@ -27,7 +27,7 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     expect(titles).not.toContain(SEED.draftBounty.title);
   });
 
-  test(`${journey(5, 'I106-1', 'I236-11')} filtering by type shows only that type`, {
+  test(`${journey(5)} filtering by type shows only that type`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const bounties = (await (
@@ -39,7 +39,7 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     expect(bounties.every((item) => item.type === 'bounty')).toBe(true);
   });
 
-  test(`${journey(5, 'I106-1', 'I236-11')} search finds a seeded listing by name`, {
+  test(`${journey(5)} search finds a seeded listing by name`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/api/search/QA%20open');
@@ -49,7 +49,7 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     );
   });
 
-  test(`${journey(5, 'I106-1', 'I236-11')} the board page shows a seeded listing and opens it`, {
+  test(`${journey(5)} the board page shows a seeded listing and opens it`, {
     tag: ['@public'],
   }, async ({ page }) => {
     await page.goto('/earn/all');
@@ -63,7 +63,7 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey(5, 'I106-1', 'I236-11')} a talent bookmarks a listing and it shows on reload, then comments`, async ({
+  test(`${journey(5)} a talent bookmarks a listing and it shows on reload, then comments`, async ({
     talentPage,
   }) => {
     const detail = (await (
@@ -92,7 +92,7 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     expect(comment.status()).toBe(200);
   });
 
-  test(`${journey(5, 'I106-1', 'I236-11')} the listing contact replies to a comment and pins the reply`, async ({
+  test(`${journey(5)} the listing contact replies to a comment and pins the reply`, async ({
     businessPage,
   }) => {
     const detail = (await (
