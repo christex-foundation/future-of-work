@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { LoginLazy as Login } from '@/features/auth/components/login-lazy';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 export default function SigninPage() {
   const [redirectPath, setRedirectPath] = useState<string | undefined>(
@@ -20,5 +21,11 @@ export default function SigninPage() {
     toast.error('There was an error. You need to sign in again.');
   }, []);
 
-  return <Login isOpen={true} onClose={() => {}} redirectTo={redirectPath} />;
+  return (
+    <Login
+      isOpen={true}
+      onClose={() => {}}
+      {...omitUndefined({ redirectTo: redirectPath })}
+    />
+  );
 }

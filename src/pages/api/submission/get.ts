@@ -9,6 +9,9 @@ import { withAuth } from '@/features/auth/utils/withAuth';
 
 async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   const id = req.query.id as string;
 
   if (!id) {
