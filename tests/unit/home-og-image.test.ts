@@ -27,4 +27,15 @@ describe('home share image public id', () => {
     expect(src.includes('og-home.png')).toBe(false);
     expect(src.includes('/st/og/')).toBe(false);
   });
+
+  it('[AC:G9] Meta defaults to DEFAULT_OG_IMAGE, not a missing st/og public id', () => {
+    const src = readFileSync(
+      path.join(repoRoot, 'src/layouts/Meta.tsx'),
+      'utf8',
+    );
+    expect(src.includes('DEFAULT_OG_IMAGE')).toBe(true);
+    expect(src.includes('ogShareImageUrl')).toBe(true);
+    expect(src.includes('og-home.png')).toBe(false);
+    expect(src.includes('/st/og/')).toBe(false);
+  });
 });
