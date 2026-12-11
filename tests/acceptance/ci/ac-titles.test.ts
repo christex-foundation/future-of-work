@@ -32,8 +32,11 @@ describe('acceptance title grammar', () => {
   it('ac() emits [AC:#<issue>/<ID>] for uniquely mapped IDs', () => {
     expect(ac('G5')).toBe('[AC:#242/G5]');
     expect(ac('H1', 'H2')).toBe('[AC:#114/H1][AC:#114/H2]');
-    expect(journey()).toContain('[AC:#242/G5]');
-    expect(journey()).toContain('[AC:#242/I242-1]');
+    expect(journey(1)).toBe('[AC:#242/I242-5]');
+    expect(journey(12, 'I107-1')).toBe('[AC:#242/I242-16][AC:#107/I107-1]');
+    expect(journey(1)).not.toContain('[AC:#242/G5]');
+    expect(journey(1)).not.toContain('[AC:#242/I242-1]');
+    expect(journey(1)).not.toContain('I111-5');
   });
 
   it('ac() leaves duplicate-board IDs unscoped until QA maps them', () => {

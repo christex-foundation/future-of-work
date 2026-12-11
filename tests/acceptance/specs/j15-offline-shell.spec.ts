@@ -6,7 +6,7 @@ import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 test.describe('offline shell', { tag: ['@public', '@J15'] }, () => {
-  test(`${ac('OFL-01b', 'P14')} the web app manifest is served`, async ({
+  test(`${ac('OFL-01b')} the web app manifest is served`, async ({
     request,
   }) => {
     const response = await request.get('/site.webmanifest');
@@ -19,7 +19,7 @@ test.describe('offline shell', { tag: ['@public', '@J15'] }, () => {
     expect(body.start_url ?? '').not.toBe('');
   });
 
-  test(`${ac('OFL-01b', 'P14')} the service worker installs on staging`, async ({
+  test(`${ac('OFL-01b')} the service worker installs on staging`, async ({
     request,
   }) => {
     const response = await request.get('/sw.js');
@@ -29,18 +29,24 @@ test.describe('offline shell', { tag: ['@public', '@J15'] }, () => {
     expect(body.toLowerCase()).not.toMatch(/workbox/);
   });
 
-  test(`${ac('OFL-01a', 'P14')} the home page reloads offline and shows the shell and the offline page`, async ({
-    page,
-    context,
-  }) => {
-    const worker = await page.request.get('/sw.js');
-    expect(worker.status()).toBe(200);
-    await page.goto('/');
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
+  for (const p14 of ['#125/P14', '#135/P14'] as const) {
+    test(`${ac(p14, 'OFL-01a')} the home page reloads offline and shows the shell and the offline page`, async ({
+      page,
+      context,
+    }) => {
+      const worker = await page.request.get('/sw.js');
+      expect(worker.status()).toBe(200);
+      await page.goto('/');
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+      });
+      await context.setOffline(true);
+      const response = await page.reload();
+      expect(page.url()).not.toMatch(/chrome-error|offlineerror/i);
+      expect(response?.status() ?? 0, 'offline reload is served').toBeLessThan(
+        400,
+      );
+      await expect(page.locator('body')).not.toBeEmpty();
     });
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.locator('body')).not.toBeEmpty();
-  });
+  }
 });

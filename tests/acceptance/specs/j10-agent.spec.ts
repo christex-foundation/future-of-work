@@ -17,7 +17,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
   let agent: Registered | undefined;
   let listingId = '';
 
-  test(`${journey()} the agent discovery files are served`, {
+  test(`${journey(10)} the agent discovery files are served`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const agentFile = await request.get('/.well-known/agent.json');
@@ -32,7 +32,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     }
   });
 
-  test(`${journey()} an agent registers, reads listings and its own status`, {
+  test(`${journey(10)} an agent registers, reads listings and its own status`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const name = `QA Synthetic Agent ${Date.now().toString(36)}`;
@@ -54,7 +54,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     listingId = ((await detail.json()) as { id: string }).id;
   });
 
-  test(`${journey()} the agent comments on a listing with its key`, {
+  test(`${journey(10)} the agent comments on a listing with its key`, {
     tag: ['@public'],
   }, async ({ request }) => {
     test.skip(agent === undefined, 'registration did not run');
@@ -69,7 +69,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     expect(response.status()).toBe(200);
   });
 
-  test(`${journey()} a talent claims the agent with its claim code`, async ({
+  test(`${journey(10)} a talent claims the agent with its claim code`, async ({
     talentPage,
   }) => {
     test.skip(agent === undefined, 'registration did not run');
@@ -79,7 +79,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     expect(response.status()).toBe(200);
   });
 
-  test(`${journey()} a claimed agent submits to a paid task and it is labelled as agent work`, {
+  test(`${journey(10)} a claimed agent submits to a paid task and it is labelled as agent work`, {
     tag: ['@public'],
   }, async ({ request }) => {
     test.skip(agent === undefined, 'registration did not run');
@@ -94,7 +94,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     expect([200, 403]).toContain(response.status());
   });
 
-  test(`${journey()} a wrong key is refused`, {
+  test(`${journey(10)} a wrong key is refused`, {
     tag: ['@public'],
   }, async ({ request }) => {
     const response = await request.get('/api/agents/status', {
@@ -103,7 +103,7 @@ test.describe('J10 agent', { tag: ['@J10'] }, () => {
     expect([401, 403]).toContain(response.status());
   });
 
-  test(`${journey()} a revoked key is refused and the refusal is logged`, async () => {
+  test(`${journey(10)} a revoked key is refused and the refusal is logged`, async () => {
     test.skip(true, 'skipped: missing key-revoke route');
   });
 });

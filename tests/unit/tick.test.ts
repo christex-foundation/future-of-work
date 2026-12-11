@@ -39,7 +39,7 @@ import {
   shouldRunTick,
   shouldSkipStaleTick,
 } from '../../scripts/tick';
-import { R0_JOURNEYS } from '../acceptance/support/ac';
+import { JOURNEY_BOX } from '../acceptance/support/ac';
 import { AC_ISSUE_BY_ID } from '../acceptance/support/ac-issue-map';
 import { CLOSED_BOARD_SNAPSHOTS } from './fixtures/tick-closed-board-issues';
 
@@ -1015,7 +1015,7 @@ describe('trusted tick inputs', () => {
 });
 
 const AC_CALL_RE = /\bac\(([^)]*)\)/g;
-const JOURNEY_CALL_RE = /\bjourney\(([^)]*)\)/g;
+const JOURNEY_CALL_RE = /\bjourney\(\s*(\d+)([^)]*)\)/g;
 const STR_RE = /['"]([^'"]+)['"]/g;
 const SCOPED_AC_ARG_RE = /^#([1-9]\d*)\/(.+)$/;
 
@@ -1066,8 +1066,10 @@ const specAcArgs = (): readonly SpecAcArg[] => {
       }
     }
     for (const match of text.matchAll(JOURNEY_CALL_RE)) {
-      for (const id of R0_JOURNEYS) push(id);
-      const inner = match[1] ?? '';
+      const n = Number(match[1]);
+      const box = JOURNEY_BOX[n as keyof typeof JOURNEY_BOX];
+      if (box !== undefined) push(`#242/${box}`);
+      const inner = match[2] ?? '';
       for (const str of inner.matchAll(STR_RE)) {
         const extra = str[1];
         if (extra !== undefined) push(extra);
@@ -1113,16 +1115,7 @@ describe('first-run dry-run against the live board snapshot', () => {
       }
       statuses.set(acKey(arg.issue, arg.id), 'pass');
     }
-    expect(unmapped.sort()).toEqual([
-      'A7',
-      'H5',
-      'P1',
-      'P13',
-      'P14',
-      'P2',
-      'P3',
-      'S3',
-    ]);
+    expect(unmapped.sort()).toEqual([]);
     const plans = planIssues(board, statuses);
     const ticks = plans
       .filter((plan) => plan.bodyChanged)
@@ -1133,15 +1126,15 @@ describe('first-run dry-run against the live board snapshot', () => {
       .map((plan) => plan.number)
       .sort((a, b) => a - b);
     expect(ticks).toEqual([
-      106, 107, 108, 109, 111, 112, 114, 115, 120, 121, 122, 124, 125, 126, 127,
-      128, 134, 135, 136, 140, 145, 215, 236, 241, 242, 255, 256, 263, 274,
+      106, 107, 108, 109, 114, 115, 120, 121, 122, 124, 125, 126, 127, 128, 134,
+      135, 136, 140, 215, 236, 241, 242, 255, 256, 263, 274,
     ]);
-    expect(closes).toEqual([106, 107, 111, 121, 128, 274]);
+    expect(closes).toEqual([106, 107, 121, 128, 274]);
     const dry = JSON.parse(formatDryRun(plans)) as {
       readonly changes: readonly { readonly number: number }[];
       readonly unscoped: readonly string[];
     };
-    expect(dry.changes).toHaveLength(29);
+    expect(dry.changes).toHaveLength(26);
     expect(dry.unscoped).toEqual([]);
   });
 });
