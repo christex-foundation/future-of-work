@@ -72,8 +72,8 @@ import { GET } from '@/app/api/dynamic-og/listing/route';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000001';
 const UNPUBLISHED_ID = '00000000-0000-4000-8000-000000000002';
 const PUBLISHED_ID = '00000000-0000-4000-8000-000000000003';
-const SECRET_TITLE = 'SECRET UNPUBLISHED LISTING';
-const SECRET_EMAIL = 'poc@example.com';
+const DRAFT_TITLE = 'Unpublished listing title';
+const DRAFT_POC_EMAIL = 'poc@example.com';
 
 function listingRequest(search: string): Request {
   const url =
@@ -124,7 +124,7 @@ describe('GET /api/dynamic-og/listing', () => {
         }
         if (where.id === UNPUBLISHED_ID && where.isPublished !== true) {
           return {
-            title: SECRET_TITLE,
+            title: DRAFT_TITLE,
             type: 'bounty',
             token: 'USDC',
             rewardAmount: 99999,
@@ -132,7 +132,7 @@ describe('GET /api/dynamic-og/listing', () => {
             minRewardAsk: null,
             maxRewardAsk: null,
             sponsor: { name: 'Hidden Co', logo: null, isVerified: false },
-            poc: { email: SECRET_EMAIL },
+            poc: { email: DRAFT_POC_EMAIL },
           };
         }
         return null;
@@ -198,7 +198,12 @@ describe('GET /api/dynamic-og/listing', () => {
     const missing = await GET(listingRequest(`id=${UNKNOWN_ID}`));
     const unpublished = await GET(
       listingRequest(
-        `id=${UNPUBLISHED_ID}&title=${encodeURIComponent(SECRET_TITLE)}&sponsor=Hidden%20Co&reward=99999`,
+        new URLSearchParams({
+          id: UNPUBLISHED_ID,
+          title: DRAFT_TITLE,
+          sponsor: 'Hidden Co',
+          reward: '99999',
+        }).toString(),
       ),
     );
     expect(unpublished.status).toBe(200);
@@ -207,9 +212,9 @@ describe('GET /api/dynamic-og/listing', () => {
     const missingBytes = Buffer.from(await missing.arrayBuffer());
     const unpublishedBytes = Buffer.from(await unpublished.arrayBuffer());
     expect(unpublishedBytes.equals(missingBytes)).toBe(true);
-    expect(unpublishedBytes.toString('utf8')).not.toContain(SECRET_TITLE);
+    expect(unpublishedBytes.toString('utf8')).not.toContain(DRAFT_TITLE);
     expect(unpublishedBytes.toString('utf8')).not.toContain('Hidden Co');
-    expect(reactText(listingOg.lastElement)).not.toContain(SECRET_TITLE);
+    expect(reactText(listingOg.lastElement)).not.toContain(DRAFT_TITLE);
   });
 
   it('[AC:I274-2] malformed listing id returns the generic fallback, never 5xx', async () => {
@@ -231,7 +236,7 @@ describe('GET /api/dynamic-og/listing', () => {
     expect(cache).toBeTruthy();
     expect(cache).toMatch(/public/i);
     expect(reactText(listingOg.lastElement)).toContain('QA open bounty');
-    expect(reactText(listingOg.lastElement)).not.toContain(SECRET_EMAIL);
+    expect(reactText(listingOg.lastElement)).not.toContain(DRAFT_POC_EMAIL);
   });
 
   it('[AC:I274-3] fallback responses stay no-store', async () => {

@@ -36,7 +36,7 @@ describe('findPublishedListingOg', () => {
           return null;
         }
         if (where.id === UNPUBLISHED_ID) {
-          return { title: 'SECRET UNPUBLISHED LISTING' };
+          return { title: 'Unpublished listing title' };
         }
         return null;
       },
