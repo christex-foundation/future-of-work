@@ -28,8 +28,8 @@
     },
     {
       "path": "/api/agents",
-      "file": "src/pages/api/agents/index.ts",
-      "router": "pages",
+      "file": "src/app/api/agents/route.ts",
+      "router": "app",
       "kind": "api",
       "methods": ["GET", "POST"],
       "auth": "public",
