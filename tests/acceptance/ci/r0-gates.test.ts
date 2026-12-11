@@ -166,7 +166,7 @@ describe('R0 gate wrappers', () => {
     );
   });
 
-  it(`${ac('G1')} acceptance.yml installs with a placeholder Prisma URL and runs the suite on the develop host`, () => {
+  it(`${ac('G1')} acceptance.yml is PR report-only; tick.yml runs the signed-in suite on staging`, () => {
     const workflow = readRepo('.github/workflows/acceptance.yml');
     expect(workflow).toContain(
       'E2E_BASE_URL: https://cf-future-of-work.vercel.app',
@@ -179,6 +179,15 @@ describe('R0 gate wrappers', () => {
     expect(workflow).not.toMatch(/STAGING_DATABASE_URL/);
     expect(workflow).not.toMatch(/PRODUCTION_DATABASE/);
     expect(workflow).not.toMatch(/FEEPAYER_PRIVATE_KEY/);
+    expect(workflow).not.toContain('acceptance-signed-in');
+    expect(workflow).not.toMatch(/\$\{\{\s*secrets\./);
+    expect(workflow).toMatch(
+      /^on:\n {2}pull_request:\n {2}workflow_dispatch:/m,
+    );
+
+    const tick = readRepo('.github/workflows/tick.yml');
+    expect(tick).toMatch(/STAGING_URL: \$\{{\s*vars\.STAGING_URL\s*}}/);
+    expect(tick).not.toContain('cf-future-of-work.vercel.app');
     for (const name of [
       'PRIVY_TEST_TALENT_EMAIL',
       'PRIVY_TEST_BUSINESS_EMAIL',
@@ -189,7 +198,7 @@ describe('R0 gate wrappers', () => {
       'PRIVY_TEST_OTP',
       'MAIL_CAPTURE_SECRET',
     ]) {
-      expect(workflow, name).toContain(`secrets.${name}`);
+      expect(tick, name).toContain(`secrets.${name}`);
     }
   });
 

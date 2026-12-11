@@ -15,6 +15,7 @@ import type {
 import {
   applyPlans,
   compareStatusIsAncestor,
+  DEVELOP_ACCEPTANCE_ARTIFACT,
   gateExitCode,
   isUsableStagingDeployment,
   mergeResults,
@@ -57,10 +58,13 @@ const issue = (
 });
 
 const statusesFrom = (
-  ci: readonly TestCaseResult[],
-  acceptance: readonly TestCaseResult[] = [],
+  acceptance: readonly TestCaseResult[],
+  ci: readonly TestCaseResult[] = [],
 ): ReadonlyMap<string, IdStatus> =>
-  mergeResults([parseJunit(junit(ci)), parseJunit(junit(acceptance))]);
+  mergeResults({
+    acceptance: parseJunit(junit(acceptance)),
+    ci: parseJunit(junit(ci)),
+  });
 
 describe('[AC:I276-1] staging develop trigger', () => {
   const base = {
@@ -163,23 +167,40 @@ describe('[AC:I276-1] staging develop trigger', () => {
 });
 
 describe('[AC:I276-2] merge ci and acceptance JUnit', () => {
-  it('ticks only when every test for an ID passed in both runs where present', () => {
+  it('ticks only from passing tests/acceptance results; ci may only untick', () => {
     const statuses = statusesFrom(
-      [{ title: '[AC:G5] unit', passed: true }],
       [
         { title: '[AC:G5] journey', passed: true },
         { title: '[AC:P1] only acceptance', passed: true },
       ],
+      [{ title: '[AC:G5] unit', passed: true }],
     );
     expect(statuses.get('G5')).toBe('pass');
     expect(statuses.get('P1')).toBe('pass');
 
     const mixed = statusesFrom(
-      [{ title: '[AC:G5] unit', passed: true }],
       [{ title: '[AC:G5] journey', passed: false }],
+      [{ title: '[AC:G5] unit', passed: true }],
     );
     expect(mixed.get('G5')).toBe('fail');
     expect(mixed.has('MISSING')).toBe(false);
+
+    const ciOnlyPass = statusesFrom(
+      [],
+      [{ title: '[AC:G5] unit', passed: true }],
+    );
+    expect(ciOnlyPass.has('G5')).toBe(false);
+
+    const ciVeto = statusesFrom(
+      [{ title: '[AC:G5] journey', passed: true }],
+      [{ title: '[AC:G5] unit', passed: false }],
+    );
+    expect(ciVeto.get('G5')).toBe('fail');
+
+    const quarantined = statusesFrom([
+      { title: '[AC:G5][quarantine #1] still runs', passed: true },
+    ]);
+    expect(quarantined.has('G5')).toBe(false);
 
     const body = ['- [ ] G5 text', '- [ ] P1 text', '- [ ] Z9 never'].join(
       '\n',
@@ -332,7 +353,7 @@ describe('[AC:I276-6] idempotent fow-board-only edits', () => {
 });
 
 describe('[AC:I276-7] least privilege and comment contents', () => {
-  it('grants issues write, contents read, actions read, and deployments read only', () => {
+  it('grants issues write and contents read; extra reads are artifact and staging wait only', () => {
     const yaml = readFileSync(workflow, 'utf8');
     expect(yaml).toMatch(/permissions:\n {2}contents: read\n/);
     expect(yaml).toMatch(
@@ -348,6 +369,19 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
       /git fetch --no-tags origin \+refs\/heads\/develop:refs\/remotes\/origin\/develop/,
     );
     expect(yaml).toMatch(/DEVELOP_HEAD=/);
+    expect(yaml).toMatch(/if: github\.ref == 'refs\/heads\/develop'/);
+    expect(yaml).not.toMatch(/pull_request/);
+    expect(yaml).not.toMatch(/cf-future-of-work\.vercel\.app/);
+    expect(yaml).toMatch(/STAGING_URL: \$\{{\s*vars\.STAGING_URL\s*}}/);
+    expect(yaml).toMatch(/group: tick-develop/);
+    expect(yaml).toMatch(/cancel-in-progress: false/);
+    expect(yaml).toContain(`name: ${DEVELOP_ACCEPTANCE_ARTIFACT}`);
+    expect(yaml).toMatch(/retention-days: 14/);
+    expect(yaml).toMatch(
+      /gh run list --workflow=CI --event push --branch develop/,
+    );
+    expect(yaml).toContain('secrets.PRIVY_TEST_TALENT_EMAIL');
+    expect(yaml).toContain('scripts/mask-e2e-secrets.mjs');
   });
 
   it('comments only IDs, never secrets or report text', () => {
@@ -356,6 +390,21 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
       'Tick: reopened because these boxes are unticked: G5, P1',
     );
     expect(text).not.toMatch(/token|secret|junit|@|http/i);
+  });
+});
+
+describe('parseJunit', () => {
+  it('does not swallow the next case after a self-closing testcase', () => {
+    const xml = [
+      '<testsuite>',
+      '<testcase name="[AC:G5] first" />',
+      '<testcase name="[AC:P1] second"><failure message="x"/></testcase>',
+      '</testsuite>',
+    ].join('');
+    expect(parseJunit(xml)).toEqual([
+      { title: '[AC:G5] first', passed: true },
+      { title: '[AC:P1] second', passed: false },
+    ]);
   });
 });
 
@@ -569,6 +618,8 @@ describe('trusted tick inputs', () => {
     expect(yaml).not.toMatch(/deployment_status/);
     expect(yaml).not.toMatch(/workflow_dispatch/);
     expect(yaml).not.toMatch(/workflow_run/);
+    expect(yaml).toMatch(/--acceptance-dir/);
+    expect(yaml).toMatch(/--ci-dir/);
   });
 
   it('accepts only a successful develop staging deployment', () => {

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
+import { parseAcIds } from '../../../scripts/parse-ac.ts';
+
+export { tickableAcIds } from '../../../scripts/parse-ac.ts';
 
 const QUARANTINE_MARKER = /\[quarantine([^\]]*)\]/g;
 const QUARANTINE_ISSUE = /^ #([1-9]\d*)$/;
-const AC_MARKER = /\[AC:([^\]]+)\]/g;
 
 export interface QuarantineParse {
   readonly issue: number | undefined;
@@ -27,19 +29,7 @@ export function parseTitleMarkers(title: string): QuarantineParse {
     }
     issue = Number(numbered[1]);
   }
-  const acIds = [...title.matchAll(AC_MARKER)]
-    .map((match) => match[1])
-    .filter((id): id is string => id !== undefined && id.length > 0);
-  return { issue, bareMarkers, acIds };
-}
-
-/** Criterion IDs the ticking job may tick from this title. */
-export function tickableAcIds(title: string): readonly string[] {
-  const parsed = parseTitleMarkers(title);
-  if (parsed.issue !== undefined || parsed.bareMarkers.length > 0) {
-    return [];
-  }
-  return parsed.acIds;
+  return { issue, bareMarkers, acIds: parseAcIds(title) };
 }
 
 /** `[quarantine]` (or `[quarantine #]`) with no positive issue number. */
