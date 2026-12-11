@@ -50,6 +50,7 @@ export function quarantine(issue: number): string {
 
 /**
  * #242 per-journey boxes. J1 is I242-5 … J13 is I242-17.
+ * J8 / I242-12 is not in R0 and is not a journey() stamp.
  * I242-18 is privacy across the run, not a single J-number.
  * I242-19 is the J11 delivery webhook, not a journey() stamp.
  */
@@ -61,7 +62,6 @@ export const JOURNEY_BOX = {
   5: 'I242-9',
   6: 'I242-10',
   7: 'I242-11',
-  8: 'I242-12',
   9: 'I242-13',
   10: 'I242-14',
   11: 'I242-15',

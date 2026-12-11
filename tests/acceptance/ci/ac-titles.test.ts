@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { hasBareAcTag } from '../../../scripts/parse-ac.ts';
-import { ac, journey } from '../support/ac';
+import { ac, JOURNEY_BOX, journey } from '../support/ac';
 import { AC_ISSUE_BY_ID } from '../support/ac-issue-map.ts';
 
 const repoRoot = path.resolve(
@@ -37,6 +37,8 @@ describe('acceptance title grammar', () => {
     expect(journey(1)).not.toContain('[AC:#242/G5]');
     expect(journey(1)).not.toContain('[AC:#242/I242-1]');
     expect(journey(1)).not.toContain('I111-5');
+    expect(journey(1)).not.toContain('I242-12');
+    expect(Object.keys(JOURNEY_BOX)).not.toContain('8');
   });
 
   it('ac() leaves duplicate-board IDs unscoped until QA maps them', () => {

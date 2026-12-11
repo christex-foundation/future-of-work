@@ -31,8 +31,18 @@ export const SEED = {
     slug: 'qa-draft-bounty',
     title: 'QA draft bounty',
   },
-  betaBounty: { slug: 'qa-open-bounty-beta', title: 'QA open bounty beta' },
-  betaProject: { slug: 'qa-open-project-beta', title: 'QA open project beta' },
+  betaBounty: {
+    id: seedId(0x44),
+    slug: 'qa-open-bounty-beta',
+    title: 'QA open bounty beta',
+  },
+  betaProject: {
+    id: seedId(0x45),
+    slug: 'qa-open-project-beta',
+    title: 'QA open project beta',
+  },
+  winnerSubmissionId: seedId(0x70),
+  rejectedSubmissionId: seedId(0x71),
   bountyTemplate: { slug: 'qa-template-bounty', title: 'QA bounty template' },
   projectTemplate: {
     slug: 'qa-template-project',

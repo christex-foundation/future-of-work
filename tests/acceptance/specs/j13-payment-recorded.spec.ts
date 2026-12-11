@@ -65,4 +65,120 @@ test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
       'skipped: missing outbound-mail/sheet capture (the route imports no sheet client; CI forbidden-pattern is the repo check)',
     );
   });
+
+  test(`${journey(13)} a talent, an agent and a member of another business get 403 and nothing changes`, async ({
+    businessPage,
+    talentPage,
+    request,
+  }) => {
+    const rows = (await (
+      await businessPage.request.get(
+        `/api/sponsor-dashboard/${SEED.winnersBounty.slug}/submissions`,
+      )
+    ).json()) as Submission[];
+    const winner = rows.find((row) => row.isWinner);
+    expect(winner).toBeDefined();
+    const before = JSON.stringify(rows);
+    const body = {
+      id: winner?.id,
+      paymentDetails: [
+        { txId: `qa-e2e-${Date.now().toString(36)}`, amount: 1, tranche: 1 },
+      ],
+    };
+    const talent = await talentPage.request.post(
+      '/api/sponsor-dashboard/submission/add-payment',
+      { data: body },
+    );
+    expect(talent.status(), 'talent').toBe(403);
+
+    const registered = await request.post('/api/agents', {
+      data: { name: `QA J13 Agent ${Date.now().toString(36)}` },
+    });
+    expect(registered.status()).toBe(201);
+    const agent = (await registered.json()) as { apiKey: string };
+    const agentPay = await request.post(
+      '/api/sponsor-dashboard/submission/add-payment',
+      {
+        data: body,
+        headers: { Authorization: `Bearer ${agent.apiKey}` },
+      },
+    );
+    expect([401, 403], 'agent').toContain(agentPay.status());
+
+    const other = await businessPage.request.post(
+      '/api/sponsor-dashboard/listings/verify-external-payment',
+      {
+        data: {
+          listingId: SEED.betaBounty.id,
+          paymentLinks: [
+            {
+              submissionId: winner?.id,
+              txId: 'qa-other-business',
+              link: 'https://example.com/tx/qa-other-business',
+              isVerified: false,
+            },
+          ],
+        },
+      },
+    );
+    expect(other.status(), 'other business').toBe(403);
+
+    const after = await businessPage.request.get(
+      `/api/sponsor-dashboard/${SEED.winnersBounty.slug}/submissions`,
+    );
+    expect(JSON.stringify(await after.json())).toBe(before);
+  });
+
+  test(`${journey(13)} a non-winner and a wrong tranche are refused and write nothing`, async ({
+    businessPage,
+  }) => {
+    const rows = (await (
+      await businessPage.request.get(
+        `/api/sponsor-dashboard/${SEED.winnersBounty.slug}/submissions`,
+      )
+    ).json()) as Submission[];
+    const winner = rows.find((row) => row.isWinner);
+    const nonWinner = rows.find((row) => !row.isWinner);
+    expect(winner).toBeDefined();
+    const before = JSON.stringify(rows);
+    const nonWinnerRes = await businessPage.request.post(
+      '/api/sponsor-dashboard/submission/add-payment',
+      {
+        data: {
+          id: nonWinner?.id ?? SEED.rejectedSubmissionId,
+          paymentDetails: [
+            {
+              txId: `qa-e2e-${Date.now().toString(36)}`,
+              amount: 1,
+              tranche: 1,
+            },
+          ],
+        },
+      },
+    );
+    expect(nonWinnerRes.status(), 'non-winner').toBe(400);
+    expect((await nonWinnerRes.text()).toLowerCase()).toMatch(
+      /winner position/,
+    );
+    const tranche = await businessPage.request.post(
+      '/api/sponsor-dashboard/submission/add-payment',
+      {
+        data: {
+          id: winner?.id,
+          paymentDetails: [
+            {
+              txId: `qa-e2e-${Date.now().toString(36)}`,
+              amount: 1,
+              tranche: 2,
+            },
+          ],
+        },
+      },
+    );
+    expect(tranche.status(), 'wrong tranche').toBe(400);
+    const after = await businessPage.request.get(
+      `/api/sponsor-dashboard/${SEED.winnersBounty.slug}/submissions`,
+    );
+    expect(JSON.stringify(await after.json())).toBe(before);
+  });
 });

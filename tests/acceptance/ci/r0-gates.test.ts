@@ -200,6 +200,10 @@ describe('R0 gate wrappers', () => {
     ]) {
       expect(tick, name).toContain(`secrets.${name}`);
     }
+    expect(tick).toMatch(
+      /^ {10}MAIL_CAPTURE_SECRET: \$\{{\s*secrets\.MAIL_CAPTURE_SECRET\s*}}$/m,
+    );
+    expect(tick).not.toMatch(/^ {6}MAIL_CAPTURE_SECRET:/m);
   });
 
   it(`${ac('H13')} CI runs the SPDX header check`, () => {
