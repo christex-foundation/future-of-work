@@ -6,7 +6,8 @@ export const SOURCE_REPO_URL =
 
 /**
  * AGPL section 13 source offer. `GIT_SHA` is inlined at build from
- * `VERCEL_GIT_COMMIT_SHA` or `GIT_SHA` in `next.config.ts`.
+ * `VERCEL_GIT_COMMIT_SHA` or `GIT_SHA` in `next.config.ts`, truncated
+ * to 12 characters so exception caps do not move with SHA length.
  */
 export function sourceHref(): string {
   const sha = (process.env.GIT_SHA ?? '').trim();
