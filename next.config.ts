@@ -78,25 +78,6 @@ const buildAppEnv = readBuildAppEnv();
 resolveAgentEmailDomain(buildAppEnv, process.env.AGENT_EMAIL_DOMAIN);
 const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
 process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const withPWA = require('next-pwa')({
-  dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
-  register: true,
-  skipWaiting: true,
-  runtimeCaching: [
-    {
-      urlPattern: /^\/docs-keep\//,
-      handler: 'NetworkOnly',
-      method: 'POST',
-    },
-    {
-      urlPattern: /^\/docs-keep\//,
-      handler: 'NetworkOnly',
-      method: 'GET',
-    },
-  ],
-});
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -241,6 +222,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
+        source: '/offline',
+        destination: '/offline.html',
+      },
+      {
+        source: '/offline/',
+        destination: '/offline.html',
+      },
+      {
         source: '/docs-keep/static/:path*',
         destination: 'https://us-assets.i.posthog.com/static/:path*',
       },
@@ -297,6 +286,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-const combinedConfig = withPWA(nextConfig);
-
-module.exports = combinedConfig;
+module.exports = nextConfig;

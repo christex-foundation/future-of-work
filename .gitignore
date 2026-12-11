@@ -56,21 +56,13 @@ local
 
 # Sentry Config File
 .sentryclirc
-
-
-#next-pwa
-**/public/precache.*.*.js
-**/public/sw.js
-**/public/workbox-*.js
-**/public/worker-*.js
-**/public/fallback-*.js
-**/public/precache.*.*.js.map
-**/public/sw.js.map
-**/public/workbox-*.js.map
-**/public/worker-*.js.map
-**/public/fallback-*.js
-# Sentry Config File
 .env.sentry-build-plugin
+
+# Serwist (https://serwist.pages.dev/docs/next/config)
+**/public/sw.js
+**/public/sw.js.map
+**/public/swe-worker-*.js
+**/public/swe-worker-*.js.map
 
 # local db backups
 .db-backups/

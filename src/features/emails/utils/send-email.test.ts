@@ -8,6 +8,12 @@ import type {
 } from '@/features/emails/utils/resend';
 
 const send = vi.hoisted(() => vi.fn());
+const insertCapturedMail = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/server/data/captured-mail', () => ({
+  insertCapturedMail,
+  listCapturedMailByTo: vi.fn(),
+}));
 
 vi.mock('resend', () => {
   class Resend {
@@ -25,11 +31,18 @@ vi.mock('resend', () => {
 
 const ADDRESS = 'person@example.com';
 const BODY = 'secret body that must not be logged';
-const ENV_KEYS = ['APP_ENV', 'RESEND_API_KEY'] as const;
+const ENV_KEYS = [
+  'APP_ENV',
+  'RESEND_API_KEY',
+  'MAIL_CAPTURE',
+  'MAIL_CAPTURE_SECRET',
+] as const;
 
 const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   APP_ENV: process.env.APP_ENV,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
+  MAIL_CAPTURE: process.env.MAIL_CAPTURE,
+  MAIL_CAPTURE_SECRET: process.env.MAIL_CAPTURE_SECRET,
 };
 
 function restoreEnv(): void {
@@ -71,7 +84,11 @@ beforeEach(() => {
   vi.resetModules();
   delete process.env.APP_ENV;
   delete process.env.RESEND_API_KEY;
+  delete process.env.MAIL_CAPTURE;
+  delete process.env.MAIL_CAPTURE_SECRET;
   send.mockReset();
+  insertCapturedMail.mockReset();
+  insertCapturedMail.mockResolvedValue(undefined);
   send.mockResolvedValue({ data: { id: 'message-1' }, error: null });
 });
 
@@ -131,8 +148,86 @@ describe('sendEmail', () => {
       expect(joinedLogs(seam)).not.toContain(ADDRESS);
       expect(joinedLogs(seam)).not.toContain(BODY);
       expect(joinedLogs(seam)).not.toContain('person');
+      expect(insertCapturedMail).not.toHaveBeenCalled();
     },
   );
+
+  it('persists invite markup so the invite href is in the body', async () => {
+    process.env.APP_ENV = 'staging';
+    process.env.MAIL_CAPTURE = 'true';
+    process.env.MAIL_CAPTURE_SECRET = 'unit-test-secret';
+    const { InviteMemberTemplate } = await import(
+      '@/features/emails/components/inviteMemberTemplate'
+    );
+    const seam = await loadSeam();
+    const invite = 'https://example.invalid/earn/signup?invite=token-1';
+
+    const result = await seam.sendEmail({
+      template: 'team-invite',
+      from: 'Earn <notifications@example.invalid>',
+      to: ADDRESS,
+      subject: 'Join Acme',
+      react: InviteMemberTemplate({
+        senderName: 'Pat Lee',
+        sponsorName: 'Acme',
+        link: invite,
+      }),
+    });
+
+    expect(result).toEqual({ outcome: 'captured' });
+    expect(send).not.toHaveBeenCalled();
+    expect(insertCapturedMail).toHaveBeenCalledTimes(1);
+    const persisted = insertCapturedMail.mock.calls[0]?.[0] as {
+      readonly body: string;
+    };
+    expect(persisted.body).toContain(invite);
+  });
+
+  it('persists the rendered body when MAIL_CAPTURE is true', async () => {
+    process.env.APP_ENV = 'staging';
+    process.env.MAIL_CAPTURE = 'true';
+    process.env.MAIL_CAPTURE_SECRET = 'unit-test-secret';
+    process.env.RESEND_API_KEY = 'test-key';
+    const seam = await loadSeam();
+
+    const result = await seam.sendEmail({
+      template: 'application',
+      from: 'Earn <notifications@example.invalid>',
+      to: ADDRESS,
+      subject: 'application record-1',
+      text: BODY,
+    });
+
+    expect(result).toEqual({ outcome: 'captured' });
+    expect(send).not.toHaveBeenCalled();
+    expect(insertCapturedMail).toHaveBeenCalledTimes(1);
+    expect(insertCapturedMail).toHaveBeenCalledWith({
+      to: ADDRESS,
+      subject: 'application record-1',
+      body: BODY,
+      template: 'application',
+    });
+  });
+
+  it('does not persist in production even when MAIL_CAPTURE is true', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.MAIL_CAPTURE = 'true';
+    process.env.MAIL_CAPTURE_SECRET = 'unit-test-secret';
+    process.env.RESEND_API_KEY = 'test-key';
+    const seam = await loadSeam();
+
+    const result = await seam.sendEmail({
+      template: 'application',
+      from: 'Earn <notifications@example.invalid>',
+      to: ADDRESS,
+      subject: 'application record-1',
+      text: BODY,
+    });
+
+    expect(result).toEqual({ outcome: 'sent', id: 'message-1' });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(insertCapturedMail).not.toHaveBeenCalled();
+  });
 
   it('[AC:I255-4] does not call the provider when APP_ENV is Production', async () => {
     process.env.APP_ENV = 'Production';

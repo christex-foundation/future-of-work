@@ -26,7 +26,7 @@ The choice is how to allow Next's remaining inline script without those two keyw
 
 ## Measured facts
 
-Pages routes in this build: 14 static (`○`), 1 SSG (`●` `/earn/agents`), 42 `getServerSideProps` (`ƒ`). 59 Pages client-build-manifest files exist. `next-pwa` emitted no `sw.js` under Turbopack. There is no `next/script` usage and no Google Tag Manager.
+Pages routes in this build: 14 static (`○`), 1 SSG (`●` `/earn/agents`), 42 `getServerSideProps` (`ƒ`). 59 Pages client-build-manifest files exist. OFL-00 emits `public/sw.js` from Serwist configurator mode after Turbopack `next build`. The worker is `worker-src 'self'`. Registration is `public/register-sw.js` under `script-src 'self'`. There is no `next/script` usage and no Google Tag Manager.
 
 Prerendered HTML under `.next/server/pages/` (17 files, including root `404.html`, `500.html`, and `/earn/404`):
 

@@ -185,6 +185,8 @@ const MATRIX_ROWS = [
   ['SENTRY_DSN', 's', 'oooo'],
   ['JUPITER_API_KEY', 's', 'oooo'],
   ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
+  ['MAIL_CAPTURE', 'p', 'ooof'],
+  ['MAIL_CAPTURE_SECRET', 's', 'ooof'],
   ['IS_LOCAL', 'p', 'offf'],
   ['SEED_ALLOW', 'p', 'ooff'],
   ['SEED_TALENT_SUBJECT', 's', 'foff'],

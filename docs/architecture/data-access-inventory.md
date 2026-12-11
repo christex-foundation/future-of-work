@@ -248,11 +248,12 @@ Files: 4. Call sites: 11. Lines: 506.
 
 There is no notifications table access beyond email logs and email settings in these files. `deliverQueuedEmail` runs in the request when the queue URL is unset. It moves under `SystemAuthContext` with job `"email"`. `queueEmail.ts` does not import the client.
 
-`src/pages/api/email/unsubscribe.ts` checks an HMAC (line 32) and then writes. `src/pages/api/email/webhook/index.ts` checks the provider signature (line 110) and then writes. Both are public routes with their own credential. Manual welcome routes import an auth helper. They are not on the public list.
+`src/pages/api/email/unsubscribe.ts` checks an HMAC (line 32) and then writes. `src/pages/api/email/webhook/index.ts` checks the provider signature (line 110) and then writes. Both are public routes with their own credential. Manual welcome routes import an auth helper. They are not on the public list. `GET /api/email/captured` checks `x-mail-capture-secret` and then reads. It does not import the client. Writes go through `insertCapturedMail` in `src/lib/server/data/captured-mail.ts`.
 
-Files: 5. Call sites: 13. Lines: 438.
+Files: 6. Call sites: 15. Lines: 438.
 
 - `src/features/emails/utils/deliver-queued-email.ts` (1 call, 80 lines)
+- `src/lib/server/data/captured-mail.ts` (2 calls)
 - `src/pages/api/email/manual/welcome-sponsor.ts` (2 calls, 68 lines)
 - `src/pages/api/email/manual/welcome-talent.ts` (2 calls, 72 lines)
 - `src/pages/api/email/unsubscribe.ts` (3 calls, 68 lines)
@@ -531,6 +532,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | GET | `/api/user/pfps` | `id` and `photo` only |
 | GET | `/api/user/referral/verify` | Invite code check |
 | POST | `/api/user/referral/verify` | Invite code check |
+| GET | `/api/email/captured` | Shared secret header, not a session. Staging capture only |
 | GET | `/api/email/unsubscribe` | HMAC, not a session |
 | POST | `/api/email/unsubscribe` | HMAC, not a session |
 | POST | `/api/email/webhook` | Provider signature |

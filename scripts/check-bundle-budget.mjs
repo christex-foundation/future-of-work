@@ -130,7 +130,17 @@ const parseBudgets = (raw) => {
       reason: item.reason.trim(),
     });
   }
-  return { ...raw, mode, routes, exceptions };
+  let precacheGzipBytes;
+  if (raw.precacheGzipBytes !== undefined) {
+    if (
+      !Number.isInteger(raw.precacheGzipBytes) ||
+      raw.precacheGzipBytes <= 0
+    ) {
+      fail('budgets.json precacheGzipBytes must be a positive integer');
+    }
+    precacheGzipBytes = raw.precacheGzipBytes;
+  }
+  return { ...raw, mode, routes, exceptions, precacheGzipBytes };
 };
 
 if (!exists(budgetsPath)) fail(`missing ${path.relative(root, budgetsPath)}`);
@@ -312,10 +322,80 @@ const failForbidden = rows.some((row) =>
   row.issues.some((issue) => issue.startsWith('forbidden:')),
 );
 
+const extractPrecacheEntries = (source) => {
+  const urls = [];
+  const seen = new Set();
+  for (const match of source.matchAll(/\burl"?\s*:\s*"(\/[^"]+)"/g)) {
+    const url = match[1];
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    urls.push(url);
+  }
+  return urls;
+};
+
+const fileForPrecacheUrl = (url) => {
+  let pathname = url;
+  try {
+    pathname = new URL(url, 'http://local.invalid').pathname;
+  } catch {
+    pathname = url;
+  }
+  if (pathname.startsWith('/_next/')) {
+    return path.join(nextDir, pathname.slice('/_next/'.length));
+  }
+  return path.join(root, 'public', pathname.replace(/^\//, ''));
+};
+
+const gzipAbs = (abs) => zlib.gzipSync(fs.readFileSync(abs)).length;
+
+const precacheLines = [];
+let failPrecache = false;
+if (budgets.precacheGzipBytes !== undefined) {
+  const swAbs = path.join(root, 'public/sw.js');
+  if (!exists(swAbs)) {
+    failPrecache = true;
+    precacheLines.push(
+      'missing public/sw.js; run serwist build after next build',
+    );
+  } else {
+    const urls = extractPrecacheEntries(fs.readFileSync(swAbs, 'utf8'));
+    if (!urls.includes('/offline.html')) {
+      failPrecache = true;
+      precacheLines.push('public/sw.js precache is missing /offline.html');
+    }
+    const files = [swAbs];
+    for (const url of urls) {
+      const abs = fileForPrecacheUrl(url);
+      if (!exists(abs)) {
+        failPrecache = true;
+        precacheLines.push(`missing precache file ${url}`);
+        continue;
+      }
+      files.push(abs);
+    }
+    let precacheBytes = 0;
+    const seen = new Set();
+    for (const abs of files) {
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      precacheBytes += gzipAbs(abs);
+    }
+    precacheLines.push(
+      `precache gzip ${precacheBytes} / ${budgets.precacheGzipBytes} (${urls.length} urls)`,
+    );
+    if (precacheBytes > budgets.precacheGzipBytes) {
+      failPrecache = true;
+      precacheLines.push('precache over 300 KiB gzip');
+    }
+  }
+}
+
 const failRun =
   missing.length > 0 ||
   unusedExceptions.length > 0 ||
   failForbidden ||
+  failPrecache ||
   (budgets.mode === 'enforce' && rows.some((row) => row.issues.some(failSize)));
 
 const fmt = (n) => `${(n / 1024).toFixed(1)} KiB`;
@@ -363,6 +443,7 @@ if (exceptedRows.length) {
 const body = [
   `mode ${budgets.mode}`,
   ...table,
+  ...precacheLines,
   '---tsv',
   'route\teager\ttotal\tissues',
   ...rows.map(
@@ -375,9 +456,10 @@ const body = [
 
 process.stdout.write(`${body}\n`);
 if (process.env.GITHUB_STEP_SUMMARY) {
+  const extra = precacheLines.length ? `\n${precacheLines.join('\n')}\n` : '';
   fs.appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## Bundle budget (${budgets.mode})\n\n${table.join('\n')}\n`,
+    `## Bundle budget (${budgets.mode})\n\n${table.join('\n')}${extra}\n`,
   );
 }
 if (failRun) process.exit(1);
