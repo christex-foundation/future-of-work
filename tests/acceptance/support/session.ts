@@ -6,6 +6,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import type { Account, Role } from './env';
 import { accountFor, authIsRequired } from './env';
+import { attachProtectionBypassRoute } from './protection-bypass';
 
 const AUTH_DIR = path.join(process.cwd(), 'tests/acceptance/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
@@ -115,11 +116,14 @@ export async function contextFor(
   const file = authFile(role, baseURL);
   if (!freshSessionExists(role, baseURL)) {
     const seedContext = await browser.newContext({ baseURL });
+    await attachProtectionBypassRoute(seedContext, baseURL);
     const page = await seedContext.newPage();
     await signInWithEmailCode(page, account);
     fs.mkdirSync(AUTH_DIR, { recursive: true });
     await seedContext.storageState({ path: file });
     await seedContext.close();
   }
-  return browser.newContext({ baseURL, storageState: file });
+  const context = await browser.newContext({ baseURL, storageState: file });
+  await attachProtectionBypassRoute(context, baseURL);
+  return context;
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // P9: Cloudinary URLs carry f_auto, q_auto and a width.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 const CLOUDINARY = /https:\/\/res\.cloudinary\.com\/[^"'\\\s]+/g;

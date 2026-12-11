@@ -3,7 +3,7 @@
 // Exit Bar S7 (security headers and CSP), P12 (cache classes), G2 (function
 // region), G7 (staging identity), H10 (/healthz headers).
 import type { APIResponse } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { CSP_DEAD_HOSTS } from '@/lib/security-headers';
 import { ac } from '../support/ac';
 

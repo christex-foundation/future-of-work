@@ -9,6 +9,8 @@ import {
 const baseURL = targetBaseUrl();
 assertAllowedHost(baseURL);
 
+const inCi = !!process.env.CI;
+
 // The journeys run against a deployed develop (or a named preview). They do
 // not start a server and do not touch the database. Fixtures come from the
 // synthetic seed (docs/dev-staging-data.md).
@@ -31,15 +33,8 @@ export default defineConfig({
     baseURL,
     browserName: 'chromium',
     viewport: { width: 1280, height: 720 },
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    extraHTTPHeaders:
-      process.env.VERCEL_AUTOMATION_BYPASS_SECRET &&
-      new URL(baseURL).protocol === 'https:'
-        ? {
-            'x-vercel-protection-bypass':
-              process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
-          }
-        : {},
+    trace: inCi ? 'off' : 'retain-on-failure',
+    screenshot: inCi ? 'off' : 'only-on-failure',
+    video: inCi ? 'off' : 'retain-on-failure',
   },
 });

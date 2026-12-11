@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // Harness guards. Production denylist beats allowlist. Non-https refused
 // except localhost.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { assertAllowedHost, DEFAULT_BASE_URL } from '../support/env';
 
 function withEnv(

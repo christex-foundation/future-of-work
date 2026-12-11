@@ -3,7 +3,7 @@
 // Exit Bar A6: a flagged-off route returns 404. FEATURE_LEARN defaults off
 // outside an explicit `true` env, and is always off in production.
 import fs from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 test.describe('A6 feature flags', { tag: ['@public'] }, () => {

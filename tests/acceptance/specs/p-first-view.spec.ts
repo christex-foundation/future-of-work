@@ -3,7 +3,7 @@
 // Exit Bar P1, P2, P3, P4, P5, P8, P15. Real bars. A fail on today's
 // develop is expected until the budget work lands.
 import type { APIRequestContext, CDPSession, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
 import { percentileNearestRank, serverTimingDurationMs } from '../support/p95';

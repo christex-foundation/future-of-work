@@ -3,7 +3,11 @@
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { test as base } from '@playwright/test';
 import type { Role } from './env';
-import { missingVars } from './env';
+import { missingVars, targetBaseUrl } from './env';
+import {
+  attachProtectionBypassRoute,
+  wrapRequestContext,
+} from './protection-bypass';
 import { contextFor } from './session';
 
 type Roles = { [R in Role as `${R}Page`]: Page };
@@ -39,6 +43,13 @@ function roleFixture(role: Role) {
  * the login is not configured, and fails when E2E_REQUIRE_AUTH=1.
  */
 export const test = base.extend<Roles>({
+  context: async ({ context, baseURL }, use) => {
+    await attachProtectionBypassRoute(context, baseURL ?? targetBaseUrl());
+    await use(context);
+  },
+  request: async ({ request, baseURL }, use) => {
+    await use(wrapRequestContext(request, baseURL ?? targetBaseUrl()));
+  },
   talentPage: roleFixture('talent'),
   businessPage: roleFixture('business'),
   adminPage: roleFixture('admin'),

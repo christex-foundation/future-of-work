@@ -5,7 +5,7 @@
 // the tsconfig matches the agreed wording.
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 const tsconfig = fs.readFileSync(

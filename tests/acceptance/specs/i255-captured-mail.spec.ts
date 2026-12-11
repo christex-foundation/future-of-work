@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // I255: captured-mail read route. Secret-gated. Production and a wrong
 // secret are 404. #250 lands the route; a missing secret is still 404.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 const CAPTURED = '/api/email/captured';

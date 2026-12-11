@@ -3,7 +3,7 @@
 // Exit Bar P6 (Lighthouse Slow 4G lab) and P7 (J26 400 kbps / 300 ms).
 // Failures on today's develop are expected until the budget work lands.
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
 

@@ -3,7 +3,7 @@
 // H14: every file in docs/adr is in the index with a valid status.
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 const VALID = new Set(['Proposed', 'Accepted', 'Superseded', 'Rejected']);

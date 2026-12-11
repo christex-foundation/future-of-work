@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // OFL-01a: roadmap J15, the Serwist shell works offline.
 // OFL-01b: manifest is served and the worker installs on staging.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 test.describe('offline shell', { tag: ['@public', '@J15'] }, () => {

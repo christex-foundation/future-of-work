@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // Exit Bar H9 / R-07: every request carries a request ID in the response.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 
 test.describe('H9 request id', { tag: ['@public'] }, () => {

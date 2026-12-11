@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // Client error beacon. H11 is now Sentry appearance of a deliberate error
 // (issue #140) and is not tagged here.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 
 test.describe('client error beacon', { tag: ['@public'] }, () => {
   test('POST /api/client-error accepts a synthetic error', async ({
