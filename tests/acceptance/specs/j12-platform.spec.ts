@@ -96,14 +96,11 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
   });
 
   for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey(12)} the sitemap lists only kept pages when the deployment serves one`, {
+    test(`${ac(j12)}${journey(12)} the sitemap lists only kept pages and every loc returns 200`, {
       tag: ['@public'],
     }, async ({ request }) => {
       const response = await request.get('/sitemap.xml');
-      test.skip(
-        response.status() === 404,
-        'blocked: missing sitemap on staging (#242)',
-      );
+      expect(response.status(), 'sitemap.xml').toBe(200);
       const text = await response.text();
       for (const removed of [
         '/earn/grants',
