@@ -200,7 +200,7 @@ export const Podiums = () => {
                             {...field}
                             placeholder={`${5000 - index * 500}`}
                             className="pr-6"
-                            value={rewards[position]}
+                            value={rewards[position] ?? null}
                             max={MAX_REWARD}
                             onChange={(value) => {
                               field.onChange(value);
@@ -253,7 +253,7 @@ export const Podiums = () => {
                                 placeholder="10"
                                 max={MAX_REWARD}
                                 className="relative rounded-r-none focus-within:z-10"
-                                value={rewards[BONUS_REWARD_POSITION]}
+                                value={rewards[BONUS_REWARD_POSITION] ?? null}
                                 onChange={(value) => {
                                   field.onChange(value);
                                   const updatedRewards = {
@@ -285,6 +285,7 @@ export const Podiums = () => {
                                 <TokenNumberInput
                                   placeholder="50"
                                   {...field}
+                                  value={field.value ?? null}
                                   min={1}
                                   maxDecimals={0}
                                   max={MAX_BONUS_SPOTS}

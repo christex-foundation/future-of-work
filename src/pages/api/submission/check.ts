@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithUser } from '@/features/auth/types';
@@ -11,6 +12,10 @@ import { withAuth } from '@/features/auth/utils/withAuth';
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   const { listingId } = req.query;
   const userId = req.userId;
+
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   if (!listingId || typeof listingId !== 'string') {
     return res.status(400).json({ error: 'Invalid or missing listingId' });
@@ -49,26 +54,19 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       },
     });
 
-    const responseData: {
-      isSubmitted: boolean;
-      status: string | null;
-      isWinner?: boolean;
-      isPaid?: boolean;
-      winnerPosition?: number;
-      id?: string;
-      listingRegion?: string | null;
-    } = {
+    const responseData = omitUndefined({
       isSubmitted: !!submission,
       status: submission ? submission.status : null,
       id: submission?.id,
-    };
-
-    if (submission?.listing.isWinnersAnnounced) {
-      responseData.isWinner = submission.isWinner;
-      responseData.isPaid = submission.isPaid;
-      responseData.winnerPosition = submission.winnerPosition ?? undefined;
-      responseData.listingRegion = submission.listing.region ?? undefined;
-    }
+      ...(submission?.listing.isWinnersAnnounced
+        ? {
+            isWinner: submission.isWinner,
+            isPaid: submission.isPaid,
+            winnerPosition: submission.winnerPosition ?? undefined,
+            listingRegion: submission.listing.region ?? undefined,
+          }
+        : {}),
+    });
 
     logger.info(
       `Checked submission existence for listing ID: ${listingId} and user ID: ${userId}`,

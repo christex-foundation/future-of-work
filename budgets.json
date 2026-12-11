@@ -421,6 +421,7 @@
     "/earn/t/[slug]/edit": {},
     "/earn/t/[slug]/pro": {},
     "/earn/templates/listings/[slug]": {},
-    "/earn/welcome": {}
+    "/earn/welcome": {},
+    "/learn": {}
   }
 }
