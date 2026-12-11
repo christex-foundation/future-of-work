@@ -64,7 +64,7 @@ After you open a non-draft pull request, run:
 gh pr merge --auto --squash
 ```
 
-Adding a required label re-runs `gates`. The develop ruleset requires `ci`, Semgrep, and `gates` once an admin adds `gates` to `protect-main-develop`. There is no merging bot. Path to label mapping: `.github/gates.yml`.
+Adding a required label re-runs `gates`. Only an allowlisted account's most recent `labeled` event counts, and it is tied to the gated patch at that head. After a gated change, that account removes the label and adds it again at the current head. Do not apply `security-cleared`, `qa-approved`, `cto-approved`, or `deps-approved` yourself. The develop ruleset requires `ci`, Semgrep, and `gates` once an admin adds `gates` to `protect-main-develop`. There is no merging bot. Path to label mapping and actors: `.github/gates.yml`.
 
 ## Never do
 

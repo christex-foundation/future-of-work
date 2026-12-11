@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const PART_OF_RE = /Part of #\d+/;
 const CLOSING_RE = /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+/i;
+const REVALIDATE =
+  'Re-validate: an allowed account removes the label and adds it again at the current head.';
 
 const fail = (message) => {
   process.stderr.write(`${message}\n`);
@@ -52,20 +54,49 @@ const globToRegExp = (glob) => {
 
 const matchGlob = (file, glob) => globToRegExp(glob).test(file);
 
+/**
+ * Restricted YAML: `gates` path/label lists and `actors` login lists.
+ */
 const parseGatesYml = (text) => {
   const gates = [];
+  const actors = {};
   let current = null;
   let section = null;
-  let seenKey = false;
+  let actorLabel = null;
+  let mode = null;
 
   for (const raw of text.split(/\r?\n/)) {
     const trimmed = raw.trim();
     if (trimmed === '' || trimmed.startsWith('#')) continue;
     if (trimmed === 'gates:') {
-      seenKey = true;
+      mode = 'gates';
+      current = null;
+      section = null;
       continue;
     }
-    if (!seenKey) throw new Error('gates.yml: missing gates key');
+    if (trimmed === 'actors:') {
+      mode = 'actors';
+      current = null;
+      section = null;
+      actorLabel = null;
+      continue;
+    }
+    if (mode === 'actors') {
+      if (trimmed.endsWith(':') && !trimmed.startsWith('- ')) {
+        actorLabel = unquote(trimmed.slice(0, -1).trim());
+        if (!actorLabel) throw new Error('gates.yml: empty actor label');
+        actors[actorLabel] = [];
+        continue;
+      }
+      if (trimmed.startsWith('- ') && actorLabel) {
+        const value = unquote(trimmed.slice(2).trim());
+        if (!value) throw new Error('gates.yml: empty actor');
+        actors[actorLabel].push(value);
+        continue;
+      }
+      throw new Error(`gates.yml: unexpected line: ${trimmed}`);
+    }
+    if (mode !== 'gates') throw new Error('gates.yml: missing gates key');
     if (trimmed === '- paths:') {
       current = { paths: [], labels: [] };
       gates.push(current);
@@ -96,7 +127,7 @@ const parseGatesYml = (text) => {
     if (gate.labels.length === 0)
       throw new Error('gates.yml: gate missing labels');
   }
-  return gates;
+  return { gates, actors };
 };
 
 const readPaths = () => {
@@ -147,7 +178,11 @@ const formatFailure = (failure) => {
   if (failure.kind === 'closing-keyword') {
     return `closing keyword ${failure.match}`;
   }
-  return `missing label ${failure.labels.join(' or ')} (paths: ${failure.paths.join(', ')})`;
+  if (failure.kind === 'missing-label') {
+    return `missing label ${failure.labels.join(' or ')} (paths: ${failure.paths.join(', ')})`;
+  }
+  const given = failure.sha ? ` (given at ${failure.sha})` : '';
+  return `missing label ${failure.label}${given}: ${failure.reason}. ${REVALIDATE}`;
 };
 
 const gitRun = (cwd, args, input = undefined) =>
@@ -164,67 +199,152 @@ const mergeBase = (cwd, a, b) => {
 };
 
 const diffNames = (cwd, from, to) => {
-  const result = gitRun(cwd, ['diff', '--name-only', '-z', from, to]);
+  const result = gitRun(cwd, [
+    'diff',
+    '--name-only',
+    '--no-renames',
+    '-z',
+    from,
+    to,
+  ]);
   if (result.status !== 0) return null;
   return result.stdout.split('\0').filter(Boolean);
 };
 
-const patchId = (cwd, from, to, file) => {
-  const diff = gitRun(cwd, ['diff', from, to, '--', file]);
+/**
+ * Stable patch-id of merge-base(base, sha)...sha on gated paths only.
+ */
+const gatedPatchId = (cwd, base, sha, globs) => {
+  if (!reachable(cwd, base) || !reachable(cwd, sha)) return null;
+  const mb = mergeBase(cwd, base, sha);
+  if (!mb) return null;
+  const names = diffNames(cwd, mb, sha);
+  if (!names) return null;
+  const gated = names
+    .filter((file) => globs.some((glob) => matchGlob(file, glob)))
+    .sort();
+  if (gated.length === 0) return '';
+  const diff = gitRun(cwd, ['diff', '--no-renames', mb, sha, '--', ...gated]);
   if (diff.status !== 0) return null;
   const id = gitRun(cwd, ['patch-id', '--stable'], diff.stdout);
   if (id.status !== 0) return null;
   return (id.stdout.split(/\s/)[0] ?? '').trim();
 };
 
-/**
- * Compare merge-base...before vs merge-base...after per gated file.
- * Incomparable diffs fail closed: drop every present approval label.
- */
-const labelsToRemove = ({ cwd, before, after, base, present, gates }) => {
-  const approval = [...new Set(gates.flatMap((gate) => gate.labels))];
-  const presentApproval = present
-    .filter((name) => approval.includes(name))
-    .sort();
-  const dropAll = (reason) => {
-    process.stderr.write(`${reason}\n`);
-    return presentApproval;
-  };
-  if (
-    !reachable(cwd, before) ||
-    !reachable(cwd, after) ||
-    !reachable(cwd, base)
-  ) {
-    return dropAll('incomparable: commit unreachable');
+const eventTime = (raw) => {
+  if (raw.event === 'committed') {
+    return raw.author?.date ?? raw.committer?.date ?? null;
   }
-  const mbBefore = mergeBase(cwd, base, before);
-  const mbAfter = mergeBase(cwd, base, after);
-  if (!mbBefore || !mbAfter) return dropAll('incomparable: merge-base failed');
-  const namesBefore = diffNames(cwd, mbBefore, before);
-  const namesAfter = diffNames(cwd, mbAfter, after);
-  if (!namesBefore || !namesAfter) return dropAll('incomparable: diff failed');
+  return raw.created_at ?? null;
+};
 
-  const remove = new Set();
-  for (const gate of gates) {
-    if (!gate.labels.some((name) => present.includes(name))) continue;
-    const candidates = [...new Set([...namesBefore, ...namesAfter])].filter(
-      (file) => gate.paths.some((glob) => matchGlob(file, glob)),
-    );
-    for (const file of candidates) {
-      const left = patchId(cwd, mbBefore, before, file);
-      const right = patchId(cwd, mbAfter, after, file);
-      if (left === null || right === null) {
-        return dropAll('incomparable: patch-id failed');
-      }
-      if (left !== right) {
-        for (const name of gate.labels) {
-          if (present.includes(name)) remove.add(name);
-        }
-        break;
-      }
-    }
+const eventSha = (raw) => {
+  if (raw.event === 'committed') return raw.sha ?? null;
+  if (raw.event === 'head_ref_force_pushed') return raw.commit_id ?? null;
+  return null;
+};
+
+const normalize = (raw) => {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.event === 'labeled') {
+    const at = eventTime(raw);
+    const label = raw.label?.name ?? null;
+    const actor = raw.actor?.login ?? null;
+    return { type: 'labeled', at, label, actor };
   }
-  return [...remove].sort();
+  if (raw.event === 'committed' || raw.event === 'head_ref_force_pushed') {
+    return { type: 'head', at: eventTime(raw), sha: eventSha(raw) };
+  }
+  return null;
+};
+
+/**
+ * Head SHA when the most recent labeled event for `name` was recorded.
+ * Timeline array order is GitHub's order. Equal timestamps or a missing
+ * commit/force-push event before that label are ambiguous and fail closed.
+ */
+const headWhenLabeled = (timeline, name) => {
+  const events = [];
+  for (const raw of timeline) {
+    const event = normalize(raw);
+    if (event) events.push(event);
+  }
+  let labeledIdx = -1;
+  for (let i = 0; i < events.length; i += 1) {
+    const event = events[i];
+    if (event.type === 'labeled' && event.label === name) labeledIdx = i;
+  }
+  if (labeledIdx < 0) {
+    return { ok: false, reason: 'no labeled event' };
+  }
+  const labeled = events[labeledIdx];
+  if (!labeled.at || !labeled.actor) {
+    return { ok: false, reason: 'ambiguous labeled event' };
+  }
+  let head = null;
+  for (let i = 0; i < labeledIdx; i += 1) {
+    const event = events[i];
+    if (event.type !== 'head') continue;
+    if (!event.at || event.at === labeled.at || event.at > labeled.at) {
+      return { ok: false, reason: 'ambiguous timeline', sha: event.sha };
+    }
+    head = event;
+  }
+  if (!head) {
+    return { ok: false, reason: 'no commit event before label' };
+  }
+  if (!head.sha) {
+    return { ok: false, reason: 'ambiguous head event' };
+  }
+  return { ok: true, sha: head.sha, actor: labeled.actor };
+};
+
+const bindLabel = ({ name, timeline, allow, cwd, base, head, globs }) => {
+  const found = headWhenLabeled(timeline, name);
+  if (!found.ok) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: found.reason,
+    };
+  }
+  if (!allow.includes(found.actor)) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: `actor ${found.actor} is not allowlisted`,
+    };
+  }
+  if (found.sha === head) return null;
+  if (!cwd || !base || !head) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: 'incomparable gated patch',
+    };
+  }
+  const left = gatedPatchId(cwd, base, found.sha, globs);
+  const right = gatedPatchId(cwd, base, head, globs);
+  if (left === null || right === null) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: 'incomparable gated patch',
+    };
+  }
+  if (left !== right) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: 'gated patch changed',
+    };
+  }
+  return null;
 };
 
 const argValue = (flag, fallback) => {
@@ -233,7 +353,7 @@ const argValue = (flag, fallback) => {
   return value && !value.startsWith('--') ? value : fallback;
 };
 
-const loadGates = () => {
+const loadConfig = () => {
   const repoRoot = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     '../..',
@@ -248,56 +368,92 @@ const loadGates = () => {
   }
 };
 
-const runCheck = (gates) => {
-  const failures = evaluate({
-    files: readPaths(),
-    labels: parseLabels(process.env.PR_LABELS),
-    body: process.env.PR_BODY ?? '',
-    gates,
-  });
-  if (failures.length === 0) return;
-  for (const failure of failures) {
-    process.stderr.write(`${formatFailure(failure)}\n`);
+const loadTimeline = () => {
+  if (process.env.PR_TIMELINE !== undefined) {
+    try {
+      const parsed = JSON.parse(process.env.PR_TIMELINE);
+      if (!Array.isArray(parsed))
+        fail('timeline: PR_TIMELINE must be an array');
+      return parsed;
+    } catch (error) {
+      if (error && typeof error === 'object' && 'message' in error) {
+        fail(`timeline: ${String(error.message)}`);
+      }
+      fail('timeline: invalid PR_TIMELINE JSON');
+    }
   }
-  process.exit(1);
-};
-
-const deleteLabel = (repo, number, name) => {
-  const result = spawnSync(
-    'gh',
-    [
-      'api',
-      '-X',
-      'DELETE',
-      `repos/${repo}/issues/${number}/labels/${encodeURIComponent(name)}`,
-    ],
-    { encoding: 'utf8' },
-  );
-  if (result.status !== 0) {
-    fail(
-      `failed to remove ${name}: ${(result.stderr || result.stdout).trim()}`,
-    );
-  }
-};
-
-const runInvalidate = (gates) => {
-  const cwd = path.resolve(argValue('--repo', '.'));
-  const printOnly = process.argv.includes('--print');
-  const remove = labelsToRemove({
-    cwd,
-    before: process.env.BEFORE_SHA ?? '',
-    after: process.env.AFTER_SHA ?? '',
-    base: process.env.BASE_SHA ?? '',
-    present: parseLabels(process.env.PR_LABELS),
-    gates,
-  });
-  for (const name of remove) process.stdout.write(`${name}\n`);
-  if (printOnly || remove.length === 0) return;
   const repo = process.env.GITHUB_REPOSITORY ?? '';
   const number = process.env.PR_NUMBER ?? '';
-  if (!repo || !number)
-    fail('invalidate: missing GITHUB_REPOSITORY or PR_NUMBER');
-  for (const name of remove) deleteLabel(repo, number, name);
+  if (!repo || !number) {
+    fail('timeline: missing GITHUB_REPOSITORY or PR_NUMBER');
+  }
+  const result = spawnSync(
+    'gh',
+    ['api', '--paginate', `repos/${repo}/issues/${number}/timeline`],
+    { encoding: 'utf8', maxBuffer: 10_000_000, env: process.env },
+  );
+  if (result.status !== 0) {
+    fail(`timeline: ${(result.stderr || result.stdout).trim()}`);
+  }
+  try {
+    const parsed = JSON.parse(result.stdout);
+    if (!Array.isArray(parsed))
+      fail('timeline: GitHub response is not an array');
+    return parsed;
+  } catch {
+    fail('timeline: invalid GitHub response');
+  }
+};
+
+const runCheck = (config) => {
+  const files = readPaths();
+  const labels = parseLabels(process.env.PR_LABELS);
+  const body = process.env.PR_BODY ?? '';
+  const failures = evaluate({
+    files,
+    labels,
+    body,
+    gates: config.gates,
+  });
+  const labelSet = new Set(labels);
+  const needsBind = config.gates.some(
+    (gate) =>
+      files.some((file) => gate.paths.some((glob) => matchGlob(file, glob))) &&
+      gate.labels.some((name) => labelSet.has(name)),
+  );
+  if (needsBind) {
+    const timeline = loadTimeline();
+    const cwd = path.resolve(argValue('--repo', '.'));
+    const base = process.env.BASE_SHA ?? '';
+    const head = process.env.HEAD_SHA ?? '';
+    for (const gate of config.gates) {
+      const matched = files.filter((file) =>
+        gate.paths.some((glob) => matchGlob(file, glob)),
+      );
+      if (matched.length === 0) continue;
+      for (const name of gate.labels) {
+        if (!labelSet.has(name)) continue;
+        const bound = bindLabel({
+          name,
+          timeline,
+          allow: config.actors[name] ?? [],
+          cwd,
+          base,
+          head,
+          globs: gate.paths,
+        });
+        if (bound) failures.push(bound);
+      }
+    }
+  }
+  if (failures.length === 0) return;
+  const lines = failures.map((failure) => formatFailure(failure));
+  for (const line of lines) process.stderr.write(`${line}\n`);
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) {
+    fs.appendFileSync(summary, `${lines.join('\n')}\n`);
+  }
+  process.exit(1);
 };
 
 const invoked =
@@ -306,7 +462,5 @@ const invoked =
     path.normalize(path.resolve(process.argv[1]));
 
 if (invoked) {
-  const gates = loadGates();
-  if (process.argv[2] === 'invalidate') runInvalidate(gates);
-  else runCheck(gates);
+  runCheck(loadConfig());
 }

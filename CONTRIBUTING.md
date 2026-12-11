@@ -77,7 +77,7 @@
 - Fill the seven template sections: Why, What changed, Scope, Tradeoffs, Blast radius, Verification, Skills.
 - Start the body with `Part of #N`. Do not use `Closes`, `Fixes`, or `Resolves`.
 - A pull request into `main` must come from `develop`, or from `hotfix/<name>` or `ops/<name>`.
-- Gated paths in `.github/gates.yml` need their label: `security-cleared`, `qa-approved`, `cto-approved` (workflows and licence files), or `deps-approved` (new allowlisted direct deps in `package.json` / `pnpm-lock.yaml`). Adding the label re-runs `gates`.
+- Gated paths in `.github/gates.yml` need their label: `security-cleared`, `qa-approved`, `cto-approved` (workflows and licence files), or `deps-approved` (new allowlisted direct deps in `package.json` / `pnpm-lock.yaml`). Only a GitHub account on that label's allowlist in `.github/gates.yml` counts, and the label is tied to the gated patch at the head when it was added. After a gated change, an allowed account removes the label and adds it again at the current head. Adding the label re-runs `gates`.
 - After you open a non-draft pull request into `develop`, run `gh pr merge --auto --squash`. There is no merging bot.
 - Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
 

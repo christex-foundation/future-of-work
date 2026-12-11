@@ -4,6 +4,12 @@
 # Path globs to labels. Any listed label satisfies that gate.
 # Follow-up: mirror this list into CODEOWNERS after #267 merges.
 # Off-allowlist npm licences are the existing licence check, not this file.
+#
+# actors: GitHub logins whose labeled events count. Observed labeled events
+# on #267, #250, #246, and #286 (and every other recent PR with these labels)
+# were all added by davxdo. One shared account cannot tell SE / QA / CTO /
+# tech-lead roles apart. The CTO accepts this for now. The SE's
+# "Security review: CLEAR at <sha>" comment is the audit trail.
 
 gates:
   - paths:
@@ -62,3 +68,14 @@ gates:
       - pnpm-lock.yaml
     labels:
       - deps-approved
+
+actors:
+  security-cleared:
+    - davxdo
+  qa-approved:
+    # TODO: no qa-approved labeled event found on recent PRs
+  cto-approved:
+    # TODO: CTO GitHub login not observed on a cto-approved labeled event
+    - davxdo
+  deps-approved:
+    - davxdo

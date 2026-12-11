@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +18,9 @@ const repoRoot = path.resolve(
   '../../..',
 );
 const script = path.join(repoRoot, 'scripts/ci/pr-gates.mjs');
+const SHA = '1111111111111111111111111111111111111111';
+const REVALIDATE =
+  'Re-validate: an allowed account removes the label and adds it again at the current head.';
 
 const FIXTURE = `gates:
   - paths:
@@ -33,6 +42,15 @@ const FIXTURE = `gates:
       - pnpm-lock.yaml
     labels:
       - deps-approved
+actors:
+  security-cleared:
+    - se-bot
+  qa-approved:
+    - qa-bot
+  cto-approved:
+    - cto-bot
+  deps-approved:
+    - tl-bot
 `;
 
 interface CliResult {
@@ -40,6 +58,24 @@ interface CliResult {
   readonly stdout: string;
   readonly stderr: string;
 }
+
+const timeline = (events: readonly unknown[]): string => JSON.stringify(events);
+
+const labeledAt = (
+  label: string,
+  actor: string,
+  sha: string,
+  committedAt = '2026-01-01T00:00:00Z',
+  labeledAtTime = '2026-01-01T00:00:01Z',
+): unknown[] => [
+  { event: 'committed', sha, author: { date: committedAt } },
+  {
+    event: 'labeled',
+    created_at: labeledAtTime,
+    label: { name: label },
+    actor: { login: actor },
+  },
+];
 
 const runCli = (
   args: readonly string[],
@@ -88,10 +124,10 @@ const initRepo = (): string => {
   return cwd;
 };
 
-const invalidate = (
+const bindEnv = (
   cwd: string,
   env: Readonly<Record<string, string>>,
-): CliResult => runCli(['invalidate', '--print', '--repo', cwd], env, cwd);
+): CliResult => runCli(['--repo', cwd], env, cwd);
 
 describe('pr-gates', () => {
   it('[AC:I278-3] fails when a security path has no security-cleared', () => {
@@ -106,11 +142,13 @@ describe('pr-gates', () => {
     );
   });
 
-  it('[AC:I278-3] passes when a security path has security-cleared', () => {
+  it('[AC:I278-3] passes when a security path has security-cleared from an allowlisted actor', () => {
     const result = runCli([], {
       CHANGED_FILES: 'src/sldtp/auth/a/b.ts\n',
-      PR_LABELS: 'security-cleared',
       PR_BODY: 'Part of #278',
+      PR_LABELS: 'security-cleared',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'se-bot', SHA)),
     });
     expect(result.status).toBe(0);
   });
@@ -132,6 +170,8 @@ describe('pr-gates', () => {
       CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
       PR_LABELS: 'qa-approved',
       PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('qa-approved', 'qa-bot', SHA)),
     });
     expect(result.status).toBe(0);
   });
@@ -146,11 +186,15 @@ describe('pr-gates', () => {
       CHANGED_FILES: '.github/workflows/gates.yml\n',
       PR_LABELS: 'deps-approved',
       PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('deps-approved', 'tl-bot', SHA)),
     });
     const cto = runCli([], {
       CHANGED_FILES: '.github/workflows/gates.yml\nLICENSE\n',
       PR_LABELS: 'cto-approved',
       PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
     });
     expect(missing.stderr).toBe(
       'missing label cto-approved (paths: .github/workflows/gates.yml)\n',
@@ -169,17 +213,34 @@ describe('pr-gates', () => {
       CHANGED_FILES: 'package.json\n',
       PR_LABELS: 'cto-approved',
       PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
     });
     const deps = runCli([], {
       CHANGED_FILES: 'package.json\n',
       PR_LABELS: 'deps-approved',
       PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('deps-approved', 'tl-bot', SHA)),
     });
     expect(missing.stderr).toBe(
       'missing label deps-approved (paths: package.json, pnpm-lock.yaml)\n',
     );
     expect(ctoOnly.status).toBe(1);
     expect(deps.status).toBe(0);
+  });
+
+  it('[AC:I278-3] does not count a label from an actor who is not allowlisted', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'random-user', SHA)),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('actor random-user is not allowlisted');
+    expect(result.stderr).toContain(REVALIDATE);
   });
 
   it('[AC:I278-4] fails when the body has no Part of #N', () => {
@@ -241,8 +302,41 @@ describe('pr-gates', () => {
   });
 });
 
-describe('label invalidation', () => {
-  it('keeps the label after a clean develop merge', () => {
+describe('commit-tied labels', () => {
+  it('[AC:I278-3] rename-out still requires security-cleared', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'pr']);
+    mkdirSync(path.join(cwd, 'docs'), { recursive: true });
+    git(cwd, ['mv', 'src/sldtp/auth/a.ts', 'docs/moved.ts']);
+    git(cwd, ['commit', '-m', 'rename-out']);
+    const renamed = git(cwd, [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      'develop',
+      'HEAD',
+    ]).split('\n');
+    expect(renamed).toContain('src/sldtp/auth/a.ts');
+    expect(renamed).toContain('docs/moved.ts');
+    const withRenames = git(cwd, [
+      'diff',
+      '--name-only',
+      'develop',
+      'HEAD',
+    ]).split('\n');
+    expect(withRenames).toEqual(['docs/moved.ts']);
+    const result = runCli([], {
+      CHANGED_FILES: `${renamed.join('\n')}\n`,
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'missing label security-cleared (paths: src/sldtp/auth/a.ts)',
+    );
+  });
+
+  it('[AC:I278-3] keeps the label after a clean develop merge', () => {
     const cwd = initRepo();
     git(cwd, ['checkout', '-b', 'pr']);
     writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
@@ -257,17 +351,27 @@ describe('label invalidation', () => {
     git(cwd, ['checkout', 'pr']);
     git(cwd, ['merge', 'develop', '-m', 'merge develop']);
     const after = git(cwd, ['rev-parse', 'HEAD']);
-    const result = invalidate(cwd, {
-      BEFORE_SHA: before,
-      AFTER_SHA: after,
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
       BASE_SHA: base,
-      PR_LABELS: 'security-cleared,qa-approved',
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline(
+        labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+      ),
     });
+    expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe('');
   });
 
-  it('removes the label when conflict resolution edits a gated file', () => {
+  it('[AC:I278-3] does not count the label after an evil merge that edits a gated file', () => {
     const cwd = initRepo();
     git(cwd, ['checkout', '-b', 'pr']);
     writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
@@ -275,31 +379,44 @@ describe('label invalidation', () => {
     git(cwd, ['commit', '-m', 'pr gated']);
     const before = git(cwd, ['rev-parse', 'HEAD']);
     git(cwd, ['checkout', 'develop']);
-    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
+    writeRel(cwd, 'README.md', 'develop\n');
     git(cwd, ['add', '.']);
-    git(cwd, ['commit', '-m', 'develop gated']);
+    git(cwd, ['commit', '-m', 'develop ungated']);
     const base = git(cwd, ['rev-parse', 'HEAD']);
     git(cwd, ['checkout', 'pr']);
-    const merge = spawnSync('git', ['merge', 'develop', '-m', 'merge'], {
-      cwd,
-      encoding: 'utf8',
-    });
-    expect(merge.status).not.toBe(0);
-    writeRel(cwd, 'src/sldtp/auth/a.ts', 'resolved\n');
+    git(cwd, ['merge', '--no-commit', 'develop']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'evil\n');
     git(cwd, ['add', 'src/sldtp/auth/a.ts']);
-    git(cwd, ['commit', '-m', 'resolve']);
+    git(cwd, ['commit', '-m', 'evil merge']);
     const after = git(cwd, ['rev-parse', 'HEAD']);
-    const result = invalidate(cwd, {
-      BEFORE_SHA: before,
-      AFTER_SHA: after,
-      BASE_SHA: base,
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\nREADME.md\n',
       PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_SHA: base,
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        {
+          event: 'committed',
+          sha: after,
+          author: { date: '2026-01-01T00:00:02Z' },
+        },
+      ]),
     });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe('security-cleared\n');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+    expect(result.stderr).toContain(REVALIDATE);
   });
 
-  it('removes the label when a gated file changes and keeps it for ungated files', () => {
+  it('[AC:I278-3] does not count the label after a force-push that changes the gated patch', () => {
     const cwd = initRepo();
     git(cwd, ['checkout', '-b', 'pr']);
     writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
@@ -307,42 +424,113 @@ describe('label invalidation', () => {
     git(cwd, ['commit', '-m', 'pr gated']);
     const before = git(cwd, ['rev-parse', 'HEAD']);
     const base = git(cwd, ['rev-parse', 'develop']);
-    writeRel(cwd, 'README.md', 'ungated\n');
-    git(cwd, ['add', '.']);
-    git(cwd, ['commit', '-m', 'ungated']);
-    const afterUngated = git(cwd, ['rev-parse', 'HEAD']);
-    const keep = invalidate(cwd, {
-      BEFORE_SHA: before,
-      AFTER_SHA: afterUngated,
-      BASE_SHA: base,
-      PR_LABELS: 'security-cleared',
-    });
     writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
     git(cwd, ['add', '.']);
-    git(cwd, ['commit', '-m', 'gated again']);
-    const afterGated = git(cwd, ['rev-parse', 'HEAD']);
-    const drop = invalidate(cwd, {
-      BEFORE_SHA: before,
-      AFTER_SHA: afterGated,
-      BASE_SHA: base,
+    git(cwd, ['commit', '-m', 'rewrite']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
       PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_SHA: base,
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        {
+          event: 'head_ref_force_pushed',
+          created_at: '2026-01-01T00:00:02Z',
+          commit_id: after,
+        },
+      ]),
     });
-    expect(keep.stdout).toBe('');
-    expect(drop.stdout).toBe('security-cleared\n');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+    expect(result.stderr).toContain(REVALIDATE);
   });
 
-  it('removes present approval labels when the before commit is unreachable', () => {
+  it('[AC:I278-3] counts a label that is removed and re-added after a gated change', () => {
     const cwd = initRepo();
-    const head = git(cwd, ['rev-parse', 'HEAD']);
-    const result = invalidate(cwd, {
-      BEFORE_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      AFTER_SHA: head,
-      BASE_SHA: head,
-      PR_LABELS: 'security-cleared,deps-approved,ready',
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'first gated']);
+    const first = git(cwd, ['rev-parse', 'HEAD']);
+    const base = git(cwd, ['rev-parse', 'develop']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'second gated']);
+    const second = git(cwd, ['rev-parse', 'HEAD']);
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_SHA: base,
+      HEAD_SHA: second,
+      PR_TIMELINE: timeline([
+        {
+          event: 'committed',
+          sha: first,
+          author: { date: '2026-01-01T00:00:00Z' },
+        },
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:01Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'se-bot' },
+        },
+        {
+          event: 'committed',
+          sha: second,
+          author: { date: '2026-01-01T00:00:02Z' },
+        },
+        {
+          event: 'unlabeled',
+          created_at: '2026-01-01T00:00:03Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'se-bot' },
+        },
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:04Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'se-bot' },
+        },
+      ]),
     });
+    expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
-    expect(result.stderr).toMatch(/incomparable/);
-    expect(result.stdout).toBe('deps-approved\nsecurity-cleared\n');
+  });
+
+  it('[AC:I278-3] does not count a label when the labeled event time matches a commit event', () => {
+    const result = runCli([], {
+      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline([
+        {
+          event: 'committed',
+          sha: SHA,
+          author: { date: '2026-01-01T00:00:00Z' },
+        },
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:00Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'se-bot' },
+        },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('ambiguous timeline');
+    expect(result.stderr).toContain(REVALIDATE);
   });
 });
 
@@ -365,6 +553,13 @@ describe('workflow', () => {
     expect(yml).toContain('release/**');
     expect(yml).toContain('develop');
     expect(yml).toContain('main');
+    expect(yml).toContain('--no-renames');
+    expect(yml).toContain('pull-requests: read');
+    expect(yml).not.toContain('pull-requests: write');
+    expect(yml).not.toContain('pull_request_target');
     expect(yml).not.toContain('ready_for_review');
+    expect(
+      existsSync(path.join(repoRoot, '.github/workflows/gates-invalidate.yml')),
+    ).toBe(false);
   });
 });

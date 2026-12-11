@@ -10,9 +10,21 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes 
 
 After this check has landed, an admin adds `gates` to the `protect-main-develop` ruleset. That ruleset should then require `ci`, Semgrep, and `gates`. Do not add `gates` to the `ci` aggregate. This change does not edit the ruleset.
 
-`.github/workflows/gates.yml` is the `gates` job. It runs on pull requests into `develop`, `main`, and `release/**`, including docs-only changes. Adding a required label or editing the body re-runs it. Path to label mapping is `.github/gates.yml`. It fails with `missing label X (paths: ...)` or `missing Part of #N`. Closing keywords (`Closes #N`, `Fixes #N`, `Resolves #N`) also fail. `security-cleared` covers auth, sessions, payments, env, secrets, prisma, `src/pages/api/**`, and the public-route list. `qa-approved` covers `tests/acceptance/**`. `cto-approved` covers `.github/workflows/**`, licence files, and waivers. `deps-approved` covers `package.json` and `pnpm-lock.yaml`. Workflows do not accept `deps-approved`. Off-allowlist licences stay the existing licence check.
+`.github/workflows/gates.yml` is the `gates` job. It runs on pull requests into `develop`, `main`, and `release/**`, including docs-only changes. Adding a required label or editing the body re-runs it. Path to label mapping and the labeler allowlist are `.github/gates.yml`. Permissions are `pull-requests: read` and `contents: read`. There is no `pull_request_target` job and no job with `pull-requests: write`. `git diff --name-only` uses `--no-renames` so a rename-out of a gated path still matches.
 
-`.github/workflows/gates-invalidate.yml` runs on `synchronize`. It drops an approval label when the pull request's own gated diff changed. A clean merge from `develop` keeps the label. A conflict resolution that edits a gated file drops it. If the before commit cannot be compared, it drops the label.
+It fails with `missing label X (paths: ...)` or `missing Part of #N`. Closing keywords (`Closes #N`, `Fixes #N`, `Resolves #N`) also fail. `security-cleared` covers auth, sessions, payments, env, secrets, prisma, `src/pages/api/**`, and the public-route list. `qa-approved` covers `tests/acceptance/**`. `cto-approved` covers `.github/workflows/**`, licence files, and waivers. `deps-approved` covers `package.json` and `pnpm-lock.yaml`. Workflows do not accept `deps-approved`. Off-allowlist licences stay the existing licence check.
+
+A present approval label counts only if all of these hold, else it is treated as missing (fail closed):
+
+1. The GitHub account on the **most recent** `labeled` event for that label is in the `actors` allowlist in `.github/gates.yml`.
+2. The issue timeline has a `committed` or `head_ref_force_pushed` event **before** that labeled event. Equal timestamps, a missing event, or a missing SHA are ambiguous and the label does not count.
+3. `git patch-id --stable` of the pull request's own gated-path diff (`merge-base(base, sha)...sha`, `--no-renames`, gated paths only) at that head SHA equals the patch-id at the current head. A clean merge from `develop` keeps the same patch-id. A conflict resolution, an evil merge that also edits a gated file, or a force-push that changes the gated patch does not.
+
+The check log names the label and the SHA it was given at. It tells the reviewer how to re-validate: **an allowed account removes the label and adds it again at the current head.** `gates` uses the most recent `labeled` event, so that new event is the one that binds. The job does not post a pull-request comment (that would need `pull-requests: write`); the failure text is the comment.
+
+Observed labeled events on #267, #250, #246, and #286 (and every other recent PR with these labels) were all added by `davxdo`. One shared account cannot tell SE, QA, CTO, and tech-lead roles apart. The CTO accepts this for now. The SE's `Security review: CLEAR at <sha>` comment is the audit trail. `qa-approved` has no observed labeled event (empty allowlist, fail closed). The CTO GitHub login was not observed on a `cto-approved` event; `davxdo` is listed there as David.
+
+Residual risk: anyone who can add a label as an allowlisted login counts; the check name `gates` is emitted by a workflow the PR can rewrite (same class as `ci`); stale labels stay on the PR but the required check fails; `committed` events timestamp from `author.date`, not push time, so order that disagrees with the timeline array is treated as ambiguous.
 
 Agents enable squash auto-merge with `gh pr merge --auto --squash` right after they open a non-draft pull request into `develop`. There is no merging bot. Drafts, pull requests into `main`, and fork pull requests are not auto-merged.
 
