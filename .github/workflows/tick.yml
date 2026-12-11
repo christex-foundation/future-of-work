@@ -196,3 +196,34 @@ jobs:
             --acceptance-dir "$RUNNER_TEMP/junit/acceptance" \
             --ci-dir "$RUNNER_TEMP/junit/ci" \
             --repo "$GITHUB_REPOSITORY"
+
+  # G9 / R-27: healthz, home, robots, seeded listing, home image. No secrets.
+  # Sign-in stays in tick's staging Playwright run. No new trigger.
+  verify:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    needs: tick
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HUSKY: 0
+      DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      DATABASE_URL_UNPOOLED: postgresql://placeholder@localhost:5432/placeholder
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Smoke
+        env:
+          STAGING_BASE_URL: ${{ vars.STAGING_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${STAGING_BASE_URL}" ]; then
+            echo "fail staging STAGING_URL unset"
+            exit 1
+          fi
+          node scripts/staging-checks.mjs smoke

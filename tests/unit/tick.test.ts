@@ -413,7 +413,7 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     );
     expect(yaml).toMatch(/DEVELOP_HEAD=/);
     expect(yaml).toMatch(/if: github\.ref == 'refs\/heads\/develop'/);
-    expect(yaml).not.toMatch(/pull_request/);
+    expect(yaml).not.toMatch(/\n {2}pull_request:/);
     expect(yaml).not.toMatch(/cf-future-of-work\.vercel\.app/);
     expect(yaml).toMatch(/STAGING_URL: \$\{{\s*vars\.STAGING_URL\s*}}/);
     expect(yaml).toMatch(/group: tick-develop/);
