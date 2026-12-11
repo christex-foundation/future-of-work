@@ -45,7 +45,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0005](adr/0005-mariadb-prisma-migrations-only.md) | MySQL 8.4 LTS, migrations only, real foreign keys | Engine superseded by ADR-0031 |
 | [0006](adr/0006-identity-with-privy-roles-in-sldtp.md) | Privy for identity; emailed-code step-up for admin and hub manager | Accepted. Amended 28 Nov 2026: emailed code only, no TOTP |
 | [0007](adr/0007-delete-not-flag-allowlist-strip.md) | Delete, don't flag. Allowlist plus a reachability check | Superseded in part by ADR-0029. Delete, don't flag stays. |
-| [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
+| [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted. Amended 11 Dec 2026: Context Next.js pin is on `develop` |
 | [0009](adr/0009-src-sldtp-module-boundary.md) | Product code in `src/sldtp/` | Accepted. Six modules; jobs dropped |
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
 | [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted; superseded in part by ADR-0041. OFL-00 shell shipped |

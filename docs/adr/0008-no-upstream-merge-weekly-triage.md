@@ -1,13 +1,17 @@
 # ADR-0008: No upstream merge; weekly triage ports security fixes and selected features
 
-- Status: Accepted (David, 27 Nov 2026). Mechanics in ADR-0002 (CTO, fork code rules).
+- Status: Accepted (David, 27 Nov 2026). Mechanics in ADR-0002 (CTO, fork code rules). Amended 11 Dec 2026: the Context Next.js pin is on `develop`.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Relates to: ADR-0002 (CTO); CTO fork-sync-strategy; engineering-plan ADR-002 and ADR-013; FND-04 (removed), FND-11, FND-12
 
+## Amendment (2026-12-11)
+
+The Context stamp for the Next.js pin is `develop`. Option 2 is unchanged.
+
 ## Context and problem statement
 
-`main` is the Daybreak redesign at `97bfeeb8e`. Merging upstream `6544345c2` produces 36 conflicting paths (schema `Sponsors.socials` vs `location`, listings, sponsor dashboard, navbar, earn pages), most of which SLDTP deletes. Upstream still has fixes and occasional features worth having, especially in code we keep: the Privy auth funnel (`getPrivyToken.ts` is identical upstream), `components/ui`, `prisma.ts`. Upstream's own Next.js (16.3.8) is still inside two image-optimiser advisories; our pin is 16.4.5 or later. Integration pins `next` at 16.4.6.
+`main` is the Daybreak redesign at `97bfeeb8e`. Merging upstream `6544345c2` produces 36 conflicting paths (schema `Sponsors.socials` vs `location`, listings, sponsor dashboard, navbar, earn pages), most of which SLDTP deletes. Upstream still has fixes and occasional features worth having, especially in code we keep: the Privy auth funnel (`getPrivyToken.ts` is identical upstream), `components/ui`, `prisma.ts`. Upstream's own Next.js (16.3.8) is still inside two image-optimiser advisories; our pin is 16.4.5 or later. `develop` pins `next` at 16.4.6.
 
 ## Decision drivers
 
