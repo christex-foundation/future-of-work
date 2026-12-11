@@ -1660,6 +1660,7 @@ Nginx does the following:
 * Apply `limit_req` on public write and export routes, as ADR-0013 lists. This limit is in addition to the limits in the app.  
 * Set `client_max_body_size` to the largest upload the app accepts.  
 * Serve `/_next/static/` with `Cache-Control: public, max-age=31536000, immutable`.
+* Serve `/api/*` with `Cache-Control: private, no-store` unless the path is on `PUBLIC_API_CACHE_PREFIXES` in `src/lib/cache-control.ts` (ADR-0045).
 
 **Code change needed before G2.** `src/lib/client-ip.ts` reads `x-real-ip` only when `VERCEL=1`. Off Vercel, Pages routes use the socket address, which is Nginx, so every user shares one limit. App Router routes have no socket address and use the key `unknown`. ADR-0022 says that hosting off Vercel needs trusted-proxy configuration first. The fix is an opt-in setting, for example `TRUSTED_PROXY=1`, that makes the app read `X-Real-IP` set by Nginx. R-21 tests it.
 
