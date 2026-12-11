@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -428,5 +428,54 @@ describe('aggregate', () => {
 
     expect(docs.stdout).toBe('docs_only=false\n');
     expect(result.status).toBe(1);
+  });
+
+  it('fails when a needed job is cancelled', () => {
+    const result = runCli(['aggregate'], {
+      ...greenPr(),
+      CHECK_RESULT: 'cancelled',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('check is cancelled, required success\n');
+  });
+});
+
+describe('ci.yml aggregate', () => {
+  const workflowsDir = path.join(repoRoot, '.github/workflows');
+  const ciYml = readFileSync(path.join(workflowsDir, 'ci.yml'), 'utf8');
+  const jobsSection = ciYml.split('\njobs:\n')[1] ?? '';
+  const jobs = [...jobsSection.matchAll(/^ {2}([a-z0-9_-]+):$/gm)].flatMap(
+    (match) => (match[1] === undefined ? [] : [match[1]]),
+  );
+
+  it('is the only workflow job named ci', () => {
+    const namedCi: string[] = [];
+    for (const file of readdirSync(workflowsDir)) {
+      if (!file.endsWith('.yml') && !file.endsWith('.yaml')) continue;
+      const text = readFileSync(path.join(workflowsDir, file), 'utf8');
+      if (/\n {2}ci:\n/.test(text) || /\n {4}name: ci\n/.test(text)) {
+        namedCi.push(file);
+      }
+    }
+    expect(namedCi).toEqual(['ci.yml']);
+    expect(ciYml).toMatch(/\n {2}ci:\n {4}name: ci\n/);
+    expect(jobs.filter((job) => job === 'ci')).toEqual(['ci']);
+  });
+
+  it('runs on always() and fails if a needed job failed or was cancelled', () => {
+    expect(ciYml).toMatch(/\n {4}if: always\(\)\n/);
+    expect(ciYml).not.toContain('!cancelled()');
+    expect(ciYml).toContain("contains(needs.*.result, 'failure')");
+    expect(ciYml).toContain("contains(needs.*.result, 'cancelled')");
+  });
+
+  it('needs every other job in the workflow', () => {
+    const ciBlock = jobsSection.slice(jobsSection.indexOf('\n  ci:\n'));
+    const other = jobs.filter((job) => job !== 'ci');
+    expect(other.length).toBeGreaterThan(0);
+    for (const job of other) {
+      expect(ciBlock).toContain(`- ${job}`);
+    }
   });
 });
