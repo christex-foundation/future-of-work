@@ -36,14 +36,14 @@ const SectionHeader = ({
 }: {
   title: string;
   href: string;
-  onLinkClick?: () => void;
+  onLinkClick?: (() => void) | undefined;
 }) => (
   <div className="flex items-center justify-between">
     <span className="text-sm font-medium text-gray-400">{title}</span>
     <Link
       href={href}
       className="text-brand-purple flex items-center text-xs font-semibold"
-      onClick={onLinkClick}
+      onClick={onLinkClick as () => void}
     >
       View All
       <MdArrowForward className="ml-1" />

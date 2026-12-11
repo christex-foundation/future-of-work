@@ -109,7 +109,7 @@ type ImageCropContextType = {
   crop: PercentCrop | undefined;
   completedCrop: PixelCrop | null;
   imgRef: RefObject<HTMLImageElement | null>;
-  onCrop?: (croppedImage: string) => void;
+  onCrop?: ((croppedImage: string) => void) | undefined;
   reactCropProps: Omit<ReactCropProps, 'onChange' | 'onComplete' | 'children'>;
   handleChange: (pixelCrop: PixelCrop, percentCrop: PercentCrop) => void;
   handleComplete: (
@@ -133,11 +133,11 @@ const useImageCrop = () => {
 
 export type ImageCropProps = {
   file: File;
-  maxImageSize?: number;
-  onCrop?: (croppedImage: string) => void;
+  maxImageSize?: number | undefined;
+  onCrop?: ((croppedImage: string) => void) | undefined;
   children: ReactNode;
-  onChange?: ReactCropProps['onChange'];
-  onComplete?: ReactCropProps['onComplete'];
+  onChange?: ReactCropProps['onChange'] | undefined;
+  onComplete?: ReactCropProps['onComplete'] | undefined;
 } & Omit<ReactCropProps, 'onChange' | 'onComplete' | 'children'>;
 
 export const ImageCrop = ({
@@ -221,8 +221,8 @@ export const ImageCrop = ({
   );
 };
 export type ImageCropContentProps = {
-  style?: CSSProperties;
-  className?: string;
+  style?: CSSProperties | undefined;
+  className?: string | undefined;
 };
 export const ImageCropContent = ({
   style,
@@ -245,11 +245,11 @@ export const ImageCropContent = ({
     <div className="flex justify-center bg-gray-200">
       <ReactCrop
         className={cn('mx-auto max-h-[17.3125rem] w-fit', className)}
-        crop={crop}
         onChange={handleChange}
         onComplete={handleComplete}
         style={{ ...shadcnStyle, ...style }}
         {...reactCropProps}
+        crop={crop as PercentCrop}
       >
         {imgSrc && (
           <img
@@ -265,7 +265,7 @@ export const ImageCropContent = ({
   );
 };
 export type ImageCropApplyProps = ComponentProps<'button'> & {
-  asChild?: boolean;
+  asChild?: boolean | undefined;
 };
 export const ImageCropApply = ({
   asChild = false,
@@ -292,7 +292,7 @@ export const ImageCropApply = ({
   );
 };
 export type ImageCropResetProps = ComponentProps<'button'> & {
-  asChild?: boolean;
+  asChild?: boolean | undefined;
 };
 export const ImageCropReset = ({
   asChild = false,
@@ -321,9 +321,9 @@ export const ImageCropReset = ({
 
 export type CropperProps = Omit<ReactCropProps, 'onChange'> & {
   file: File;
-  maxImageSize?: number;
-  onCrop?: (croppedImage: string) => void;
-  onChange?: ReactCropProps['onChange'];
+  maxImageSize?: number | undefined;
+  onCrop?: ((croppedImage: string) => void) | undefined;
+  onChange?: ReactCropProps['onChange'] | undefined;
 };
 export const Cropper = ({
   onChange,
@@ -337,10 +337,10 @@ export const Cropper = ({
 }: CropperProps) => (
   <ImageCrop
     file={file}
-    maxImageSize={maxImageSize}
-    onChange={onChange}
-    onComplete={onComplete}
-    onCrop={onCrop}
+    maxImageSize={maxImageSize as number}
+    onChange={onChange as ReactCropProps['onChange']}
+    onComplete={onComplete as ReactCropProps['onComplete']}
+    onCrop={onCrop as (croppedImage: string) => void}
     {...props}
   >
     <ImageCropContent className={className} style={style} />

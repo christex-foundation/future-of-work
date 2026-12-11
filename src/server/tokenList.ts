@@ -16,7 +16,7 @@ export interface JupiterToken {
   id: string;
   name: string;
   symbol: string;
-  icon?: string | null;
+  icon?: string | null | undefined;
   decimals: number;
   isVerified: boolean;
 }
@@ -241,10 +241,10 @@ export async function addVerifiedJupiterToken(
 }
 
 export async function getTokenList(options?: {
-  includeInactive?: boolean;
+  includeInactive?: boolean | undefined;
 }): Promise<Token[]> {
   const tokens = await prisma.tokenMetadata.findMany({
-    where: options?.includeInactive ? undefined : { isActive: true },
+    ...(options?.includeInactive ? {} : { where: { isActive: true } }),
     orderBy: [{ sortOrder: 'asc' }, { tokenSymbol: 'asc' }],
     select: tokenSelect,
   });
@@ -255,7 +255,7 @@ export async function getTokenList(options?: {
 export async function getTokenBySymbol(
   tokenSymbol?: string | null,
   options?: {
-    includeInactive?: boolean;
+    includeInactive?: boolean | undefined;
   },
 ): Promise<Token | null> {
   if (!tokenSymbol) return null;
@@ -274,7 +274,7 @@ export async function getTokenBySymbol(
 export async function getTokenByMintAddress(
   mintAddress?: string | null,
   options?: {
-    includeInactive?: boolean;
+    includeInactive?: boolean | undefined;
   },
 ): Promise<Token | null> {
   if (!mintAddress) return null;

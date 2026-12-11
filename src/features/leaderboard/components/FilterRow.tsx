@@ -25,7 +25,7 @@ interface Props {
   setSkill: (value: SKILL) => void;
   search: string;
   onSearch: (value: string) => void;
-  isSearchLoading?: boolean;
+  isSearchLoading?: boolean | undefined;
 }
 
 export function FilterRow({

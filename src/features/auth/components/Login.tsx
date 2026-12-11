@@ -13,10 +13,10 @@ import { SignIn } from './SignIn';
 export type LoginProps = {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  readonly isSponsor?: boolean;
-  readonly redirectTo?: string;
-  readonly hideOverlay?: boolean;
-  readonly onOpen?: () => void;
+  readonly isSponsor?: boolean | undefined;
+  readonly redirectTo?: string | undefined;
+  readonly hideOverlay?: boolean | undefined;
+  readonly onOpen?: (() => void) | undefined;
 };
 
 export const Login = ({

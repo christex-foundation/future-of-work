@@ -6,76 +6,76 @@ import type { BountyType, status, SubmissionLabels } from '@/prisma/enums';
 import type { ListingContext } from '../hooks/useListings';
 
 export interface Listing {
-  id?: string;
-  title?: string;
-  slug?: string;
-  description?: string;
-  requirements?: string;
-  applicationLink?: string;
-  skills?: Skills;
-  deadline?: string;
-  commitmentDate?: string;
-  eligibility?: Eligibility[];
-  status?: status;
-  isActive?: boolean;
-  isArchived?: boolean;
-  isPublished?: boolean;
-  isFeatured?: boolean;
-  token?: string;
-  rewardAmount?: number;
-  rewards?: Rewards;
-  maxBonusSpots?: number;
-  sponsorId?: string;
-  sponsor?: SponsorType;
-  pocSocials?: string;
-  pocId?: string;
-  poc?: User;
-  source?: string;
-  type?: BountyType;
-  applicationType?: 'fixed';
-  totalWinnersSelected?: number;
-  region?: string;
-  totalPaymentsMade?: number;
-  isWinnersAnnounced?: boolean;
-  templateId?: string;
-  publishedAt?: string;
-  isPrivate?: boolean;
-  isPro?: boolean;
-  agentAccess?: 'HUMAN_ONLY' | 'AGENT_ALLOWED' | 'AGENT_ONLY';
-  compensationType?: 'fixed' | 'range' | 'variable';
-  minRewardAsk?: number;
-  maxRewardAsk?: number;
-  winnersAnnouncedAt?: string;
+  id?: string | undefined;
+  title?: string | undefined;
+  slug?: string | undefined;
+  description?: string | undefined;
+  requirements?: string | undefined;
+  applicationLink?: string | undefined;
+  skills?: Skills | undefined;
+  deadline?: string | undefined;
+  commitmentDate?: string | undefined;
+  eligibility?: Eligibility[] | undefined;
+  status?: status | undefined;
+  isActive?: boolean | undefined;
+  isArchived?: boolean | undefined;
+  isPublished?: boolean | undefined;
+  isFeatured?: boolean | undefined;
+  token?: string | undefined;
+  rewardAmount?: number | undefined;
+  rewards?: Rewards | undefined;
+  maxBonusSpots?: number | undefined;
+  sponsorId?: string | undefined;
+  sponsor?: SponsorType | undefined;
+  pocSocials?: string | undefined;
+  pocId?: string | undefined;
+  poc?: User | undefined;
+  source?: string | undefined;
+  type?: BountyType | undefined;
+  applicationType?: 'fixed' | undefined;
+  totalWinnersSelected?: number | undefined;
+  region?: string | undefined;
+  totalPaymentsMade?: number | undefined;
+  isWinnersAnnounced?: boolean | undefined;
+  templateId?: string | undefined;
+  publishedAt?: string | undefined;
+  isPrivate?: boolean | undefined;
+  isPro?: boolean | undefined;
+  agentAccess?: 'HUMAN_ONLY' | 'AGENT_ALLOWED' | 'AGENT_ONLY' | undefined;
+  compensationType?: 'fixed' | 'range' | 'variable' | undefined;
+  minRewardAsk?: number | undefined;
+  maxRewardAsk?: number | undefined;
+  winnersAnnouncedAt?: string | undefined;
   _count?: {
-    Comments?: number;
-    Submission?: number;
+    Comments?: number | undefined;
+    Submission?: number | undefined;
   };
-  isFndnPaying?: boolean;
-  usdValue?: number;
-  referredBy?: string;
-  ai?: ProjectAi | BountiesAi;
+  isFndnPaying?: boolean | undefined;
+  usdValue?: number | undefined;
+  referredBy?: string | undefined;
+  ai?: ProjectAi | BountiesAi | undefined;
 }
 
 export interface ListingWithSubmissions extends Listing {
   _count?: {
-    Submission?: number;
-    Comments?: number;
+    Submission?: number | undefined;
+    Comments?: number | undefined;
   };
-  submissionCount?: number;
+  submissionCount?: number | undefined;
 }
 
 interface Eligibility {
   order: number;
   question: string;
-  type?: 'text' | 'link';
-  optional?: boolean;
-  isLink?: boolean;
+  type?: 'text' | 'link' | undefined;
+  optional?: boolean | undefined;
+  isLink?: boolean | undefined;
 }
 
 export interface References {
   order: number;
-  link?: string;
-  title?: string;
+  link?: string | undefined;
+  title?: string | undefined;
 }
 
 export interface Rewards {
@@ -84,12 +84,12 @@ export interface Rewards {
 
 export interface ListingTabsProps {
   type: ListingContext;
-  potentialSession?: boolean;
-  region?: string;
-  sponsor?: string;
-  skill?: string;
-  category?: string;
-  defaultTab?: 'bounties' | 'projects';
+  potentialSession?: boolean | undefined;
+  region?: string | undefined;
+  sponsor?: string | undefined;
+  skill?: string | undefined;
+  category?: string | undefined;
+  defaultTab?: 'bounties' | 'projects' | undefined;
 }
 
 type ProjectContextQuestionsType = {
@@ -108,20 +108,20 @@ type ProjectContextSummary = {
 
 interface ProjectAi {
   context?: {
-    summary?: ProjectContextSummary;
-    questionTypes?: ProjectContextQuestionsType;
+    summary?: ProjectContextSummary | undefined;
+    questionTypes?: ProjectContextQuestionsType | undefined;
   };
 }
 
 type ProjectApplicationEvaluation = {
-  predictedLabel?: SubmissionLabels;
-  shortNote?: string;
-  scores?: Scores;
+  predictedLabel?: SubmissionLabels | undefined;
+  shortNote?: string | undefined;
+  scores?: Scores | undefined;
 };
 
 export interface ProjectApplicationAi {
-  review?: ProjectApplicationEvaluation;
-  commited?: boolean;
+  review?: ProjectApplicationEvaluation | undefined;
+  commited?: boolean | undefined;
 }
 
 type Scores = {
@@ -130,18 +130,18 @@ type Scores = {
   application: number;
 };
 export interface BountySubmissionAi {
-  analytics?: TwitterAnalytics;
-  invalidTwitterLink?: boolean;
-  evaluation?: BountySubmissionEvaluation;
-  commited?: boolean;
+  analytics?: TwitterAnalytics | undefined;
+  invalidTwitterLink?: boolean | undefined;
+  evaluation?: BountySubmissionEvaluation | undefined;
+  commited?: boolean | undefined;
 }
 
 type BountySubmissionEvaluation = {
-  finalLabel?: SubmissionLabels;
-  notes?: string;
-  criteriaScore?: number;
-  qualityScore?: number;
-  totalScore?: number;
+  finalLabel?: SubmissionLabels | undefined;
+  notes?: string | undefined;
+  criteriaScore?: number | undefined;
+  qualityScore?: number | undefined;
+  totalScore?: number | undefined;
 };
 
 type TwitterAnalytics = {
@@ -153,15 +153,15 @@ type TwitterAnalytics = {
   lastSynced: string;
 };
 export interface BountiesAi {
-  analytics?: TwitterAnalytics;
-  invalidTwitterLinkCount?: number;
+  analytics?: TwitterAnalytics | undefined;
+  invalidTwitterLinkCount?: number | undefined;
   context?: {
-    criterias?: JudgingCriterias['criterias'];
-    checks?: Checks;
-    summary?: string;
-    category?: Category;
+    criterias?: JudgingCriterias['criterias'] | undefined;
+    checks?: Checks | undefined;
+    summary?: string | undefined;
+    category?: Category | undefined;
   };
-  evaluationCompleted?: boolean;
+  evaluationCompleted?: boolean | undefined;
 }
 
 type Category = 'tweet' | 'feedback' | 'blog' | 'other';

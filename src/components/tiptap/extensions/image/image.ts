@@ -11,7 +11,7 @@ type ImageAction = 'download' | 'copyImage' | 'copyLink';
 
 interface DownloadImageCommandProps {
   src: string;
-  alt?: string;
+  alt?: string | undefined;
 }
 
 interface ImageActionProps extends DownloadImageCommandProps {
@@ -19,7 +19,7 @@ interface ImageActionProps extends DownloadImageCommandProps {
 }
 
 type ImageInfo = {
-  id?: string | number;
+  id?: string | number | undefined;
   src: string;
 };
 
@@ -34,24 +34,23 @@ interface CustomImageOptions
   extends ImageOptions,
     Omit<FileValidationOptions, 'allowBase64'> {
   allowBase64: boolean;
-  uploadFn?: (file: File, editor: Editor) => Promise<UploadReturnType>;
-  onImageRemoved?: (props: ImageInfo) => void;
-  onActionSuccess?: (props: ImageActionProps) => void;
-  onActionError?: (error: Error, props: ImageActionProps) => void;
-  customDownloadImage?: (
-    props: ImageActionProps,
-    options: CustomImageOptions,
-  ) => Promise<void>;
-  customCopyImage?: (
-    props: ImageActionProps,
-    options: CustomImageOptions,
-  ) => Promise<void>;
-  customCopyLink?: (
-    props: ImageActionProps,
-    options: CustomImageOptions,
-  ) => Promise<void>;
-  onValidationError?: (errors: FileError[]) => void;
-  onImageRestored?: (props: ImageInfo) => void;
+  uploadFn?:
+    | ((file: File, editor: Editor) => Promise<UploadReturnType>)
+    | undefined;
+  onImageRemoved?: ((props: ImageInfo) => void) | undefined;
+  onActionSuccess?: ((props: ImageActionProps) => void) | undefined;
+  onActionError?: ((error: Error, props: ImageActionProps) => void) | undefined;
+  customDownloadImage?:
+    | ((props: ImageActionProps, options: CustomImageOptions) => Promise<void>)
+    | undefined;
+  customCopyImage?:
+    | ((props: ImageActionProps, options: CustomImageOptions) => Promise<void>)
+    | undefined;
+  customCopyLink?:
+    | ((props: ImageActionProps, options: CustomImageOptions) => Promise<void>)
+    | undefined;
+  onValidationError?: ((errors: FileError[]) => void) | undefined;
+  onImageRestored?: ((props: ImageInfo) => void) | undefined;
 }
 
 declare module '@tiptap/react' {
@@ -92,7 +91,10 @@ const handleDataUrl = (src: string): { blob: Blob; extension: string } => {
   for (let i = 0; i < byteCharacters.length; i++) {
     byteArray[i] = byteCharacters.charCodeAt(i);
   }
-  const blob = new Blob([byteArray], { type: mimeType });
+  const blob = new Blob(
+    [byteArray],
+    mimeType === undefined ? undefined : { type: mimeType },
+  );
   return { blob, extension: extension || 'unknown' };
 };
 

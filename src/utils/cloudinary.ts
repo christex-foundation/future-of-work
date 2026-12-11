@@ -1,27 +1,34 @@
 import { v2 as cloudinary } from 'cloudinary';
 
+import { omitUndefined } from '@/utils/omit-undefined';
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const DatauriParser = require('datauri/parser');
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+cloudinary.config(
+  omitUndefined({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+  }),
+);
 
 export const csvUpload = async (
   file: any,
   fileName: string,
   listingId: string,
 ) => {
-  const result = await cloudinary.uploader.upload(file.content, {
-    public_id: `${fileName}.csv`,
-    folder: process.env.CLOUDINARY_SUBMISSIONS_FOLDER,
-    resource_type: 'raw',
-    type: 'private',
-    access_type: 'anonymous',
-    tags: [listingId],
-  });
+  const result = await cloudinary.uploader.upload(
+    file.content,
+    omitUndefined({
+      public_id: `${fileName}.csv`,
+      folder: process.env.CLOUDINARY_SUBMISSIONS_FOLDER,
+      resource_type: 'raw' as const,
+      type: 'private',
+      access_type: 'anonymous',
+      tags: [listingId],
+    }),
+  );
   return result;
 };
 

@@ -19,11 +19,11 @@ import editorStyles from './styles/index.module.css';
 
 export interface MinimalTiptapProps
   extends Omit<UseMinimalTiptapEditorProps, 'onUpdate'> {
-  value?: UseMinimalTiptapEditorProps['value'];
-  onChange?: UseMinimalTiptapEditorProps['onUpdate'];
-  className?: string;
-  editorContentClassName?: string;
-  toolbarClassName?: string;
+  value?: UseMinimalTiptapEditorProps['value'] | undefined;
+  onChange?: UseMinimalTiptapEditorProps['onUpdate'] | undefined;
+  className?: string | undefined;
+  editorContentClassName?: string | undefined;
+  toolbarClassName?: string | undefined;
 }
 
 const Toolbar = ({
@@ -31,7 +31,7 @@ const Toolbar = ({
   className,
 }: {
   editor: Editor;
-  className?: string;
+  className?: string | undefined;
 }) => (
   <div
     className={cn(

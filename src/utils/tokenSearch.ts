@@ -2,12 +2,12 @@ type TokenSearchable = {
   tokenName: string;
   tokenSymbol: string;
   mintAddress: string;
-  sortOrder?: number;
+  sortOrder?: number | undefined;
 };
 
 type JupiterTokenSearchable = {
   name: string;
-  symbol?: string | null;
+  symbol?: string | null | undefined;
   id: string;
 };
 
@@ -23,9 +23,9 @@ export const getTokenSearchRank = ({
 }: {
   query: string;
   name: string;
-  symbol?: string | null;
+  symbol?: string | null | undefined;
   mintAddress: string;
-  sortOrder?: number;
+  sortOrder?: number | undefined;
 }) => {
   const normalizedQuery = normalizeTokenSearchValue(query);
   const normalizedName = normalizeTokenSearchValue(name);

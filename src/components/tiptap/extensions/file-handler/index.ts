@@ -5,7 +5,7 @@ import type { FileError, FileValidationOptions } from '../../utils';
 import { filterFiles } from '../../utils';
 
 type FileHandlePluginOptions = {
-  key?: PluginKey;
+  key?: PluginKey | undefined;
   editor: Editor;
   onPaste?: (editor: Editor, files: File[], pasteContent?: string) => void;
   onDrop?: (editor: Editor, files: File[], pos: number) => void;

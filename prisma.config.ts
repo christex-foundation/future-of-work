@@ -12,9 +12,8 @@ export default defineConfig({
   },
   datasource: {
     url: env('DATABASE_URL_UNPOOLED'),
-    shadowDatabaseUrl:
-      shadowDatabaseUrl === undefined || shadowDatabaseUrl.length === 0
-        ? undefined
-        : shadowDatabaseUrl,
+    ...(shadowDatabaseUrl === undefined || shadowDatabaseUrl.length === 0
+      ? {}
+      : { shadowDatabaseUrl }),
   },
 });

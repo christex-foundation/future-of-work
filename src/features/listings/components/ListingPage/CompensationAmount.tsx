@@ -5,15 +5,15 @@ import { cn } from '@/utils/cn';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 interface CompensationAmountType {
-  compensationType?: 'fixed' | 'range' | 'variable';
-  rewardAmount?: number;
-  minRewardAsk?: number;
-  maxRewardAsk?: number;
-  token?: string;
-  className?: string;
-  style?: React.CSSProperties;
-  showUsdSymbol?: boolean;
-  isWinnersAnnounced?: boolean;
+  compensationType?: 'fixed' | 'range' | 'variable' | undefined;
+  rewardAmount?: number | undefined;
+  minRewardAsk?: number | undefined;
+  maxRewardAsk?: number | undefined;
+  token?: string | undefined;
+  className?: string | undefined;
+  style?: React.CSSProperties | undefined;
+  showUsdSymbol?: boolean | undefined;
+  isWinnersAnnounced?: boolean | undefined;
 }
 
 export const CompensationAmount = ({

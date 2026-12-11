@@ -26,10 +26,10 @@ import { colorMap } from '../../utils/statusColorMap';
 import { MultiSelectFilter } from './MultiSelectFilter';
 
 interface Props {
-  listing?: Listing;
+  listing?: Listing | undefined;
   submissions: SubmissionWithUser[];
   setSearchText: Dispatch<SetStateAction<string>>;
-  type?: string;
+  type?: string | undefined;
   selectedFilters: Set<SubmissionLabels | 'Winner' | 'Rejected'>;
   onFilterChange: (
     filters: Set<SubmissionLabels | 'Winner' | 'Rejected'>,
@@ -37,7 +37,7 @@ interface Props {
   toggleSubmission?: (id: string) => void;
   isToggled?: (id: string) => boolean;
   toggleAllSubmissions?: () => void;
-  isAllToggled?: boolean;
+  isAllToggled?: boolean | undefined;
   isMultiSelectDisabled: boolean;
 }
 
@@ -130,11 +130,11 @@ export const SubmissionList = ({
         {!isMultiSelectDisabled && (
           <Checkbox
             className="data-[state=checked]:border-[#CE4A2B] data-[state=checked]:bg-[#CE4A2B]"
-            checked={isAllToggled}
             disabled={isMultiSelectDisabled}
-            onCheckedChange={() =>
-              toggleAllSubmissions && toggleAllSubmissions()
-            }
+            onCheckedChange={() => {
+              toggleAllSubmissions?.();
+            }}
+            checked={isAllToggled as boolean}
           />
         )}
 
@@ -188,15 +188,15 @@ export const SubmissionList = ({
                 {!isMultiSelectDisabled && (
                   <Checkbox
                     className="data-[state=checked]:border-[#CE4A2B] data-[state=checked]:bg-[#CE4A2B] mr-2 disabled:invisible"
-                    checked={isToggled && isToggled(submission.id)}
                     disabled={
                       submission?.status !== 'Pending' ||
                       !!submission?.winnerPosition ||
                       isMultiSelectDisabled
                     }
-                    onCheckedChange={() =>
-                      toggleSubmission && toggleSubmission(submission.id)
-                    }
+                    onCheckedChange={() => {
+                      toggleSubmission?.(submission.id);
+                    }}
+                    checked={isToggled?.(submission.id) as boolean}
                   />
                 )}
                 <EarnAvatar

@@ -115,7 +115,11 @@ export const SurveyModal = ({
                 <RadioGroup
                   className="mb-3 flex flex-col gap-2"
                   onValueChange={handleChoiceSelection}
-                  value={response !== undefined ? String(response) : undefined}
+                  value={
+                    (response !== undefined
+                      ? String(response)
+                      : undefined) as string
+                  }
                 >
                   {question.choices.map((choice, idx) => (
                     <div

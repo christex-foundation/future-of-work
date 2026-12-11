@@ -21,10 +21,10 @@ type SelectableParent = (typeof SELECTABLE_PARENTS)[number];
 const MAX_SUGGESTIONS = 3;
 
 interface SkillsSelectProps {
-  defaultValue?: Skills;
+  defaultValue?: Skills | undefined;
   onChange: (skills: Skills) => void;
-  className?: string;
-  maxSuggestions?: number;
+  className?: string | undefined;
+  maxSuggestions?: number | undefined;
 }
 
 const convertSkillsToOptions = (skills: Skills): Option[] => {

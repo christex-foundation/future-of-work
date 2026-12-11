@@ -492,7 +492,7 @@ export default function AiReviewProjectApplicationsModal({
 
 interface StatItemProps {
   label: string;
-  post?: React.ReactNode;
+  post?: React.ReactNode | undefined;
   value: string | number;
   dotColor: string;
 }

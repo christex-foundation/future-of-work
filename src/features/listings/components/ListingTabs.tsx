@@ -12,7 +12,7 @@ interface ListingTabTriggerProps {
   isActive: boolean;
   onClick: () => void;
   children: React.ReactNode;
-  isPro?: boolean;
+  isPro?: boolean | undefined;
 }
 
 const ListingTabTrigger = ({
@@ -42,7 +42,7 @@ const ListingTabTrigger = ({
 interface ListingTabsProps {
   activeTab: ListingTab;
   handleTabChange: (tabId: ListingTab, posthog: string) => void;
-  isPro?: boolean;
+  isPro?: boolean | undefined;
 }
 
 export const ListingTabs = ({

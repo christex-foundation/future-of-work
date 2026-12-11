@@ -11,15 +11,15 @@ import type { User } from './user';
 interface SubmissionWithUser {
   id: string;
   status: SubmissionStatus;
-  link?: string;
-  tweet?: string;
-  otherInfo?: string;
-  eligibilityAnswers?: any;
+  link?: string | undefined;
+  tweet?: string | undefined;
+  otherInfo?: string | undefined;
+  eligibilityAnswers?: any | undefined;
   userId: string;
-  agentId?: string | null;
+  agentId?: string | null | undefined;
   listingId: string;
   isWinner: boolean;
-  winnerPosition?: keyof Rewards;
+  winnerPosition?: keyof Rewards | undefined;
   isPaid: boolean;
   paymentDetails?: Array<{
     txId: string;
@@ -37,15 +37,15 @@ interface SubmissionWithUser {
   isArchived: boolean;
   createdAt: string;
   updatedAt: string;
-  like?: any;
+  like?: any | undefined;
   user: User;
-  listing?: Listing;
-  ask?: number;
-  telegram?: string | null;
+  listing?: Listing | undefined;
+  ask?: number | undefined;
+  telegram?: string | null | undefined;
   label: SubmissionLabels;
-  notes?: string;
-  totalEarnings?: number;
-  ai?: ProjectApplicationAi;
+  notes?: string | undefined;
+  totalEarnings?: number | undefined;
+  ai?: ProjectApplicationAi | undefined;
 }
 
 export type { SubmissionWithUser };

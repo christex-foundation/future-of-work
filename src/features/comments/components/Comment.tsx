@@ -54,12 +54,12 @@ interface Props {
   listingSlug: string;
   listingType: string;
   isAnnounced: boolean;
-  isReply?: boolean;
+  isReply?: boolean | undefined;
   addNewReply?: (msg: string) => Promise<void>;
-  isVerified?: boolean;
-  isTemplate?: boolean;
-  isDisabled?: boolean;
-  isListingAndUserPro?: boolean;
+  isVerified?: boolean | undefined;
+  isTemplate?: boolean | undefined;
+  isDisabled?: boolean | undefined;
+  isListingAndUserPro?: boolean | undefined;
 }
 
 export const Comment = ({

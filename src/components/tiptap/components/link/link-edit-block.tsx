@@ -30,9 +30,9 @@ const formSchema = z.object({
 });
 
 interface LinkEditorProps extends React.HTMLAttributes<HTMLDivElement> {
-  defaultUrl?: string;
-  defaultText?: string;
-  defaultIsNewTab?: boolean;
+  defaultUrl?: string | undefined;
+  defaultText?: string | undefined;
+  defaultIsNewTab?: boolean | undefined;
   onSave: (url: string, text?: string, isNewTab?: boolean) => void;
 }
 
@@ -43,9 +43,9 @@ export const LinkEditBlock = React.forwardRef<HTMLDivElement, LinkEditorProps>(
     const form = useForm<z.infer<typeof formSchema>>({
       resolver: zodResolver(formSchema),
       defaultValues: {
-        url: defaultUrl,
-        text: defaultText,
-        isNewTab: defaultIsNewTab,
+        url: defaultUrl ?? '',
+        isNewTab: defaultIsNewTab ?? false,
+        ...(defaultText === undefined ? {} : { text: defaultText }),
       },
       mode: 'onTouched',
     });

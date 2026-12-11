@@ -355,7 +355,7 @@ export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- va
       isSql: boolean;
       name: string;
       weight: number;
-      diffAccessor?: string;
+      diffAccessor?: string | undefined;
     }[] = [
       {
         isSql: true,
@@ -560,7 +560,9 @@ export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- va
               },
               data: {
                 score: s.score,
-                skills: s.skills ?? undefined,
+                ...(s.skills === undefined || s.skills === null
+                  ? {}
+                  : { skills: s.skills }),
               },
             });
           }),

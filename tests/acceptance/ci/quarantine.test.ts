@@ -53,6 +53,19 @@ describe('quarantine marker', () => {
     expect(tickableAcIds(`${ac('I274-2')} share card`)).toEqual(['I274-2']);
   });
 
+  it('ticks issue-scoped local criterion ids', () => {
+    expect(ac('#316/I316-1')).toBe('[AC:#316/I316-1]');
+    expect(tickableAcIds(`${ac('#316/I316-1')} admin step-up`)).toEqual([
+      '#316/I316-1',
+    ]);
+    expect(
+      parseTitleMarkers(`${ac('#316/I316-1')} admin step-up`).acIds,
+    ).toEqual(['#316/I316-1']);
+    expect(tickableAcIds(`${ac('#316/I316-5')} logout`)).toEqual([
+      '#316/I316-5',
+    ]);
+  });
+
   it('treats [quarantine] without an issue number as bare', () => {
     expect(findBareQuarantineMarkers('[quarantine] still runs')).toEqual([
       '[quarantine]',
@@ -64,6 +77,20 @@ describe('quarantine marker', () => {
       [],
     );
     expect(tickableAcIds(`${ac('G9')}[quarantine] home`)).toEqual([]);
+  });
+
+  it('rejects bare [AC:I316-n] in acceptance specs', () => {
+    const files: string[] = [];
+    walk(path.join(repoRoot, 'tests/acceptance/specs'), files);
+    const hits: string[] = [];
+    const bare = /\[AC:I316-\d+\]/;
+    for (const abs of files) {
+      const text = readFileSync(abs, 'utf8');
+      if (bare.test(text)) {
+        hits.push(path.relative(repoRoot, abs));
+      }
+    }
+    expect(hits).toEqual([]);
   });
 
   it('fails when a test file uses [quarantine] with no issue number', () => {

@@ -62,7 +62,7 @@ export interface CreditEntry {
 interface CreditHistoryCardProps {
   title: ReactNode;
   entries: CreditEntry[];
-  disputeSubmissionId?: string | null;
+  disputeSubmissionId?: string | null | undefined;
 }
 
 export function CreditHistoryCard({

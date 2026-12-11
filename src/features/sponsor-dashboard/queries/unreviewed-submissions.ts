@@ -4,8 +4,8 @@ import type { SubmissionWithUser } from '@/interface/submission';
 import { api } from '@/lib/api';
 
 interface ApplicationsParams {
-  id?: string;
-  evaluationCompleted?: boolean;
+  id?: string | undefined;
+  evaluationCompleted?: boolean | undefined;
 }
 
 const fetchUnreviewedSubmissions = async (
