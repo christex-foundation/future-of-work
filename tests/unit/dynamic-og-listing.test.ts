@@ -56,7 +56,7 @@ vi.mock('@/lib/server/log', () => ({
 }));
 
 vi.mock('@/server/tokenList', () => ({
-  getTokenIcon: async () => null,
+  getTokenIcon: async () => '/assets/dollar.svg',
 }));
 
 vi.mock('@/prisma', () => ({
@@ -127,6 +127,24 @@ function shareCardLeaks(
     hits.push('stack, database, or secret text');
   }
   return hits;
+}
+
+function imgSrcs(node: unknown): string[] {
+  if (node === null || node === undefined || typeof node !== 'object') {
+    return [];
+  }
+  if (Array.isArray(node)) {
+    return node.flatMap(imgSrcs);
+  }
+  const element = node as {
+    type?: unknown;
+    props?: { src?: unknown; children?: unknown };
+  };
+  const fromChildren = imgSrcs(element.props?.children);
+  if (element.type === 'img' && typeof element.props?.src === 'string') {
+    return [element.props.src, ...fromChildren];
+  }
+  return fromChildren;
 }
 
 function reactText(node: unknown): string {
@@ -290,6 +308,9 @@ describe('GET /api/dynamic-og/listing', () => {
       response.headers.get('cache-control') ?? '',
     );
     expect(lifetime, 'Cache-Control public lifetime').toBeGreaterThan(0);
+    expect(imgSrcs(listingOg.lastElement).join('\n')).not.toMatch(
+      /dollar\.svg|localhost|127\.0\.0\.1/i,
+    );
     expect(reactText(listingOg.lastElement)).toContain('QA open bounty');
     expect(reactText(listingOg.lastElement)).not.toContain(DRAFT_POC_EMAIL);
     expect(JSON.stringify([...response.headers.entries()])).not.toContain(
