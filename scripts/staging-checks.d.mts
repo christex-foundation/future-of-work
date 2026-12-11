@@ -88,6 +88,20 @@ export function evaluateForgedBurst(
   statuses: readonly number[],
   expected?: number,
 ): CheckResult;
+export function vercelCacheControl(vercelJson: unknown, source: string): string;
+export function cacheControlTokens(value: string): readonly string[];
+export function extractNextStaticPath(html: string): string | undefined;
+export function extractOgImageHref(html: string): string | undefined;
+export function evaluateCacheSample(
+  name: string,
+  sample: HttpSample | undefined,
+  spec: {
+    readonly tokens: readonly string[];
+    readonly longLived: boolean;
+    readonly encoding: boolean;
+    readonly ok: string;
+  },
+): CheckResult;
 export const SCAN_RULES: readonly (readonly [
   string,
   'present' | 'violation',
