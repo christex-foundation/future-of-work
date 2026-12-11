@@ -74,4 +74,14 @@ describe('GET /healthz', () => {
 
     expect(cacheControl(response)).toBe('no-store');
   });
+
+  it('[AC:P15] sends Server-Timing total;dur=<ms>', async () => {
+    mocks.queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+
+    const response = await GET();
+
+    expect(response.headers.get('Server-Timing')).toMatch(
+      /^total;dur=\d+(\.\d+)?$/,
+    );
+  });
 });
