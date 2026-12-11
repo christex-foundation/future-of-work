@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { withServerTiming } from '@/lib/server-timing';
 import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
@@ -23,7 +24,7 @@ if (!PUBLIC_ROUTES.has(LISTINGS_PATH)) {
   throw new Error(`${LISTINGS_PATH} must stay on the public-route list`);
 }
 
-export async function GET(request: NextRequest) {
+async function getListings(request: NextRequest): Promise<NextResponse> {
   try {
     const requestHeaders = await headers();
 
@@ -130,4 +131,8 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
+}
+
+export async function GET(request: NextRequest): Promise<Response> {
+  return withServerTiming(getListings)(request);
 }
