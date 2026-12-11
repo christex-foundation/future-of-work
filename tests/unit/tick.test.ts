@@ -596,7 +596,7 @@ describe('requireAcceptanceCases', () => {
 });
 
 describe('first run against closed snapshot issues makes zero changes', () => {
-  it('leaves closed #131, #254, and #258 unchanged when acceptance IDs pass', async () => {
+  it('leaves board issues 131, 254, and 258 unchanged when acceptance IDs pass', async () => {
     const tickSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const statuses = statusesFrom(
       ['G5', 'P1', 'S6', 'H11', 'H12', 'I259-1', 'I242-1', 'OFL-01a'].map(

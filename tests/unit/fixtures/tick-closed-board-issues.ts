@@ -110,7 +110,7 @@ export const ISSUE_258_BODY = [
   'Journeys run on the staging preview: J1–J13 baseline set (cleanup proof applies to every PR).',
   '',
   '## Acceptance criteria',
-  "- [x] The skill's launch, doctor and drive scripts use Postgres 17, `mise run setup` and `prisma/seed.ts`; no MariaDB, Redis or old seed references remain.",
+  "- [x] The skill's launch, doctor and drive scripts use Postgres 17, `mise run setup` and `prisma/seed.ts`; no leftover engine or old seed references remain.",
   '- [x] On an empty Postgres 17 database, the doctor reports the app and database up, and the browse-listings drive opens the seeded listing and passes.',
   "- [x] The skill's CLI scripts are declared as knip entries, and `pnpm knip` passes.",
   "- [x] CI is not weaker than `develop` (develop's CI workflow kept).",
