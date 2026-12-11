@@ -29,37 +29,37 @@
     {
       "route": "/earn",
       "eagerBytes": 417792,
-      "totalBytes": 1276928,
+      "totalBytes": 1269760,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/404",
       "eagerBytes": 310272,
-      "totalBytes": 1310720,
+      "totalBytes": 1297408,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/[sponsor]",
       "eagerBytes": 308224,
-      "totalBytes": 1308672,
+      "totalBytes": 1295360,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/agents",
       "eagerBytes": 314368,
-      "totalBytes": 1311744,
+      "totalBytes": 1298432,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/agents/listings",
       "eagerBytes": 413696,
-      "totalBytes": 1261568,
+      "totalBytes": 1254400,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/all",
       "eagerBytes": 430080,
-      "totalBytes": 1261568,
+      "totalBytes": 1254400,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -71,19 +71,19 @@
     {
       "route": "/earn/blocked",
       "eagerBytes": 324608,
-      "totalBytes": 1306624,
+      "totalBytes": 1296384,
       "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
     },
     {
       "route": "/earn/bookmarks",
       "eagerBytes": 412672,
-      "totalBytes": 1260544,
+      "totalBytes": 1253376,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/bounties",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -95,19 +95,19 @@
     {
       "route": "/earn/category/[slug]",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/category/[slug]/all",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/claim/[claimCode]",
       "eagerBytes": 325632,
-      "totalBytes": 1038336,
+      "totalBytes": 1008640,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -119,79 +119,79 @@
     {
       "route": "/earn/dashboard/faq",
       "eagerBytes": 381952,
-      "totalBytes": 1343488,
+      "totalBytes": 1340416,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/listings",
       "eagerBytes": 518144,
-      "totalBytes": 1327104,
+      "totalBytes": 1325056,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/listings/[slug]/duplicate",
       "eagerBytes": 603136,
-      "totalBytes": 1601536,
+      "totalBytes": 1599488,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/listings/[slug]/edit",
       "eagerBytes": 603136,
-      "totalBytes": 1601536,
+      "totalBytes": 1599488,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/listings/[slug]/submissions",
       "eagerBytes": 716800,
-      "totalBytes": 1635328,
+      "totalBytes": 1633280,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/local-profiles",
       "eagerBytes": 405504,
-      "totalBytes": 1324032,
+      "totalBytes": 1320960,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/new",
       "eagerBytes": 603136,
-      "totalBytes": 1601536,
+      "totalBytes": 1599488,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/sponsor/edit",
       "eagerBytes": 436224,
-      "totalBytes": 1342464,
+      "totalBytes": 1338368,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/dashboard/team-settings",
       "eagerBytes": 397312,
-      "totalBytes": 1333248,
+      "totalBytes": 1330176,
       "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
     },
     {
       "route": "/earn/jobs",
       "eagerBytes": 455680,
-      "totalBytes": 1311744,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/leaderboard",
       "eagerBytes": 396288,
-      "totalBytes": 1298432,
+      "totalBytes": 1294336,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/listing/[slug]",
       "eagerBytes": 475136,
-      "totalBytes": 1342464,
+      "totalBytes": 1339392,
       "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
     },
     {
       "route": "/earn/listing/[slug]/submission",
       "eagerBytes": 431104,
-      "totalBytes": 1294336,
+      "totalBytes": 1291264,
       "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
     },
     {
@@ -239,37 +239,37 @@
     {
       "route": "/earn/new",
       "eagerBytes": 328704,
-      "totalBytes": 1307648,
+      "totalBytes": 1297408,
       "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
     },
     {
       "route": "/earn/new/sponsor",
       "eagerBytes": 403456,
-      "totalBytes": 1314816,
+      "totalBytes": 1312768,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
       "route": "/earn/new/talent",
       "eagerBytes": 424960,
-      "totalBytes": 1328128,
+      "totalBytes": 1326080,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
       "route": "/earn/opportunities/[[...tags]]",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/pro",
       "eagerBytes": 439296,
-      "totalBytes": 1284096,
+      "totalBytes": 1276928,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/projects",
       "eagerBytes": 455680,
-      "totalBytes": 1311744,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -287,13 +287,13 @@
     {
       "route": "/earn/s/[slug]",
       "eagerBytes": 421888,
-      "totalBytes": 1258496,
+      "totalBytes": 1255424,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/search",
       "eagerBytes": 412672,
-      "totalBytes": 1258496,
+      "totalBytes": 1251328,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -311,13 +311,13 @@
     {
       "route": "/earn/skill/[slug]",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
       "route": "/earn/skill/[slug]/all",
       "eagerBytes": 441344,
-      "totalBytes": 1312768,
+      "totalBytes": 1305600,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -335,13 +335,13 @@
     {
       "route": "/earn/t/[slug]",
       "eagerBytes": 340992,
-      "totalBytes": 1319936,
+      "totalBytes": 1310720,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
       "route": "/earn/t/[slug]/edit",
       "eagerBytes": 440320,
-      "totalBytes": 1327104,
+      "totalBytes": 1324032,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
@@ -353,7 +353,7 @@
     {
       "route": "/earn/templates/listings/[slug]",
       "eagerBytes": 478208,
-      "totalBytes": 1324032,
+      "totalBytes": 1320960,
       "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
     },
     {
