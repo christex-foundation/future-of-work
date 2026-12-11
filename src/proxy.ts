@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { applyApiCacheControl } from '@/lib/cache-control';
 import { REQUEST_ID_HEADER, requestIdFromHeader } from '@/lib/request-id';
 import {
   applyContentSecurityPolicy,
@@ -24,9 +25,7 @@ function cspScriptHashes(): readonly string[] {
       const raw = readFileSync(/*turbopackIgnore: true*/ file, 'utf8');
       cachedCspHashes = parseCspManifest(raw).hashes;
       return cachedCspHashes;
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   cachedCspHashes = [];
   return cachedCspHashes;
@@ -42,6 +41,9 @@ export function proxy(request: NextRequest): NextResponse {
     },
   });
   response.headers.set(REQUEST_ID_HEADER, requestId);
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    applyApiCacheControl(request.nextUrl.pathname, response.headers);
+  }
   applyContentSecurityPolicy(
     response.headers,
     process.env.NODE_ENV ?? '',

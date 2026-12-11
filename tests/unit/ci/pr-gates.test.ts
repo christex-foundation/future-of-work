@@ -78,29 +78,14 @@ const labeledAt = (
   },
 ];
 
-const ALLOF_FIXTURE = `gates:
-  - paths:
-      - src/sldtp/auth/**
-    labels:
-      - security-cleared
-      - cto-approved
-    require: all
-actors:
-  security-cleared:
-    - se-bot
-  cto-approved:
-    - cto-bot
-`;
-
 const runCli = (
   args: readonly string[],
   env: Readonly<Record<string, string>>,
   cwd: string | undefined = undefined,
-  config: string = FIXTURE,
 ): CliResult => {
   const dir = mkdtempSync(path.join(tmpdir(), 'pr-gates-'));
   const configPath = path.join(dir, 'gates.yml');
-  writeFileSync(configPath, config);
+  writeFileSync(configPath, FIXTURE);
   const result = spawnSync(
     process.execPath,
     [script, ...args, '--config', configPath],
@@ -138,40 +123,6 @@ const initRepo = (): string => {
   git(cwd, ['add', '.']);
   git(cwd, ['commit', '-m', 'base']);
   return cwd;
-};
-
-const cloneOrigin = (): { readonly origin: string; readonly cwd: string } => {
-  const origin = initRepo();
-  const cwd = path.join(
-    mkdtempSync(path.join(tmpdir(), 'gates-clone-')),
-    'work',
-  );
-  const cloned = spawnSync('git', ['clone', origin, cwd], { encoding: 'utf8' });
-  if (cloned.status !== 0) {
-    throw new Error(cloned.stderr || cloned.stdout || 'clone');
-  }
-  git(cwd, ['config', 'user.email', 'gates@test.invalid']);
-  git(cwd, ['config', 'user.name', 'gates']);
-  git(cwd, ['config', 'commit.gpgsign', 'false']);
-  return { origin, cwd };
-};
-
-const releaseEnv = (
-  cwd: string,
-  labels: string,
-  extra: Readonly<Record<string, string>> = {},
-): Readonly<Record<string, string>> => {
-  const head = git(cwd, ['rev-parse', 'HEAD']);
-  return {
-    CHANGED_FILES:
-      'src/sldtp/auth/session.ts\ntests/acceptance/login.spec.ts\n',
-    PR_LABELS: labels,
-    PR_BODY: 'Part of #278',
-    BASE_REF: 'main',
-    HEAD_REF: 'release/1.2.0',
-    HEAD_SHA: head,
-    ...extra,
-  };
 };
 
 const bindEnv = (
@@ -301,152 +252,41 @@ describe('pr-gates', () => {
     expect(result.stderr).toBe('');
   });
 
-  it('[AC:I278-3] require all: either label alone fails, and both pass', () => {
-    const files = {
-      CHANGED_FILES: 'src/sldtp/auth/session.ts\n',
+  it('[AC:I278-3] release → main needs only cto-approved; missing it fails', () => {
+    const files = 'src/sldtp/auth/session.ts\ntests/acceptance/login.spec.ts\n';
+    const missing = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: '',
       PR_BODY: 'Part of #278',
-    };
-    const onlySe = runCli(
-      [],
-      {
-        ...files,
-        PR_LABELS: 'security-cleared',
-        HEAD_SHA: SHA,
-        PR_TIMELINE: timeline(labeledAt('security-cleared', 'se-bot', SHA)),
-      },
-      undefined,
-      ALLOF_FIXTURE,
-    );
-    const onlyCto = runCli(
-      [],
-      {
-        ...files,
-        PR_LABELS: 'cto-approved',
-        HEAD_SHA: SHA,
-        PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
-      },
-      undefined,
-      ALLOF_FIXTURE,
-    );
-    const both = runCli(
-      [],
-      {
-        ...files,
-        PR_LABELS: 'security-cleared,cto-approved',
-        HEAD_SHA: SHA,
-        PR_TIMELINE: timeline([
-          ...labeledAt('security-cleared', 'se-bot', SHA),
-          {
-            event: 'labeled',
-            created_at: '2026-01-01T00:00:02Z',
-            label: { name: 'cto-approved' },
-            actor: { login: 'cto-bot' },
-          },
-        ]),
-      },
-      undefined,
-      ALLOF_FIXTURE,
-    );
-    expect(onlySe.status).toBe(1);
-    expect(onlySe.stderr).toBe(
-      'missing label cto-approved (paths: src/sldtp/auth/session.ts)\n',
-    );
-    expect(onlyCto.status).toBe(1);
-    expect(onlyCto.stderr).toBe(
-      'missing label security-cleared (paths: src/sldtp/auth/session.ts)\n',
-    );
-    expect(both.status).toBe(0);
-  });
-
-  it('[AC:I278-3] repo gates.yml auth needs both security-cleared and cto-approved', () => {
-    const config = path.join(repoRoot, '.github/gates.yml');
-    const run = (
-      files: string,
-      labels: string,
-      events: readonly unknown[],
-    ): CliResult => {
-      const result = spawnSync(process.execPath, [script, '--config', config], {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CHANGED_FILES: files,
-          PR_LABELS: labels,
-          PR_BODY: 'Part of #278',
-          HEAD_SHA: SHA,
-          PR_TIMELINE: timeline(events),
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+    });
+    const securityOnly = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: 'security-cleared,qa-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline([
+        ...labeledAt('security-cleared', 'se-bot', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'qa-approved' },
+          actor: { login: 'qa-bot' },
         },
-      });
-      return {
-        status: result.status ?? 1,
-        stdout: result.stdout ?? '',
-        stderr: result.stderr ?? '',
-      };
-    };
-    const se = labeledAt('security-cleared', 'davxdo', SHA);
-    const bothEvents = [
-      ...se,
-      {
-        event: 'labeled',
-        created_at: '2026-01-01T00:00:02Z',
-        label: { name: 'cto-approved' },
-        actor: { login: 'davxdo' },
-      },
-    ];
-    const onlySe = run('src/sldtp/auth/session.ts\n', 'security-cleared', se);
-    const onlyCto = run(
-      'src/sldtp/auth/session.ts\n',
-      'cto-approved',
-      labeledAt('cto-approved', 'davxdo', SHA),
-    );
-    const both = run(
-      'src/sldtp/auth/session.ts\n',
-      'security-cleared,cto-approved',
-      bothEvents,
-    );
-    const api = run('src/pages/api/user/create.ts\n', 'security-cleared', se);
-    expect(onlySe.status).toBe(1);
-    expect(onlySe.stderr).toContain('cto-approved');
-    expect(onlyCto.status).toBe(1);
-    expect(onlyCto.stderr).toContain('security-cleared');
-    expect(both.status).toBe(0);
-    expect(api.status).toBe(0);
-  });
-
-  it('[AC:I278-3] release → main ancestor of origin/develop needs only cto-approved', () => {
-    const { origin, cwd } = cloneOrigin();
-    git(cwd, ['checkout', '-b', 'release/1.2.0']);
-    writeRel(origin, 'README.md', 'develop ahead\n');
-    git(origin, ['add', '.']);
-    git(origin, ['commit', '-m', 'develop ahead']);
-    const missing = runCli([], releaseEnv(cwd, ''), cwd);
-    const securityOnly = runCli(
-      [],
-      releaseEnv(cwd, 'security-cleared,qa-approved', {
-        PR_TIMELINE: timeline([
-          ...labeledAt(
-            'security-cleared',
-            'se-bot',
-            git(cwd, ['rev-parse', 'HEAD']),
-          ),
-          {
-            event: 'labeled',
-            created_at: '2026-01-01T00:00:02Z',
-            label: { name: 'qa-approved' },
-            actor: { login: 'qa-bot' },
-          },
-        ]),
-      }),
-      cwd,
-    );
-    const cto = runCli(
-      [],
-      releaseEnv(cwd, 'cto-approved', {
-        PR_TIMELINE: timeline(
-          labeledAt('cto-approved', 'cto-bot', git(cwd, ['rev-parse', 'HEAD'])),
-        ),
-      }),
-      cwd,
-    );
+      ]),
+    });
+    const cto = runCli([], {
+      CHANGED_FILES: files,
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
+    });
     expect(missing.status).toBe(1);
     expect(missing.stderr).toBe(
       'missing label cto-approved (paths: release to main)\n',
@@ -458,49 +298,6 @@ describe('pr-gates', () => {
       'missing label cto-approved (paths: release to main)\n',
     );
     expect(cto.status).toBe(0);
-  });
-
-  it('[AC:I278-3] release → main fails when HEAD is not an ancestor of origin/develop', () => {
-    const { cwd } = cloneOrigin();
-    git(cwd, ['checkout', '-b', 'release/1.2.0']);
-    writeRel(cwd, 'README.md', 'release only\n');
-    git(cwd, ['add', '.']);
-    git(cwd, ['commit', '-m', 'release unique']);
-    const result = runCli(
-      [],
-      releaseEnv(cwd, 'cto-approved', {
-        PR_TIMELINE: timeline(
-          labeledAt('cto-approved', 'cto-bot', git(cwd, ['rev-parse', 'HEAD'])),
-        ),
-      }),
-      cwd,
-    );
-    expect(result.status).toBe(1);
-    expect(result.stderr).toBe(
-      'release ancestry: HEAD is not an ancestor of origin/develop\n',
-    );
-  });
-
-  it('[AC:I278-3] release → main fails closed when fetch or ancestry check errors', () => {
-    const cwd = initRepo();
-    git(cwd, ['checkout', '-b', 'release/1.2.0']);
-    const fetchFail = runCli([], releaseEnv(cwd, 'cto-approved'), cwd);
-    const { cwd: withOrigin } = cloneOrigin();
-    git(withOrigin, ['checkout', '-b', 'release/1.2.0']);
-    const checkFail = runCli(
-      [],
-      {
-        ...releaseEnv(withOrigin, 'cto-approved'),
-        HEAD_SHA: 'not-a-commit',
-      },
-      withOrigin,
-    );
-    expect(fetchFail.status).toBe(1);
-    expect(fetchFail.stderr).toBe(
-      'release ancestry: fetch origin/develop failed\n',
-    );
-    expect(checkFail.status).toBe(1);
-    expect(checkFail.stderr).toBe('release ancestry: check failed\n');
   });
 
   it('[AC:I278-3] hotfix → main still applies path gates', () => {

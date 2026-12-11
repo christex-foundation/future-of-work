@@ -5,6 +5,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { verifyImageExists } from '@/utils/cloudinary';
 import { lower } from '@/utils/normalize';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithSponsor } from '@/features/auth/types';
@@ -79,7 +80,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       where: {
         id: userSponsorId,
       },
-      data: {
+      data: omitUndefined({
         name,
         slug: lower(slug),
         logo: finalLogo,
@@ -88,7 +89,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
         twitter,
         bio,
         entityName,
-      },
+      }),
     });
 
     logger.info(`Sponsor updated successfully for user: ${userId}`);

@@ -4,6 +4,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import type { CommentRefType, CommentType } from '@/prisma/enums';
 import { lower } from '@/utils/normalize';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithUser } from '@/features/auth/types';
@@ -58,7 +59,7 @@ export async function createComment(
 
   logger.debug(`[${logPrefix}] Creating comment for user: ${userId}`);
   const result = await prisma.comment.create({
-    data: {
+    data: omitUndefined({
       authorId: userId as string,
       message: message as string,
       replyToId: replyToId as string | undefined,
@@ -67,7 +68,7 @@ export async function createComment(
       type,
       submissionId: submissionId as string | undefined,
       isPinned: isPinned || false,
-    },
+    }),
     include: {
       author: {
         select: {

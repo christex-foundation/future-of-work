@@ -35,6 +35,7 @@ import { api } from '@/lib/api';
 import type { Role } from '@/prisma/enums';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { InviteMembers } from '@/features/sponsor-dashboard/components/Members/InviteMembers';
 import { MembersTableSkeleton } from '@/features/sponsor-dashboard/components/Members/MembersTableSkeleton';
@@ -59,7 +60,7 @@ const getRoleLabel = (role: Role) => (role === 'ADMIN' ? 'Admin' : 'Member');
 
 const COLS = 'grid-cols-[1.7fr_0.9fr_1.6fr_auto]';
 
-function RoleChip({ role }: { role?: Role | null }) {
+function RoleChip({ role }: { role?: Role | null | undefined }) {
   const isAdmin = role === 'ADMIN';
   return (
     <span
@@ -320,7 +321,7 @@ const Index = () => {
                     <EarnAvatar
                       className="size-9 shrink-0 rounded-md"
                       id={member?.user?.id}
-                      avatar={member?.user?.photo}
+                      {...omitUndefined({ avatar: member?.user?.photo })}
                     />
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-[#221A14]">

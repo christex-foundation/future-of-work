@@ -4,6 +4,7 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { verifyImageExists } from '@/utils/cloudinary';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { userSelectOptions } from '@/features/auth/constants/userSelectOptions';
@@ -14,6 +15,9 @@ import { userSponsorDetailsSchema } from '@/features/sponsor/utils/sponsorFormSc
 
 async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   logger.debug(`Request body: ${safeStringify(req.body)}`);
 
@@ -81,13 +85,13 @@ async function handler(req: NextApiRequestWithUser, res: NextApiResponse) {
       where: {
         id: userId,
       },
-      data: {
+      data: omitUndefined({
         firstName,
         lastName,
         username,
         photo,
         telegram,
-      },
+      }),
     });
 
     const result = await prisma.user.findUnique({

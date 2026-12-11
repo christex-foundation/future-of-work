@@ -6,16 +6,16 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
-import { Meta } from '@/layouts/Meta';
-import { api } from '@/lib/api';
-import { useUpdateUser, useUser } from '@/store/user';
-import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import type { ScorableBounty } from '@/features/listings/utils/bountyMatch';
 import {
   goodFirstBounties,
   parseSkills,
   personalize,
 } from '@/features/listings/utils/bountyMatch';
+import { Meta } from '@/layouts/Meta';
+import { api } from '@/lib/api';
+import { useUpdateUser, useUser } from '@/store/user';
+import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 // Friendly crafts → the real parent-skill names used on bounties, so matching works.
 const CRAFTS: { label: string; skills: string[] }[] = [
@@ -178,9 +178,9 @@ export default function Welcome() {
     const scorable: (ScorableBounty & { _l: Listing })[] = (listings || []).map(
       (l) => ({
         skills: l.skills,
-        type: l.type,
-        rewardAmount: l.rewardAmount,
-        usdValue: l.usdValue,
+        type: l.type ?? null,
+        rewardAmount: l.rewardAmount ?? null,
+        usdValue: l.usdValue ?? null,
         submissionCount: l._count?.Submission ?? 0,
         _l: l,
       }),
