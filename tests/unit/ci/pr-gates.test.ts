@@ -328,6 +328,26 @@ describe('pr-gates', () => {
     );
   });
 
+  it('[AC:I278-3] fails a PR that adds .github/workflows/fake.yml without cto-approved', () => {
+    const result = spawnSync(
+      process.execPath,
+      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CHANGED_FILES: '.github/workflows/fake.yml\n',
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label cto-approved (paths: .github/workflows/fake.yml)\n',
+    );
+  });
+
   it('[AC:I278-3] fails workflows without cto-approved; deps-approved does not count', () => {
     const missing = runCli([], {
       CHANGED_FILES: '.github/workflows/gates.yml\n',
@@ -890,6 +910,9 @@ describe('workflow', () => {
     expect(yml).toContain('release/**');
     expect(yml).toContain('develop');
     expect(yml).toContain('main');
+    expect(yml).toContain('name: gates / evaluate');
+    expect(yml).toMatch(/\n {2}evaluate:\n {4}name: gates \/ evaluate\n/);
+    expect(yml).not.toContain('statuses: write');
     expect(yml).toContain('--no-renames');
     expect(yml).toContain('"$BASE_SHA...$HEAD_SHA"');
     expect(yml).not.toContain('"$BASE_SHA" "$HEAD_SHA"');

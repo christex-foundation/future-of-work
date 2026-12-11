@@ -64,7 +64,7 @@ After you open a non-draft pull request, run:
 gh pr merge --auto --squash
 ```
 
-Adding a required label re-runs `gates`. Only an allowlisted account's most recent `labeled` event counts, and it is tied to the gated patch at that head. After a gated change, that account removes the label and adds it again at the current head. Do not apply `security-cleared`, `qa-approved`, `cto-approved`, or `deps-approved` yourself. After merge, David: (a) add `gates` as a required check on `protect-main-develop` and on `release/*`; (b) turn `allow_auto_merge` on. There is no merging bot. Path to label mapping and actors: `.github/gates.yml`.
+Adding a required label re-runs `gates`. Only an allowlisted account's most recent `labeled` event counts, and it is tied to the gated patch at that head. After a gated change, that account removes the label and adds it again at the current head. Do not apply `security-cleared`, `qa-approved`, `cto-approved`, or `deps-approved` yourself. After merge, David: (a) add the required check named exactly `gates / evaluate` on `protect-main-develop` and on `release/*`; (b) turn `allow_auto_merge` on. There is no merging bot. Path to label mapping and actors: `.github/gates.yml`.
 
 ## Never do
 
