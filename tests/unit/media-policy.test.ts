@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import {
   cloudinaryDeliveryUrl,
   ogShareImageUrl,
@@ -85,5 +86,15 @@ describe('ogShareImageUrl', () => {
   it('[AC:P9] leaves a non-Cloudinary share URL unchanged', () => {
     const src = 'http://localhost:3000/api/dynamic-og/listing?title=QA';
     expect(ogShareImageUrl(src)).toBe(src);
+  });
+
+  it('[AC:P9] applies delivery transforms to the kept home og/og.png public id', () => {
+    expect(DEFAULT_OG_IMAGE.endsWith('/og/og.png')).toBe(true);
+    const url = ogShareImageUrl(DEFAULT_OG_IMAGE);
+    expect(url).toMatch(/f_auto/);
+    expect(url).toMatch(/q_auto/);
+    expect(url).toMatch(/[?/,]w_\d+|width=\d+/);
+    expect(url).toContain('/og/og.png');
+    expect(url).not.toContain('/st/og/');
   });
 });
