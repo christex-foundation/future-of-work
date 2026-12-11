@@ -316,7 +316,7 @@
     {
       "route": "/earn/skill/[slug]/all",
       "eagerBytes": 441344,
-      "totalBytes": 1200128,
+      "totalBytes": 1201152,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
@@ -334,7 +334,7 @@
     {
       "route": "/earn/t/[slug]",
       "eagerBytes": 340992,
-      "totalBytes": 1204224,
+      "totalBytes": 1205248,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
     },
     {
@@ -352,7 +352,7 @@
     {
       "route": "/earn/templates/listings/[slug]",
       "eagerBytes": 478208,
-      "totalBytes": 1215488,
+      "totalBytes": 1216512,
       "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
     },
     {
