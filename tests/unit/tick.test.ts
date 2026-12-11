@@ -983,33 +983,107 @@ describe('trusted tick inputs', () => {
   });
 
   it('accepts only a successful develop staging deployment', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
     expect(
-      isUsableStagingDeployment({
-        ref: 'develop',
-        environment: 'Preview',
-        state: 'success',
-      }),
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          environment: 'Preview',
+          state: 'success',
+        },
+        commit,
+      ),
     ).toBe(true);
     expect(
-      isUsableStagingDeployment({
-        ref: 'develop',
-        environment: 'Preview',
-        state: 'failure',
-      }),
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          environment: 'Preview',
+          state: 'failure',
+        },
+        commit,
+      ),
     ).toBe(false);
     expect(
-      isUsableStagingDeployment({
-        ref: 'main',
-        environment: 'Preview',
-        state: 'success',
-      }),
+      isUsableStagingDeployment(
+        {
+          ref: 'main',
+          environment: 'Preview',
+          state: 'success',
+        },
+        commit,
+      ),
     ).toBe(false);
     expect(
-      isUsableStagingDeployment({
-        ref: 'develop',
-        environment: 'dthp Preview',
-        state: 'success',
-      }),
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          environment: 'dthp Preview',
+          state: 'success',
+        },
+        commit,
+      ),
+    ).toBe(false);
+  });
+
+  it('accepts a Vercel SHA deployment ref that equals the evaluated commit', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    const otherSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const vercelShaRefDeployment = {
+      id: 0,
+      node_id: 'PLACEHOLDER_NODE',
+      sha: commit,
+      ref: commit,
+      task: 'deploy',
+      payload: {},
+      original_environment: 'Preview',
+      environment: 'Preview',
+      description: null,
+      creator: {
+        login: 'placeholder-bot',
+        id: 0,
+        node_id: 'PLACEHOLDER_USER',
+        type: 'Bot',
+        site_admin: false,
+      },
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      url: 'PLACEHOLDER_URL',
+      statuses_url: 'PLACEHOLDER_STATUSES_URL',
+      repository_url: 'PLACEHOLDER_REPO_URL',
+      transient_environment: false,
+      production_environment: false,
+    } as const;
+
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: vercelShaRefDeployment.ref,
+          environment: vercelShaRefDeployment.environment,
+          state: 'success',
+        },
+        commit,
+      ),
+    ).toBe(true);
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          environment: 'Preview',
+          state: 'success',
+        },
+        commit,
+      ),
+    ).toBe(true);
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: otherSha,
+          environment: vercelShaRefDeployment.environment,
+          state: 'success',
+        },
+        commit,
+      ),
     ).toBe(false);
   });
 });
