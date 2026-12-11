@@ -42,6 +42,7 @@ import { Meta } from '@/layouts/Meta';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import {
   GitHub,
@@ -134,8 +135,8 @@ function LivePreview({
   photo,
 }: {
   values: Partial<ProfileFormData>;
-  userId?: string;
-  photo?: string;
+  userId?: string | undefined;
+  photo?: string | undefined;
 }) {
   const fullName = `${values.firstName ?? ''} ${values.lastName ?? ''}`.trim();
   const wpText = workPreferenceLabel(
@@ -183,7 +184,7 @@ function LivePreview({
             <EarnAvatar
               className="size-full rounded-[14px]"
               id={userId}
-              avatar={photo}
+              {...omitUndefined({ avatar: photo })}
             />
           </div>
 
@@ -327,58 +328,62 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
   useEffect(() => {
     const currentUser = userRef.current;
     if (currentUser) {
-      form.reset({
-        username: currentUser.username || undefined,
-        bio: currentUser.bio || undefined,
-        photo: currentUser.photo || undefined,
-        location:
-          profileSchema._def.schema.shape.location.safeParse(
-            currentUser?.location,
-          ).data || undefined,
-        skills:
-          profileSchema._def.schema.shape.skills.safeParse(currentUser.skills)
-            .data || undefined,
-        private: currentUser.private || undefined,
-        firstName: currentUser.firstName || undefined,
-        lastName: currentUser.lastName || undefined,
-        discord: currentUser.discord || undefined,
-        github: currentUser.github
-          ? extractSocialUsername('github', currentUser.github) || undefined
-          : undefined,
-        twitter: currentUser.twitter
-          ? extractSocialUsername('twitter', currentUser.twitter) || undefined
-          : undefined,
-        linkedin: currentUser.linkedin
-          ? extractSocialUsername('linkedin', currentUser.linkedin) || undefined
-          : undefined,
-        telegram: currentUser.telegram
-          ? extractSocialUsername('telegram', currentUser.telegram) || undefined
-          : undefined,
-        website: currentUser.website || undefined,
-        workPrefernce:
-          profileSchema._def.schema.shape.workPrefernce.safeParse(
-            currentUser.workPrefernce,
-          ).data || undefined,
-        experience:
-          profileSchema._def.schema.shape.experience.safeParse(
-            currentUser.experience,
-          ).data || undefined,
-        cryptoExperience:
-          profileSchema._def.schema.shape.cryptoExperience.safeParse(
-            currentUser.cryptoExperience,
-          ).data || undefined,
-        community: currentUser.community
-          ? profileSchema._def.schema.shape.community.safeParse(
-              JSON.parse(currentUser.community),
-            ).data || []
-          : [],
-        interests: currentUser.interests
-          ? profileSchema._def.schema.shape.interests.safeParse(
-              JSON.parse(currentUser.interests),
-            ).data || []
-          : [],
-        currentEmployer: currentUser.currentEmployer || undefined,
-      });
+      form.reset(
+        omitUndefined({
+          username: currentUser.username || undefined,
+          bio: currentUser.bio || undefined,
+          photo: currentUser.photo || undefined,
+          location:
+            profileSchema._def.schema.shape.location.safeParse(
+              currentUser?.location,
+            ).data || undefined,
+          skills:
+            profileSchema._def.schema.shape.skills.safeParse(currentUser.skills)
+              .data || undefined,
+          private: currentUser.private || undefined,
+          firstName: currentUser.firstName || undefined,
+          lastName: currentUser.lastName || undefined,
+          discord: currentUser.discord || undefined,
+          github: currentUser.github
+            ? extractSocialUsername('github', currentUser.github) || undefined
+            : undefined,
+          twitter: currentUser.twitter
+            ? extractSocialUsername('twitter', currentUser.twitter) || undefined
+            : undefined,
+          linkedin: currentUser.linkedin
+            ? extractSocialUsername('linkedin', currentUser.linkedin) ||
+              undefined
+            : undefined,
+          telegram: currentUser.telegram
+            ? extractSocialUsername('telegram', currentUser.telegram) ||
+              undefined
+            : undefined,
+          website: currentUser.website || undefined,
+          workPrefernce:
+            profileSchema._def.schema.shape.workPrefernce.safeParse(
+              currentUser.workPrefernce,
+            ).data || undefined,
+          experience:
+            profileSchema._def.schema.shape.experience.safeParse(
+              currentUser.experience,
+            ).data || undefined,
+          cryptoExperience:
+            profileSchema._def.schema.shape.cryptoExperience.safeParse(
+              currentUser.cryptoExperience,
+            ).data || undefined,
+          community: currentUser.community
+            ? profileSchema._def.schema.shape.community.safeParse(
+                JSON.parse(currentUser.community),
+              ).data || []
+            : [],
+          interests: currentUser.interests
+            ? profileSchema._def.schema.shape.interests.safeParse(
+                JSON.parse(currentUser.interests),
+              ).data || []
+            : [],
+          currentEmployer: currentUser.currentEmployer || undefined,
+        }),
+      );
       setSkillsRefreshKey((s) => s + 1);
     }
   }, [user?.id, form]);
@@ -459,57 +464,55 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
               data.photo = uploadedPhotoUrl;
             }
 
-            const finalUpdatedData = Object.keys(data).reduce(
-              (acc, key) => {
-                const fieldKey = key as keyof ProfileFormData;
-                const newValue = data[fieldKey];
-                const oldValue = user?.[fieldKey];
+            const finalUpdatedData = Object.keys(data).reduce<
+              Record<string, unknown>
+            >((acc, key) => {
+              const fieldKey = key as keyof ProfileFormData;
+              const newValue = data[fieldKey];
+              const oldValue = user?.[fieldKey];
 
-                if (newValue === undefined && oldValue === undefined)
-                  return acc;
-                if (newValue === undefined && oldValue === null) return acc;
-                if (newValue === undefined && oldValue === '') return acc;
-                if (newValue === null && oldValue === null) return acc;
+              if (newValue === undefined && oldValue === undefined) return acc;
+              if (newValue === undefined && oldValue === null) return acc;
+              if (newValue === undefined && oldValue === '') return acc;
+              if (newValue === null && oldValue === null) return acc;
 
-                try {
-                  let normalizedOldValue: any = oldValue;
-                  const normalizedNewValue: any = newValue;
+              try {
+                let normalizedOldValue: any = oldValue;
+                const normalizedNewValue: any = newValue;
 
-                  if (
-                    typeof oldValue === 'string' &&
-                    (oldValue.startsWith('{') || oldValue.startsWith('['))
-                  ) {
-                    try {
-                      normalizedOldValue = JSON.parse(oldValue);
-                    } catch {
-                      // If parsing fails, keep original string value
-                      normalizedOldValue = oldValue;
-                    }
-                  }
-
-                  const oldValueStr =
-                    typeof normalizedOldValue === 'object'
-                      ? JSON.stringify(normalizedOldValue)
-                      : String(normalizedOldValue);
-
-                  const newValueStr =
-                    typeof normalizedNewValue === 'object'
-                      ? JSON.stringify(normalizedNewValue)
-                      : String(normalizedNewValue);
-
-                  if (oldValueStr !== newValueStr) {
-                    acc[fieldKey] = newValue as any;
-                  }
-                } catch (error) {
-                  if (oldValue !== newValue) {
-                    acc[fieldKey] = newValue as any;
+                if (
+                  typeof oldValue === 'string' &&
+                  (oldValue.startsWith('{') || oldValue.startsWith('['))
+                ) {
+                  try {
+                    normalizedOldValue = JSON.parse(oldValue);
+                  } catch {
+                    // If parsing fails, keep original string value
+                    normalizedOldValue = oldValue;
                   }
                 }
 
-                return acc;
-              },
-              {} as Partial<ProfileFormData>,
-            );
+                const oldValueStr =
+                  typeof normalizedOldValue === 'object'
+                    ? JSON.stringify(normalizedOldValue)
+                    : String(normalizedOldValue);
+
+                const newValueStr =
+                  typeof normalizedNewValue === 'object'
+                    ? JSON.stringify(normalizedNewValue)
+                    : String(normalizedNewValue);
+
+                if (oldValueStr !== newValueStr) {
+                  acc[key] = newValue;
+                }
+              } catch (error) {
+                if (oldValue !== newValue) {
+                  acc[key] = newValue;
+                }
+              }
+
+              return acc;
+            }, {});
 
             await api.post('/api/pow/edit', {
               pows: pow,
@@ -615,7 +618,9 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
                         <FormControl>
                           <ImageUploader
                             source="user"
-                            defaultValue={field.value || undefined}
+                            {...omitUndefined({
+                              defaultValue: field.value || undefined,
+                            })}
                             onChange={(result) => {
                               setUploadedPhotoUrl(result.secureUrl);
                               field.onChange(result.secureUrl);
@@ -784,7 +789,9 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
                             <Select
                               key={skillsRefreshKey}
                               onValueChange={field.onChange}
-                              defaultValue={field.value || undefined}
+                              {...omitUndefined({
+                                defaultValue: field.value || undefined,
+                              })}
                             >
                               <SelectTrigger className={fieldCls}>
                                 <SelectValue placeholder="Pick Your Experience" />
@@ -813,7 +820,9 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
                             <Select
                               key={skillsRefreshKey}
                               onValueChange={field.onChange}
-                              defaultValue={field.value || undefined}
+                              {...omitUndefined({
+                                defaultValue: field.value || undefined,
+                              })}
                             >
                               <SelectTrigger className={fieldCls}>
                                 <SelectValue placeholder="Pick your Experience" />
@@ -868,7 +877,9 @@ export default function EditProfilePage({ slug }: EditProfilePageProps) {
                             <Select
                               key={skillsRefreshKey}
                               onValueChange={field.onChange}
-                              defaultValue={field.value || undefined}
+                              {...omitUndefined({
+                                defaultValue: field.value || undefined,
+                              })}
                             >
                               <SelectTrigger className={fieldCls}>
                                 <SelectValue placeholder="Type of Work" />

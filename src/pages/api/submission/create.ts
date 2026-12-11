@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import { queueAgent } from '@/features/agents/utils/queueAgent';
@@ -31,7 +32,7 @@ export async function createSubmission(
     listing.minRewardAsk || 0,
     listing.maxRewardAsk || 0,
     user as any,
-    { isAgent: options?.isAgent },
+    omitUndefined({ isAgent: options?.isAgent }),
   ).safeParse(data);
 
   if (!validationResult.success) {

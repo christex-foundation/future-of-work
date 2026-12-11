@@ -4,6 +4,7 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
@@ -76,7 +77,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
         )
       : null;
     const reward = b.rewardAmount ?? b.usdValue ?? null;
-    return {
+    return omitUndefined({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
@@ -87,7 +88,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
       token: b.token ?? 'USDC',
       tags,
       daysLeft,
-    };
+    });
   });
 
   return { props: { bounties } };
