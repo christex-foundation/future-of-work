@@ -214,9 +214,9 @@ const MATRIX_ROWS = [
   ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
   ['IS_LOCAL', 'p', 'offf'],
   ['SEED_ALLOW', 'p', 'ooff'],
-  ['SEED_TALENT_SUBJECT', 's', 'offf'],
-  ['SEED_SPONSOR_SUBJECT', 's', 'offf'],
-  ['SEED_ADMIN_SUBJECT', 's', 'offf'],
+  ['SEED_TALENT_SUBJECT', 's', 'foff'],
+  ['SEED_SPONSOR_SUBJECT', 's', 'foff'],
+  ['SEED_ADMIN_SUBJECT', 's', 'foff'],
   ['PRODUCTION_DATABASE_URL', 's', 'offf'],
   ['GIT_SHA', 'p', 'oooo'],
 ];
