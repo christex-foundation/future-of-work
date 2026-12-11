@@ -354,10 +354,7 @@ function triggersOnPullRequest(onValue: unknown): boolean {
   return false;
 }
 
-function secretBindingsIn(
-  value: unknown,
-  path: string,
-): readonly string[] {
+function secretBindingsIn(value: unknown, path: string): readonly string[] {
   if (typeof value === 'string') {
     return secretExprsIn(value).map((expr) => `${path}: ${expr}`);
   }
