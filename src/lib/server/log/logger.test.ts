@@ -98,7 +98,7 @@ describe('logger', () => {
     expect(parseLine(lines[0] ?? '').requestId).toBe('after-await');
   });
 
-  it('masks email, phone, wallet, token, and ip text', () => {
+  it('[AC:S10] masks email, phone, wallet, token, and ip text', () => {
     vi.stubEnv('APP_ENV', 'test');
     const lines = listen();
     logger.info(
