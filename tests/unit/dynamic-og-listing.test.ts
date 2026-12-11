@@ -74,6 +74,10 @@ const UNPUBLISHED_ID = '00000000-0000-4000-8000-000000000002';
 const PUBLISHED_ID = '00000000-0000-4000-8000-000000000003';
 const DRAFT_TITLE = 'Unpublished listing title';
 const DRAFT_POC_EMAIL = 'poc@example.com';
+const INJECTED_TITLE = 'Injected listing title';
+const INJECTED_NAME = 'Injected person';
+const LEAK_TEXT =
+  /prisma|postgres|sqlstate|p202\d|database_url|econnrefused|stack trace|\bat Object\.|\bat async |password|secret|invocation/i;
 
 function listingRequest(search: string): Request {
   const url =
@@ -81,6 +85,48 @@ function listingRequest(search: string): Request {
       ? 'http://localhost/api/dynamic-og/listing'
       : `http://localhost/api/dynamic-og/listing?${search}`;
   return new Request(url);
+}
+
+/**
+ * Public lifetime in seconds from Cache-Control (`public` plus max-age or
+ * s-maxage). Undefined when the header is missing, is not public, or has
+ * no positive lifetime. Matches tests/acceptance/support/share-card.ts.
+ */
+function publicCacheLifetimeSeconds(cacheControl: string): number | undefined {
+  const parts = cacheControl
+    .split(',')
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.length > 0);
+  if (!parts.includes('public')) {
+    return undefined;
+  }
+  for (const part of parts) {
+    const match = /^(?:s-maxage|max-age)=(\d+)$/.exec(part);
+    const value = match?.[1];
+    if (value === undefined) {
+      continue;
+    }
+    const seconds = Number(value);
+    if (seconds > 0) {
+      return seconds;
+    }
+  }
+  return undefined;
+}
+
+function shareCardLeaks(
+  body: Buffer,
+  unpublishedTitle: string,
+): readonly string[] {
+  const text = body.toString('utf8');
+  const hits: string[] = [];
+  if (unpublishedTitle.length > 0 && text.includes(unpublishedTitle)) {
+    hits.push('unpublished listing title');
+  }
+  if (LEAK_TEXT.test(text)) {
+    hits.push('stack, database, or secret text');
+  }
+  return hits;
 }
 
 function reactText(node: unknown): string {
@@ -186,15 +232,18 @@ describe('GET /api/dynamic-og/listing', () => {
     expect(response.headers.get('content-type')).toMatch(/^image\//);
   });
 
-  it('[AC:I274-2] unknown listing id returns the generic fallback, never 5xx', async () => {
+  it('[AC:I274-2] unknown listing id returns 404, never 5xx', async () => {
     const response = await GET(listingRequest(`id=${UNKNOWN_ID}`));
-    expect(response.status).toBe(200);
+    const body = Buffer.from(await response.arrayBuffer());
+    expect(shareCardLeaks(body, DRAFT_TITLE)).toEqual([]);
+    expect(body.toString('utf8')).not.toContain(DRAFT_POC_EMAIL);
     expect(response.status).toBeLessThan(500);
-    expect(response.headers.get('content-type')).toMatch(/^image\//);
+    expect([200, 404]).toContain(response.status);
+    expect(response.status).toBe(404);
     expect(listingOg.imageCalls).toBe(0);
   });
 
-  it('[AC:I274-2] unpublished listing id returns the same generic fallback and leaks no listing data', async () => {
+  it('[AC:I274-2] unpublished listing id returns the same 404 as missing and leaks no listing data', async () => {
     const missing = await GET(listingRequest(`id=${UNKNOWN_ID}`));
     const unpublished = await GET(
       listingRequest(
@@ -206,44 +255,77 @@ describe('GET /api/dynamic-og/listing', () => {
         }).toString(),
       ),
     );
-    expect(unpublished.status).toBe(200);
-    expect(unpublished.status).toBeLessThan(500);
-    expect(listingOg.imageCalls).toBe(0);
     const missingBytes = Buffer.from(await missing.arrayBuffer());
     const unpublishedBytes = Buffer.from(await unpublished.arrayBuffer());
+    expect(shareCardLeaks(unpublishedBytes, DRAFT_TITLE)).toEqual([]);
+    expect(unpublishedBytes.toString('utf8')).not.toContain(DRAFT_POC_EMAIL);
+    expect(unpublished.status).toBeLessThan(500);
+    expect([200, 404]).toContain(unpublished.status);
+    expect(unpublished.status).toBe(404);
+    expect(missing.status).toBe(unpublished.status);
+    expect(listingOg.imageCalls).toBe(0);
     expect(unpublishedBytes.equals(missingBytes)).toBe(true);
-    expect(unpublishedBytes.toString('utf8')).not.toContain(DRAFT_TITLE);
     expect(unpublishedBytes.toString('utf8')).not.toContain('Hidden Co');
     expect(reactText(listingOg.lastElement)).not.toContain(DRAFT_TITLE);
   });
 
-  it('[AC:I274-2] malformed listing id returns the generic fallback, never 5xx', async () => {
+  it('[AC:I274-2] malformed listing id returns the same 404 as missing, never 5xx', async () => {
     const missing = await GET(listingRequest(`id=${UNKNOWN_ID}`));
     prismaMocks.findFirst.mockClear();
     const malformed = await GET(listingRequest('id=not-a-uuid'));
-    expect(malformed.status).toBe(200);
-    expect(malformed.status).toBeLessThan(500);
-    expect(prismaMocks.findFirst).not.toHaveBeenCalled();
     const missingBytes = Buffer.from(await missing.arrayBuffer());
     const malformedBytes = Buffer.from(await malformed.arrayBuffer());
+    expect(shareCardLeaks(malformedBytes, DRAFT_TITLE)).toEqual([]);
+    expect(malformed.status).toBeLessThan(500);
+    expect([200, 404]).toContain(malformed.status);
+    expect(malformed.status).toBe(404);
+    expect(prismaMocks.findFirst).not.toHaveBeenCalled();
     expect(malformedBytes.equals(missingBytes)).toBe(true);
   });
 
   it('[AC:I274-3] published listing share cards set Cache-Control and omit personal fields', async () => {
     const response = await GET(listingRequest(`id=${PUBLISHED_ID}`));
     expect(response.status).toBe(200);
-    const cache = response.headers.get('cache-control');
-    expect(cache).toBeTruthy();
-    expect(cache).toMatch(/public/i);
+    const lifetime = publicCacheLifetimeSeconds(
+      response.headers.get('cache-control') ?? '',
+    );
+    expect(lifetime, 'Cache-Control public lifetime').toBeGreaterThan(0);
     expect(reactText(listingOg.lastElement)).toContain('QA open bounty');
     expect(reactText(listingOg.lastElement)).not.toContain(DRAFT_POC_EMAIL);
+    expect(JSON.stringify([...response.headers.entries()])).not.toContain(
+      DRAFT_POC_EMAIL,
+    );
   });
 
-  it('[AC:I274-3] fallback responses stay no-store', async () => {
+  it('[AC:I274-3] missing listing responses stay no-store', async () => {
     const response = await GET(listingRequest(`id=${UNKNOWN_ID}`));
     const cache = response.headers.get('cache-control');
     expect(cache).toBeTruthy();
     expect(cache).toMatch(/no-store/i);
     expect(cache).not.toMatch(/public/i);
+    expect(publicCacheLifetimeSeconds(cache ?? '')).toBeUndefined();
+  });
+
+  it('[AC:I274-4] extra query parameters do not change the share-card bytes', async () => {
+    const base = await GET(listingRequest(`id=${PUBLISHED_ID}`));
+    const extra = await GET(
+      listingRequest(
+        new URLSearchParams({
+          id: PUBLISHED_ID,
+          title: INJECTED_TITLE,
+          name: INJECTED_NAME,
+        }).toString(),
+      ),
+    );
+    expect(base.status).toBe(200);
+    expect(extra.status).toBe(200);
+    const baseBody = Buffer.from(await base.arrayBuffer());
+    const extraBody = Buffer.from(await extra.arrayBuffer());
+    expect(extraBody.equals(baseBody)).toBe(true);
+    expect(shareCardLeaks(extraBody, INJECTED_TITLE)).toEqual([]);
+    expect(shareCardLeaks(extraBody, INJECTED_NAME)).toEqual([]);
+    expect(reactText(listingOg.lastElement)).toContain('QA open bounty');
+    expect(reactText(listingOg.lastElement)).not.toContain(INJECTED_TITLE);
+    expect(reactText(listingOg.lastElement)).not.toContain(INJECTED_NAME);
   });
 });

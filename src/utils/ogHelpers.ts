@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const OG_FONT_URLS: Readonly<Record<string, URL>> = {
-  '400': new URL('../../public/fonts/Inter-latin-400.woff2', import.meta.url),
-  '500': new URL('../../public/fonts/Inter-latin-500.woff2', import.meta.url),
-  '600': new URL('../../public/fonts/Inter-latin-600.woff2', import.meta.url),
-  '700': new URL('../../public/fonts/Inter-latin-700.woff2', import.meta.url),
+  '400': new URL('../assets/og-fonts/inter-latin-400.woff', import.meta.url),
+  '500': new URL('../assets/og-fonts/inter-latin-500.woff', import.meta.url),
+  '600': new URL('../assets/og-fonts/inter-latin-600.woff', import.meta.url),
+  '700': new URL('../assets/og-fonts/inter-latin-700.woff', import.meta.url),
 };
 
 const ogFontCache = new Map<string, ArrayBuffer>();
@@ -43,6 +43,9 @@ function ogFontWeight(font: string): string {
   return '400';
 }
 
+/**
+ * Inter latin WOFF for `next/og`. Satori rejects WOFF2 (`wOF2`).
+ */
 async function loadOgFont(font: string, _text = ''): Promise<ArrayBuffer> {
   const weight = ogFontWeight(font);
   const cached = ogFontCache.get(weight);
@@ -72,4 +75,39 @@ function ogFallbackImageResponse(): Response {
   });
 }
 
-export { formatNumber, formatString, loadOgFont, ogFallbackImageResponse };
+/**
+ * Same 404 for missing, unpublished, and malformed listing ids so the
+ * response cannot fingerprint a draft.
+ */
+function ogMissingListingResponse(): Response {
+  return new Response(null, {
+    status: 404,
+    headers: {
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+/**
+ * Consume `ImageResponse` so a Satori throw cannot 500 after GET returns.
+ */
+async function finalizeOgImageResponse(image: Response): Promise<Response> {
+  try {
+    const body = await image.arrayBuffer();
+    return new Response(body, {
+      status: image.status,
+      headers: image.headers,
+    });
+  } catch {
+    return ogFallbackImageResponse();
+  }
+}
+
+export {
+  finalizeOgImageResponse,
+  formatNumber,
+  formatString,
+  loadOgFont,
+  ogFallbackImageResponse,
+  ogMissingListingResponse,
+};

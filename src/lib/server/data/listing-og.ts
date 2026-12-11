@@ -26,7 +26,8 @@ export function isListingOgId(id: string): boolean {
 
 /**
  * Public listing-page fields for a published listing. Malformed,
- * missing, and unpublished ids return null so share cards stay generic.
+ * missing, and unpublished ids return null so the handler can 404
+ * without fingerprinting a draft.
  */
 export async function findPublishedListingOg(
   id: string,
