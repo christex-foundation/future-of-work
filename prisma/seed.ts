@@ -41,8 +41,10 @@ const ID = {
   admin: seedId(1),
   sA: seedId(0x10),
   sB: seedId(0x11),
+  sC: seedId(0x12),
   mA: seedId(0x20),
   mB: seedId(0x21),
+  mC: seedId(0x22),
   t1: seedId(0x30),
   t2: seedId(0x31),
   t3: seedId(0x32),
@@ -60,7 +62,17 @@ const ID = {
   c1: seedId(0x80),
   c2: seedId(0x81),
   c3: seedId(0x82),
+  cr1: seedId(0x90),
+  cr2: seedId(0x91),
+  cr3: seedId(0x92),
 } as const;
+
+export const TALENT_REFERRAL_CODE = 'qarefer';
+
+const creditMonthUtc = (): Date => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+};
 
 export type SeedCounts = {
   readonly users: number;
@@ -71,6 +83,7 @@ export type SeedCounts = {
   readonly comments: number;
   readonly submissions: number;
   readonly memberships: number;
+  readonly credits: number;
 };
 
 type AuthSubjectWrite = Record<typeof AUTH_SUBJECT_FIELD, string>;
@@ -185,6 +198,7 @@ export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
     comments,
     submissions,
     memberships,
+    credits,
   ] = await Promise.all([
     prisma.user.count({ where: { username: slug } }),
     prisma.sponsors.count({ where: { slug } }),
@@ -198,7 +212,10 @@ export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
       where: { id: { in: [ID.subW, ID.subR] } },
     }),
     prisma.userSponsors.count({
-      where: { userId: { in: [ID.admin, ID.mA, ID.mB] } },
+      where: { userId: { in: [ID.admin, ID.mA, ID.mB, ID.mC] } },
+    }),
+    prisma.creditLedger.count({
+      where: { id: { in: [ID.cr1, ID.cr2, ID.cr3] } },
     }),
   ]);
   return {
@@ -210,6 +227,7 @@ export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
     comments,
     submissions,
     memberships,
+    credits,
   };
 }
 
@@ -259,6 +277,17 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     });
   }
 
+  await upsert(prisma.sponsors, ID.sC, {
+    name: 'QA Sponsor Pending',
+    slug: 'qa-sponsor-pending',
+    entityName: 'QA Sponsor Pending',
+    url: 'https://pending.example.com',
+    industry: 'QA',
+    isVerified: false,
+    isActive: true,
+    isArchived: false,
+  });
+
   type UserRow = readonly [
     id: string,
     key: string,
@@ -280,6 +309,15 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       false,
     ],
     [ID.mB, 'qa-sponsor-beta', 'SponsorBeta', 'USER', undefined, ID.sB, false],
+    [
+      ID.mC,
+      'qa-sponsor-pending',
+      'SponsorPending',
+      'USER',
+      undefined,
+      ID.sC,
+      false,
+    ],
     [ID.t1, 'qa-talent-1', 'TalentOne', 'USER', talentSubject, null, true],
     [ID.t2, 'qa-talent-2', 'TalentTwo', 'USER', undefined, null, true],
     [ID.t3, 'qa-talent-3', 'TalentThree', 'USER', undefined, null, true],
@@ -305,6 +343,8 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       acceptedTOS: true,
       telegram: key.replaceAll('-', '_'),
       skills: isTalentFilled ? SKILLS : undefined,
+      ...(id === ID.t1 ? { referralCode: TALENT_REFERRAL_CODE } : {}),
+      ...(id === ID.t2 ? { referredById: ID.t1 } : {}),
       ...authSubjectWrite(subject, key),
     });
   }
@@ -312,7 +352,9 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
   for (const [userId, sponsorId] of [
     [ID.admin, ID.sA],
     [ID.mA, ID.sA],
+    [ID.mA, ID.sB],
     [ID.mB, ID.sB],
+    [ID.mC, ID.sC],
   ] as const) {
     await prisma.userSponsors.upsert({
       where: { userId_sponsorId: { userId, sponsorId } },
@@ -468,6 +510,16 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       message,
       isActive: true,
       isArchived: false,
+    });
+  }
+
+  const spentMonth = creditMonthUtc();
+  for (const id of [ID.cr1, ID.cr2, ID.cr3]) {
+    await upsert(prisma.creditLedger, id, {
+      userId: ID.t3,
+      type: 'SUBMISSION',
+      change: -1,
+      effectiveMonth: spentMonth,
     });
   }
 

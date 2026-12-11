@@ -24,9 +24,7 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
 
   const listingQueryOptions: BountiesFindManyArgs = {
     where: {
-      id: {
-        notIn: excludeIds,
-      },
+      ...(excludeIds !== undefined ? { id: { notIn: excludeIds } } : {}),
       isPublished: true,
       isActive: true,
       isPrivate: false,
@@ -38,7 +36,9 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
       sponsor: {
         isVerified: true,
       },
-      sponsorId: exclusiveSponsorId,
+      ...(exclusiveSponsorId !== undefined
+        ? { sponsorId: exclusiveSponsorId }
+        : {}),
     },
     select: listingSelect,
     take,

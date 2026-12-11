@@ -6,6 +6,7 @@ import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Home } from '@/layouts/Home';
 import { Meta } from '@/layouts/Meta';
 import { generateBreadcrumbListSchema } from '@/utils/json-ld';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
@@ -76,8 +77,10 @@ const OpportunitiesPage = ({ parsedTags }: OpportunitiesPageProps) => {
       <div className="w-full">
         <ListingsSection
           type="opportunity"
-          region={regionName}
-          skill={skillName}
+          {...omitUndefined({
+            region: regionName,
+            skill: skillName,
+          })}
           category={categoryName}
         />
       </div>

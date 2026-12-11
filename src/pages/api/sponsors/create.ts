@@ -4,6 +4,7 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { verifyImageExists } from '@/utils/cloudinary';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
 import type { NextApiRequestWithUser } from '@/features/auth/types';
@@ -14,10 +15,13 @@ import { sponsorBaseSchema } from '@/features/sponsor/utils/sponsorFormSchema';
 
 async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
   const userId = req.userId;
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   try {
     const user = await prisma.user.findUnique({
-      where: { id: userId as string },
+      where: { id: userId },
     });
 
     if (!user) {
@@ -75,7 +79,7 @@ async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
       logger.info(`Creating new sponsor for user: ${userId}`);
 
       const result = await prisma.sponsors.create({
-        data: {
+        data: omitUndefined({
           name,
           slug,
           logo,
@@ -86,23 +90,23 @@ async function user(req: NextApiRequestWithUser, res: NextApiResponse) {
           entityName,
           socials:
             socials && Object.keys(socials).length > 0 ? socials : undefined,
-        },
+        }),
       });
 
       await prisma.userSponsors.create({
         data: {
-          userId: userId as string,
+          userId,
           sponsorId: result.id,
           role: 'ADMIN',
         },
       });
 
       await prisma.user.update({
-        where: { id: userId as string },
+        where: { id: userId },
         data: { currentSponsorId: result.id },
       });
 
-      await createSponsorEmailSettings(userId as string);
+      await createSponsorEmailSettings(userId);
 
       logger.info(`New sponsor created successfully for user: ${userId}`);
       return res.status(200).json(result);
