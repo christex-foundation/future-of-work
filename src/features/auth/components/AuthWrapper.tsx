@@ -2,7 +2,7 @@ import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
-import { useAuth } from '@/features/auth/use-auth';
+import { useAuth, useRestorePendingLogin } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
@@ -57,6 +57,7 @@ export function AuthWrapper({
     onOpen: loginOnOpen,
     onClose: loginOnClose,
   } = useDisclosure();
+  useRestorePendingLogin(loginOnOpen);
 
   useEffect(() => {
     if (loginIsOpen) onLoginOpenCallback?.();

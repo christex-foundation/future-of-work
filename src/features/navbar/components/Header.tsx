@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import posthog from '@/lib/analytics';
 import { useCallback, useEffect } from 'react';
 
-import { useAuth } from '@/features/auth/use-auth';
+import { useAuth, useRestorePendingLogin } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 
 import { tokenAssetsQuery } from '@/features/wallet/queries/fetch-assets';
@@ -70,6 +70,7 @@ export const Header = () => {
     onOpen: onLoginOpen,
     onClose: onLoginClose,
   } = useDisclosure();
+  useRestorePendingLogin(onLoginOpen);
 
   const {
     isOpen: isSearchOpen,
