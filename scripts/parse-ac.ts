@@ -3,9 +3,11 @@
 
 /**
  * Board criterion IDs as they appear in `[AC:<ID>]` test titles and on
- * fow-board checkbox lines: `G5`, `I242-1`, `OFL-01a`.
+ * fow-board checkbox lines: `G5`, `I242-1`, `OFL-01a`. A digit is required
+ * so a plain word like `Set` is not treated as an ID.
  */
-export const AC_ID_RE = /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/;
+export const AC_ID_RE =
+  /^(?=[A-Za-z0-9-]*[0-9])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/;
 
 const AC_TAG_RE = /\[AC:([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)\]/g;
 
@@ -18,7 +20,7 @@ export const parseAcIds = (title: string): readonly string[] => {
   const ids: string[] = [];
   for (const match of title.matchAll(AC_TAG_RE)) {
     const id = match[1];
-    if (id !== undefined) ids.push(id);
+    if (id !== undefined && isAcId(id)) ids.push(id);
   }
   return ids;
 };

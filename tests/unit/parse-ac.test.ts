@@ -25,6 +25,7 @@ describe('parseAcIds', () => {
   it('skips tags that are not board IDs', () => {
     expect(parseAcIds('[AC:] empty')).toEqual([]);
     expect(parseAcIds('[AC:1] leading digit')).toEqual([]);
+    expect(parseAcIds('[AC:Word] plain word')).toEqual([]);
     expect(parseAcIds('[AC: foo] space')).toEqual([]);
     expect(parseAcIds('[AC:G5_1] underscore')).toEqual([]);
     expect(parseAcIds('no tags here')).toEqual([]);
@@ -49,7 +50,10 @@ describe('isAcId', () => {
     expect(isAcId('G5')).toBe(true);
     expect(isAcId('I242-1')).toBe(true);
     expect(isAcId('OFL-01a')).toBe(true);
-    expect(isAcId('Word')).toBe(true);
+    expect(isAcId('H12')).toBe(true);
+    expect(isAcId('Word')).toBe(false);
+    expect(isAcId('Set')).toBe(false);
+    expect(isAcId('**H12**:')).toBe(false);
     expect(isAcId('1G')).toBe(false);
     expect(isAcId('G_5')).toBe(false);
     expect(isAcId('')).toBe(false);

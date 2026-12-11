@@ -193,7 +193,36 @@ const desiredLeaf = (
 ): boolean => {
   if (box.kind === 'manual') return box.checked;
   const status = statuses.get(box.id) ?? 'untested';
+  if (status === 'untested') return box.checked;
   return status === 'pass';
+};
+
+/** True when the XML ends with a closing testsuites or testsuite tag. */
+export const acceptanceJunitComplete = (xml: string): boolean => {
+  const trimmed = xml.trim();
+  if (trimmed.length === 0) return false;
+  return (
+    /<\/testsuites>\s*$/i.test(trimmed) || /<\/testsuite>\s*$/i.test(trimmed)
+  );
+};
+
+export const requireAcceptanceCases = (
+  xmls: readonly string[],
+): readonly TestCaseResult[] => {
+  if (xmls.length === 0) {
+    throw new Error('acceptance junit is missing');
+  }
+  const cases: TestCaseResult[] = [];
+  for (const xml of xmls) {
+    if (!acceptanceJunitComplete(xml)) {
+      throw new Error('acceptance junit is truncated');
+    }
+    cases.push(...parseJunit(xml));
+  }
+  if (cases.length === 0) {
+    throw new Error('acceptance junit has no test cases');
+  }
+  return cases;
 };
 
 const applyMarks = (
@@ -381,6 +410,18 @@ export const planIssues = (
 
   return board.map((issue) => {
     const boxes = parseCheckboxes(issue.body);
+    if (boxes.length === 0) {
+      return {
+        number: issue.number,
+        nextBody: issue.body,
+        bodyChanged: false,
+        nextState: issue.state,
+        stateChanged: false,
+        comment: undefined,
+        failingIds: [],
+        unknownChildren: [],
+      };
+    }
     const marked = applyMarks(issue.body, desired);
     const nextBody = HEX_SHA_RE.test(tickSha)
       ? applyTickShaMarker(marked, tickSha)
@@ -624,6 +665,15 @@ const waitForStaging = async (
 };
 
 const main = async (): Promise<void> => {
+  if (process.argv.includes('--assert-acceptance')) {
+    const file = argValue('--assert-acceptance');
+    if (!file) {
+      throw new Error('usage: --assert-acceptance <junit.xml>');
+    }
+    requireAcceptanceCases([fs.readFileSync(file, 'utf8')]);
+    return;
+  }
+
   if (process.argv.includes('--pick-ci-run')) {
     const raw = fs.readFileSync(0, 'utf8');
     let parsed: unknown;
@@ -701,7 +751,7 @@ const main = async (): Promise<void> => {
     throw new Error('TICK_SHA is missing');
   }
   const statuses = mergeResults({
-    acceptance: collectXml(acceptanceDir).flatMap(parseJunit),
+    acceptance: requireAcceptanceCases(collectXml(acceptanceDir)),
     ci: collectXml(ciDir).flatMap(parseJunit),
   });
   const store = githubStore(repo, token);
