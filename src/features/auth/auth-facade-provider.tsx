@@ -46,11 +46,13 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
     }
     setPrivyClientFlags({ ready: false, initializing: true });
     let cancelled = false;
-    void import('./privy-tree').then((mod) => {
-      if (!cancelled) {
-        setPrivyTree(() => mod.PrivyTree);
-      }
-    });
+    void import('./privy-tree-lazy')
+      .then((mod) => mod.loadPrivyTree())
+      .then((mod) => {
+        if (!cancelled) {
+          setPrivyTree(() => mod.PrivyTree);
+        }
+      });
     return () => {
       cancelled = true;
     };
