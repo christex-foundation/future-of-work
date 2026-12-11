@@ -1180,6 +1180,96 @@ actors:
   });
 });
 
+describe('main head-pinned security-cleared', () => {
+  const mainBind = (
+    cwd: string,
+    before: string,
+    head: string,
+    extraTimeline: readonly unknown[] = [],
+  ): CliResult => {
+    const base = git(cwd, ['rev-parse', 'develop']);
+    return bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'hotfix/session',
+      BASE_SHA: base,
+      HEAD_SHA: head,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        ...extraTimeline,
+      ]),
+    });
+  };
+
+  it('[AC:I278-3] on main, a commit after security-cleared does not count', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, 'README.md', 'after label\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'ungated push']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, before, after, [
+      {
+        event: 'committed',
+        sha: after,
+        author: { date: '2026-01-01T00:00:02Z' },
+      },
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('not at current head');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+
+  it('[AC:I278-3] on main, security-cleared at the current head counts', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, head, head);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it('[AC:I278-3] on main, a workflow-only change after the label does not count', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'hotfix/session']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    writeRel(cwd, '.github/workflows/extra.yml', 'name: extra\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'workflow only']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = mainBind(cwd, before, after, [
+      {
+        event: 'committed',
+        sha: after,
+        author: { date: '2026-01-01T00:00:02Z' },
+      },
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('not at current head');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+});
+
 describe('workflow', () => {
   it('[AC:I278-5] re-runs on label and body events for develop, main, and release/**', () => {
     const yml = readFileSync(

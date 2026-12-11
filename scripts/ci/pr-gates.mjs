@@ -330,7 +330,33 @@ const headWhenLabeled = (timeline, name) => {
   return { ok: true, sha: head.sha, actor: labeled.actor };
 };
 
-const bindLabel = ({ name, timeline, allow, cwd, base, head, globs }) => {
+const MAIN_WORKFLOW_GLOB = '.github/workflows/**';
+
+/**
+ * On PRs into main, workflow files count in the gated patch even when
+ * the label's own path list does not include them.
+ */
+const mainPatchGlobs = (baseRef, globs) => {
+  if (
+    baseRef !== 'main' ||
+    globs.includes('**') ||
+    globs.includes(MAIN_WORKFLOW_GLOB)
+  ) {
+    return globs;
+  }
+  return [...globs, MAIN_WORKFLOW_GLOB];
+};
+
+const bindLabel = ({
+  name,
+  timeline,
+  allow,
+  cwd,
+  base,
+  head,
+  globs,
+  exactHead,
+}) => {
   const found = headWhenLabeled(timeline, name);
   if (!found.ok) {
     return {
@@ -349,6 +375,14 @@ const bindLabel = ({ name, timeline, allow, cwd, base, head, globs }) => {
     };
   }
   if (found.sha === head) return null;
+  if (exactHead) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: 'not at current head',
+    };
+  }
   if (!cwd || !base || !head) {
     return {
       kind: 'unbound-label',
@@ -470,7 +504,8 @@ const bindPresent = ({ config, files, labels, failures, baseRef }) => {
         cwd,
         base,
         head,
-        globs: gate.paths,
+        globs: mainPatchGlobs(baseRef, gate.paths),
+        exactHead: baseRef === 'main' && name === 'security-cleared',
       });
       if (bound) failures.push(bound);
     }
@@ -541,7 +576,8 @@ const runCheck = (config) => {
         cwd,
         base: process.env.BASE_SHA ?? '',
         head,
-        globs: ['**'],
+        globs: mainPatchGlobs(baseRef, ['**']),
+        exactHead: false,
       });
       if (bound) failures.push(bound);
     }
