@@ -3,6 +3,7 @@
 
 export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   '/.well-known/agent.json',
+  '/api/agents',
   '/api/client-error',
   '/api/dynamic-og/category',
   '/api/dynamic-og/listing',
@@ -12,6 +13,7 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   '/api/dynamic-og/sponsor',
   '/api/dynamic-og/talent',
   '/api/dynamic-og/winners',
+  '/api/email/captured',
   '/api/homepage/recent-earners',
   '/api/homepage/sponsor-count',
   '/api/homepage/stats',

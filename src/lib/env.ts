@@ -47,6 +47,29 @@ function readAgentEmailDomain(): string {
 }
 
 /**
+ * Production refuses any non-empty MAIL_CAPTURE or MAIL_CAPTURE_SECRET.
+ * Other environments require the secret when MAIL_CAPTURE is `true`.
+ * Kept here so the browser bundle of this module does not load `node:crypto`.
+ */
+function assertMailCaptureConfig(appEnv: AppEnv): void {
+  const flag = process.env.MAIL_CAPTURE?.trim() ?? '';
+  const secret = process.env.MAIL_CAPTURE_SECRET?.trim() ?? '';
+  if (appEnv === 'production') {
+    if (flag.length > 0 || secret.length > 0) {
+      throw new Error(
+        'MAIL_CAPTURE and MAIL_CAPTURE_SECRET must not be set when APP_ENV is production.',
+      );
+    }
+    return;
+  }
+  if (flag === 'true' && secret.length === 0) {
+    throw new Error(
+      'MAIL_CAPTURE_SECRET is required when MAIL_CAPTURE is true.',
+    );
+  }
+}
+
+/**
  * Runs when this module loads in Node. The browser bundle skips it:
  * `APP_ENV` is not a public variable, and `NEXT_PUBLIC_SITE_URL` is inlined.
  */
@@ -59,6 +82,7 @@ function assertBootEnv(): void {
       'SKIP_EMAIL_VALIDATION must not be true when APP_ENV is production.',
     );
   }
+  assertMailCaptureConfig(appEnv);
 }
 
 if (typeof window === 'undefined') {

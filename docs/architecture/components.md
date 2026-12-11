@@ -34,7 +34,7 @@ flowchart TB
 
 Counts are files on the head this section was checked against. Cleanup PR 3 removes the hackathon pages, the Superteam marketing pages (`/branding`, `/collaborate`, `/fast-track`, `/member-perks`, `/projects`), and `/api/hello`. `/earn/projects` stays. Cleanup PR 4 removes chapter and region pages, the activity feed, and submission likes. `/earn/regions/:slug` redirects to `/earn/opportunities/:slug`. The feed URLs 404. The 91 page files include `_app.tsx` and `_document.tsx`. The 70 App Router handlers are `route.ts` under `src/app/api`. Outside that folder, `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts`, `sitemap.ts`, and `healthz/route.ts`. None of those are pages.
 
-`next-pwa` is wired in `next.config.ts` (`dest: 'public'`). Its only runtime rules are `NetworkOnly` for `/docs-keep`. No `public/sw.js` is committed. [ADR-0011](../adr/0011-offline-learning-service-worker.md) replaces it with Serwist.
+Serwist configurator mode builds `public/sw.js` after `next build` ([ADR-0011](../adr/0011-offline-learning-service-worker.md), https://serwist.pages.dev/docs/next/config). The worker is not committed. It precaches `/offline.html` only. Navigation is network-only with that fallback. `next-pwa` is gone.
 
 The home and default `og:image` public id is `og/og.png` (`DEFAULT_OG_IMAGE`). The inherited `st/og` ids are not in the asset store and 404.
 
@@ -44,7 +44,7 @@ Locks and rate limits go through `src/lib/redis.ts` ([ADR-0022](../adr/0022-redi
 
 ## Planned containers
 
-[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts`. Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
+[ADR-0014](../adr/0014-pages-router-only.md) leaves one router. Offline learning uses Serwist and an `idb-keyval` outbox ([ADR-0011](../adr/0011-offline-learning-service-worker.md)). The reverse proxy terminates TLS and applies `limit_req` ([ADR-0013](../adr/0013-no-queue-no-redis.md)). Auth and wallet JS load on intent behind an auth facade. The signed-out first load does not include Privy. PostHog starts after `window` `load` through `src/lib/analytics.ts` (`analytics-client-lazy` then `analytics-client`). Public routes do not eager-load gsap, `motion/react`, TipTap, or the AI SDK client. TipTap loads when the user opens an editor. The AI generate dialog loads from the sponsor shell on intent ([ADR-0038](../adr/0038-weight-budget-and-load-on-intent.md)).
 
 ```mermaid
 flowchart LR

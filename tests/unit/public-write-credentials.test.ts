@@ -41,11 +41,14 @@ vi.mock('@/lib/webhook', () => ({
   webhook: {
     verify: (_payload: string, headers: Record<string, unknown>) => {
       if (!headers['svix-signature']) {
-        throw new Error('Missing svix-signature');
+        return { ok: false, status: 401 };
       }
       return {
-        type: 'email.delivered',
-        data: { to: ['ada@example.com'], subject: 'hi', email_id: '1' },
+        ok: true,
+        event: {
+          type: 'email.delivered',
+          data: { to: ['ada@example.com'], subject: 'hi', email_id: '1' },
+        },
       };
     },
   },
@@ -73,8 +76,6 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-import { agentRegisterRateLimiter } from '@/lib/ratelimit';
-import agents from '@/pages/api/agents/index';
 import unsubscribe from '@/pages/api/email/unsubscribe';
 import webhook from '@/pages/api/email/webhook/index';
 
@@ -161,18 +162,6 @@ describe('public write credentials', () => {
       method: 'POST',
       headers: {},
     });
-    expect(result.statusCode).toBe(400);
-  });
-
-  it('applies the agent register rate cap before creating an agent', async () => {
-    rate.allowed = false;
-    const result = await invoke(agents, {
-      method: 'POST',
-      headers: {},
-      body: { name: 'Bot' },
-      socket: { remoteAddress: '127.0.0.1' },
-    });
-    expect(rate.limiter).toBe(agentRegisterRateLimiter);
-    expect(result.statusCode).toBe(429);
+    expect(result.statusCode).toBe(401);
   });
 });

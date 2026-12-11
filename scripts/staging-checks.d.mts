@@ -75,6 +75,9 @@ export const SMOKE_PATHS: readonly string[];
 export function evaluateSmoke(
   samples: Readonly<Record<string, HttpSample>>,
 ): readonly CheckResult[];
+export function extractHomeImageHref(html: string): string | undefined;
+export function evaluateListing(sample: HttpSample | undefined): CheckResult;
+export function evaluateImage(sample: HttpSample | undefined): CheckResult;
 export const HEADER_PATHS: readonly string[];
 export function evaluateHeaders(
   samples: Readonly<Record<string, HttpSample>>,
@@ -83,6 +86,24 @@ export function evaluateNoindexGate(sample: HttpSample): CheckResult;
 export function evaluateBurst(
   statuses: readonly number[],
   expected?: number,
+): CheckResult;
+export function evaluateForgedBurst(
+  statuses: readonly number[],
+  expected?: number,
+): CheckResult;
+export function vercelCacheControl(vercelJson: unknown, source: string): string;
+export function cacheControlTokens(value: string): readonly string[];
+export function extractNextStaticPath(html: string): string | undefined;
+export function extractOgImageHref(html: string): string | undefined;
+export function evaluateCacheSample(
+  name: string,
+  sample: HttpSample | undefined,
+  spec: {
+    readonly tokens: readonly string[];
+    readonly longLived: boolean;
+    readonly encoding: boolean;
+    readonly ok: string;
+  },
 ): CheckResult;
 export const SCAN_RULES: readonly (readonly [
   string,

@@ -17,6 +17,7 @@ on:
       - unlabeled
       - edited
       - reopened
+      - ready_for_review
     branches:
       - develop
       - main

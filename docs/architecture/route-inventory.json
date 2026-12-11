@@ -28,8 +28,8 @@
     },
     {
       "path": "/api/agents",
-      "file": "src/pages/api/agents/index.ts",
-      "router": "pages",
+      "file": "src/app/api/agents/route.ts",
+      "router": "app",
       "kind": "api",
       "methods": ["GET", "POST"],
       "auth": "public",
@@ -289,6 +289,18 @@
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["no session guard"]
+    },
+    {
+      "path": "/api/email/captured",
+      "file": "src/pages/api/email/captured.ts",
+      "router": "pages",
+      "kind": "api",
+      "methods": ["GET"],
+      "auth": "public",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["shared secret header, not a user session", "no session guard"]
     },
     {
       "path": "/api/email/manual/support",

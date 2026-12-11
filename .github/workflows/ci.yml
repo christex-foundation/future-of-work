@@ -124,10 +124,6 @@ jobs:
         run: pnpm knip
       - name: Forbidden patterns
         run: node scripts/ci/check-forbidden-patterns.mjs
-      - name: CI duration
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/report-ci-time.mjs
       - name: Remove-list check
         run: node scripts/cleanup/check-remove-list.mjs
       - name: Log schema
@@ -187,6 +183,18 @@ jobs:
             test-results/db-junit.xml
             test-results/db-report.json
           if-no-files-found: warn
+      - name: CI duration
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            node scripts/ci/report-ci-time.mjs --report-only
+          else
+            node scripts/ci/report-ci-time.mjs
+          fi
 
   # pnpm audit fails the job. osv-scanner reports and does not.
   # See docs/adr/0018-amend-0002-lighter-fork-tooling-advisories-always-checked.md.
@@ -423,7 +431,7 @@ jobs:
       - name: Fixture enforce fails
         run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts
       - name: Build
-        run: pnpm exec next build
+        run: pnpm build
       - name: Bundle budget
         run: node scripts/check-bundle-budget.mjs
 

@@ -171,7 +171,7 @@ David asked whether FoW should align with the Christex stack. The handbook's for
 | Cache and rate limits | Upstash REST, optional (ADR-0022). ioredis and BullMQ still imported for email and agent queues | Upstash EU for Redis | Aligned. Production gets its own Christex Upstash store in Frankfurt. REDIS\_URL and AGENT\_REDIS\_URL stay unset until the post-launch queue |
 | Email | Resend 6.4 | No default | Keep Resend until MoCTI provisions its mail server, then move to it \[Decided, David, 1 Dec 2026\]. New Christex account, verified domain, EU sending region. The email provider interface (§8) keeps the swap cheap |
 | Hosting | Vercel fra1. Docker standalone image for the DC (ADR-0024) | Vercel fra1, Cloud Run europe-west1, containers | Aligned |
-| Branching | develop is the next release. CI triggers on main, develop, and release/**. The main-branch gate allows only release/* and hotfix/* (ADR-0046) | develop, release/x.y, tags, one required check named ci | **Adopted.** Release PRs open from release/x.y, not from develop \[Decided org-wide, 30 Nov 2026; H7, 8 Dec 2026\] |
+| Branching | develop is the next release. CI triggers on main, develop, and release/**. The main-branch gate allows only release/* and hotfix/* (ADR-0047) | develop, release/x.y, tags, one required check named ci | **Adopted.** Release PRs open from release/x.y, not from develop \[Decided org-wide, 30 Nov 2026; H7, 8 Dec 2026\] |
 | Environments | Preview shares DATABASE\_URL, the three Privy variables, the three Cloudinary variables and both RPC URLs with production \[Measured, Vercel variable names\] | Previews never get a staging or production secret, and use synthetic data | **Separate every preview and staging key** (§16) |
 | Builds | One next build per environment, because NEXT\_PUBLIC\_\* and APP\_ENV are baked in (ADR-0021, ADR-0024) | Build once and promote one artefact where the platform allows | Accepted deviation, already recorded in ADR-0024 |
 | Table names | PascalCase models and columns | snake\_case tables and columns | Map to snake\_case with @@map and @map in the fresh baseline \[Decided, David, 2 Dec 2026\]. The baseline is a reset, so this is the one cheap moment. The 15 kept raw SQL calls are rewritten in the same PR (§6.3) |
@@ -551,7 +551,7 @@ The readiness criteria R-01 to R-30 are the gate list. This section adds the rul
 
 **Branches** follow the handbook \[Decided org-wide, 30 Nov 2026\]:
 
-* main is production. It changes only through a release PR from release/x.y or a hotfix PR. The CI head-branch gate allows only those heads (ADR-0046). Only David merges into main.
+* main is production. It changes only through a release PR from release/x.y or a hotfix PR. The CI head-branch gate allows only those heads (ADR-0047). Only David merges into main.
 
 * develop is the next release and deploys to staging. The tech lead merges into it. ci.yml triggers on pull requests and on pushes to main, develop, and release/**.
 

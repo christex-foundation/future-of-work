@@ -226,6 +226,7 @@ function classifyInput(text, kind, methods) {
 
 function writesData(text) {
   if (/\bcreateReport\s*\(/.test(text)) return true;
+  if (/\bcreateRegisteredAgent\s*\(/.test(text)) return true;
   if (/\bprisma\s*\.\s*\$transaction\s*\(/.test(text)) return true;
   return /\b(?:prisma|tx)\.\w+\.(create|update|delete|upsert|createMany|updateMany|deleteMany)\s*\(/.test(
     text,
@@ -244,6 +245,8 @@ function notesOf(entry, text, classified) {
     notes.push('provider signature, not a user session');
   if (/\bcreateHmac\s*\(/.test(text))
     notes.push('HMAC credential, not a user session');
+  if (/\bauthorizeMailCaptureRead\s*\(/.test(text))
+    notes.push('shared secret header, not a user session');
   if (
     entry.path.includes('/sponsor-dashboard/') &&
     classified.auth === 'public'

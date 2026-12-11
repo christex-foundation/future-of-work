@@ -185,6 +185,8 @@ const MATRIX_ROWS = [
   ['SENTRY_DSN', 's', 'oooo'],
   ['JUPITER_API_KEY', 's', 'oooo'],
   ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
+  ['MAIL_CAPTURE', 'p', 'ooof'],
+  ['MAIL_CAPTURE_SECRET', 's', 'ooof'],
   ['IS_LOCAL', 'p', 'offf'],
   ['SEED_ALLOW', 'p', 'ooff'],
   ['SEED_TALENT_SUBJECT', 's', 'foff'],
@@ -264,6 +266,8 @@ export function evaluateEnvExample(exampleText) {
 
 export const SMOKE_PATHS = ['/healthz', '/', '/robots.txt'];
 export const HEADER_PATHS = ['/', '/healthz', '/assets/banner/banner.avif'];
+const LISTING_PATH = '/earn/listing/qa-open-bounty';
+const LISTING_TITLE = 'QA open bounty';
 
 const jsonStatus = (text) => {
   try {
@@ -307,6 +311,40 @@ export function evaluateSmoke(samples) {
         ? pass('robots', 'disallow-all')
         : fail('robots', `status ${echoStatus(robots.status)}`),
   ];
+}
+
+export function extractHomeImageHref(html) {
+  const og = extractOgImageHref(html);
+  if (og) return og;
+  const match =
+    /https:\/\/res\.cloudinary\.com\/[^"'\\\s]+|\/_next\/image[^"'\\\s]*/.exec(
+      html,
+    );
+  return match ? match[0] : undefined;
+}
+
+export function evaluateListing(sample) {
+  if (!sample) return fail('listing', 'missing sample');
+  if (sample.status !== 200) {
+    return fail('listing', `status ${echoStatus(sample.status)}`);
+  }
+  if (!sample.text.includes(LISTING_TITLE)) {
+    return fail('listing', 'missing title');
+  }
+  return pass('listing', '200');
+}
+
+export function evaluateImage(sample) {
+  if (!sample) return fail('image', 'missing sample');
+  if (sample.status !== 200) {
+    return fail('image', `status ${echoStatus(sample.status)}`);
+  }
+  const type = clampRemoteText(header(sample.headers, 'content-type'))
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (!type.startsWith('image/')) return fail('image', type || 'unset');
+  return pass('image', 'image/*');
 }
 
 const SECURITY = [
@@ -376,6 +414,92 @@ export function evaluateBurst(statuses, expected = BURST_COUNT) {
   if (serverError) return fail('rate-limit', `server-error ${serverError}`);
   if (!limited) return fail('rate-limit', 'no-429');
   return pass('rate-limit', `429:${limited}`);
+}
+
+export function evaluateForgedBurst(statuses, expected = BURST_COUNT) {
+  if (statuses.length !== expected) {
+    return fail('rate-limit-forged', `count ${statuses.length}`);
+  }
+  const limited = statuses.filter((status) => status === 429).length;
+  const allowed = statuses.filter(
+    (status) => status !== 429 && status < 500,
+  ).length;
+  const serverError = statuses.filter((status) => status >= 500).length;
+  if (serverError) {
+    return fail('rate-limit-forged', `server-error ${serverError}`);
+  }
+  if (!limited) return fail('rate-limit-forged', 'no-429');
+  if (allowed >= expected - 1) {
+    return fail('rate-limit-forged', 'fresh-bucket');
+  }
+  return pass('rate-limit-forged', `429:${limited}`);
+}
+
+const LONG_LIVED_SECONDS = 86_400;
+const CACHE_PERSONAL_PATH = '/api/user';
+const CACHE_HEAD = {
+  method: 'HEAD',
+  headers: { 'accept-encoding': 'br, gzip' },
+};
+
+export function vercelCacheControl(vercelJson, source) {
+  const rules = Array.isArray(vercelJson?.headers) ? vercelJson.headers : [];
+  let value = '';
+  for (const rule of rules) {
+    if (rule?.source !== source) continue;
+    const headers = Array.isArray(rule.headers) ? rule.headers : [];
+    const found = headers.find(
+      (item) =>
+        typeof item?.key === 'string' &&
+        item.key.toLowerCase() === 'cache-control',
+    );
+    if (typeof found?.value === 'string') value = found.value;
+  }
+  return value;
+}
+
+export function cacheControlTokens(value) {
+  return value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+export function extractNextStaticPath(html) {
+  const match = /\/_next\/static\/[A-Za-z0-9._/@-]+/.exec(html);
+  return match ? match[0] : undefined;
+}
+
+export function extractOgImageHref(html) {
+  const match =
+    /property=["']og:image["'][^>]*content=["']([^"']+)["']|content=["']([^"']+)["'][^>]*property=["']og:image["']/.exec(
+      html,
+    );
+  return match?.[1] || match?.[2] || undefined;
+}
+
+export function evaluateCacheSample(name, sample, spec) {
+  if (!sample) return fail(name, 'missing sample');
+  const cache = clampRemoteText(header(sample.headers, 'cache-control'));
+  const encoding = clampRemoteText(header(sample.headers, 'content-encoding'))
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const missing = spec.tokens.filter((token) => !cache.includes(token));
+  if (missing.length) return fail(name, cache || 'unset');
+  if (spec.longLived) {
+    const ages = [...cache.matchAll(/(?:s-)?max-age=(\d+)/gi)].map((row) =>
+      Number(row[1]),
+    );
+    const age = ages.length ? Math.max(...ages) : 0;
+    if (!/\bimmutable\b/i.test(cache) && age < LONG_LIVED_SECONDS) {
+      return fail(name, cache || 'unset');
+    }
+  }
+  if (spec.encoding && encoding !== 'br' && encoding !== 'gzip') {
+    return fail(name, `encoding ${encoding || 'unset'}`);
+  }
+  return pass(name, spec.ok);
 }
 
 const countSql = (table, where) =>
@@ -471,18 +595,35 @@ const arg = (flag) => {
   return value !== undefined && !value.startsWith('--') ? value : undefined;
 };
 
+const httpUrl = (origin, target) => {
+  try {
+    const url = target.startsWith('/')
+      ? new URL(joinOriginPath(origin, target))
+      : new URL(target);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      return undefined;
+    }
+    return url;
+  } catch {
+    return undefined;
+  }
+};
+
 const makeGet = (origin) => async (requestPath, init) => {
   const headers = new Headers(init?.headers);
+  const url = httpUrl(origin, requestPath);
+  if (!url) throw new Error('invalid-target');
   const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  const hostname = new URL(origin).hostname;
+  const originHost = new URL(origin).hostname;
   if (
+    url.hostname === originHost &&
     typeof secret === 'string' &&
     secret.length > 0 &&
-    mayAttachProtectionBypass(hostname)
+    mayAttachProtectionBypass(originHost)
   ) {
     headers.set('x-vercel-protection-bypass', secret);
   }
-  const response = await fetch(joinOriginPath(origin, requestPath), {
+  const response = await fetch(url.href, {
     ...init,
     headers,
     redirect: 'manual',
@@ -495,13 +636,23 @@ const makeGet = (origin) => async (requestPath, init) => {
   };
 };
 
+const FETCH_STEPS = {
+  '/healthz': 'healthz',
+  '/': 'home',
+  '/robots.txt': 'robots',
+  '/assets/banner/banner.avif': 'static-cache',
+  [LISTING_PATH]: 'listing',
+};
+
+const stepForPath = (requestPath) => FETCH_STEPS[requestPath] ?? 'fetch';
+
 const collect = async (paths, get) => {
   const samples = {};
   for (const requestPath of paths) {
     try {
       samples[requestPath] = await get(requestPath);
     } catch {
-      return fail('fetch', 'fetch-failed');
+      return fail(stepForPath(requestPath), 'fetch-failed');
     }
   }
   return samples;
@@ -571,7 +722,7 @@ const readHome = async (get) => {
     const gate = evaluateNoindexGate(home);
     return gate.status === 'pass' ? { home } : { result: gate };
   } catch {
-    return { result: fail('fetch', 'fetch-failed') };
+    return { result: fail('home', 'fetch-failed') };
   }
 };
 
@@ -589,21 +740,146 @@ const runHttp = (paths, evaluate) => async () => {
     : [...evaluate({ ...samples, '/': gated.home })];
 };
 
+const probeImage = async (get, html) => {
+  const href = extractHomeImageHref(html);
+  if (!href) return fail('image', 'missing image');
+  try {
+    return evaluateImage(await get(href));
+  } catch {
+    return fail('image', 'fetch-failed');
+  }
+};
+
+const runSmoke = async () => {
+  const get = stagingGet();
+  if (typeof get !== 'function') return [get];
+  const gated = await readHome(get);
+  if (!gated.home) return [gated.result];
+  const samples = await collect(['/healthz', '/robots.txt', LISTING_PATH], get);
+  if ('status' in samples) return [samples];
+  const merged = { ...samples, '/': gated.home };
+  return [
+    ...evaluateSmoke(merged),
+    evaluateListing(merged[LISTING_PATH]),
+    await probeImage(get, gated.home.text),
+  ];
+};
+
+const forgedClientHeaders = (index) => ({
+  'x-forwarded-for': `203.0.113.${(index % 250) + 1}`,
+  'x-real-ip': `198.51.100.${(index % 250) + 1}`,
+});
+
+const collectBurst = async (get, headersForIndex) => {
+  const statuses = [];
+  for (let i = 0; i < BURST_COUNT; i += 1) {
+    try {
+      const sample = await get(
+        BURST_PATH,
+        headersForIndex ? { headers: headersForIndex(i) } : undefined,
+      );
+      statuses.push(sample.status);
+    } catch {
+      return { ok: false };
+    }
+  }
+  return { ok: true, statuses };
+};
+
 const runRateLimit = async () => {
   const get = stagingGet();
   if (typeof get !== 'function') return [get];
   const gated = await readHome(get);
   if (!gated.home) return [gated.result];
-  const statuses = [];
-  for (let i = 0; i < BURST_COUNT; i += 1) {
-    try {
-      const sample = await get(BURST_PATH);
-      statuses.push(sample.status);
-    } catch {
-      return [fail('rate-limit', 'fetch-failed')];
-    }
+  const first = await collectBurst(get);
+  if (!first.ok) return [fail('rate-limit', 'fetch-failed')];
+  const forged = await collectBurst(get, forgedClientHeaders);
+  if (!forged.ok) return [fail('rate-limit-forged', 'fetch-failed')];
+  return [evaluateBurst(first.statuses), evaluateForgedBurst(forged.statuses)];
+};
+
+const cacheProbe = async (get, target) => {
+  const head = await get(target, CACHE_HEAD);
+  return head.status === 405
+    ? get(target, { headers: CACHE_HEAD.headers })
+    : head;
+};
+
+const probeCache = async (get, name, target, spec) => {
+  try {
+    return evaluateCacheSample(name, await cacheProbe(get, target), spec);
+  } catch {
+    return fail(name, 'fetch-failed');
   }
-  return [evaluateBurst(statuses)];
+};
+
+const runCache = async () => {
+  const get = stagingGet();
+  if (typeof get !== 'function') return [get];
+  const gated = await readHome(get);
+  if (!gated.home) return [gated.result];
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  let vercel;
+  try {
+    vercel = JSON.parse(
+      fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'),
+    );
+  } catch {
+    return [fail('cache', 'vercel.json')];
+  }
+  const tokensFor = (source) =>
+    cacheControlTokens(vercelCacheControl(vercel, source));
+  const htmlTokens = tokensFor('/');
+  const staticTokens = tokensFor('/_next/static/:path*');
+  const apiTokens = tokensFor('/api/:path*');
+  const healthzTokens = tokensFor('/healthz');
+  if (
+    !htmlTokens.length ||
+    !staticTokens.length ||
+    !apiTokens.length ||
+    !healthzTokens.length
+  ) {
+    return [fail('cache', 'vercel.json')];
+  }
+  const spec = (tokens, ok, encoding = true) => ({
+    tokens,
+    longLived: false,
+    encoding,
+    ok,
+  });
+  const staticPath = extractNextStaticPath(gated.home.text);
+  const ogHref = extractOgImageHref(gated.home.text);
+  return [
+    staticPath
+      ? await probeCache(
+          get,
+          'cache-static',
+          staticPath,
+          spec(staticTokens, 'immutable'),
+        )
+      : fail('cache-static', 'missing asset'),
+    await probeCache(get, 'cache-html', '/', spec(htmlTokens, 's-maxage')),
+    await probeCache(
+      get,
+      'cache-personal',
+      CACHE_PERSONAL_PATH,
+      spec(apiTokens, 'private no-store'),
+    ),
+    await probeCache(
+      get,
+      'cache-healthz',
+      '/healthz',
+      spec(healthzTokens, 'no-store'),
+    ),
+    ogHref
+      ? await probeCache(get, 'cache-image', ogHref, {
+          tokens: [],
+          longLived: true,
+          encoding: false,
+          ok: 'long-lived',
+        })
+      : fail('cache-image', 'missing image'),
+  ];
 };
 
 const runScan = async () => {
@@ -635,9 +911,10 @@ const runScan = async () => {
 
 const COMMANDS = {
   'env-matrix': runEnvMatrix,
-  smoke: runHttp(SMOKE_PATHS, evaluateSmoke),
+  smoke: runSmoke,
   headers: runHttp(HEADER_PATHS, evaluateHeaders),
   'rate-limit': runRateLimit,
+  cache: runCache,
   scan: runScan,
 };
 
@@ -645,7 +922,7 @@ const run = async () => {
   const command = process.argv[2];
   if (!command || command.startsWith('--')) {
     process.stderr.write(
-      'usage: node scripts/staging-checks.mjs <env-matrix|smoke|headers|rate-limit|scan|all>\n',
+      'usage: node scripts/staging-checks.mjs <env-matrix|smoke|headers|rate-limit|cache|scan|all>\n',
     );
     return 2;
   }

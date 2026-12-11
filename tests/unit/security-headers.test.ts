@@ -90,6 +90,15 @@ describe('contentSecurityPolicy', () => {
     );
   });
 
+  it('keeps worker-src at self and does not loosen script-src for the worker', () => {
+    const csp = contentSecurityPolicy('production', [PRODUCTION_HASH]);
+    expect(csp).toMatch(/worker-src 'self'/);
+    const script = scriptSrc(csp);
+    expect(script).not.toMatch(/'unsafe-inline'/);
+    expect(script).not.toMatch(/'unsafe-eval'/);
+    expect(script).not.toMatch(/blob:/);
+  });
+
   it('drops unsafe-inline and unsafe-eval from production script-src', () => {
     const csp = contentSecurityPolicy('production', [PRODUCTION_HASH]);
     const script = scriptSrc(csp);
@@ -206,5 +215,16 @@ describe('next.config headers()', () => {
     expect(source).toContain('baselineSecurityHeaders');
     expect(source).not.toContain('earn-vibe');
     expect(source).not.toContain('Content-Security-Policy');
+    expect(source).not.toContain('next-pwa');
+    expect(source).not.toContain('withPWA');
+  });
+
+  it('registers the worker from a production-only public script', () => {
+    const source = readFileSync(
+      path.join(root, 'src/pages/_document.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('/register-sw.js');
+    expect(source).toContain("process.env.NODE_ENV === 'production'");
   });
 });

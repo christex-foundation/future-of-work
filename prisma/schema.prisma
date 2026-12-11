@@ -502,6 +502,8 @@ model ResendLogs {
   email     String
   subject   String
   status    String
+  body      String?  @db.Text
+  template  String?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -510,6 +512,13 @@ model ResendLogs {
   @@index([status])
   @@index([email, status])
   @@map("resend_logs")
+}
+
+model ResendWebhookDelivery {
+  eventId   String   @id @map("event_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("resend_webhook_delivery")
 }
 
 model SubscribeBounty {
