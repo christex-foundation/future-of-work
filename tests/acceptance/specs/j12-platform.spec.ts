@@ -47,9 +47,17 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     });
   }
 
-  test(`${journey(12)} share images render for a listing, a talent and a skill`, {
+  test(`${journey(12)} share images render for the home page, a listing, a talent and a skill`, {
     tag: ['@public'],
-  }, async ({ request }) => {
+  }, async ({ request, baseURL }) => {
+    const home = await request.get('/');
+    expect(home.status()).toBe(200);
+    const homeImage = metaContent(await home.text(), 'og:image');
+    expect(homeImage, 'home og:image').toBeTruthy();
+    const homeCard = await request.get(new URL(homeImage ?? '', baseURL).href);
+    expect(homeCard.status(), 'home share image').toBe(200);
+    expect(homeCard.headers()['content-type'] ?? '').toMatch(/^image\//);
+
     const urls = [
       `/api/dynamic-og/listing?title=${encodeURIComponent(SEED.openBounty.title)}&type=bounty`,
       `/api/dynamic-og/talent?name=QA%20Talent&username=${SEED.talentUsernames[0]}`,
@@ -62,6 +70,31 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     }
   });
 
+  test(`${journey(12)} security headers are present on a page, an API route and a static asset`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
+    const page = await request.get('/');
+    const api = await request.get('/api/server-time');
+    const html = await page.text();
+    const assetPath = /\/_next\/static\/[^"'\\\s]+\.(?:js|css)/.exec(html)?.[0];
+    expect(assetPath, 'the home page links a static asset').toBeDefined();
+    const asset = await request.get(assetPath ?? '/');
+    for (const [label, response] of [
+      ['page', page],
+      ['api', api],
+      ['asset', asset],
+    ] as const) {
+      expect(
+        response.headers()['strict-transport-security'] ?? '',
+        `${label} HSTS`,
+      ).toMatch(/max-age=/);
+      expect(
+        response.headers()['x-content-type-options'] ?? '',
+        `${label} nosniff`,
+      ).toBe('nosniff');
+    }
+  });
+
   for (const j12 of ['#106/J12', '#108/J12'] as const) {
     test(`${ac(j12)}${journey(12)} the sitemap lists only kept pages when the deployment serves one`, {
       tag: ['@public'],
@@ -69,7 +102,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
       const response = await request.get('/sitemap.xml');
       test.skip(
         response.status() === 404,
-        'skipped: the sitemap is production-only in code; read it on the tagged production build',
+        'blocked: missing sitemap on staging (#242)',
       );
       const text = await response.text();
       for (const removed of [
@@ -80,6 +113,22 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
         '/api/submission/like',
       ]) {
         expect(text).not.toContain(removed);
+      }
+      const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+        (match) => match[1] ?? '',
+      );
+      expect(locs.length, 'sitemap loc entries').toBeGreaterThan(0);
+      for (const loc of locs) {
+        const pathname = new URL(loc).pathname.replace(/\/+$/, '') || '/';
+        expect(
+          REMOVED_URLS.some(
+            (removed) =>
+              pathname === removed || pathname.startsWith(`${removed}/`),
+          ),
+          loc,
+        ).toBe(false);
+        const page = await request.get(loc);
+        expect(page.status(), loc).toBe(200);
       }
     });
   }

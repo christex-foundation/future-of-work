@@ -1126,15 +1126,15 @@ describe('first-run dry-run against the live board snapshot', () => {
       .map((plan) => plan.number)
       .sort((a, b) => a - b);
     expect(ticks).toEqual([
-      106, 108, 114, 115, 120, 121, 122, 124, 125, 126, 127, 128, 134, 135, 136,
-      140, 215, 236, 241, 242, 255, 256, 263, 274,
+      106, 108, 109, 114, 115, 120, 121, 122, 124, 125, 126, 127, 128, 134, 135,
+      136, 140, 215, 236, 241, 242, 255, 256, 263, 274,
     ]);
     expect(closes).toEqual([121, 128, 274]);
     const dry = JSON.parse(formatDryRun(plans)) as {
       readonly changes: readonly { readonly number: number }[];
       readonly unscoped: readonly string[];
     };
-    expect(dry.changes).toHaveLength(24);
+    expect(dry.changes).toHaveLength(25);
     expect(dry.unscoped).toEqual([]);
   });
 });

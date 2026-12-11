@@ -3,7 +3,7 @@
 // J6 Submit to a paid task (credits deducted) and apply to a job.
 // F-35, F-36, F-39.
 import type { APIRequestContext } from '@playwright/test';
-import { journey } from '../support/ac';
+import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
@@ -76,10 +76,7 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     );
   });
 
-  test(`${journey(6)} a flagged submission goes to the admin spam queue`, async () => {
-    test.skip(
-      true,
-      'skipped: missing in-app spam queue (J18 / admin queues are R1)',
-    );
+  test(`${ac('#109/J6')}${journey(6)} a spam dispute writes one row and makes no outbound request`, async () => {
+    test.skip(true, 'blocked: missing in-app spam queue (#109)');
   });
 });
