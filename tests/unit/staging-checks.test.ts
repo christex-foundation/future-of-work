@@ -42,6 +42,7 @@ import {
   joinOriginPath,
   parseEnvExampleNames,
   parseNameList,
+  parseNamedOrigin,
   parseStagingOrigin,
   redactText,
   vercelCacheControl,
@@ -302,6 +303,18 @@ describe('parseStagingOrigin', () => {
     );
     expect(parseStagingOrigin('http://app.example.invalid').ok).toBe(false);
     expect(parseStagingOrigin('http://preview.vercel.app').ok).toBe(false);
+  });
+});
+
+describe('parseNamedOrigin', () => {
+  it('names the variable in fail reasons', () => {
+    expect(parseNamedOrigin(undefined, 'STAGING_URL')).toEqual({
+      ok: false,
+      reason: 'STAGING_URL unset',
+    });
+    expect(
+      parseNamedOrigin('https://app.example.invalid', 'STAGING_URL'),
+    ).toEqual({ ok: true, origin: 'https://app.example.invalid' });
   });
 });
 

@@ -84,34 +84,38 @@ export function assertScanDatabaseUrl(url, prefix) {
   return result.ok ? { ok: true } : { ok: false, reason: result.reason };
 }
 
-export function parseStagingOrigin(raw) {
+export function parseNamedOrigin(raw, name) {
   if (typeof raw !== 'string' || raw.trim().length === 0) {
-    return { ok: false, reason: 'STAGING_BASE_URL unset' };
+    return { ok: false, reason: `${name} unset` };
   }
   if (raw !== raw.trim()) {
-    return { ok: false, reason: 'STAGING_BASE_URL has surrounding space' };
+    return { ok: false, reason: `${name} has surrounding space` };
   }
   try {
     const parsed = new URL(raw);
     if (parsed.username || parsed.password) {
-      return { ok: false, reason: 'STAGING_BASE_URL has userinfo' };
+      return { ok: false, reason: `${name} has userinfo` };
     }
     if (parsed.search || parsed.hash) {
-      return { ok: false, reason: 'STAGING_BASE_URL has query or hash' };
+      return { ok: false, reason: `${name} has query or hash` };
     }
     if (parsed.pathname !== '/' && parsed.pathname !== '') {
-      return { ok: false, reason: 'STAGING_BASE_URL has a path' };
+      return { ok: false, reason: `${name} has a path` };
     }
     const httpLocal =
       parsed.protocol === 'http:' &&
       (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
     if (parsed.protocol !== 'https:' && !httpLocal) {
-      return { ok: false, reason: 'STAGING_BASE_URL must be https' };
+      return { ok: false, reason: `${name} must be https` };
     }
     return { ok: true, origin: `${parsed.protocol}//${parsed.host}` };
   } catch {
-    return { ok: false, reason: 'STAGING_BASE_URL is not a URL' };
+    return { ok: false, reason: `${name} is not a URL` };
   }
+}
+
+export function parseStagingOrigin(raw) {
+  return parseNamedOrigin(raw, 'STAGING_BASE_URL');
 }
 
 const splitHostList = (raw) => {

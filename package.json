@@ -171,6 +171,7 @@
     "husky": "^9.1.7",
     "knip": "^5.82.1",
     "lint-staged": "^16.2.6",
+    "playwright": "^1.65.1",
     "postcss": "^8.5.18",
     "prisma": "7.10.1",
     "serwist": "^9.6.0",

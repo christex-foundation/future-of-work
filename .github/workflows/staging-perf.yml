@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Staging perf
+
+permissions:
+  contents: read
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      impossible_budget:
+        description: Fail on purpose with an impossible budget (P13 proof)
+        type: boolean
+        default: false
+
+env:
+  HUSKY: 0
+
+concurrency:
+  group: staging-perf-${{ github.event.deployment.id || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: lighthouse
+    permissions:
+      contents: read
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Require STAGING_URL
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          if [ -z "$STAGING_URL" ]; then
+            echo "The GitHub Actions repository variable STAGING_URL is unset. The tech lead must set it."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Write LHCI config
+        id: write
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
+          STAGING_ALLOWED_HOSTS: ${{ vars.STAGING_ALLOWED_HOSTS }}
+          IMPOSSIBLE_BUDGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.impossible_budget == 'true' }}
+        run: node scripts/staging-perf/write-lhci-config.mjs --out "$RUNNER_TEMP/lhci"
+      - name: Slow 4G
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          configPath: ${{ runner.temp }}/lhci/lighthouserc-slow4g.json
+          uploadArtifacts: false
+          temporaryPublicStorage: false
+      - name: Keep Slow 4G
+        if: always() && steps.write.outcome == 'success'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          dest="$RUNNER_TEMP/lighthouse-slow4g"
+          mkdir -p "$dest"
+          if [ -d .lighthouseci ]; then mv .lighthouseci "$dest/results"; fi
+          rm -f "$RUNNER_TEMP/lhci/lighthouserc-slow4g.json"
+          node scripts/staging-perf/write-lhci-config.mjs --out "$dest" --redact
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.write.outcome == 'success'
+        with:
+          name: lighthouse-slow4g
+          path: ${{ runner.temp }}/lighthouse-slow4g
+          if-no-files-found: warn
+      - name: J26
+        if: always() && steps.write.outcome == 'success'
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          configPath: ${{ runner.temp }}/lhci/lighthouserc-j26.json
+          uploadArtifacts: false
+          temporaryPublicStorage: false
+      - name: Keep J26
+        if: always() && steps.write.outcome == 'success'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          dest="$RUNNER_TEMP/lighthouse-j26"
+          mkdir -p "$dest"
+          if [ -d .lighthouseci ]; then mv .lighthouseci "$dest/results"; fi
+          rm -f "$RUNNER_TEMP/lhci/lighthouserc-j26.json"
+          node scripts/staging-perf/write-lhci-config.mjs --out "$dest" --redact
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.write.outcome == 'success'
+        with:
+          name: lighthouse-j26
+          path: ${{ runner.temp }}/lighthouse-j26
+          if-no-files-found: warn
+
+  playwright:
+    name: playwright
+    permissions:
+      contents: read
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require STAGING_URL
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          if [ -z "$STAGING_URL" ]; then
+            echo "The GitHub Actions repository variable STAGING_URL is unset. The tech lead must set it."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Measure
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
+          STAGING_ALLOWED_HOSTS: ${{ vars.STAGING_ALLOWED_HOSTS }}
+          IMPOSSIBLE_BUDGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.impossible_budget == 'true' }}
+        run: node scripts/staging-perf/run.mjs --out "$RUNNER_TEMP/playwright-perf"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: playwright
+          path: ${{ runner.temp }}/playwright-perf
+          if-no-files-found: warn
+
+  staging-perf:
+    name: staging-perf
+    permissions:
+      contents: read
+    if: ${{ always() && !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment.environment != 'production' && (github.event.deployment.ref == 'develop' || github.event.deployment.ref == 'refs/heads/develop'))) }}
+    needs:
+      - lighthouse
+      - playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Aggregate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DEPLOY_STATE: ${{ github.event.deployment_status.state }}
+          DEPLOY_ENV: ${{ github.event.deployment.environment }}
+          DEPLOY_REF: ${{ github.event.deployment.ref }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
+        run: node scripts/staging-perf/budget.mjs

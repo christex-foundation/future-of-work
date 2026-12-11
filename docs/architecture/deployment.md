@@ -40,6 +40,19 @@ Agents enable squash auto-merge with `gh pr merge --auto --squash` right after t
 
 Smoke also GETs the seeded listing `/earn/listing/qa-open-bounty` and a home image whose `Content-Type` is `image/*`. Sign-in is not part of this script; it belongs in tick's staging Playwright run. The `verify` job in `.github/workflows/tick.yml` (`needs: tick`) runs `smoke` on push to `develop` (same trigger as the rest of that workflow). `STAGING_BASE_URL` is `vars.STAGING_URL`. The job binds no secrets and has job-level `contents: read`. Do not put hosts or secrets in the workflow file.
 
+`.github/workflows/staging-perf.yml` measures the develop staging deployment (FND-30). It is not smoke and it does not tick AC boxes. On `deployment_status` success for a non-Production environment whose ref is `develop`, GitHub Actions runs `lighthouse` (Slow 4G then J26) and `playwright` (first-view bytes, origins, warm navigation, TTFB). The aggregate job `staging-perf` fails if a needed child failed or skipped when it should have run. GitHub only dispatches `deployment_status` from the default branch (`main`), so until this workflow file is on `main`, run it with `workflow_dispatch`. Set repository variable `STAGING_URL`. When Preview protection is on, set repository secret `VERCEL_AUTOMATION_BYPASS_SECRET`. Do not put those values in the repository. A red `staging-perf` job blocks the release-candidate tag. See [Tag a release candidate](../runbooks/release-candidate.md).
+
+```mermaid
+flowchart LR
+  deploy["develop deploy"]
+  status["deployment_status success"]
+  lh["lighthouse"]
+  pw["playwright"]
+  gate["aggregate staging-perf"]
+  deploy --> status --> lh --> gate
+  status --> pw --> gate
+```
+
 `image` builds the Docker targets `app` and `migrate` on pull requests and on pushes to `develop`. It does not push to a registry. A push to `main` skips `image`, and `ci` treats that skip as allowed.
 
 ### Git release flow
