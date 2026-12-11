@@ -10,7 +10,10 @@ import { useDisclosure } from '@/hooks/use-disclosure';
 import { tokenAssetsQuery } from '@/features/wallet/queries/fetch-assets';
 
 const Login = dynamic(
-  () => import('@/features/auth/components/Login').then((mod) => mod.Login),
+  () =>
+    import('@/features/auth/components/login-lazy').then(
+      (mod) => mod.LoginLazy,
+    ),
   { ssr: false },
 );
 const CreditDrawer = dynamic(

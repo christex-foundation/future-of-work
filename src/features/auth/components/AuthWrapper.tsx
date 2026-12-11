@@ -14,7 +14,7 @@ const CompleteProfileModal = dynamic(() =>
 );
 
 const Login = dynamic(() =>
-  import('@/features/auth/components/Login').then((mod) => mod.Login),
+  import('@/features/auth/components/login-lazy').then((mod) => mod.LoginLazy),
 );
 
 interface AuthWrapperProps {
