@@ -1,0 +1,508 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const FOW_BOARD_LABEL = 'fow-board';
+
+const AC_RE = /\[AC:([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)\]/g;
+const ID_RE = /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/;
+const CHECKBOX_RE = /^(\s*- )\[([ xX])\] (\S+)(.*)$/;
+const MANUAL_RE = /\(manual:[^)]*\)/;
+const ROLLUP_RE = /\(rollup:\s*([^)]*)\)/;
+const TESTCASE_RE = /<testcase\b([^>]*)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
+const ATTR_RE = /([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g;
+const OTHER_PROJECT_RE = /dthp|mitchel/i;
+const DEVELOP_REFS = new Set(['develop', 'refs/heads/develop']);
+const HEX_SHA_RE = /^[0-9a-f]{7,40}$/i;
+
+export type IdStatus = 'pass' | 'fail' | 'untested';
+
+export type TestCaseResult = {
+  readonly title: string;
+  readonly passed: boolean;
+};
+
+export type CheckboxKind = 'leaf' | 'manual' | 'rollup';
+
+export type Checkbox = {
+  readonly id: string;
+  readonly checked: boolean;
+  readonly kind: CheckboxKind;
+  readonly children: readonly string[];
+};
+
+export type IssueSnapshot = {
+  readonly number: number;
+  readonly state: 'open' | 'closed';
+  readonly labels: readonly string[];
+  readonly body: string;
+  readonly isPullRequest: boolean;
+};
+
+export type IssuePlan = {
+  readonly number: number;
+  readonly nextBody: string;
+  readonly bodyChanged: boolean;
+  readonly nextState: 'open' | 'closed';
+  readonly stateChanged: boolean;
+  readonly comment: string | undefined;
+  readonly failingIds: readonly string[];
+  readonly unknownChildren: readonly string[];
+};
+
+export type GateInput = {
+  readonly eventName: string;
+  readonly sha: string;
+  readonly developHead: string | undefined;
+  readonly deploymentState: string | undefined;
+  readonly deploymentRef: string | undefined;
+  readonly environment: string | undefined;
+};
+
+export type GateResult = {
+  readonly run: boolean;
+  readonly reason: string;
+};
+
+export type IssueStore = {
+  listFowBoardIssues: () => Promise<readonly IssueSnapshot[]>;
+  updateIssue: (patch: {
+    readonly number: number;
+    readonly body: string | undefined;
+    readonly state: 'open' | 'closed' | undefined;
+  }) => Promise<void>;
+  createComment: (number: number, body: string) => Promise<void>;
+};
+
+const decodeXml = (value: string): string =>
+  value
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&');
+
+const attrsOf = (raw: string): Record<string, string> => {
+  const attrs: Record<string, string> = {};
+  ATTR_RE.lastIndex = 0;
+  let match = ATTR_RE.exec(raw);
+  while (match) {
+    const key = match[1];
+    const value = match[2];
+    if (key && value !== undefined) attrs[key] = decodeXml(value);
+    match = ATTR_RE.exec(raw);
+  }
+  return attrs;
+};
+
+export const acIdsIn = (title: string): readonly string[] => {
+  const ids: string[] = [];
+  AC_RE.lastIndex = 0;
+  let match = AC_RE.exec(title);
+  while (match) {
+    const id = match[1];
+    if (id) ids.push(id);
+    match = AC_RE.exec(title);
+  }
+  return ids;
+};
+
+export const parseJunit = (xml: string): readonly TestCaseResult[] => {
+  const cases: TestCaseResult[] = [];
+  TESTCASE_RE.lastIndex = 0;
+  let match = TESTCASE_RE.exec(xml);
+  while (match) {
+    const attrs = attrsOf(match[1] ?? '');
+    const title = `${attrs.classname ?? ''} ${attrs.name ?? ''}`.trim();
+    const inner = match[2] ?? '';
+    const failed = /<(?:failure|error|skipped)\b/.test(inner);
+    cases.push({ title, passed: !failed });
+    match = TESTCASE_RE.exec(xml);
+  }
+  return cases;
+};
+
+export const mergeResults = (
+  suites: readonly (readonly TestCaseResult[])[],
+): ReadonlyMap<string, IdStatus> => {
+  const byId = new Map<string, boolean[]>();
+  for (const suite of suites) {
+    for (const test of suite) {
+      for (const id of acIdsIn(test.title)) {
+        const list = byId.get(id) ?? [];
+        list.push(test.passed);
+        byId.set(id, list);
+      }
+    }
+  }
+  const statuses = new Map<string, IdStatus>();
+  for (const [id, bits] of byId) {
+    statuses.set(id, bits.every(Boolean) ? 'pass' : 'fail');
+  }
+  return statuses;
+};
+
+export const parseCheckboxes = (body: string): readonly Checkbox[] => {
+  const boxes: Checkbox[] = [];
+  for (const raw of body.split(/\r?\n/)) {
+    const match = CHECKBOX_RE.exec(raw);
+    if (!match) continue;
+    const id = match[3];
+    if (!id || !ID_RE.test(id)) continue;
+    const rest = match[4] ?? '';
+    const rollup = ROLLUP_RE.exec(rest);
+    const children = (rollup?.[1] ?? '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    const kind: CheckboxKind = MANUAL_RE.test(rest)
+      ? 'manual'
+      : children.length > 0
+        ? 'rollup'
+        : 'leaf';
+    boxes.push({
+      id,
+      checked: (match[2] ?? ' ').trim().toLowerCase() === 'x',
+      kind,
+      children,
+    });
+  }
+  return boxes;
+};
+
+const desiredLeaf = (
+  box: Checkbox,
+  statuses: ReadonlyMap<string, IdStatus>,
+): boolean => {
+  if (box.kind === 'manual') return box.checked;
+  const status = statuses.get(box.id) ?? 'untested';
+  return status === 'pass';
+};
+
+const applyMarks = (
+  body: string,
+  checked: ReadonlyMap<string, boolean>,
+): string =>
+  body
+    .split('\n')
+    .map((line) => {
+      const match = CHECKBOX_RE.exec(line.replace(/\r$/, ''));
+      if (!match) return line;
+      const id = match[3];
+      if (!id || !checked.has(id)) return line;
+      const mark = checked.get(id) ? 'x' : ' ';
+      const ending = line.endsWith('\r') ? '\r' : '';
+      return `${match[1]}[${mark}] ${id}${match[4] ?? ''}${ending}`;
+    })
+    .join('\n');
+
+export const reopenComment = (ids: readonly string[]): string =>
+  `Tick: reopened because these boxes are unticked: ${ids.join(', ')}`;
+
+export const shouldRunTick = (input: GateInput): GateResult => {
+  if (!HEX_SHA_RE.test(input.sha)) {
+    return { run: false, reason: 'bad-sha' };
+  }
+  if (input.eventName === 'workflow_dispatch') {
+    return { run: true, reason: 'dispatch' };
+  }
+  if (input.eventName !== 'deployment_status') {
+    return { run: false, reason: 'wrong-event' };
+  }
+  if (input.deploymentState !== 'success') {
+    return { run: false, reason: 'not-success' };
+  }
+  if (!DEVELOP_REFS.has(input.deploymentRef ?? '')) {
+    return { run: false, reason: 'not-develop' };
+  }
+  if (OTHER_PROJECT_RE.test(input.environment ?? '')) {
+    return { run: false, reason: 'other-project' };
+  }
+  if (input.developHead && input.sha !== input.developHead) {
+    return { run: true, reason: 'develop-sha' };
+  }
+  return { run: true, reason: 'develop-head' };
+};
+
+export const isTickableIssue = (issue: IssueSnapshot): boolean =>
+  !issue.isPullRequest && issue.labels.includes(FOW_BOARD_LABEL);
+
+export const planIssues = (
+  issues: readonly IssueSnapshot[],
+  statuses: ReadonlyMap<string, IdStatus>,
+): readonly IssuePlan[] => {
+  const board = issues.filter(isTickableIssue);
+  const allIds = new Set<string>();
+  for (const issue of board) {
+    for (const box of parseCheckboxes(issue.body)) allIds.add(box.id);
+  }
+
+  const desired = new Map<string, boolean>();
+  const unknown = new Set<string>();
+  for (const issue of board) {
+    for (const box of parseCheckboxes(issue.body)) {
+      if (box.kind === 'rollup') continue;
+      desired.set(box.id, desiredLeaf(box, statuses));
+    }
+  }
+
+  let changed = true;
+  let guard = 0;
+  while (changed && guard < 32) {
+    changed = false;
+    guard += 1;
+    for (const issue of board) {
+      for (const box of parseCheckboxes(issue.body)) {
+        if (box.kind !== 'rollup') continue;
+        const missing = box.children.filter((id) => !allIds.has(id));
+        for (const id of missing) unknown.add(id);
+        const next =
+          missing.length === 0 &&
+          box.children.every((id) => desired.get(id) === true);
+        if (desired.get(box.id) !== next) {
+          desired.set(box.id, next);
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return board.map((issue) => {
+    const boxes = parseCheckboxes(issue.body);
+    const nextBody = applyMarks(issue.body, desired);
+    const nextChecked = new Map(
+      parseCheckboxes(nextBody).map((box) => [box.id, box.checked]),
+    );
+    const allTicked =
+      boxes.length > 0 &&
+      boxes.every((box) => nextChecked.get(box.id) === true);
+    const failingIds = boxes
+      .filter((box) => box.kind !== 'manual' && statuses.get(box.id) === 'fail')
+      .map((box) => box.id);
+    const untickedIds = boxes
+      .filter((box) => nextChecked.get(box.id) !== true)
+      .map((box) => box.id);
+    const unknownChildren = [
+      ...new Set(
+        boxes.flatMap((box) =>
+          box.kind === 'rollup'
+            ? box.children.filter((id) => !allIds.has(id))
+            : [],
+        ),
+      ),
+    ];
+    const nextState: 'open' | 'closed' = allTicked ? 'closed' : 'open';
+    const reopen = issue.state === 'closed' && nextState === 'open';
+    return {
+      number: issue.number,
+      nextBody,
+      bodyChanged: nextBody !== issue.body,
+      nextState,
+      stateChanged: nextState !== issue.state,
+      comment: reopen
+        ? reopenComment(failingIds.length > 0 ? failingIds : untickedIds)
+        : undefined,
+      failingIds,
+      unknownChildren,
+    };
+  });
+};
+
+export const applyPlans = async (
+  store: IssueStore,
+  plans: readonly IssuePlan[],
+): Promise<{
+  readonly edits: number;
+  readonly unknownChildren: readonly string[];
+}> => {
+  let edits = 0;
+  const unknown = new Set<string>();
+  for (const plan of plans) {
+    for (const id of plan.unknownChildren) unknown.add(id);
+    if (!plan.bodyChanged && !plan.stateChanged && !plan.comment) continue;
+    await store.updateIssue({
+      number: plan.number,
+      body: plan.bodyChanged ? plan.nextBody : undefined,
+      state: plan.stateChanged ? plan.nextState : undefined,
+    });
+    if (plan.comment) await store.createComment(plan.number, plan.comment);
+    edits += 1;
+  }
+  return { edits, unknownChildren: [...unknown] };
+};
+
+const argValue = (flag: string): string | undefined => {
+  const index = process.argv.indexOf(flag);
+  if (index < 0) return undefined;
+  const value = process.argv[index + 1];
+  return value && !value.startsWith('--') ? value : undefined;
+};
+
+const collectXml = (dir: string): string[] => {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.xml'))
+        out.push(fs.readFileSync(full, 'utf8'));
+    }
+  };
+  walk(dir);
+  return out;
+};
+
+const api = async (
+  repo: string,
+  token: string,
+  resource: string,
+  init: RequestInit,
+): Promise<unknown> => {
+  const response = await fetch(
+    `https://api.github.com/repos/${repo}${resource}`,
+    {
+      ...init,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'future-of-work-tick',
+        ...(init.headers ?? {}),
+      },
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`github ${response.status}`);
+  }
+  if (response.status === 204) return undefined;
+  return response.json();
+};
+
+type IssueJson = {
+  readonly number: number;
+  readonly state: 'open' | 'closed';
+  readonly labels: readonly ({ readonly name: string } | string)[];
+  readonly body: string | null;
+  readonly pull_request?: unknown;
+};
+
+const labelName = (label: { readonly name: string } | string): string =>
+  typeof label === 'string' ? label : label.name;
+
+const githubStore = (repo: string, token: string): IssueStore => ({
+  listFowBoardIssues: async () => {
+    const issues: IssueSnapshot[] = [];
+    for (let page = 1; page <= 20; page += 1) {
+      const rows = (await api(
+        repo,
+        token,
+        `/issues?state=all&labels=${FOW_BOARD_LABEL}&per_page=100&page=${page}`,
+        { method: 'GET' },
+      )) as readonly IssueJson[];
+      if (!Array.isArray(rows) || rows.length === 0) break;
+      for (const row of rows) {
+        issues.push({
+          number: row.number,
+          state: row.state,
+          labels: row.labels.map(labelName),
+          body: row.body ?? '',
+          isPullRequest: row.pull_request !== undefined,
+        });
+      }
+      if (rows.length < 100) break;
+    }
+    return issues;
+  },
+  updateIssue: async (patch) => {
+    const body: Record<string, string> = {};
+    if (patch.body !== undefined) body.body = patch.body;
+    if (patch.state !== undefined) {
+      body.state = patch.state;
+      if (patch.state === 'closed') body.state_reason = 'completed';
+    }
+    await api(repo, token, `/issues/${patch.number}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  createComment: async (number, text) => {
+    await api(repo, token, `/issues/${number}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: text }),
+    });
+  },
+});
+
+const writeOutput = (key: string, value: string): void => {
+  const file = process.env.GITHUB_OUTPUT;
+  if (!file) return;
+  fs.appendFileSync(file, `${key}=${value}\n`);
+};
+
+const main = async (): Promise<void> => {
+  if (process.argv.includes('--gate')) {
+    const result = shouldRunTick({
+      eventName: process.env.EVENT_NAME ?? '',
+      sha: process.env.TICK_SHA ?? '',
+      developHead: process.env.DEVELOP_HEAD,
+      deploymentState: process.env.DEPLOYMENT_STATE,
+      deploymentRef: process.env.DEPLOYMENT_REF,
+      environment: process.env.DEPLOYMENT_ENV,
+    });
+    process.stdout.write(
+      `tick sha=${process.env.TICK_SHA ?? ''} ${result.reason}\n`,
+    );
+    writeOutput('run', result.run ? 'true' : 'false');
+    writeOutput('reason', result.reason);
+    return;
+  }
+
+  const junitDir = argValue('--junit-dir');
+  const repo = argValue('--repo') ?? process.env.GITHUB_REPOSITORY ?? '';
+  const token = argValue('--token') ?? process.env.GITHUB_TOKEN ?? '';
+  const dryRun = process.argv.includes('--dry-run');
+  if (!junitDir || !repo)
+    throw new Error('usage: --junit-dir <dir> --repo <owner/name>');
+
+  const statuses = mergeResults(collectXml(junitDir).map(parseJunit));
+  const store = githubStore(repo, token);
+  const issues = await store.listFowBoardIssues();
+  const plans = planIssues(issues, statuses);
+  if (dryRun) {
+    process.stdout.write(
+      `${JSON.stringify(
+        plans.map((plan) => ({
+          number: plan.number,
+          bodyChanged: plan.bodyChanged,
+          stateChanged: plan.stateChanged,
+          comment: plan.comment !== undefined,
+          failingIds: plan.failingIds,
+          unknownChildren: plan.unknownChildren,
+        })),
+      )}\n`,
+    );
+    return;
+  }
+  const applied = await applyPlans(store, plans);
+  process.stdout.write(`tick edits=${applied.edits}\n`);
+  if (applied.unknownChildren.length > 0) {
+    throw new Error(
+      `unknown rollup children: ${applied.unknownChildren.join(', ')}`,
+    );
+  }
+};
+
+const isCli =
+  process.argv[1] !== undefined &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+
+if (isCli) {
+  main().catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+    process.exitCode = 1;
+  });
+}

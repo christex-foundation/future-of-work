@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Christex Foundation
+# Ticks fow-board checkboxes from staging Playwright and ci JUnit.
+# Staging URL is vars.STAGING_URL only. This workflow owns close and reopen.
+name: Tick
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA on develop
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tick-${{ github.event.deployment.sha || inputs.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tick:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       (github.event.deployment.ref == 'develop' ||
+        github.event.deployment.ref == 'refs/heads/develop'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    env:
+      HUSKY: 0
+      TICK_SHA: ${{ github.event.deployment.sha || inputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.deployment.sha || inputs.sha }}
+      - id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DEPLOYMENT_STATE: ${{ github.event.deployment_status.state }}
+          DEPLOYMENT_REF: ${{ github.event.deployment.ref }}
+          DEPLOYMENT_ENV: ${{ github.event.deployment_status.environment }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings scripts/tick.ts --gate
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        if: steps.gate.outputs.run == 'true'
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Acceptance
+        if: steps.gate.outputs.run == 'true'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${STAGING_URL:-}" ]; then
+            echo "STAGING_URL is not set"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/junit" test-results
+          export E2E_BASE_URL="$STAGING_URL"
+          export E2E_ALLOW_HOSTS
+          E2E_ALLOW_HOSTS="$(
+            node --experimental-strip-types --no-warnings -e \
+              'process.stdout.write(new URL(process.env.STAGING_URL).hostname)'
+          )"
+          if [ -f playwright.config.ts ] && [ -d tests/acceptance/specs ]; then
+            pnpm exec playwright install chromium --with-deps
+            set +e
+            pnpm exec playwright test
+            set -e
+            if [ ! -f test-results/junit.xml ]; then
+              echo "playwright produced no junit"
+              exit 1
+            fi
+            cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance.xml"
+          else
+            printf '%s\n' '<?xml version="1.0"?><testsuites></testsuites>' \
+              > "$RUNNER_TEMP/junit/acceptance.xml"
+          fi
+      - name: Fetch ci JUnit
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$TICK_SHA"
+          run_id=""
+          for _ in $(seq 1 80); do
+            run_id="$(
+              gh run list --workflow=CI --commit "$sha" --limit 5 \
+                --json databaseId,status,conclusion \
+                --jq '[.[] | select(.status=="completed")][0].databaseId // empty'
+            )"
+            if [ -n "$run_id" ]; then
+              break
+            fi
+            sleep 15
+          done
+          if [ -z "$run_id" ]; then
+            echo "no completed ci run for this sha"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/ci-junit"
+          if ! gh run download "$run_id" -n ci-unit-report -D "$RUNNER_TEMP/ci-junit"; then
+            echo "ci-unit-report artifact missing"
+            exit 1
+          fi
+          gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
+          find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/" \;
+      - name: Tick issues
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings scripts/tick.ts \
+            --junit-dir "$RUNNER_TEMP/junit" \
+            --repo "$GITHUB_REPOSITORY"
