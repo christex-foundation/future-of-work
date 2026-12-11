@@ -5,7 +5,7 @@ import type {
   BrowserContext,
   Request,
 } from '@playwright/test';
-import { isAllowedProtectionBypassHost } from '../../../scripts/staging-checks.mjs';
+import { isAllowedProtectionBypassHost } from '../../../scripts/protection-bypass-host';
 import { assertAllowedHost, targetBaseUrl } from './env';
 
 export const PROTECTION_BYPASS_HEADER = 'x-vercel-protection-bypass';
