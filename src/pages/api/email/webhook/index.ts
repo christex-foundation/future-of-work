@@ -1,3 +1,4 @@
+import type { IncomingHttpHeaders } from 'node:http';
 import { buffer } from 'micro';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -5,6 +6,7 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { webhook } from '@/lib/webhook';
 import { prisma } from '@/prisma';
+import { PrismaClientKnownRequestError } from '@/prisma/internal/prismaNamespace';
 
 import { isAcceptableEmail } from '@/features/auth/utils/email';
 
@@ -96,6 +98,45 @@ async function handleEmailBounce(recipientEmail: string, isValid: boolean) {
   }
 }
 
+function headerValue(
+  headers: IncomingHttpHeaders,
+  name: string,
+): string | undefined {
+  const raw = headers[name];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const trimmed = value?.trim();
+  if (trimmed === undefined || trimmed.length === 0) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+function deliveryEventId(headers: IncomingHttpHeaders): string | undefined {
+  return headerValue(headers, 'svix-id') ?? headerValue(headers, 'webhook-id');
+}
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof PrismaClientKnownRequestError && error.code === 'P2002'
+  );
+}
+
+async function claimDeliveryEvent(
+  eventId: string,
+): Promise<'claimed' | 'duplicate'> {
+  try {
+    await prisma.resendWebhookDelivery.create({
+      data: { eventId },
+    });
+    return 'claimed';
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return 'duplicate';
+    }
+    throw error;
+  }
+}
+
 const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
   const { method } = req;
 
@@ -113,6 +154,16 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
 
         if (!recipientEmail) {
           return res.status(400).json({ error: 'No recipient email found' });
+        }
+
+        const eventId = deliveryEventId(req.headers);
+        if (eventId === undefined) {
+          return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const claim = await claimDeliveryEvent(eventId);
+        if (claim === 'duplicate') {
+          return res.status(200).end();
         }
 
         // Convert email to lowercase to ensure consistency
