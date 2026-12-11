@@ -39,7 +39,7 @@ Reporters write `test-results/report.json` and `test-results/junit.xml` with the
 
 The develop staging run is `.github/workflows/tick.yml` only. It points Playwright at `vars.STAGING_URL`, injects the signed-in secrets, and uploads the same two files as artifact `develop-acceptance-report` with 14-day retention. That name is the baseline a later regression gate compares against.
 
-Non-browser wrappers under `tests/acceptance/ci` run in `pnpm test` (the `check` job). Vitest writes `test-results/unit-junit.xml` and `test-results/unit-report.json` (artifact `ci-unit-report`). `pnpm test:db` writes `test-results/db-junit.xml` and `test-results/db-report.json` (artifact `ci-db-report`). Tick may use those ci JUnit files only to untick a box. Only `tests/acceptance` results may tick.
+Non-browser wrappers under `tests/acceptance/ci` run in `pnpm test` (the `check` job). Vitest writes `test-results/unit-junit.xml` and `test-results/unit-report.json` (artifact `ci-unit-report`). `pnpm test:db` writes `test-results/db-junit.xml` and `test-results/db-report.json` (artifact `ci-db-report`). Tick may use those ci JUnit files only to untick a box. Only `tests/acceptance` results may tick. Untested boxes and `(manual: …)` lines are not rewritten. Missing, empty, or zero-test acceptance JUnit or `report.json` fails closed with no issue writes.
 
 ## Environment variables
 
