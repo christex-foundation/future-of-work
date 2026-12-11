@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { PERSONAL_CACHE_CONTROL } from '@/lib/cache-control';
 import { withServerTiming } from '@/lib/server-timing';
 import { attachCommentCounts } from '@/lib/server/data/comment-counts';
 import logger from '@/lib/server/log';
@@ -97,16 +98,10 @@ async function getListings(request: NextRequest): Promise<NextResponse> {
       await attachCommentCounts(listings),
     );
 
-    const isBookmarksContext = queryData.context === 'bookmarks';
-    const headersInit = isBookmarksContext
-      ? {
-          'Cache-Control': 'private, no-store',
-          Vary: 'Cookie',
-        }
-      : {
-          'Cache-Control': 'private, max-age=300, stale-while-revalidate=600',
-          Vary: 'Cookie',
-        };
+    const headersInit = {
+      'Cache-Control': PERSONAL_CACHE_CONTROL,
+      Vary: 'Cookie',
+    };
 
     return NextResponse.json(reorderedListings, {
       headers: headersInit,
