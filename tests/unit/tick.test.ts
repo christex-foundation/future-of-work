@@ -25,6 +25,7 @@ import {
   pickSuccessfulCiRun,
   planIssues,
   reopenComment,
+  requireAcceptanceCases,
   shouldRunTick,
   shouldSkipStaleTick,
 } from '../../scripts/tick';
@@ -380,6 +381,9 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toMatch(
       /gh run list --workflow=CI --event push --branch develop/,
     );
+    expect(yaml).toMatch(/acceptance suite is missing/);
+    expect(yaml).toMatch(/--assert-acceptance test-results\/junit\.xml/);
+    expect(yaml).not.toMatch(/<testsuites><\/testsuites>/);
     expect(yaml).toContain('secrets.PRIVY_TEST_TALENT_EMAIL');
     expect(yaml).toContain('scripts/mask-e2e-secrets.mjs');
   });
@@ -427,6 +431,64 @@ describe('parseCheckboxes', () => {
         children: ['P1', 'P2'],
       },
     ]);
+  });
+
+  it('ignores plain checklist words and markdown-wrapped tokens', () => {
+    expect(
+      parseCheckboxes(
+        [
+          '- [x] Set up provider',
+          '- [ ] Word of the day',
+          '- [x] **H12**: migrations',
+          '- [ ] G5 real',
+        ].join('\n'),
+      ),
+    ).toEqual([{ id: 'G5', checked: false, kind: 'leaf', children: [] }]);
+  });
+});
+
+describe('untested and empty-box issues', () => {
+  it('keeps the current mark when an ID has no test result', () => {
+    const body = ['- [x] G5 go', '- [ ] P1 go', '- [ ] Z9 never'].join('\n');
+    const [plan] = planIssues(
+      [issue(259, body)],
+      statusesFrom([{ title: '[AC:P1] a', passed: true }]),
+    );
+    expect(plan?.nextBody).toContain('- [x] G5');
+    expect(plan?.nextBody).toContain('- [x] P1');
+    expect(plan?.nextBody).toContain('- [ ] Z9');
+  });
+
+  it('leaves a closed issue with no parsed boxes alone', () => {
+    const body = ['- [x] Set up provider', '- [x] **H12**:'].join('\n');
+    const [plan] = planIssues(
+      [issue(131, body, { state: 'closed' })],
+      statusesFrom([{ title: '[AC:G5] journey', passed: true }]),
+    );
+    expect(plan?.bodyChanged).toBe(false);
+    expect(plan?.stateChanged).toBe(false);
+    expect(plan?.nextState).toBe('closed');
+    expect(plan?.comment).toBeUndefined();
+    expect(plan?.nextBody).toBe(body);
+  });
+});
+
+describe('requireAcceptanceCases', () => {
+  it('rejects missing, empty, and truncated JUnit', () => {
+    expect(() => requireAcceptanceCases([])).toThrow('missing');
+    expect(() =>
+      requireAcceptanceCases([
+        '<?xml version="1.0"?><testsuites></testsuites>',
+      ]),
+    ).toThrow('no test cases');
+    expect(() =>
+      requireAcceptanceCases(['<testsuite><testcase name="[AC:G5] a">']),
+    ).toThrow('truncated');
+    expect(
+      requireAcceptanceCases([
+        '<testsuite><testcase name="[AC:G5] a"></testcase></testsuite>',
+      ]),
+    ).toEqual([{ title: '[AC:G5] a', passed: true }]);
   });
 });
 
