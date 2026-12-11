@@ -26,6 +26,7 @@ import { SponsorLayout } from '@/layouts/Sponsor';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { SocialInput } from '@/features/social/components/SocialInput';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
@@ -151,19 +152,20 @@ export default function UpdateSponsor() {
       setSponsorName(name);
       setSlug(slug);
       setInitialLogo(logo || '');
-      const twitterHandle = twitter
-        ? extractSocialUsername('twitter', twitter)
-        : undefined;
-      form.reset({
-        ...(name !== undefined ? { name } : {}),
-        ...(slug !== undefined ? { slug } : {}),
-        ...(bio !== undefined ? { bio } : {}),
-        ...(logo !== undefined ? { logo } : {}),
-        ...(industry !== undefined ? { industry } : {}),
-        ...(url !== undefined ? { url } : {}),
-        ...(twitterHandle ? { twitter: twitterHandle } : {}),
-        ...(entityName !== undefined ? { entityName } : {}),
-      });
+      form.reset(
+        omitUndefined({
+          name,
+          slug,
+          bio,
+          logo,
+          industry,
+          url,
+          twitter: twitter
+            ? extractSocialUsername('twitter', twitter) || undefined
+            : undefined,
+          entityName,
+        }),
+      );
     }
   }, [sponsorData, form.reset, setSlug, setSponsorName]);
 
@@ -301,7 +303,9 @@ export default function UpdateSponsor() {
                   <ImageUploader
                     source="sponsor"
                     crop="square"
-                    defaultValue={initialLogo || undefined}
+                    {...omitUndefined({
+                      defaultValue: initialLogo || undefined,
+                    })}
                     onChange={(result) => {
                       setUploadedLogoUrl(result.secureUrl);
                       form.setValue('logo', result.secureUrl);
