@@ -199,15 +199,8 @@ if (parsed !== undefined) {
     );
   }
 
-  const apiCatchAll = classified.find(
-    (rule) =>
-      rule.source === '/api/:path*' ||
-      rule.source === '/api/(.*)' ||
-      rule.source === '/api/:path(.*)',
-  );
-  if (apiCatchAll?.class === 'no-store') {
-    problems.push('/api/:path* must not be no-store');
-  }
+  const checkingRepoVercel =
+    path.resolve(vercelPath) === path.resolve(root, 'vercel.json');
 
   for (const probe of REQUIRED_PERSONAL_PROBES) {
     const hits = classified.filter((rule) => matchesSource(rule.source, probe));
@@ -225,8 +218,6 @@ if (parsed !== undefined) {
     root,
     'docs/architecture/route-inventory.json',
   );
-  const checkingRepoVercel =
-    path.resolve(vercelPath) === path.resolve(root, 'vercel.json');
 
   if (checkingRepoVercel) {
     if (!fs.existsSync(inventoryPath)) {
@@ -319,6 +310,113 @@ const helperText = fs.existsSync(helperAbs)
   ? fs.readFileSync(helperAbs, 'utf8')
   : '';
 const helperIsPersonal = isPersonal(helperText);
+
+const readAllowlistPrefixes = (text) => {
+  const block = text.match(
+    /export const PUBLIC_API_CACHE_PREFIXES = \[([\s\S]*?)\] as const/,
+  );
+  if (!block) {
+    return [];
+  }
+  return [...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+};
+
+const isAllowlistedApiPath = (routePath, prefixes) =>
+  prefixes.some(
+    (prefix) => routePath === prefix || routePath.startsWith(`${prefix}/`),
+  );
+
+const handlerSetsPublicCache = (text) => {
+  const stripped = withoutComments(text);
+  if (
+    handlerCacheControlValues(stripped).some((value) =>
+      /\bpublic\b/i.test(value),
+    )
+  ) {
+    return true;
+  }
+  if (/\bPUBLIC_API_CACHE_CONTROL\b/.test(stripped)) {
+    return true;
+  }
+  if (/\bsetCacheHeaders\s*\([\s\S]{0,500}?public:\s*true/.test(stripped)) {
+    return true;
+  }
+  return false;
+};
+
+const fileToApiPath = (rel) => {
+  const posix = rel.split(path.sep).join('/');
+  if (
+    posix.startsWith('src/app/api/') &&
+    /\/route\.(ts|tsx|js|jsx)$/.test(posix)
+  ) {
+    return posix
+      .replace(/^src\/app/, '')
+      .replace(/\/route\.(ts|tsx|js|jsx)$/, '');
+  }
+  if (posix.startsWith('src/pages/api/')) {
+    return posix
+      .replace(/^src\/pages/, '')
+      .replace(/\/index\.(ts|tsx|js|jsx)$/, '')
+      .replace(/\.(ts|tsx|js|jsx)$/, '');
+  }
+  return '';
+};
+
+const collectApiFiles = (dir, acc = []) => {
+  if (!fs.existsSync(dir)) {
+    return acc;
+  }
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      collectApiFiles(abs, acc);
+    } else if (/\.(ts|tsx|js|jsx)$/.test(ent.name)) {
+      acc.push(abs);
+    }
+  }
+  return acc;
+};
+
+const allowlistPrefixes = readAllowlistPrefixes(helperText);
+const apiFiles = [
+  ...collectApiFiles(path.join(root, 'src/app/api')),
+  ...collectApiFiles(path.join(root, 'src/pages/api')),
+];
+for (const abs of apiFiles) {
+  const rel = path.relative(root, abs);
+  const routePath = fileToApiPath(rel);
+  if (!routePath) {
+    continue;
+  }
+  if (!handlerSetsPublicCache(fs.readFileSync(abs, 'utf8'))) {
+    continue;
+  }
+  if (!isAllowlistedApiPath(routePath, allowlistPrefixes)) {
+    problems.push(
+      `API route ${routePath} sets public Cache-Control but is not on PUBLIC_API_CACHE_PREFIXES`,
+    );
+  }
+}
+
+if (
+  path.resolve(vercelPath) === path.resolve(root, 'vercel.json') &&
+  allowlistPrefixes.length > 0
+) {
+  let catchAllValue = '';
+  if (parsed !== undefined && Array.isArray(parsed.headers)) {
+    const catchAll = parsed.headers.find(
+      (rule) =>
+        rule?.source === '/api/:path*' ||
+        rule?.source === '/api/(.*)' ||
+        rule?.source === '/api/:path(.*)',
+    );
+    catchAllValue = cacheControl(catchAll);
+  }
+  if (!isPersonal(catchAllValue)) {
+    problems.push('/api/:path* must be private, no-store');
+  }
+}
 
 for (const route of HANDLER_PERSONAL_ROUTES) {
   const abs = path.join(root, route.file);

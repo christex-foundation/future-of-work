@@ -1,5 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import {
+  API_DEFAULT_CACHE_CONTROL,
+  PUBLIC_API_CACHE_CONTROL,
+} from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 import { safeRemoteFetch } from '@/utils/safeRemoteFetch';
 import { safeStringify } from '@/utils/safeStringify';
@@ -7,8 +11,6 @@ import { safeStringify } from '@/utils/safeStringify';
 const MAX_ICON_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
 const UPSTREAM_FETCH_TIMEOUT_MS = 5000;
-const CACHE_CONTROL =
-  'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800';
 
 const RASTER_ICON_TYPES: ReadonlySet<string> = new Set([
   'image/png',
@@ -32,6 +34,11 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  // Errors must not inherit the allowlist public TTL. A 502 for one `url`
+  // would otherwise sit on the CDN for a day. Function Cache-Control wins
+  // over vercel.json on Vercel. Only 200 below is public.
+  res.setHeader('Cache-Control', API_DEFAULT_CACHE_CONTROL);
+
   if (req.method !== 'GET') {
     res.setHeader('Allow', ['GET']);
     return res.status(405).end();
@@ -79,7 +86,7 @@ export default async function handler(
       return res.status(413).end();
     }
 
-    res.setHeader('Cache-Control', CACHE_CONTROL);
+    res.setHeader('Cache-Control', PUBLIC_API_CACHE_CONTROL);
     res.setHeader('Content-Type', contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(icon);
