@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
 # Secrets inventory
 
 This is the starter inventory for exit-bar S3 and spec R-23. It lists names only. It does not list values, account names, hostnames, project ids, deployment ids, bucket names, or emails.
