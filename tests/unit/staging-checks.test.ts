@@ -280,27 +280,52 @@ PRIVY_VERIFICATION_KEY="-----BEGIN PUBLIC KEY-----
     expect(diff.forbidden).toEqual(['IS_LOCAL']);
   });
 
-  it('forbids production URL, seed subjects, and feepayer on staging', () => {
+  it('forbids production URL and feepayer on staging', () => {
     const need = (slot: 'staging' | 'preview' | 'development', name: string) =>
       envRowsForSlot(slot).find((row) => row.name === name)?.need;
     expect(need('staging', 'PRODUCTION_DATABASE_URL')).toBe('forbidden');
-    expect(need('staging', 'SEED_TALENT_SUBJECT')).toBe('forbidden');
-    expect(need('staging', 'SEED_SPONSOR_SUBJECT')).toBe('forbidden');
-    expect(need('staging', 'SEED_ADMIN_SUBJECT')).toBe('forbidden');
     expect(need('staging', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
     expect(need('preview', 'FEEPAYER_PRIVATE_KEY')).toBe('forbidden');
     expect(need('development', 'FEEPAYER_PRIVATE_KEY')).toBe('optional');
     const diff = diffEnvMatrix(envRowsForSlot('staging'), [
       'PRODUCTION_DATABASE_URL',
-      'SEED_TALENT_SUBJECT',
       'FEEPAYER_PRIVATE_KEY',
     ]);
     expect(diff.forbidden).toEqual([
       'FEEPAYER_PRIVATE_KEY',
-      'SEED_TALENT_SUBJECT',
       'PRODUCTION_DATABASE_URL',
     ]);
     expect(JSON.stringify(diff)).not.toMatch(/=/);
+  });
+
+  it('allows only the three seed subjects in staging', () => {
+    const need = (
+      slot: 'development' | 'staging' | 'preview' | 'production',
+      name: string,
+    ) => envRowsForSlot(slot).find((row) => row.name === name)?.need;
+    const names = [
+      'SEED_TALENT_SUBJECT',
+      'SEED_SPONSOR_SUBJECT',
+      'SEED_ADMIN_SUBJECT',
+    ] as const;
+    for (const name of names) {
+      expect(need('development', name)).toBe('forbidden');
+      expect(need('staging', name)).toBe('optional');
+      expect(need('preview', name)).toBe('forbidden');
+      expect(need('production', name)).toBe('forbidden');
+    }
+    const otherSubject = envRowsForSlot('staging').filter((row) =>
+      row.name.endsWith('_SUBJECT'),
+    );
+    expect(otherSubject.map((row) => row.name).sort()).toEqual(
+      [...names].sort(),
+    );
+    const stagingPresent = diffEnvMatrix(envRowsForSlot('staging'), [...names]);
+    expect(stagingPresent.forbidden).toEqual([]);
+    const productionPresent = diffEnvMatrix(envRowsForSlot('production'), [
+      'SEED_TALENT_SUBJECT',
+    ]);
+    expect(productionPresent.forbidden).toEqual(['SEED_TALENT_SUBJECT']);
   });
 
   it('requires RESEND_API_KEY only in production and forbids it elsewhere', () => {
