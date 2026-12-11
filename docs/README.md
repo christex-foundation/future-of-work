@@ -11,6 +11,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [spec.md](spec.md) | Product spec v0.13. How FoW is built. Internal planning details are removed from this public copy. |
 | [architecture/README.md](architecture/README.md) | Diagrams. Update them in the same PR as any architectural change. |
 | [architecture/learning/README.md](architecture/learning/README.md) | R1 learning design pack |
+| [architecture/spikes/ofl-00-offline-shell.md](architecture/spikes/ofl-00-offline-shell.md) | OFL-00 emulated-device spike for the Serwist shell |
 | [architecture/system-context.md](architecture/system-context.md) | People and external systems, current and planned |
 | [architecture/components.md](architecture/components.md) | Processes and `src/sldtp/` modules |
 | [architecture/data-flow.md](architecture/data-flow.md) | Login, offline sync, domain model, API |
