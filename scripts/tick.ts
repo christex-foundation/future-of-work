@@ -338,6 +338,7 @@ export const pickSuccessfulCiRun = (
 
 export const isUsableStagingDeployment = (
   candidate: StagingCandidate,
+  sha: string,
 ): boolean =>
   candidate.state === 'success' &&
   DEVELOP_REFS.has(candidate.ref) &&
@@ -793,7 +794,7 @@ const waitForStaging = async (
         ? asRecord(statuses[0])
         : undefined;
       const state = typeof latest?.state === 'string' ? latest.state : '';
-      if (isUsableStagingDeployment({ ref, environment, state })) {
+      if (isUsableStagingDeployment({ ref, environment, state }, sha)) {
         process.stdout.write('tick staging-ready\n');
         return;
       }
