@@ -226,6 +226,7 @@ function classifyInput(text, kind, methods) {
 
 function writesData(text) {
   if (/\bcreateReport\s*\(/.test(text)) return true;
+  if (/\bcreateRegisteredAgent\s*\(/.test(text)) return true;
   if (/\bprisma\s*\.\s*\$transaction\s*\(/.test(text)) return true;
   return /\b(?:prisma|tx)\.\w+\.(create|update|delete|upsert|createMany|updateMany|deleteMany)\s*\(/.test(
     text,
