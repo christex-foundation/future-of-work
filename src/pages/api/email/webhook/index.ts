@@ -103,12 +103,12 @@ const webhooks = async (req: NextApiRequest, res: NextApiResponse) => {
     case 'POST': {
       try {
         const payload = (await buffer(req)).toString();
-        const verified = webhook.verify<WebhookEvent>(payload, req.headers);
+        const verified = webhook.verify(payload, req.headers);
         if (!verified.ok) {
           return res.status(verified.status).json({ error: 'Unauthorized' });
         }
 
-        const event = verified.event;
+        const event = verified.event as WebhookEvent;
         const recipientEmail = event.data.to[0];
 
         if (!recipientEmail) {
