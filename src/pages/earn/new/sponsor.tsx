@@ -16,6 +16,7 @@ import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { SignIn } from '@/features/auth/components/SignIn';
 import { useSlugValidation } from '@/features/sponsor/hooks/useSlugValidation';
@@ -512,7 +513,9 @@ const CreateSponsor = () => {
                 >
                   <ImageUploader
                     source="user"
-                    defaultValue={user?.photo || undefined}
+                    {...omitUndefined({
+                      defaultValue: user?.photo || undefined,
+                    })}
                     onChange={(result) => {
                       setUploadedUserPhotoUrl(result.secureUrl);
                       form.setValue('user.photo', result.secureUrl);
@@ -918,7 +921,7 @@ const PrefixInput = ({
   </div>
 );
 
-const FieldError = ({ msg }: { msg?: string }) =>
+const FieldError = ({ msg }: { msg?: string | undefined }) =>
   msg ? <p className="mt-2 text-sm text-[#2C3A2E]">{msg}</p> : null;
 
 const NavRow = ({
