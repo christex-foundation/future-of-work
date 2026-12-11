@@ -4,7 +4,7 @@ Use this after migrations on an empty local or staging database. The seed is the
 
 ## What you get
 
-The seed upserts synthetic rows only. Emails use `example.com`. Slugs and usernames start with `qa-`. There are no real people or organisations.
+The seed upserts synthetic rows only. Emails use `example.com` unless a Privy test email env var is set. Slugs and usernames start with `qa-`. There are no real people or organisations.
 
 | Fixture | Key | Journey |
 | --- | --- | --- |
@@ -65,6 +65,18 @@ The seed does not call an auth vendor. Optional env vars fill the User column th
 | `SEED_ADMIN_SUBJECT`   | `qa-admin@example.com`         |
 
 When a var is unset, that user is created unlinked with a synthetic `seed:<key>` subject. Never commit the values. Change the mapping in `prisma/seed.ts` (`AUTH_SUBJECT_FIELD`) if the column name changes.
+
+## Login emails
+
+Optional env vars override the example.com emails on the three linked seed users so `/api/user` matches the Privy test login:
+
+| Env var                     | Seed user          |
+| --------------------------- | ------------------ |
+| `PRIVY_TEST_TALENT_EMAIL`   | `qa-talent-1`      |
+| `PRIVY_TEST_BUSINESS_EMAIL` | `qa-sponsor-alpha` |
+| `PRIVY_TEST_ADMIN_EMAIL`    | `qa-admin`         |
+
+Unset or blank values keep `{key}@example.com`. Set values are trimmed and lower-cased. Never commit the values. Other seed users always keep their example.com emails.
 
 ## Seed staging from Actions
 
