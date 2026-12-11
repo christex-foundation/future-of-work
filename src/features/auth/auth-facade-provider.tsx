@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import type { ComponentType, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
-  consumePendingLogin,
   decideAuthMount,
   hasReturningSession,
+  markPendingLogin,
   setPrivyClientFlags,
 } from './auth-facade';
 import type { AuthFacadeSession } from './use-auth';
@@ -19,8 +19,6 @@ type PrivyTreeComponent = ComponentType<{
 
 export function AuthFacadeProvider({ children }: { children: ReactNode }) {
   const [intent, setIntent] = useState(false);
-  const [pendingLogin, setPendingLogin] = useState(false);
-  const pendingLoginRef = useRef(false);
   const [loadComplete, setLoadComplete] = useState(false);
   const [returningUser, setReturningUser] = useState(false);
   const [privySession, setPrivySession] = useState<AuthFacadeSession | null>(
@@ -29,18 +27,8 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
   const [PrivyTree, setPrivyTree] = useState<PrivyTreeComponent | null>(null);
 
   const requestAuth = useCallback((): void => {
-    pendingLoginRef.current = true;
-    setPendingLogin(true);
+    markPendingLogin();
     setIntent(true);
-  }, []);
-
-  const clearPendingLogin = useCallback((): boolean => {
-    if (!consumePendingLogin(pendingLoginRef.current)) {
-      return false;
-    }
-    pendingLoginRef.current = false;
-    setPendingLogin(false);
-    return true;
   }, []);
 
   useEffect(() => {
@@ -73,16 +61,11 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
   }, [decision.mount, PrivyTree]);
 
   const value = useMemo(() => {
-    const login = {
-      pendingLogin,
-      requestAuth,
-      clearPendingLogin,
-    };
     if (privySession) {
       return {
         ...privySession,
         mounted: true,
-        ...login,
+        requestAuth,
       };
     }
     if (decision.mount || !loadComplete) {
@@ -91,21 +74,14 @@ export function AuthFacadeProvider({ children }: { children: ReactNode }) {
         ready: false,
         mounted: false,
         logout: SIGNED_OUT_AUTH.logout,
-        ...login,
+        requestAuth,
       };
     }
     return {
       ...SIGNED_OUT_AUTH,
-      ...login,
+      requestAuth,
     };
-  }, [
-    clearPendingLogin,
-    decision.mount,
-    loadComplete,
-    pendingLogin,
-    privySession,
-    requestAuth,
-  ]);
+  }, [decision.mount, loadComplete, privySession, requestAuth]);
 
   return (
     <AuthFacadeContext.Provider value={value}>

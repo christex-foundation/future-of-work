@@ -4,7 +4,8 @@ import { useSearchParams } from 'next/navigation';
 import posthog from '@/lib/analytics';
 import { useCallback, useEffect } from 'react';
 
-import { useAuth, useRestorePendingLogin } from '@/features/auth/use-auth';
+import { restorePendingLogin } from '@/features/auth/auth-facade';
+import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 
 import { tokenAssetsQuery } from '@/features/wallet/queries/fetch-assets';
@@ -70,7 +71,6 @@ export const Header = () => {
     onOpen: onLoginOpen,
     onClose: onLoginClose,
   } = useDisclosure();
-  useRestorePendingLogin(onLoginOpen);
 
   const {
     isOpen: isSearchOpen,
@@ -100,6 +100,12 @@ export const Header = () => {
     requestAuth();
     onLoginOpen();
   }, [onLoginOpen, requestAuth]);
+
+  useEffect(() => {
+    if (restorePendingLogin(mounted)) {
+      onLoginOpen();
+    }
+  }, [mounted, onLoginOpen]);
 
   function searchOpenWithEvent() {
     posthog.capture('initiate_search');

@@ -6,7 +6,8 @@ import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { createStableLogout, setPrivyClientFlags } from './auth-facade';
+import { setPrivyClientFlags } from './auth-facade';
+import { createStableLogout } from './stable-logout';
 import type { AuthFacadeSession } from './use-auth';
 
 type PrivyTreeProps = {

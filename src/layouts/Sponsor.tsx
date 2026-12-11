@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip } from '@/components/ui/tooltip';
-import { useAuth, useRestorePendingLogin } from '@/features/auth/use-auth';
+import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
@@ -78,11 +78,9 @@ export function SponsorLayout({
   isCollapsible?: boolean | undefined;
 }) {
   const { user, isLoading: isUserLoading } = useUser();
-  const { authenticated, ready, pendingLogin, mounted } = useAuth();
+  const { authenticated, ready } = useAuth();
   const router = useRouter();
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const { isOpen: isLoginOpen, onOpen: onLoginOpen } = useDisclosure();
-  useRestorePendingLogin(onLoginOpen);
   const {
     isOpen: isSponsorInfoModalOpen,
     onOpen: onSponsorInfoModalOpen,
@@ -142,7 +140,7 @@ export function SponsorLayout({
 
   const isLocalProfileVisible = Boolean(user?.currentSponsorId);
 
-  if (!authenticated && (ready || isLoginOpen || (pendingLogin && mounted))) {
+  if (ready && !authenticated) {
     return <Login isOpen={true} onClose={() => {}} />;
   }
 

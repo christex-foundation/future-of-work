@@ -91,29 +91,17 @@ export const resetPrivyClientFlags = (): void => {
   privyFlags = { ready: false, initializing: false };
 };
 
-export type LogoutFn = () => Promise<void>;
+let pendingLogin = false;
 
-/**
- * Privy returns a new `logout` every render. Effects that depend on that
- * identity loop. Hold the latest logout behind a stable callback.
- */
-export const createStableLogout = (getLogout: () => LogoutFn): LogoutFn => {
-  return () => getLogout()();
+export const markPendingLogin = (): void => {
+  pendingLogin = true;
 };
 
-export type RestorePendingLoginInput = {
-  readonly pendingLogin: boolean;
-  readonly mounted: boolean;
+/** After Privy mounts, the first caller consumes login intent. */
+export const restorePendingLogin = (mounted: boolean): boolean => {
+  if (!mounted || !pendingLogin) {
+    return false;
+  }
+  pendingLogin = false;
+  return true;
 };
-
-/**
- * Re-open login only after Privy has mounted and intent is still pending.
- */
-export const shouldRestorePendingLogin = (
-  input: RestorePendingLoginInput,
-): boolean => input.mounted && input.pendingLogin;
-
-/**
- * Consume-once: the first caller that sees a pending login takes it.
- */
-export const consumePendingLogin = (pending: boolean): boolean => pending;

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  consumePendingLogin,
-  createStableLogout,
-  shouldRestorePendingLogin,
-} from './auth-facade';
+import { markPendingLogin, restorePendingLogin } from './auth-facade';
+import { createStableLogout } from './stable-logout';
+
+afterEach(() => {
+  restorePendingLogin(true);
+});
 
 describe('Privy session bridge', () => {
   it('does not loop when usePrivy returns a new logout each render', async () => {
@@ -53,17 +54,9 @@ describe('Privy session bridge', () => {
 
 describe('login intent before Privy mounts', () => {
   it('opens the dialog after the Privy tree mounts', () => {
-    expect(
-      shouldRestorePendingLogin({ pendingLogin: true, mounted: false }),
-    ).toBe(false);
-    expect(
-      shouldRestorePendingLogin({ pendingLogin: false, mounted: true }),
-    ).toBe(false);
-    expect(
-      shouldRestorePendingLogin({ pendingLogin: true, mounted: true }),
-    ).toBe(true);
-
-    expect(consumePendingLogin(true)).toBe(true);
-    expect(consumePendingLogin(false)).toBe(false);
+    markPendingLogin();
+    expect(restorePendingLogin(false)).toBe(false);
+    expect(restorePendingLogin(true)).toBe(true);
+    expect(restorePendingLogin(true)).toBe(false);
   });
 });
