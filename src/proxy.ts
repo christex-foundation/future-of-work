@@ -7,13 +7,28 @@ import { applyApiCacheControl } from '@/lib/cache-control';
 import { REQUEST_ID_HEADER, requestIdFromHeader } from '@/lib/request-id';
 import {
   applyContentSecurityPolicy,
+  isMissingProductionCspHashes,
   parseCspManifest,
 } from '@/lib/security-headers';
 
 let cachedCspHashes: readonly string[] | undefined;
+let missingCspHashesLogged = false;
+
+function warnIfProductionCspHashesMissing(hashes: readonly string[]): void {
+  if (missingCspHashesLogged) {
+    return;
+  }
+  if (!isMissingProductionCspHashes(process.env.NODE_ENV ?? '', hashes)) {
+    return;
+  }
+  missingCspHashesLogged = true;
+  console.error(
+    'CSP script hashes missing from the proxy bundle. Inline bootstrap scripts will be blocked.',
+  );
+}
 
 function cspScriptHashes(): readonly string[] {
-  if (cachedCspHashes) {
+  if (cachedCspHashes !== undefined) {
     return cachedCspHashes;
   }
   const files = [
@@ -24,10 +39,12 @@ function cspScriptHashes(): readonly string[] {
     try {
       const raw = readFileSync(/*turbopackIgnore: true*/ file, 'utf8');
       cachedCspHashes = parseCspManifest(raw).hashes;
+      warnIfProductionCspHashesMissing(cachedCspHashes);
       return cachedCspHashes;
     } catch {}
   }
   cachedCspHashes = [];
+  warnIfProductionCspHashesMissing(cachedCspHashes);
   return cachedCspHashes;
 }
 

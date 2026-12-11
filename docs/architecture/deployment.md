@@ -66,7 +66,7 @@ flowchart LR
   hotfix["hotfix/*"] -->|"hotfix PR"| main
 ```
 
-`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers. `headers()` sends them on `/:path*` except `Content-Security-Policy`. After `next build`, `scripts/csp-hashes.mjs` writes `.next/csp-manifest.json`. `src/proxy.ts` sets the production CSP from that artefact. See [ADR-0023](../adr/0023-baseline-security-headers.md) and [ADR-0039](../adr/0039-csp-method.md).
+`vercel.json` sets `installCommand` to `pnpm install --frozen-lockfile`. `next.config.ts` sets `output: 'standalone'`. Vercel ignores `output`. Rewrites for `/docs-keep/*` and `/cdn/*` stay in the Next server. There is no custom server. `src/lib/security-headers.ts` owns the baseline response headers. `headers()` sends them on `/:path*` except `Content-Security-Policy`. After `next build`, `scripts/csp-hashes.mjs` writes `.next/csp-manifest.json` and records `csp-manifest.json` in the proxy nft file. `src/proxy.ts` sets the production CSP from that artefact. See [ADR-0023](../adr/0023-baseline-security-headers.md) and [ADR-0039](../adr/0039-csp-method.md).
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
