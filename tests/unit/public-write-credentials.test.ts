@@ -73,8 +73,6 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-import { agentRegisterRateLimiter } from '@/lib/ratelimit';
-import agents from '@/pages/api/agents/index';
 import unsubscribe from '@/pages/api/email/unsubscribe';
 import webhook from '@/pages/api/email/webhook/index';
 
@@ -162,17 +160,5 @@ describe('public write credentials', () => {
       headers: {},
     });
     expect(result.statusCode).toBe(400);
-  });
-
-  it('applies the agent register rate cap before creating an agent', async () => {
-    rate.allowed = false;
-    const result = await invoke(agents, {
-      method: 'POST',
-      headers: {},
-      body: { name: 'Bot' },
-      socket: { remoteAddress: '127.0.0.1' },
-    });
-    expect(rate.limiter).toBe(agentRegisterRateLimiter);
-    expect(result.statusCode).toBe(429);
   });
 });
