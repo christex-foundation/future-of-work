@@ -43,5 +43,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if ! git cat-file -e "$BASE_SHA:scripts/ci/pr-gates.mjs" || \
+             ! git cat-file -e "$BASE_SHA:.github/gates.yml"; then
+            echo "gates not yet on base" >&2
+            exit 1
+          fi
+          git show "$BASE_SHA:scripts/ci/pr-gates.mjs" > "$RUNNER_TEMP/pr-gates.mjs"
+          git show "$BASE_SHA:.github/gates.yml" > "$RUNNER_TEMP/gates.yml"
           git diff --name-only --no-renames -z "$BASE_SHA" "$HEAD_SHA" \
-            | node scripts/ci/pr-gates.mjs
+            | node "$RUNNER_TEMP/pr-gates.mjs" --config "$RUNNER_TEMP/gates.yml"

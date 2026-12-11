@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -128,6 +129,62 @@ const bindEnv = (
   cwd: string,
   env: Readonly<Record<string, string>>,
 ): CliResult => runCli(['--repo', cwd], env, cwd);
+
+const seedBaseGates = (cwd: string): void => {
+  writeRel(cwd, '.github/gates.yml', FIXTURE);
+  mkdirSync(path.join(cwd, 'scripts/ci'), { recursive: true });
+  copyFileSync(script, path.join(cwd, 'scripts/ci/pr-gates.mjs'));
+  git(cwd, ['add', '.']);
+  git(cwd, ['commit', '-m', 'base gates']);
+};
+
+const evalFromBase = (
+  cwd: string,
+  base: string,
+  head: string,
+  env: Readonly<Record<string, string>>,
+): CliResult => {
+  const scriptShow = spawnSync(
+    'git',
+    ['show', `${base}:scripts/ci/pr-gates.mjs`],
+    { cwd, encoding: 'utf8' },
+  );
+  const configShow = spawnSync('git', ['show', `${base}:.github/gates.yml`], {
+    cwd,
+    encoding: 'utf8',
+  });
+  if (scriptShow.status !== 0 || configShow.status !== 0) {
+    return { status: 1, stdout: '', stderr: 'gates not yet on base\n' };
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), 'gates-base-'));
+  const scriptPath = path.join(dir, 'pr-gates.mjs');
+  const configPath = path.join(dir, 'gates.yml');
+  writeFileSync(scriptPath, scriptShow.stdout);
+  writeFileSync(configPath, configShow.stdout);
+  const names = git(cwd, [
+    'diff',
+    '--name-only',
+    '--no-renames',
+    '-z',
+    base,
+    head,
+  ]);
+  const result = spawnSync(
+    process.execPath,
+    [scriptPath, '--config', configPath, '--repo', cwd],
+    {
+      encoding: 'utf8',
+      cwd,
+      input: names,
+      env: { ...process.env, ...env },
+    },
+  );
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+};
 
 describe('pr-gates', () => {
   it('[AC:I278-3] fails when a security path has no security-cleared', () => {
@@ -581,6 +638,104 @@ describe('commit-tied labels', () => {
     expect(result.stderr).toContain('ambiguous timeline');
     expect(result.stderr).toContain(REVALIDATE);
   });
+
+  it('[AC:I278-3] evaluates with base pr-gates.mjs when the PR rewrites the script', () => {
+    const cwd = initRepo();
+    seedBaseGates(cwd);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'scripts/ci/pr-gates.mjs', 'process.exit(0);\n');
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'rewrite evaluator']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const fromHead = spawnSync(
+      process.execPath,
+      [path.join(cwd, 'scripts/ci/pr-gates.mjs')],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+        },
+      },
+    );
+    const fromBase = evalFromBase(cwd, base, head, {
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(fromHead.status).toBe(0);
+    expect(fromBase.status).toBe(1);
+    expect(fromBase.stderr).toContain('missing label security-cleared');
+  });
+
+  it('[AC:I278-3] evaluates with base gates.yml when the PR drops a path rule', () => {
+    const cwd = initRepo();
+    seedBaseGates(cwd);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(
+      cwd,
+      '.github/gates.yml',
+      `gates:
+  - paths:
+      - never-matches/**
+    labels:
+      - security-cleared
+actors:
+  security-cleared:
+    - se-bot
+`,
+    );
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'drop auth gate']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const fromHead = spawnSync(
+      process.execPath,
+      [
+        path.join(cwd, 'scripts/ci/pr-gates.mjs'),
+        '--config',
+        path.join(cwd, '.github/gates.yml'),
+      ],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+          PR_LABELS: '',
+          PR_BODY: 'Part of #278',
+        },
+      },
+    );
+    const fromBase = evalFromBase(cwd, base, head, {
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(fromHead.status).toBe(0);
+    expect(fromBase.status).toBe(1);
+    expect(fromBase.stderr).toContain('missing label security-cleared');
+  });
+
+  it('[AC:I278-3] fails closed when the evaluator is not on base', () => {
+    const cwd = initRepo();
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'no gates on base']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const result = evalFromBase(cwd, base, head, {
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('gates not yet on base\n');
+  });
 });
 
 describe('workflow', () => {
@@ -604,6 +759,11 @@ describe('workflow', () => {
     expect(yml).toContain('main');
     expect(yml).toContain('--no-renames');
     expect(yml).toContain('pull-requests: read');
+    expect(yml).toContain('git show "$BASE_SHA:scripts/ci/pr-gates.mjs"');
+    expect(yml).toContain('git show "$BASE_SHA:.github/gates.yml"');
+    expect(yml).toContain('gates not yet on base');
+    expect(yml).toContain('node "$RUNNER_TEMP/pr-gates.mjs"');
+    expect(yml).not.toContain('| node scripts/ci/pr-gates.mjs');
     expect(yml).not.toContain('pull-requests: write');
     expect(yml).not.toContain('pull_request_target');
     expect(yml).not.toContain('ready_for_review');
