@@ -1,12 +1,12 @@
 import type React from 'react';
 
 interface LocalImageProps {
-  className?: string;
+  className?: string | undefined;
   src: string;
   alt: string;
-  style?: React.CSSProperties;
-  loading?: 'lazy' | 'eager';
-  decoding?: 'async' | 'sync';
+  style?: React.CSSProperties | undefined;
+  loading?: 'lazy' | 'eager' | undefined;
+  decoding?: 'async' | 'sync' | undefined;
   onError?: (event: React.SyntheticEvent<HTMLImageElement, Event>) => void;
 }
 

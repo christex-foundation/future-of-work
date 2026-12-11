@@ -33,11 +33,11 @@ interface ImageUploaderProps {
   source: ImageSource;
   onChange?: (result: UploadResult) => void;
   onReset?: () => void;
-  defaultValue?: string;
-  variant?: ImageUploaderVariant;
-  crop?: boolean | 'square';
-  className?: string;
-  disabled?: boolean;
+  defaultValue?: string | undefined;
+  variant?: ImageUploaderVariant | undefined;
+  crop?: boolean | 'square' | undefined;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -424,7 +424,7 @@ export function ImageUploader({
               file={selectedFile}
               onCrop={handleCropApply}
               maxImageSize={MAX_FILE_SIZE}
-              aspect={crop === 'square' ? 1 : undefined}
+              {...(crop === 'square' ? { aspect: 1 } : {})}
             >
               <ImageCropContent className="max-h-96" />
 

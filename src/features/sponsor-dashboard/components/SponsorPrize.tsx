@@ -1,11 +1,11 @@
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
 interface CompensationAmountType {
-  compensationType?: 'fixed' | 'range' | 'variable';
-  rewardAmount?: number;
-  minRewardAsk?: number;
-  maxRewardAsk?: number;
-  className?: string;
+  compensationType?: 'fixed' | 'range' | 'variable' | undefined;
+  rewardAmount?: number | undefined;
+  minRewardAsk?: number | undefined;
+  maxRewardAsk?: number | undefined;
+  className?: string | undefined;
 }
 
 export const SponsorPrize = ({

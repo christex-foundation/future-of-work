@@ -32,9 +32,9 @@ export function parseSkills(raw: unknown): Set<string> {
 
 export interface ScorableBounty {
   skills: unknown;
-  type?: string | null;
-  rewardAmount?: number | null;
-  usdValue?: number | null;
+  type?: string | null | undefined;
+  rewardAmount?: number | null | undefined;
+  usdValue?: number | null | undefined;
   submissionCount: number;
 }
 

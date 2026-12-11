@@ -15,7 +15,7 @@ import { Badge } from './Badge';
 
 interface Props {
   readonly winner: boolean;
-  readonly winnerPosition?: keyof Rewards;
+  readonly winnerPosition?: keyof Rewards | undefined;
   readonly talent: User;
   readonly id: string;
   readonly link: string;

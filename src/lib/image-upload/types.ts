@@ -16,8 +16,8 @@ export interface SignedUploadParams {
   cloudName: string;
   apiKey: string;
   folder: string;
-  publicId?: string;
-  eager?: string;
+  publicId?: string | undefined;
+  eager?: string | undefined;
 }
 
 export type ImageErrorCode =
@@ -36,7 +36,7 @@ export interface UploadConfig {
   maxWidth: number;
   maxHeight: number;
   quality: number;
-  eager?: string;
+  eager?: string | undefined;
 }
 
 export interface UploadProgress {

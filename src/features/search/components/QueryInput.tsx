@@ -7,11 +7,11 @@ import { cn } from '@/utils/cn';
 
 interface SearchButtonProps {
   onClick?: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  resultCount?: number;
-  resultsStale?: boolean;
-  isOutside?: boolean;
+  disabled?: boolean | undefined;
+  loading?: boolean | undefined;
+  resultCount?: number | undefined;
+  resultsStale?: boolean | undefined;
+  isOutside?: boolean | undefined;
 }
 
 function SearchButton({
@@ -58,8 +58,8 @@ function SearchButton({
 interface QueryInputProps {
   query: string;
   onQueryChange: (query: string) => void;
-  resultCount?: number;
-  loading?: boolean;
+  resultCount?: number | undefined;
+  loading?: boolean | undefined;
   onQueryEmptyChange?: (isEmpty: boolean) => void;
 }
 

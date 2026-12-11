@@ -16,6 +16,7 @@ import type { ListingFormData } from '@/features/listing-builder/types';
 import { getValidSlug } from '@/features/listing-builder/utils/getValidSlug';
 import { validateDraftPermissions } from '@/features/listing-builder/utils/isListingDraftable';
 import { draftTypeIsRejected } from '@/features/listings/utils/listing-type-filter';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 async function transformToPrismaData(
   formData: Partial<ListingFormData>,
@@ -58,7 +59,7 @@ async function transformToPrismaData(
     listing: existingListing || undefined,
   });
 
-  return {
+  return omitUndefined({
     title: processedTitle,
     slug: uniqueSlug,
     description,
@@ -83,7 +84,7 @@ async function transformToPrismaData(
     isFndnPaying,
     referredBy,
     pocId: existingListing?.pocId || userId,
-  };
+  });
 }
 
 async function saveListing(

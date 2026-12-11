@@ -39,7 +39,7 @@ interface MobileDrawerProps {
 interface NavItemProps {
   onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   label: React.ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 const NavItem = ({ onClick, label, className }: NavItemProps) => {

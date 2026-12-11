@@ -12,8 +12,8 @@ export function PrizeSplit({
   token,
   maxBonusSpots,
 }: {
-  rewards?: Rewards | null;
-  rewardAmount?: number;
+  rewards?: Rewards | null | undefined;
+  rewardAmount?: number | undefined;
   token: string;
   maxBonusSpots: number;
 }) {

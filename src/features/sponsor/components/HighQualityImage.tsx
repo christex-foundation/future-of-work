@@ -3,7 +3,7 @@ import { ExternalImage } from '@/components/ui/cloudinary-image';
 interface HighQualityImageProps {
   alt: string;
   src: string;
-  className?: string;
+  className?: string | undefined;
 }
 
 export const HighQualityImage: React.FC<HighQualityImageProps> = ({

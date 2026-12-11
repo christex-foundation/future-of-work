@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import type { Listing } from '../types';
 
 interface ListingsParams {
-  take?: number;
+  take?: number | undefined;
 }
 
 const fetchYourBookmarks = async (

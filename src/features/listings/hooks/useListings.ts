@@ -25,13 +25,13 @@ interface ListingsParams {
   context: ListingContext;
   tab: ListingTab;
   category: string;
-  status?: ListingStatus;
-  sortBy?: ListingSortOption;
-  order?: OrderDirection;
-  region?: string;
-  sponsor?: string;
-  skill?: string;
-  authenticated?: boolean;
+  status?: ListingStatus | undefined;
+  sortBy?: ListingSortOption | undefined;
+  order?: OrderDirection | undefined;
+  region?: string | undefined;
+  sponsor?: string | undefined;
+  skill?: string | undefined;
+  authenticated?: boolean | undefined;
 }
 
 const fetchListings = async ({

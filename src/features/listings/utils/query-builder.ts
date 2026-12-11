@@ -29,7 +29,7 @@ interface ListingQueryResult {
   readonly orderBy:
     | BountiesOrderByWithRelationInput
     | BountiesOrderByWithRelationInput[];
-  readonly take?: number;
+  readonly take?: number | undefined;
 }
 
 async function idsWhere(ids: string[]): Promise<BountiesWhereInput | null> {

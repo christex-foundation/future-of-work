@@ -29,10 +29,10 @@ const DEFAULT_HOOK_INITIAL_CATEGORY_VALUE: ListingCategory =
   ListingCategorySchema._def.defaultValue();
 
 interface UseListingStateProps {
-  readonly defaultCategory?: ListingCategory;
-  readonly defaultStatus?: ListingStatus;
-  readonly defaultSortBy?: ListingSortOption;
-  readonly defaultTab?: ListingTab;
+  readonly defaultCategory?: ListingCategory | undefined;
+  readonly defaultStatus?: ListingStatus | undefined;
+  readonly defaultSortBy?: ListingSortOption | undefined;
+  readonly defaultTab?: ListingTab | undefined;
 }
 
 type QueryParamUpdates = Partial<

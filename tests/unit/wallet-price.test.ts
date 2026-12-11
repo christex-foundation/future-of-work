@@ -51,7 +51,7 @@ function priceRequest(
   if (mintAddress !== undefined) {
     url.searchParams.set('mintAddress', mintAddress);
   }
-  return new NextRequest(url, { headers });
+  return new NextRequest(url, headers === undefined ? undefined : { headers });
 }
 
 describe('GET /api/wallet/price', () => {

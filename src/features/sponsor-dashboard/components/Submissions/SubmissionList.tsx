@@ -10,6 +10,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import type { SubmissionWithUser } from '@/interface/submission';
 import type { SubmissionLabels } from '@/prisma/enums';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { dayjs } from '@/utils/dayjs';
 import { getRankLabels } from '@/utils/rank';
 
@@ -26,10 +27,10 @@ import { colorMap } from '../../utils/statusColorMap';
 import { MultiSelectFilter } from './MultiSelectFilter';
 
 interface Props {
-  listing?: Listing;
+  listing?: Listing | undefined;
   submissions: SubmissionWithUser[];
   setSearchText: Dispatch<SetStateAction<string>>;
-  type?: string;
+  type?: string | undefined;
   selectedFilters: Set<SubmissionLabels | 'Winner' | 'Rejected'>;
   onFilterChange: (
     filters: Set<SubmissionLabels | 'Winner' | 'Rejected'>,
@@ -37,7 +38,7 @@ interface Props {
   toggleSubmission?: (id: string) => void;
   isToggled?: (id: string) => boolean;
   toggleAllSubmissions?: () => void;
-  isAllToggled?: boolean;
+  isAllToggled?: boolean | undefined;
   isMultiSelectDisabled: boolean;
 }
 
@@ -130,11 +131,11 @@ export const SubmissionList = ({
         {!isMultiSelectDisabled && (
           <Checkbox
             className="data-[state=checked]:border-[#CE4A2B] data-[state=checked]:bg-[#CE4A2B]"
-            checked={isAllToggled}
             disabled={isMultiSelectDisabled}
-            onCheckedChange={() =>
-              toggleAllSubmissions && toggleAllSubmissions()
-            }
+            onCheckedChange={() => {
+              toggleAllSubmissions?.();
+            }}
+            {...omitUndefined({ checked: isAllToggled })}
           />
         )}
 
@@ -188,15 +189,17 @@ export const SubmissionList = ({
                 {!isMultiSelectDisabled && (
                   <Checkbox
                     className="data-[state=checked]:border-[#CE4A2B] data-[state=checked]:bg-[#CE4A2B] mr-2 disabled:invisible"
-                    checked={isToggled && isToggled(submission.id)}
                     disabled={
                       submission?.status !== 'Pending' ||
                       !!submission?.winnerPosition ||
                       isMultiSelectDisabled
                     }
-                    onCheckedChange={() =>
-                      toggleSubmission && toggleSubmission(submission.id)
-                    }
+                    onCheckedChange={() => {
+                      toggleSubmission?.(submission.id);
+                    }}
+                    {...omitUndefined({
+                      checked: isToggled?.(submission.id),
+                    })}
                   />
                 )}
                 <EarnAvatar

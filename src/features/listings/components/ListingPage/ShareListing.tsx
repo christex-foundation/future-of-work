@@ -26,6 +26,7 @@ import { Telegram } from '@/svg/socials/telegram';
 import { Whatsapp } from '@/svg/socials/whatsapp';
 import { X } from '@/svg/socials/x';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 import { getURL } from '@/utils/validUrl';
 
 import type { Listing } from '../../types';
@@ -36,8 +37,8 @@ export function ShareListing({
   onOpenChange,
 }: {
   listing: Listing | undefined;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   function setShareOpen(o: boolean) {
     if (o) posthog.capture('open_share listing');
@@ -48,7 +49,7 @@ export function ShareListing({
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={setShareOpen}>
+      <Dialog {...omitUndefined({ open })} onOpenChange={setShareOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="font-medium">
@@ -65,7 +66,7 @@ export function ShareListing({
   }
 
   return (
-    <Drawer open={open} onOpenChange={setShareOpen}>
+    <Drawer {...omitUndefined({ open })} onOpenChange={setShareOpen}>
       <DrawerContent>
         <DrawerHeader className="mb-2 text-left">
           <DrawerTitle className="font-medium">

@@ -19,15 +19,15 @@ const Login = dynamic(() =>
 
 interface AuthWrapperProps {
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
   onClick?: () => void;
-  showCompleteProfileModal?: boolean;
-  completeProfileModalBodyText?: string;
-  redirectTo?: string;
-  hideLoginOverlay?: boolean;
+  showCompleteProfileModal?: boolean | undefined;
+  completeProfileModalBodyText?: string | undefined;
+  redirectTo?: string | undefined;
+  hideLoginOverlay?: boolean | undefined;
   onLoginOpenCallback?: () => void;
   onLoginCloseCallback?: () => void;
-  allowSponsor?: boolean;
+  allowSponsor?: boolean | undefined;
 }
 
 export function AuthWrapper({

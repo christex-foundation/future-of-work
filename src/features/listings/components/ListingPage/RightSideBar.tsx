@@ -105,11 +105,11 @@ export function RightSideBar({
   commentCount = 0,
 }: {
   listing: Listing;
-  skills?: ParentSkills[];
-  isTemplate?: boolean;
-  submissionNumber?: number;
-  isSubmissionNumberLoading?: boolean;
-  commentCount?: number;
+  skills?: ParentSkills[] | undefined;
+  isTemplate?: boolean | undefined;
+  submissionNumber?: number | undefined;
+  isSubmissionNumberLoading?: boolean | undefined;
+  commentCount?: number | undefined;
 }) {
   const {
     token,

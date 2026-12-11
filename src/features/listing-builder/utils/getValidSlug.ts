@@ -70,9 +70,9 @@ export async function getValidSlug({
   slug,
   listing,
 }: {
-  id?: string;
-  title?: string;
-  slug?: string;
+  id?: string | undefined;
+  title?: string | undefined;
+  slug?: string | undefined;
   listing?:
     | BountiesGetPayload<{
         include: {

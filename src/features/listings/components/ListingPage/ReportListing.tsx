@@ -13,18 +13,19 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { api } from '@/lib/api';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import type { Listing } from '../../types';
 
 interface ReportListingProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
   listing: Listing;
 }
 
 interface RadioOptionLabelProps {
   label: string;
-  description?: string;
+  description?: string | undefined;
 }
 
 function RadioOptionLabel({ label, description }: RadioOptionLabelProps) {
@@ -58,8 +59,8 @@ interface RadioOptionRowProps {
   value: string;
   ariaLabel: string;
   label: string;
-  description?: string;
-  children?: React.ReactNode;
+  description?: string | undefined;
+  children?: React.ReactNode | undefined;
 }
 
 function RadioOptionRow({
@@ -174,7 +175,7 @@ export function ReportListing({
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog {...omitUndefined({ open, onOpenChange })}>
         <DialogContent className="p-0">
           <MainContent
             submitted={submitted}
@@ -190,7 +191,7 @@ export function ReportListing({
   }
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer {...omitUndefined({ open, onOpenChange })}>
       <DrawerContent className="p-0">
         <MainContent
           submitted={submitted}

@@ -66,7 +66,7 @@ function DropdownMenuSubTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
-  inset?: boolean;
+  inset?: boolean | undefined;
 }) {
   return (
     <DropdownMenuPrimitive.SubTrigger
@@ -127,7 +127,7 @@ function DropdownMenuItem({
   inset,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
-  inset?: boolean;
+  inset?: boolean | undefined;
 }) {
   return (
     <DropdownMenuPrimitive.Item
@@ -156,8 +156,8 @@ function DropdownMenuCheckboxItem({
         'focus:bg-[#F2EAD9] focus:text-[#221A14] relative flex cursor-default items-center rounded-lg py-1.5 pr-2 pl-8 text-sm outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50',
         className,
       )}
-      checked={checked}
       {...props}
+      {...(checked === undefined ? {} : { checked })}
     >
       <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
@@ -198,7 +198,7 @@ function DropdownMenuLabel({
   inset,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Label> & {
-  inset?: boolean;
+  inset?: boolean | undefined;
 }) {
   return (
     <DropdownMenuPrimitive.Label

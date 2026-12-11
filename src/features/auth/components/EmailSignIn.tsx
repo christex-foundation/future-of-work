@@ -20,8 +20,8 @@ import { checkEmailValidity, validateEmailRegex } from '../utils/email';
 import { handleUserCreation } from '../utils/handleUserCreation';
 
 interface LoginProps {
-  redirectTo?: string;
-  onSuccess?: () => void;
+  redirectTo?: string | undefined;
+  onSuccess?: (() => void) | undefined;
 }
 
 export const EmailSignIn = (props: LoginProps) => {

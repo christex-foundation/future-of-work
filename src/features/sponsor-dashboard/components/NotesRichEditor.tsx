@@ -7,13 +7,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/cn';
 
 interface NotesRichEditorProps {
-  value?: string;
-  onChange?: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  disabled?: boolean;
-  maxLength?: number;
-  id?: string;
+  value?: string | undefined;
+  onChange?: ((value: string) => void) | undefined;
+  placeholder?: string | undefined;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
+  maxLength?: number | undefined;
+  id?: string | undefined;
 }
 
 const useNotesEditor = ({
@@ -23,11 +23,11 @@ const useNotesEditor = ({
   maxLength,
   id,
 }: {
-  value?: string;
-  onChange?: (value: string) => void;
-  placeholder?: string;
-  maxLength?: number;
-  id?: string;
+  value?: string | undefined;
+  onChange?: ((value: string) => void) | undefined;
+  placeholder?: string | undefined;
+  maxLength?: number | undefined;
+  id?: string | undefined;
 }) => {
   const editor = useEditor({
     immediatelyRender: false,

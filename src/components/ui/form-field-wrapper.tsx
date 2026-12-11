@@ -22,17 +22,17 @@ const RichEditor = dynamic(
 interface FormFieldWrapperProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
-  label?: React.ReactNode;
-  description?: React.ReactNode;
-  isRequired?: boolean;
-  children?: React.ReactNode;
-  isRichEditor?: boolean;
-  isTokenInput?: boolean;
-  token?: string;
-  richEditorPlaceholder?: string;
-  className?: string;
-  onChange?: (e: any) => void;
-  isPro?: boolean;
+  label?: React.ReactNode | undefined;
+  description?: React.ReactNode | undefined;
+  isRequired?: boolean | undefined;
+  children?: React.ReactNode | undefined;
+  isRichEditor?: boolean | undefined;
+  isTokenInput?: boolean | undefined;
+  token?: string | undefined;
+  richEditorPlaceholder?: string | undefined;
+  className?: string | undefined;
+  onChange?: ((e: any) => void) | undefined;
+  isPro?: boolean | undefined;
 }
 
 export function FormFieldWrapper<T extends FieldValues>({

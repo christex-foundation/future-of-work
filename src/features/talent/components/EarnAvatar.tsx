@@ -3,14 +3,15 @@ import type React from 'react';
 import { useState } from 'react';
 
 import { cn } from '@/utils/cn';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 interface EarnAvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   id: string | undefined;
-  avatar?: string;
-  className?: string;
-  imgLoading?: 'lazy' | 'eager';
-  imgDecoding?: 'async' | 'sync';
-  imgFetchPriority?: 'high' | 'low' | 'auto';
+  avatar?: string | undefined;
+  className?: string | undefined;
+  imgLoading?: 'lazy' | 'eager' | undefined;
+  imgDecoding?: 'async' | 'sync' | undefined;
+  imgFetchPriority?: 'high' | 'low' | 'auto' | undefined;
 }
 
 export const EarnAvatar = ({
@@ -55,8 +56,8 @@ export const EarnAvatar = ({
           <Avatar
             className="h-full! w-full!"
             size="100%"
-            name={id}
             variant="marble"
+            {...omitUndefined({ name: id })}
             colors={[
               '#da4c65',
               '#5e25c2',

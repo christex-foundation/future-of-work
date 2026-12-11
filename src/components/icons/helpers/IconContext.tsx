@@ -1,11 +1,11 @@
 import * as React from 'react';
 
 export interface IconContext {
-  color?: string;
-  size?: string;
-  className?: string;
-  style?: React.CSSProperties;
-  attr?: React.SVGAttributes<SVGElement>;
+  color?: string | undefined;
+  size?: string | undefined;
+  className?: string | undefined;
+  style?: React.CSSProperties | undefined;
+  attr?: React.SVGAttributes<SVGElement> | undefined;
 }
 
 export const DefaultContext: IconContext = {
