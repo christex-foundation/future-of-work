@@ -22,6 +22,7 @@ const Login = dynamic(
 );
 
 import { AUTO_GENERATE_STORAGE_KEY } from '../constants';
+import { listingCopyForDuplicate } from '../utils/form';
 import { ListingBuilderProvider } from './ListingBuilderProvider';
 import { ListingBuilderSkeleton } from './ListingBuilderSkeleton';
 
@@ -150,17 +151,8 @@ export function ListingBuilder({ route, slug }: ListingBuilderLayout) {
   return (
     <ListingBuilderProvider
       listing={
-        route === 'duplicate'
-          ? {
-              ...listing,
-              title: listing?.title + ' (copy)',
-              slug: '',
-              isPublished: false,
-              publishedAt: undefined,
-              id: undefined,
-              deadline: undefined,
-              status: 'OPEN',
-            }
+        route === 'duplicate' && listing
+          ? listingCopyForDuplicate(listing)
           : listing
       }
       isEditing={!!listing?.publishedAt}
