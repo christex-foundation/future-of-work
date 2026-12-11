@@ -43,6 +43,6 @@ A pull request that adds a direct dependency has the `deps-approved` label. The 
 
 Accepted by: CTO, 11 Dec 2026
 
-SE duplicate-name test result: pending
+SE duplicate-name test: not run live. The job is read-only, so this change cannot create a colliding check. GitHub documents two required checks with the same name as unspecified ([About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). A first success may satisfy auto-merge before a later failure. Pinning `integration_id` cannot tell two GitHub Actions workflows apart. Open action: a human runs a live test on a throwaway branch.
 
 **Revisit when:** the org moves to GitHub Team or Enterprise, or contributors outside the org land.
