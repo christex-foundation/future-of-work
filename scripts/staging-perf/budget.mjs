@@ -45,8 +45,8 @@ export const TABLE = {
     },
   },
   scores: {
-    slow4g: { lcp: 2500, cls: 0.1, tbt: 300, serverResponse: 800 },
-    j26: { lcp: 5000, interactive: 8000 },
+    slow4g: { lcp: 1, cls: 0.1, tbt: 300, serverResponse: 800 },
+    j26: { lcp: 1, interactive: 8000 },
   },
   origins: { max: 2 },
 };
@@ -303,7 +303,9 @@ export function lhciAssertions(profile, impossible) {
 }
 
 export function shouldMeasure(eventName, state, environment, ref) {
-  if (eventName === 'workflow_dispatch') return true;
+  if (eventName === 'workflow_dispatch' || eventName === 'pull_request') {
+    return true;
+  }
   return (
     eventName === 'deployment_status' &&
     state === 'success' &&
