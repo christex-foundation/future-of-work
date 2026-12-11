@@ -96,6 +96,38 @@ describe('scrubSentryEvent personal data', () => {
     }
   });
 
+  it('drops provider webhook signature and id headers from the Sentry event', () => {
+    const signature = 'v1,deadbeefdeadbeefdeadbeefdeadbeef';
+    const webhookSignature = 'v1,cafecafecafecafecafecafecafecafe';
+    const svixId = 'msg_unit_svix_id';
+    const webhookId = 'msg_unit_webhook_id';
+    const scrubbed = scrubSentryEvent({
+      request: {
+        headers: {
+          'svix-signature': signature,
+          'webhook-signature': webhookSignature,
+          'svix-id': svixId,
+          'webhook-id': webhookId,
+          'Svix-Signature': signature,
+          'Webhook-Signature': webhookSignature,
+          'Svix-Id': svixId,
+          'Webhook-Id': webhookId,
+          accept: 'application/json',
+        },
+      },
+    });
+    const raw = JSON.stringify(scrubbed);
+    expect(raw).not.toContain(signature);
+    expect(raw).not.toContain(webhookSignature);
+    expect(raw).not.toContain(svixId);
+    expect(raw).not.toContain(webhookId);
+    expect(raw.toLowerCase()).not.toContain('svix-signature');
+    expect(raw.toLowerCase()).not.toContain('webhook-signature');
+    expect(raw.toLowerCase()).not.toContain('svix-id');
+    expect(raw.toLowerCase()).not.toContain('webhook-id');
+    expect(scrubbed.request?.headers?.accept).toBe('application/json');
+  });
+
   it('[AC:PLT-25] keeps non-personal headers and user id', () => {
     const scrubbed = scrubSentryEvent({
       request: {
