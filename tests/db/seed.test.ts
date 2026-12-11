@@ -14,6 +14,7 @@ import {
   assertSeedAllowed,
   runSeed,
 } from '../../prisma/seed';
+import { QA_PUBLISHED_LISTING_SLUG } from '../../scripts/qa-published-listing.mjs';
 
 describe('synthetic QA seed', () => {
   it('[AC:A9] refuses to run unless SEED_ALLOW is staging', async () => {
@@ -104,7 +105,7 @@ describe('synthetic QA seed', () => {
     expect(skillsArraySchema.safeParse(talent.skills).success).toBe(true);
 
     const listing = await prisma.bounties.findFirstOrThrow({
-      where: { slug: 'qa-open-bounty' },
+      where: { slug: QA_PUBLISHED_LISTING_SLUG },
     });
     expect(skillsArraySchema.safeParse(listing.skills).success).toBe(true);
     const frontendIds = await listingIdsWithParentSkills(['Frontend']);

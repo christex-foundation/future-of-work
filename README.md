@@ -63,7 +63,7 @@ pnpm test:db
 
 ## How to deploy
 
-The app deploys on Vercel. The database is Postgres 17. See [Deployment](docs/architecture/deployment.md).
+The app deploys on Vercel. The database is Postgres 17. See [Deployment](docs/architecture/deployment.md). Do not tag a release candidate until the latest [staging-perf](docs/runbooks/release-candidate.md) run on develop is success.
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are read at build time. Build once per environment. Do not promote a build across environments. GitHub Actions in `.github/workflows/ci.yml` is the required check. The aggregate job is `ci`. It needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, and `bundle`.
 

@@ -42,6 +42,12 @@ export function assertScanDatabaseUrl(
   url: string,
   prefix: string | undefined,
 ): { readonly ok: true } | { readonly ok: false; readonly reason: string };
+export function parseNamedOrigin(
+  raw: string | undefined,
+  name: string,
+):
+  | { readonly ok: true; readonly origin: string }
+  | { readonly ok: false; readonly reason: string };
 export function parseStagingOrigin(
   raw: string | undefined,
 ):
