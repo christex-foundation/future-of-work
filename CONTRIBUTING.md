@@ -79,6 +79,7 @@
 - A pull request into `main` must come from `release/<name>` or `hotfix/<name>`. Do not open a release PR from `develop`.
 - A pull request that adds a package to `dependencies` or `devDependencies` needs the `deps-approved` label.
 - Gated paths in `.github/gates.yml` need their label: `security-cleared`, `qa-approved`, `cto-approved` (workflows and licence files), or `deps-approved` (new allowlisted direct deps in `package.json` / `pnpm-lock.yaml`). Only a GitHub account on that label's allowlist in `.github/gates.yml` counts, and the label is tied to the gated patch at the head when it was added. After a gated change, an allowed account removes the label and adds it again at the current head. Adding the label re-runs `gates`. A pull request from `release/*` into `main` needs only `cto-approved`. `hotfix/*` into `main` uses the normal path gates.
+- `.github/workflows/gates.yml`, `scripts/ci/pr-gates.mjs` and `.github/gates.yml` run from `main` (`pull_request_target` reads the default branch). A change to any of them takes effect only after the same files reach `main` through a `hotfix/*` PR, byte-identical to `develop` at a named SHA.
 - After you open a non-draft pull request into `develop`, run `gh pr merge --auto --squash`. There is no merging bot.
 - Check "Allow edits from maintainers" so reviewers can push fixes. See [Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
 
