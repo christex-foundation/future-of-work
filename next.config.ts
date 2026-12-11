@@ -78,16 +78,17 @@ const buildAppEnv = readBuildAppEnv();
 resolveAgentEmailDomain(buildAppEnv, process.env.AGENT_EMAIL_DOMAIN);
 const buildSiteUrl = resolveBuildSiteUrl(buildAppEnv);
 process.env.NEXT_PUBLIC_SITE_URL = buildSiteUrl;
+const gitCommitSha =
+  process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
+  process.env.GIT_SHA?.trim() ||
+  '';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_SITE_URL: buildSiteUrl,
-    GIT_SHA: (
-      process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
-      process.env.GIT_SHA?.trim() ||
-      ''
-    ).slice(0, 12),
+    GIT_SHA: gitCommitSha.slice(0, 12),
+    GIT_COMMIT_SHA: gitCommitSha,
   },
   turbopack: {
     resolveAlias: {
