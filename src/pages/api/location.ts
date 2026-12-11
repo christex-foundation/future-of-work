@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { setPersonalCacheControl } from '@/lib/cache-control';
 import logger from '@/lib/server/log';
 
 type LocationResponse = Record<string, unknown> & {
@@ -25,12 +26,12 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<LocationResponse | { error: string }>,
 ) {
+  setPersonalCacheControl(res);
+
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
-
-  res.setHeader('Cache-Control', 'private, max-age=300');
 
   const vercelCountry = getVercelCountry(req);
   if (vercelCountry) {

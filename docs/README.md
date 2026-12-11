@@ -80,9 +80,10 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0042](adr/0042-assessment-storage-and-scoring.md) | Server-authoritative assessments, timed attempts and stage completion | Proposed |
 | [0043](adr/0043-certificate-issue-and-verification.md) | Programme certificate with a random serial and a public verify page | Proposed |
 | [0044](adr/0044-typescript-strict-ratchet.md) | TypeScript strict flags and a falling suppression ratchet | Accepted |
-| [0045](adr/0045-staging-mail-capture.md) | Staging mail capture in resend_logs | Accepted |
+| [0045](adr/0045-api-cache-private-no-store.md) | API responses default to private, no-store | Accepted |
+| [0046](adr/0046-staging-mail-capture.md) | Staging mail capture in resend_logs | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 are not in this tree yet. 0038 is in this tree. 0040 through 0045 are in this tree.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 are not in this tree yet. 0038 is in this tree. 0040 through 0046 are in this tree.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 

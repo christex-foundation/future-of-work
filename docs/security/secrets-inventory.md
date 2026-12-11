@@ -27,7 +27,7 @@ This file does not add a rotation policy. A rotation note appears only where ano
 
 Staging, preview, and local must not set `RESEND_API_KEY`. The env matrix forbids that name in those slots. `sendEmail` in `src/features/emails/utils/resend.ts` sends through Resend only when `APP_ENV` is `production`. Any other value, including unset, captures the send and logs the template name. The function does not call the provider.
 
-That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [deployment](../architecture/deployment.md), `CONTRIBUTING.md`, and `.env.example`. ADR-0045 is the staging mail-capture record. That ADR file is not in this tree. This inventory does not add a capture policy.
+That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [deployment](../architecture/deployment.md), `CONTRIBUTING.md`, and `.env.example`. ADR-0046 is the staging mail-capture record. This inventory does not add a capture policy.
 
 ## App secrets
 

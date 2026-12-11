@@ -16,6 +16,10 @@ vi.mock('@/utils/safeRemoteFetch', () => ({
     fetchMock(input, options),
 }));
 
+import {
+  API_DEFAULT_CACHE_CONTROL,
+  PUBLIC_API_CACHE_CONTROL,
+} from '@/lib/cache-control';
 import handler from '@/pages/api/token-icon';
 
 function pagesResponse(): NextApiResponse & {
@@ -79,6 +83,8 @@ describe('GET /api/token-icon', () => {
     expect(response.statusCode).toBe(415);
     expect(response.body).toBeUndefined();
     expect(response.headers['Content-Type']).toBeUndefined();
+    expect(response.headers['Cache-Control']).toBe(API_DEFAULT_CACHE_CONTROL);
+    expect(response.headers['Cache-Control']).not.toMatch(/\bpublic\b/);
   });
 
   it('returns a png with the media type and without header parameters', async () => {
@@ -102,6 +108,24 @@ describe('GET /api/token-icon', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['Content-Type']).toBe('image/png');
     expect(response.headers['X-Content-Type-Options']).toBe('nosniff');
+    expect(response.headers['Cache-Control']).toBe(PUBLIC_API_CACHE_CONTROL);
     expect(Buffer.isBuffer(response.body)).toBe(true);
+  });
+
+  it('[AC:P12] a non-200 token-icon response is private, no-store', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 502 }));
+    const response = pagesResponse();
+
+    await handler(
+      {
+        method: 'GET',
+        query: { url: 'https://cdn.example/missing.png' },
+      } as unknown as NextApiRequest,
+      response,
+    );
+
+    expect(response.statusCode).toBe(404);
+    expect(response.headers['Cache-Control']).toBe(API_DEFAULT_CACHE_CONTROL);
+    expect(response.headers['Cache-Control']).not.toMatch(/\bpublic\b/);
   });
 });

@@ -50,7 +50,7 @@ Agents enable squash auto-merge with `gh pr merge --auto --squash` right after t
 
 `APP_ENV` and `NEXT_PUBLIC_SITE_URL` are required and are read at build time. Each environment gets its own `next build`. See [ADR-0021](../adr/0021-app-env-helper.md).
 
-`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log the template name and do not call the provider. When `MAIL_CAPTURE` is exactly `true` and `MAIL_CAPTURE_SECRET` is set, that capture path also writes the rendered body to `resend_logs` (`status = captured`). `GET /api/email/captured` returns those rows for one recipient. It requires header `x-mail-capture-secret`. Both variables are forbidden in production. The process throws at startup if production has either set, or if `MAIL_CAPTURE=true` without the secret. See [ADR-0045](../adr/0045-staging-mail-capture.md). `NEXT_PUBLIC_RPC_URL` is required in every slot. The Privy tree the auth facade mounts, and the payout wallet helpers, still read it.
+`RESEND_API_KEY` is required in production and forbidden in development, staging, and preview. `sendEmail` sends live mail only when `APP_ENV` is `production`. Other values, including unset, log the template name and do not call the provider. When `MAIL_CAPTURE` is exactly `true` and `MAIL_CAPTURE_SECRET` is set, that capture path also writes the rendered body to `resend_logs` (`status = captured`). `GET /api/email/captured` returns those rows for one recipient. It requires header `x-mail-capture-secret`. Both variables are forbidden in production. The process throws at startup if production has either set, or if `MAIL_CAPTURE=true` without the secret. See [ADR-0046](../adr/0046-staging-mail-capture.md). `NEXT_PUBLIC_RPC_URL` is required in every slot. The Privy tree the auth facade mounts, and the payout wallet helpers, still read it.
 
 `AGENT_EMAIL_DOMAIN` is the host for agent registration emails (`agent+{userId}@{domain}`). `resolveAgentEmailDomain()` rejects a value that contains `@` or a URI scheme. It is required in `staging`, `preview`, and `production`. `development` and `test` use `agents.example.invalid` when it is unset. There is no Superteam hostname fallback. `next.config.ts` calls it at process load, the same way it reads `APP_ENV`. `src/lib/env.ts` calls it again when that module loads in Node.
 
@@ -93,6 +93,8 @@ Pass runtime config with `-e` or an env file. Do not bake secrets into the image
 On a host, publish `127.0.0.1:3000` and put a reverse proxy in front. On a Docker network, publish the proxy port and do not publish the app port. Set `TRUSTED_PROXY_IPS` to the proxy address the app socket reports. Run the app container read-only, with tmpfs on `/tmp` and `/app/.next/cache`.
 
 `GET /healthz` needs no auth. It returns 200 `{"status":"ok","version":"<git sha>"}` when `SELECT 1` finishes within 1 second. It returns 503 when the check fails. `Cache-Control` is `no-store`. Set `GIT_SHA` to the commit at build or at run.
+
+API responses default to `Cache-Control: private, no-store` ([ADR-0045](../adr/0045-api-cache-private-no-store.md)). `vercel.json` sets that on `/api/:path*`. `src/proxy.ts` sets the same header from `applyApiCacheControl`. Only prefixes on `PUBLIC_API_CACHE_PREFIXES` in `src/lib/cache-control.ts` may send `public` or `s-maxage`. Public HTML, hashed static files, and `/healthz` keep the classes in [ADR-0024](../adr/0024-cloud-first-hosting-portable-docker.md).
 
 ## Logs
 

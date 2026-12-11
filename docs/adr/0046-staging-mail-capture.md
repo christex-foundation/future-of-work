@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# ADR-0045: Staging mail capture in resend_logs
+# ADR-0046: Staging mail capture in resend_logs
 
 - Status: Accepted
 - Date: 2026-12-08

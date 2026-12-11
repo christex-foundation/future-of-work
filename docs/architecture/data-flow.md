@@ -37,7 +37,7 @@ Uncaught browser errors and unhandled rejections go to public `POST /api/client-
 
 `sendEmail` in `src/features/emails/utils/resend.ts` is the only outbound mail seam. Live send runs only when `APP_ENV` is `production`. Other values log the template name and return captured.
 
-When `MAIL_CAPTURE=true` and `MAIL_CAPTURE_SECRET` is set, the captured body is written to `resend_logs`. Playwright reads it with `GET /api/email/captured?to=`, header `x-mail-capture-secret`. Production cannot enable this. [ADR-0045](../adr/0045-staging-mail-capture.md).
+When `MAIL_CAPTURE=true` and `MAIL_CAPTURE_SECRET` is set, the captured body is written to `resend_logs`. Playwright reads it with `GET /api/email/captured?to=`, header `x-mail-capture-secret`. Production cannot enable this. [ADR-0046](../adr/0046-staging-mail-capture.md).
 
 ```mermaid
 sequenceDiagram
@@ -158,7 +158,7 @@ Application status on the approved model is `SUBMITTED`, `IN_REVIEW`, `INTERVIEW
 
 ## Planned API
 
-All under `src/pages/api/`.
+All under `src/pages/api/`. API responses send `Cache-Control: private, no-store` unless the path is on `PUBLIC_API_CACHE_PREFIXES` ([ADR-0045](../adr/0045-api-cache-private-no-store.md)).
 
 | Prefix | Who | Role |
 | --- | --- | --- |
