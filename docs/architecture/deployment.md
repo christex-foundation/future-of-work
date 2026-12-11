@@ -6,7 +6,7 @@
 
 The app runs on Vercel in `fra1`. The database is Postgres 17 on a managed Postgres service (Neon), EU region ([ADR-0031](../adr/0031-neon-postgres-with-prisma-adapter-pg.md)). The app uses pooled `DATABASE_URL`. Migrate uses `DATABASE_URL_UNPOOLED`. The pool sets TLS itself ([ADR-0025](../adr/0025-postgres-tls-verify.md)).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate fails or is skipped when it should have run.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and `develop`. Superseded runs cancel. The aggregate job `ci` is the only job named `ci`. It uses `if: always()`, needs `changes`, `hygiene`, `check`, `audit`, `image`, `gitleaks`, `semgrep`, `ruleset`, `policy`, `csp`, and `bundle`, and it fails if a needed gate failed, was cancelled, or is skipped when it should have run.
 
 Auto-merge is already on (`allow_auto_merge`). The CTO adds the required check named exactly `gates / evaluate` on `protect-main-develop` and on `release/*`. Do not add it to the `ci` aggregate. This change does not edit the ruleset.
 
