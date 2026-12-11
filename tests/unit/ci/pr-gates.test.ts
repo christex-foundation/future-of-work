@@ -416,6 +416,55 @@ describe('commit-tied labels', () => {
     expect(result.stderr).toContain(REVALIDATE);
   });
 
+  it('[AC:I278-3] does not count the label after conflict resolution edits a gated file', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'pr']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v2\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'pr gated']);
+    const before = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'develop']);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'v3\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'develop gated']);
+    const base = git(cwd, ['rev-parse', 'HEAD']);
+    git(cwd, ['checkout', 'pr']);
+    const merge = spawnSync('git', ['merge', 'develop', '-m', 'merge'], {
+      cwd,
+      encoding: 'utf8',
+    });
+    expect(merge.status).not.toBe(0);
+    writeRel(cwd, 'src/sldtp/auth/a.ts', 'resolved\n');
+    git(cwd, ['add', 'src/sldtp/auth/a.ts']);
+    git(cwd, ['commit', '-m', 'resolve']);
+    const after = git(cwd, ['rev-parse', 'HEAD']);
+    const result = bindEnv(cwd, {
+      CHANGED_FILES: 'src/sldtp/auth/a.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_SHA: base,
+      HEAD_SHA: after,
+      PR_TIMELINE: timeline([
+        ...labeledAt(
+          'security-cleared',
+          'se-bot',
+          before,
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T00:00:01Z',
+        ),
+        {
+          event: 'committed',
+          sha: after,
+          author: { date: '2026-01-01T00:00:02Z' },
+        },
+      ]),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`given at ${before}`);
+    expect(result.stderr).toContain('gated patch changed');
+    expect(result.stderr).toContain(REVALIDATE);
+  });
+
   it('[AC:I278-3] does not count the label after a force-push that changes the gated patch', () => {
     const cwd = initRepo();
     git(cwd, ['checkout', '-b', 'pr']);
