@@ -12,6 +12,10 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     // Next compiles every file under src/pages as a route.
     exclude: [...configDefaults.exclude, 'src/pages/**'],
+    reporters: ['default', 'junit'],
+    outputFile: {
+      junit: 'test-results/unit-junit.xml',
+    },
     retry: 0,
     setupFiles: ['tests/unit/setup.ts'],
     env: {

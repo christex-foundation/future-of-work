@@ -167,6 +167,13 @@ jobs:
             --exit-code
       - name: Unit tests
         run: node scripts/ci/run-with-budget.mjs --seconds 90 -- pnpm test
+      - name: Upload unit reporters
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-unit-report
+          path: test-results/unit-junit.xml
+          if-no-files-found: warn
       - name: Postgres tests
         run: pnpm test:db
 

@@ -6,6 +6,7 @@
   "entry": [
     // Launched from GitHub Actions, package.json, or an operator. Not imported.
     "scripts/**/*.mjs",
+    "scripts/**/*.ts",
     // Skill CLI scripts launched from SKILL.md. Not imported.
     ".cursor/skills/*/scripts/*.mjs",
     // Semgrep loads these as rule tests. CI runs `semgrep --test semgrep-rules`.

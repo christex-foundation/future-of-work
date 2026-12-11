@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+import type {
+  IdStatus,
+  IssueSnapshot,
+  IssueStore,
+  TestCaseResult,
+} from '../../scripts/tick';
+import {
+  applyPlans,
+  mergeResults,
+  parseCheckboxes,
+  parseJunit,
+  planIssues,
+  reopenComment,
+  shouldRunTick,
+} from '../../scripts/tick';
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
+const script = path.join(repoRoot, 'scripts/tick.ts');
+const workflow = path.join(repoRoot, '.github/workflows/tick.yml');
+
+const junit = (cases: readonly TestCaseResult[]): string => {
+  const rows = cases.map((test) => {
+    const inner = test.passed ? '' : '<failure message="x"/>';
+    return `<testcase name="${test.title}">${inner}</testcase>`;
+  });
+  return `<testsuite>${rows.join('')}</testsuite>`;
+};
+
+const issue = (
+  number: number,
+  body: string,
+  extra: Partial<IssueSnapshot> = {},
+): IssueSnapshot => ({
+  number,
+  state: 'open',
+  labels: ['fow-board'],
+  body,
+  isPullRequest: false,
+  ...extra,
+});
+
+const statusesFrom = (
+  ci: readonly TestCaseResult[],
+  acceptance: readonly TestCaseResult[] = [],
+): ReadonlyMap<string, IdStatus> =>
+  mergeResults([parseJunit(junit(ci)), parseJunit(junit(acceptance))]);
+
+describe('[AC:I276-1] staging develop trigger', () => {
+  const base = {
+    eventName: 'deployment_status',
+    sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    developHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    deploymentState: 'success',
+    deploymentRef: 'develop',
+    environment: 'Preview',
+  };
+
+  it('runs a successful develop staging deployment whose sha is the head', () => {
+    const result = shouldRunTick(base);
+    expect(result).toEqual({ run: true, reason: 'develop-head' });
+  });
+
+  it('refuses a failed or non-develop deployment', () => {
+    expect(shouldRunTick({ ...base, deploymentState: 'failure' }).run).toBe(
+      false,
+    );
+    expect(shouldRunTick({ ...base, deploymentRef: 'main' }).run).toBe(false);
+    expect(
+      shouldRunTick({ ...base, environment: 'future-of-work-dthp Preview' })
+        .run,
+    ).toBe(false);
+    expect(shouldRunTick({ ...base, environment: 'mitchel Preview' }).run).toBe(
+      false,
+    );
+  });
+
+  it('allows workflow_dispatch and prints the sha from --gate', () => {
+    expect(
+      shouldRunTick({
+        ...base,
+        eventName: 'workflow_dispatch',
+        deploymentState: undefined,
+        deploymentRef: undefined,
+        environment: undefined,
+      }).run,
+    ).toBe(true);
+
+    const result = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', script, '--gate'],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          EVENT_NAME: 'deployment_status',
+          TICK_SHA: base.sha,
+          DEVELOP_HEAD: base.sha,
+          DEPLOYMENT_STATE: 'success',
+          DEPLOYMENT_REF: 'develop',
+          DEPLOYMENT_ENV: 'Preview',
+        },
+      },
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`tick sha=${base.sha} develop-head`);
+  });
+});
+
+describe('[AC:I276-2] merge ci and acceptance JUnit', () => {
+  it('ticks only when every test for an ID passed in both runs where present', () => {
+    const statuses = statusesFrom(
+      [{ title: '[AC:G5] unit', passed: true }],
+      [
+        { title: '[AC:G5] journey', passed: true },
+        { title: '[AC:P1] only acceptance', passed: true },
+      ],
+    );
+    expect(statuses.get('G5')).toBe('pass');
+    expect(statuses.get('P1')).toBe('pass');
+
+    const mixed = statusesFrom(
+      [{ title: '[AC:G5] unit', passed: true }],
+      [{ title: '[AC:G5] journey', passed: false }],
+    );
+    expect(mixed.get('G5')).toBe('fail');
+    expect(mixed.has('MISSING')).toBe(false);
+
+    const body = ['- [ ] G5 text', '- [ ] P1 text', '- [ ] Z9 never'].join(
+      '\n',
+    );
+    const [plan] = planIssues([issue(1, body)], statuses);
+    expect(plan?.nextBody).toContain('- [x] G5');
+    expect(plan?.nextBody).toContain('- [x] P1');
+    expect(plan?.nextBody).toContain('- [ ] Z9');
+  });
+});
+
+describe('[AC:I276-3] untick failures and leave manual lines', () => {
+  it('unticks a failed ID and does not change a manual line', () => {
+    const body = [
+      '- [x] G5 automated',
+      '- [ ] I145-1 (manual: TL) evidence pack',
+      '- [x] I145-5 (manual: CTO) secrets',
+    ].join('\n');
+    const statuses = statusesFrom([
+      { title: '[AC:G5] journey', passed: false },
+    ]);
+    const [plan] = planIssues([issue(1, body)], statuses);
+    expect(plan?.nextBody).toContain('- [ ] G5');
+    expect(plan?.nextBody).toContain('- [ ] I145-1 (manual: TL) evidence pack');
+    expect(plan?.nextBody).toContain('- [x] I145-5 (manual: CTO) secrets');
+  });
+});
+
+describe('[AC:I276-4] rollup from listed children only', () => {
+  it('ticks a rollup only when every listed child is ticked', () => {
+    const body = [
+      '- [ ] P1 leaf',
+      '- [ ] P2 leaf',
+      '- [ ] I145-8 (rollup: P1, P2) budget',
+    ].join('\n');
+    const complete = statusesFrom([
+      { title: '[AC:P1] a', passed: true },
+      { title: '[AC:P2] b', passed: true },
+    ]);
+    expect(planIssues([issue(1, body)], complete)[0]?.nextBody).toContain(
+      '- [x] I145-8',
+    );
+
+    const partial = statusesFrom([
+      { title: '[AC:P1] a', passed: true },
+      { title: '[AC:P2] b', passed: false },
+    ]);
+    expect(planIssues([issue(1, body)], partial)[0]?.nextBody).toContain(
+      '- [ ] I145-8',
+    );
+  });
+
+  it('ticks a rollup from children on other fow-board issues', () => {
+    const parent = issue(145, '- [ ] I145-8 (rollup: P1, P2) budget');
+    const childIssue = issue(
+      120,
+      ['- [ ] P1 leaf', '- [ ] P2 leaf'].join('\n'),
+    );
+    const statuses = statusesFrom([
+      { title: '[AC:P1] a', passed: true },
+      { title: '[AC:P2] b', passed: true },
+    ]);
+    const plans = planIssues([parent, childIssue], statuses);
+    const parentPlan = plans.find((plan) => plan.number === 145);
+    expect(parentPlan?.nextBody).toContain('- [x] I145-8');
+  });
+
+  it('reports a rollup child that is not on any board issue', () => {
+    const body = '- [ ] I145-8 (rollup: P1, UNKNOWN) budget';
+    const statuses = statusesFrom([{ title: '[AC:P1] a', passed: true }]);
+    const [plan] = planIssues([issue(1, `${body}\n- [ ] P1 leaf`)], statuses);
+    expect(plan?.unknownChildren).toEqual(['UNKNOWN']);
+    expect(plan?.nextBody).toContain('- [ ] I145-8');
+  });
+});
+
+describe('[AC:I276-5] close completed issues and reopen with a comment', () => {
+  it('closes when every box is ticked and reopens with failing IDs', async () => {
+    const openBody = ['- [ ] G5 go', '- [x] I145-1 (manual: TL) pack'].join(
+      '\n',
+    );
+    const pass = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const closePlan = planIssues([issue(42, openBody)], pass)[0];
+    expect(closePlan?.nextState).toBe('closed');
+    expect(closePlan?.comment).toBeUndefined();
+
+    const closedFail = planIssues(
+      [issue(42, '- [x] G5 go', { state: 'closed' })],
+      statusesFrom([{ title: '[AC:G5] journey', passed: false }]),
+    )[0];
+    expect(closedFail?.nextState).toBe('open');
+    expect(closedFail?.comment).toBe(reopenComment(['G5']));
+    expect(closedFail?.failingIds).toEqual(['G5']);
+
+    const comments: string[] = [];
+    const store: IssueStore = {
+      listFowBoardIssues: async () => [],
+      updateIssue: async () => undefined,
+      createComment: async (_number, body) => {
+        comments.push(body);
+      },
+    };
+    await applyPlans(store, closedFail ? [closedFail] : []);
+    expect(comments).toEqual([reopenComment(['G5'])]);
+  });
+});
+
+describe('[AC:I276-6] idempotent fow-board-only edits', () => {
+  it('makes no plan edits on a second run and ignores other issues', async () => {
+    const body = '- [x] G5 go';
+    const statuses = statusesFrom([{ title: '[AC:G5] journey', passed: true }]);
+    const first = planIssues(
+      [issue(1, body, { state: 'closed' })],
+      statuses,
+    )[0];
+    expect(first?.bodyChanged).toBe(false);
+    expect(first?.stateChanged).toBe(false);
+    expect(first?.comment).toBeUndefined();
+
+    const again = planIssues(
+      [issue(1, first?.nextBody ?? body, { state: 'closed' })],
+      statuses,
+    )[0];
+    expect(again?.bodyChanged).toBe(false);
+    expect(again?.stateChanged).toBe(false);
+
+    const stray = issue(9, '- [ ] G5 go', { labels: ['bug'] });
+    const pr = issue(8, '- [ ] G5 go', { isPullRequest: true });
+    expect(planIssues([stray, pr], statuses)).toEqual([]);
+
+    const edited = planIssues([issue(1, '- [ ] G5 go')], statuses)[0]?.nextBody;
+    expect(edited).toBe('- [x] G5 go');
+
+    const updates: unknown[] = [];
+    const store: IssueStore = {
+      listFowBoardIssues: async () => [],
+      updateIssue: async (patch) => {
+        updates.push(patch);
+      },
+      createComment: async () => undefined,
+    };
+    const second = planIssues(
+      [issue(1, '- [x] G5 go', { state: 'closed' })],
+      statuses,
+    );
+    const applied = await applyPlans(store, second);
+    expect(applied.edits).toBe(0);
+    expect(updates).toEqual([]);
+  });
+});
+
+describe('[AC:I276-7] least privilege and comment contents', () => {
+  it('grants issues write, contents read, and actions read only', () => {
+    const yaml = readFileSync(workflow, 'utf8');
+    expect(yaml).toMatch(/permissions:\n {2}contents: read\n/);
+    expect(yaml).toMatch(
+      /permissions:\n {6}contents: read\n {6}issues: write\n {6}actions: read/,
+    );
+    expect(yaml).not.toMatch(/contents: write/);
+    expect(yaml).not.toMatch(/pull-requests: write/);
+    expect(yaml).not.toMatch(/secrets:/);
+  });
+
+  it('comments only IDs, never secrets or report text', () => {
+    const text = reopenComment(['G5', 'P1']);
+    expect(text).toBe(
+      'Tick: reopened because these boxes are unticked: G5, P1',
+    );
+    expect(text).not.toMatch(/token|secret|junit|@|http/i);
+  });
+});
+
+describe('parseCheckboxes', () => {
+  it('reads leaf, manual, and rollup lines', () => {
+    const boxes = parseCheckboxes(
+      [
+        '- [x] G5 text',
+        '- [ ] I145-1 (manual: TL) pack',
+        '- [ ] I145-8 (rollup: P1, P2) budget',
+      ].join('\n'),
+    );
+    expect(boxes).toEqual([
+      { id: 'G5', checked: true, kind: 'leaf', children: [] },
+      { id: 'I145-1', checked: false, kind: 'manual', children: [] },
+      {
+        id: 'I145-8',
+        checked: false,
+        kind: 'rollup',
+        children: ['P1', 'P2'],
+      },
+    ]);
+  });
+});
