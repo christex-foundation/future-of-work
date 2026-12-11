@@ -121,7 +121,7 @@ describe('POST /api/client-error', () => {
     const text = await response.text();
 
     expect(response.status).toBe(204);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(text).toBe('');
     expect(logger.error).toHaveBeenCalledWith('boom', {
       kind: 'error',
@@ -153,7 +153,7 @@ describe('POST /api/client-error', () => {
   it('rejects a body over the size cap', async () => {
     const response = await POST(post('x'.repeat(CLIENT_ERROR_MAX_BYTES + 1)));
     expect(response.status).toBe(413);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     await expect(response.json()).resolves.toEqual({
       error: 'Payload too large',
     });
@@ -260,7 +260,7 @@ describe('POST /api/client-error', () => {
     const response = await POST(request);
 
     expect(response.status).toBe(429);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(identifiers).toEqual(['ip:203.0.113.50']);
     expect(bodyAccess).not.toHaveBeenCalled();
     expect(textSpy).not.toHaveBeenCalled();

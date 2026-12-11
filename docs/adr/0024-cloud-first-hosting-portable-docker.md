@@ -7,7 +7,7 @@
 
 ## Amendment (2026-12-07)
 
-`vercel.json` sets the function region to `fra1`. Cache classes are immutable static assets, a short shared cache for public HTML, `private, no-store` for personal responses, and `no-store` for `/healthz`. Personal responses require `private` and `no-store` together. Bare `no-store` is not enough. `scripts/check-cache-headers.mjs` credits `withAuth`, `withSponsorAuth`, and `withAgentAuth` only in call form. That check fails when `docs/architecture/route-inventory.json` is missing or is not JSON. Personal APIs use those wrapper calls or a targeted prefix. The prefix is not `/api/:path*`. `/earn/new` is personal because `getServerSideProps` in `src/pages/earn/new/index.tsx` forwards the request cookie to `/api/user`.
+`vercel.json` sets the function region to `fra1`. Cache classes are immutable static assets, a short shared cache for public HTML, `private, no-store` for personal HTML and for every `/api/*` response by default, and `no-store` for `/healthz`. Personal responses require `private` and `no-store` together. Bare `no-store` is not enough. `scripts/check-cache-headers.mjs` credits `withAuth`, `withSponsorAuth`, and `withAgentAuth` only in call form. That check fails when `docs/architecture/route-inventory.json` is missing or is not JSON. [ADR-0045](0045-api-cache-private-no-store.md) sets `/api/:path*` to `private, no-store`. Only `PUBLIC_API_CACHE_PREFIXES` may send `public` or `s-maxage`. `/earn/new` is personal because `getServerSideProps` in `src/pages/earn/new/index.tsx` forwards the request cookie to `/api/user`.
 
 ## Context and problem statement
 

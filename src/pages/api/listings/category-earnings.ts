@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { listingIdsWithParentSkills } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
-import { setCacheHeaders } from '@/utils/cacheControl';
 
 const CategoryEnum = z.enum(['design', 'content', 'development']);
 export type CategoryKeys = z.infer<typeof CategoryEnum>;
@@ -39,14 +38,6 @@ export default async function categoryEarnings(
       _sum: {
         usdValue: true,
       },
-    });
-
-    setCacheHeaders(res, {
-      public: true,
-      // 1 day
-      maxAge: 24 * 60 * 60,
-      sMaxAge: 24 * 60 * 60,
-      staleWhileRevalidate: 60 * 60, // 1 hour
     });
 
     return res.status(200).json({
