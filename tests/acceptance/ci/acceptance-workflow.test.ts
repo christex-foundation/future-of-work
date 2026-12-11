@@ -5,6 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import {
+  SECRET_GUARD,
+  unguardedPullRequestSecretBindings,
+} from '../support/workflow-secrets';
+
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..',
@@ -12,62 +17,10 @@ const repoRoot = path.resolve(
 
 const WORKFLOW = path.join(repoRoot, '.github/workflows/acceptance.yml');
 const PLAYWRIGHT_CONFIG = path.join(repoRoot, 'playwright.config.ts');
-const SECRET_GUARD =
-  "github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'";
 const ARTIFACT_PATHS = [
   'test-results/report.json',
   'test-results/junit.xml',
 ] as const;
-
-interface WorkflowJob {
-  readonly name: string;
-  readonly ifClause: string | undefined;
-  readonly body: string;
-}
-
-function stripFullLineComments(text: string): string {
-  return text
-    .split('\n')
-    .map((line) => (line.trimStart().startsWith('#') ? '' : line))
-    .join('\n');
-}
-
-function parseJobs(workflow: string): readonly WorkflowJob[] {
-  const stripped = stripFullLineComments(workflow);
-  const jobsIndex = stripped.search(/^jobs:\s*$/m);
-  if (jobsIndex < 0) {
-    return [];
-  }
-  const jobsBlock = stripped.slice(jobsIndex);
-  const jobs: WorkflowJob[] = [];
-  const jobRe = /^ {2}([A-Za-z0-9_-]+):\s*$/gm;
-  const matches = [...jobsBlock.matchAll(jobRe)];
-  for (const [index, match] of matches.entries()) {
-    const name = match[1];
-    if (name === undefined || match.index === undefined) {
-      continue;
-    }
-    const start = match.index + match[0].length;
-    const end = matches[index + 1]?.index ?? jobsBlock.length;
-    const body = jobsBlock.slice(start, end);
-    const ifMatch = /^ {4}if:\s*(.+)\s*$/m.exec(body);
-    jobs.push({
-      name,
-      ifClause: ifMatch?.[1]?.trim(),
-      body,
-    });
-  }
-  return jobs;
-}
-
-function secretRefs(text: string): readonly string[] {
-  return [...text.matchAll(/secrets\.[A-Z0-9_]+/g)].map((match) => match[0]);
-}
-
-function jobIsGuarded(job: WorkflowJob): boolean {
-  const clause = (job.ifClause ?? '').replace(/\s+/g, ' ');
-  return clause.includes(SECRET_GUARD);
-}
 
 function uploadArtifactPathLists(workflow: string): readonly string[][] {
   const lines = workflow.split('\n');
@@ -115,26 +68,81 @@ function uploadArtifactPathLists(workflow: string): readonly string[][] {
   return lists;
 }
 
+function miniWorkflow(jobBody: string): string {
+  return `
+on:
+  pull_request:
+jobs:
+  probe:
+${jobBody}
+`;
+}
+
 describe('acceptance.yml secret and artifact guards', () => {
-  it('does not let a pull_request job reach any secrets. reference without the develop-ref guard', () => {
+  it('does not let a pull_request job reach secrets without the develop-ref guard', () => {
     const workflow = readFileSync(WORKFLOW, 'utf8');
-    const unguarded: string[] = [];
-    for (const job of parseJobs(workflow)) {
-      const refs = secretRefs(job.body);
-      if (refs.length === 0) {
-        continue;
-      }
-      if (!jobIsGuarded(job)) {
-        unguarded.push(
-          `${job.name}: ${refs.join(', ')} (if: ${job.ifClause ?? 'none'})`,
-        );
-      }
-    }
-    const topLevel = secretRefs(
-      stripFullLineComments(workflow).split(/^jobs:\s*$/m)[0] ?? '',
+    expect(unguardedPullRequestSecretBindings(workflow)).toEqual([]);
+  });
+
+  it('fails when an unguarded pull_request job uses secrets.NAME', () => {
+    const workflow = miniWorkflow(`
+    steps:
+      - run: echo \${{ secrets.FOO }}
+`);
+    expect(unguardedPullRequestSecretBindings(workflow).join('\n')).toContain(
+      'secrets.FOO',
     );
-    expect(topLevel, 'workflow-level secrets').toEqual([]);
-    expect(unguarded).toEqual([]);
+  });
+
+  it("fails when an unguarded pull_request job uses secrets['NAME']", () => {
+    const workflow = miniWorkflow(`
+    env:
+      TOKEN: \${{ secrets['FOO'] }}
+    steps:
+      - run: echo ok
+`);
+    expect(unguardedPullRequestSecretBindings(workflow).join('\n')).toContain(
+      "secrets['FOO']",
+    );
+  });
+
+  it('fails when an unguarded pull_request job uses secrets["NAME"]', () => {
+    const workflow = miniWorkflow(`
+    env:
+      TOKEN: \${{ secrets["FOO"] }}
+    steps:
+      - run: echo ok
+`);
+    expect(unguardedPullRequestSecretBindings(workflow).join('\n')).toContain(
+      'secrets["FOO"]',
+    );
+  });
+
+  it('fails when an unguarded pull_request job uses secrets: inherit', () => {
+    const workflow = miniWorkflow(`
+    uses: org/repo/.github/workflows/reusable.yml@v1
+    secrets: inherit
+`);
+    expect(unguardedPullRequestSecretBindings(workflow).join('\n')).toContain(
+      'secrets: inherit',
+    );
+  });
+
+  it('allows secrets.NAME, secrets[\'NAME\'], secrets["NAME"], and secrets: inherit behind the develop guard', () => {
+    const workflow = `
+on:
+  pull_request:
+jobs:
+  signed-in:
+    if: ${SECRET_GUARD}
+    uses: org/repo/.github/workflows/reusable.yml@v1
+    secrets: inherit
+    env:
+      A: \${{ secrets.FOO }}
+      B: \${{ secrets['BAR'] }}
+      C: \${{ secrets["BAZ"] }}
+`;
+    expect(unguardedPullRequestSecretBindings(workflow)).toEqual([]);
   });
 
   it('uploads only report.json and junit.xml from the acceptance artifact', () => {
