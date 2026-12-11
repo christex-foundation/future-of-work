@@ -31,7 +31,7 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
   });
 
   for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey(12, 'I107-1')} removed URLs 404 or redirect to a kept page`, {
+    test(`${ac(j12)}${journey(12)} removed URLs 404 or redirect to a kept page`, {
       tag: ['@public'],
     }, async ({ request }) => {
       for (const path of REMOVED_URLS) {

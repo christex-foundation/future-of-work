@@ -109,14 +109,15 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
       request,
     }) => {
       const { page, api, health, asset } = await fetchSurface(request);
+      const publicHtml = await request.get('/earn/signin');
       expect
         .soft(header(asset, 'cache-control'), 'static asset cache')
         .toMatch(/max-age=31536000.*immutable|immutable.*max-age=31536000/);
       expect
-        .soft(header(page, 'cache-control'), 'public HTML cache')
+        .soft(header(publicHtml, 'cache-control'), 'public HTML cache')
         .toMatch(/s-maxage=60/);
       expect
-        .soft(header(page, 'cache-control'), 'public HTML swr')
+        .soft(header(publicHtml, 'cache-control'), 'public HTML swr')
         .toMatch(/stale-while-revalidate=600/);
       expect
         .soft(header(health, 'cache-control'), 'healthz cache')
@@ -138,15 +139,43 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
           .toMatch(/max-age=(?:[1-9]\d{6,}|\d{7,})|immutable/i);
       }
 
-      const encodedPage = await request.get('/', {
-        headers: { 'accept-encoding': 'br, gzip' },
+      const assetPath = /\/_next\/static\/[^"'\\\s]+\.(?:js|css)/.exec(
+        html,
+      )?.[0];
+      expect(assetPath, 'the home page links a static asset').toBeDefined();
+      const encodedHtml = await request.get('/earn/signin', {
+        headers: { 'Accept-Encoding': 'br, gzip' },
+      });
+      const identityHtml = await request.get('/earn/signin', {
+        headers: { 'Accept-Encoding': 'identity' },
+      });
+      const encodedAsset = await request.get(assetPath ?? '/', {
+        headers: { 'Accept-Encoding': 'br, gzip' },
+      });
+      const identityAsset = await request.get(assetPath ?? '/', {
+        headers: { 'Accept-Encoding': 'identity' },
       });
       expect
-        .soft(header(encodedPage, 'content-encoding'), 'HTML content-encoding')
+        .soft(header(encodedHtml, 'content-encoding'), 'HTML content-encoding')
         .toMatch(/\b(?:br|gzip)\b/i);
       expect
-        .soft(header(asset, 'content-encoding'), 'static content-encoding')
+        .soft(
+          header(identityHtml, 'content-encoding'),
+          'HTML identity has no content-encoding',
+        )
+        .not.toMatch(/\b(?:br|gzip)\b/i);
+      expect
+        .soft(
+          header(encodedAsset, 'content-encoding'),
+          'static content-encoding',
+        )
         .toMatch(/\b(?:br|gzip)\b/i);
+      expect
+        .soft(
+          header(identityAsset, 'content-encoding'),
+          'static identity has no content-encoding',
+        )
+        .not.toMatch(/\b(?:br|gzip)\b/i);
     });
   }
 

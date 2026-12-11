@@ -76,7 +76,7 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     );
   });
 
-  test(`${journey(6, 'J6')} a flagged submission goes to the admin spam queue`, async () => {
+  test(`${journey(6)} a flagged submission goes to the admin spam queue`, async () => {
     test.skip(
       true,
       'skipped: missing in-app spam queue (J18 / admin queues are R1)',

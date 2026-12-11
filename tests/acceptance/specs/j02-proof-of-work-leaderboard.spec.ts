@@ -21,7 +21,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     await expect(page.getByRole('heading').first()).toBeVisible();
   });
 
-  test(`${journey(2, 'J2')} submission likes and the activity feed are gone`, {
+  test(`${journey(2)} submission likes and the activity feed are gone`, {
     tag: ['@public'],
   }, async ({ request }) => {
     for (const path of ['/earn/feed', '/api/submission/like']) {
