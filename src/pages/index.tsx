@@ -2,6 +2,7 @@ import type { GetServerSideProps } from 'next';
 
 import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import { Meta } from '@/layouts/Meta';
+import { applyHtmlCacheControl } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { omitUndefined } from '@/utils/omit-undefined';
@@ -41,7 +42,10 @@ function skillsToTags(skills: unknown): string[] {
     .slice(0, 3);
 }
 
-export const getServerSideProps: GetServerSideProps<HomeProps> = async () => {
+export const getServerSideProps: GetServerSideProps<HomeProps> = async ({
+  res,
+}) => {
+  applyHtmlCacheControl('/', res);
   const now = new Date();
 
   const raw = await prisma.bounties.findMany({
