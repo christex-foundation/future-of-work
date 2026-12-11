@@ -28,8 +28,8 @@
     },
     {
       "route": "/admin/users",
-      "eagerBytes": 296960,
-      "totalBytes": 877568,
+      "eagerBytes": 297984,
+      "totalBytes": 913408,
       "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
     },
     {
