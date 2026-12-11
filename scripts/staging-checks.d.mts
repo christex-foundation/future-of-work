@@ -84,6 +84,10 @@ export function evaluateBurst(
   statuses: readonly number[],
   expected?: number,
 ): CheckResult;
+export function evaluateForgedBurst(
+  statuses: readonly number[],
+  expected?: number,
+): CheckResult;
 export const SCAN_RULES: readonly (readonly [
   string,
   'present' | 'violation',
