@@ -169,7 +169,7 @@ describe('acceptance-regression', () => {
     expect(result.status).toBe(0);
   });
 
-  it('ignores [quarantine #N] titles', () => {
+  it('ignores numbered quarantine-marker titles', () => {
     const result = runCli(
       report([
         spec('[quarantine #12] [AC:I242-1] listing page loads', 'passed'),
