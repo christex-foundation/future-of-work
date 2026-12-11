@@ -3,6 +3,7 @@
   "eagerBytes": 204800,
   "eagerWarnBytes": 174080,
   "totalBytes": 512000,
+  "precacheGzipBytes": 307200,
   "forbiddenModules": [
     "@privy-io",
     "@solana/kit",

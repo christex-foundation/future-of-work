@@ -46,7 +46,7 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0008](adr/0008-no-upstream-merge-weekly-triage.md) | No upstream merge. Weekly triage | Accepted |
 | [0009](adr/0009-src-sldtp-module-boundary.md) | Product code in `src/sldtp/` | Accepted. Six modules; jobs dropped |
 | [0010](adr/0010-build-jobs-module-fresh.md) | Build jobs fresh. Rules-based matching | Proposed |
-| [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted |
+| [0011](adr/0011-offline-learning-service-worker.md) | Offline learning with Serwist and an idb-keyval outbox | Accepted; superseded in part by ADR-0041. OFL-00 shell shipped |
 | [0012](adr/0012-i18n-next-intl.md) | next-intl, English and Krio, no locale in the URL | Accepted. Locale routing proposed off |
 | [0013](adr/0013-no-queue-no-redis.md) | No queue, no Redis | Superseded by ADR-0022. Mail is Resend |
 | [0014](adr/0014-pages-router-only.md) | Pages Router only | Accepted |

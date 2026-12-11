@@ -297,6 +297,82 @@ describe('check-bundle-budget', () => {
     expect(result.stdout).toContain('forbidden:@tiptap');
   });
 
+  it('fails when precacheGzipBytes is set and public/sw.js is missing', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 307200 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing public/sw.js');
+  });
+
+  it('passes a shell precache under the gzip cap', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 307200 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+      'public/offline.html': '<html><body>offline</body></html>\n',
+      'public/sw.js': 'var g=[{revision:"abc",url:"/offline.html"}];\n',
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('precache gzip');
+    expect(result.stdout).toContain('1 urls');
+    expect(result.stdout).toContain('\nOK\n');
+  });
+
+  it('fails when the precache omits /offline.html', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 307200 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+      'public/sw.js': 'precacheEntries:[{"revision":"abc","url":"/"}];\n',
+      'public/index.html': '<html></html>\n',
+    });
+    const result = runCli(root, ['--mode', 'report']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('missing /offline.html');
+  });
+
+  it('fails when the precache gzip exceeds the cap', () => {
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 50 }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+      'public/offline.html': '<html><body>offline</body></html>\n',
+      'public/sw.js': 'var g=[{revision:"abc",url:"/offline.html"}];\n',
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('precache over 300 KiB gzip');
+  });
+
   it('fails an exception whose route is missing from the build', () => {
     const root = writeTree({
       'budgets.json': budgets(

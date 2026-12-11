@@ -1,6 +1,7 @@
 # ADR-0011: Offline learning with Serwist (versioned precache + Cache API) and an idb-keyval outbox; quizzes scored at sync; apply online
 
 - Status: Accepted; superseded in part by ADR-0041
+- Notes (OFL-00, PR 19): `next-pwa` is removed. The worker is Serwist configurator mode (`serwist` from `@serwist/next/config`, then `serwist build` after Turbopack `next build`). Docs: https://serwist.pages.dev/docs/next/config. The precache is `/offline.html` only, checked at ≤ 300 KiB gzip by `scripts/check-bundle-budget.mjs`. `skipWaiting` and `clientsClaim` are false so a new worker waits until open tabs close. `idb-keyval` is not a direct dependency yet; the outbox is OFL-01.
 - Date: 2026-11-27
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Supersedes / relates to: engineering-plan ADR-010; CTO stack-review rev 2 §5.3 (OFL-01 to OFL-06); ADR-0004 (CDN), ADR-0014 (Pages Router only)
