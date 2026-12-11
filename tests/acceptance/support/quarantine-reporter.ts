@@ -21,7 +21,7 @@ export default class QuarantineReporter implements Reporter {
     }
   }
 
-  onEnd(): { status: FullResult['status'] } | undefined {
+  async onEnd(): Promise<{ status?: FullResult['status'] } | undefined> {
     if (this.bare.length === 0) {
       return undefined;
     }
