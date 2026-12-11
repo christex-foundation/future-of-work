@@ -69,7 +69,7 @@
     "@sumsub/websdk": "^2.5.0",
     "@sumsub/websdk-react": "^2.5.0",
     "@tanstack/react-query": "^5.90.6",
-    "@tiptap/core": "^3.10.1",
+    "@tiptap/core": "^3.30.5",
     "@tiptap/extension-code-block-lowlight": "^3.10.1",
     "@tiptap/extension-color": "^3.10.1",
     "@tiptap/extension-heading": "^3.10.1",
