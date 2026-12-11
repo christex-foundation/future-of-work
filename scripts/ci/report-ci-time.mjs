@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // Exit Bar H6. Median wall clock of the last 10 completed `ci` runs on develop.
-// node scripts/ci/report-ci-time.mjs [--runs-json path] [--jobs-json path] [--max-median-ms 600000]
+// node scripts/ci/report-ci-time.mjs [--runs-json path] [--jobs-json path] [--max-median-ms 600000] [--report-only]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -18,6 +18,7 @@ const arg = (flag, fallback) => {
 const maxMedianMs = Number(arg('--max-median-ms', String(CAP_MS)));
 const runsJson = arg('--runs-json', '');
 const jobsJson = arg('--jobs-json', '');
+const reportOnly = process.argv.includes('--report-only');
 
 const fail = (message) => {
   process.stderr.write(`${message}\n`);
@@ -127,4 +128,11 @@ const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary)
   fs.appendFileSync(summary, `## CI duration\n\n\`\`\`\n${text}\`\`\`\n`);
 
-if (med > maxMedianMs) fail(`median ${fmt(med)} exceeds ${fmt(maxMedianMs)}`);
+if (med > maxMedianMs) {
+  const over = `median ${fmt(med)} exceeds ${fmt(maxMedianMs)}`;
+  if (reportOnly) {
+    process.stderr.write(`::warning::${over}\n`);
+  } else {
+    fail(over);
+  }
+}
