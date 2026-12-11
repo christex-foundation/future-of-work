@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,7 @@ const PART_OF_RE = /Part of #\d+/;
 const CLOSING_RE = /\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+/i;
 const REVALIDATE =
   'Re-validate: an allowed account removes the label and adds it again at the current head.';
+const PROCESS_GLOBS = ['.github/**', 'scripts/ci/**', 'CODEOWNERS'];
 
 const fail = (message) => {
   process.stderr.write(`${message}\n`);
@@ -36,7 +38,7 @@ const globToRegExp = (glob) => {
       source += '(?:.+/)?';
       i += 3;
     } else if (glob.startsWith('**', i) && i + 2 === glob.length) {
-      source += '.*';
+      source += '[\\s\\S]*';
       i += 2;
     } else if (glob[i] === '*') {
       source += '[^/]*';
@@ -211,6 +213,10 @@ const formatFailure = (failure) => {
   if (failure.kind === 'missing-label') {
     return `missing label ${failure.labels.join(' or ')} (paths: ${failure.paths.join(', ')})`;
   }
+  if (failure.kind === 'missing-overlaps') return 'missing Overlaps: section';
+  if (failure.kind === 'process-in-flight') {
+    return `process PR in flight: #${failure.other} (paths: ${failure.paths.join(', ')})`;
+  }
   if (failure.kind === 'release-ancestry') return failure.reason;
   const given = failure.sha ? ` (given at ${failure.sha})` : '';
   return `missing label ${failure.label}${given}: ${failure.reason}. ${REVALIDATE}`;
@@ -243,7 +249,9 @@ const diffNames = (cwd, from, to) => {
 };
 
 /**
- * Stable patch-id of merge-base(base, sha)...sha on gated paths only.
+ * Whitespace-sensitive hash of merge-base(base, sha)...sha on gated
+ * paths only. `git patch-id --stable` ignores whitespace, which would
+ * keep an old approval valid for an indent-only YAML change.
  */
 const gatedPatchId = (cwd, base, sha, globs) => {
   if (!reachable(cwd, base) || !reachable(cwd, sha)) return null;
@@ -257,9 +265,7 @@ const gatedPatchId = (cwd, base, sha, globs) => {
   if (gated.length === 0) return '';
   const diff = gitRun(cwd, ['diff', '--no-renames', mb, sha, '--', ...gated]);
   if (diff.status !== 0) return null;
-  const id = gitRun(cwd, ['patch-id', '--stable'], diff.stdout);
-  if (id.status !== 0) return null;
-  return (id.stdout.split(/\s/)[0] ?? '').trim();
+  return createHash('sha256').update(diff.stdout, 'utf8').digest('hex');
 };
 
 const eventTime = (raw) => {
@@ -330,7 +336,33 @@ const headWhenLabeled = (timeline, name) => {
   return { ok: true, sha: head.sha, actor: labeled.actor };
 };
 
-const bindLabel = ({ name, timeline, allow, cwd, base, head, globs }) => {
+const MAIN_WORKFLOW_GLOB = '.github/workflows/**';
+
+/**
+ * On PRs into main, workflow files count in the gated patch even when
+ * the label's own path list does not include them.
+ */
+const mainPatchGlobs = (baseRef, globs) => {
+  if (
+    baseRef !== 'main' ||
+    globs.includes('**') ||
+    globs.includes(MAIN_WORKFLOW_GLOB)
+  ) {
+    return globs;
+  }
+  return [...globs, MAIN_WORKFLOW_GLOB];
+};
+
+const bindLabel = ({
+  name,
+  timeline,
+  allow,
+  cwd,
+  base,
+  head,
+  globs,
+  exactHead,
+}) => {
   const found = headWhenLabeled(timeline, name);
   if (!found.ok) {
     return {
@@ -349,6 +381,14 @@ const bindLabel = ({ name, timeline, allow, cwd, base, head, globs }) => {
     };
   }
   if (found.sha === head) return null;
+  if (exactHead) {
+    return {
+      kind: 'unbound-label',
+      label: name,
+      sha: found.sha,
+      reason: 'not at current head',
+    };
+  }
   if (!cwd || !base || !head) {
     return {
       kind: 'unbound-label',
@@ -470,7 +510,8 @@ const bindPresent = ({ config, files, labels, failures, baseRef }) => {
         cwd,
         base,
         head,
-        globs: gate.paths,
+        globs: mainPatchGlobs(baseRef, gate.paths),
+        exactHead: baseRef === 'main' && name === 'security-cleared',
       });
       if (bound) failures.push(bound);
     }
@@ -504,6 +545,155 @@ const checkReleaseAncestry = (cwd, headSha) => {
   if (check.status === 0) return { ok: true };
   if (check.status === 1) return { ok: false, reason: RELEASE_NOT_ANCESTOR };
   return { ok: false, reason: RELEASE_CHECK_FAIL };
+};
+
+const isProcessPath = (file) =>
+  PROCESS_GLOBS.some((glob) => matchGlob(file, glob));
+
+const touchesProcess = (files) => files.some(isProcessPath);
+
+/**
+ * Require an Overlaps: section when the PR touches process paths.
+ * The section may be a heading or a `Overlaps:` line. The colon is
+ * optional. Body after the colon, or the next non-empty lines until
+ * the next heading, counts. An empty section does not count.
+ */
+const hasOverlapsSection = (body) => {
+  const lines = body.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = /^#{0,3}\s*Overlaps:?\s*(.*)$/.exec(lines[i] ?? '');
+    if (!match) continue;
+    if ((match[1] ?? '').trim().length > 0) return true;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const next = lines[j] ?? '';
+      if (/^#{1,6}\s+\S/.test(next)) return false;
+      if (next.trim().length > 0) return true;
+    }
+    return false;
+  }
+  return false;
+};
+
+/**
+ * GitHub pull file names: `filename` is the new path. A rename out of
+ * a process path only appears in `previous_filename`.
+ */
+const processPathNames = (file) => {
+  if (typeof file === 'string' && file.length > 0) return [file];
+  if (!file || typeof file !== 'object') return [];
+  const names = [];
+  for (const key of ['filename', 'previous_filename']) {
+    const value = file[key];
+    if (typeof value === 'string' && value.length > 0) names.push(value);
+  }
+  return names;
+};
+
+const flattenProcessFiles = (files) => {
+  if (!Array.isArray(files)) return [];
+  return files.flatMap(processPathNames);
+};
+
+const parseProcessPrs = () => {
+  if (process.env.PROCESS_OPEN_PRS !== undefined) {
+    try {
+      const parsed = JSON.parse(process.env.PROCESS_OPEN_PRS);
+      if (!Array.isArray(parsed)) {
+        fail('process PRs: PROCESS_OPEN_PRS must be an array');
+      }
+      return parsed
+        .filter((pr) => pr && pr.draft !== true)
+        .map((pr) => ({
+          number: pr.number,
+          files: flattenProcessFiles(pr.files ?? []),
+        }));
+    } catch (error) {
+      if (error && typeof error === 'object' && 'message' in error) {
+        fail(`process PRs: ${String(error.message)}`);
+      }
+      fail('process PRs: invalid PROCESS_OPEN_PRS JSON');
+    }
+  }
+  if (process.env.GITHUB_ACTIONS !== 'true') return [];
+  const repo = process.env.GITHUB_REPOSITORY ?? '';
+  if (!repo) fail('process PRs: missing GITHUB_REPOSITORY');
+  const list = spawnSync(
+    'gh',
+    ['api', '--paginate', `repos/${repo}/pulls?state=open&per_page=100`],
+    { encoding: 'utf8', maxBuffer: 10_000_000, env: process.env },
+  );
+  if (list.status !== 0) {
+    fail(`process PRs: ${(list.stderr || list.stdout).trim()}`);
+  }
+  let pulls;
+  try {
+    pulls = JSON.parse(list.stdout);
+  } catch {
+    fail('process PRs: invalid GitHub response');
+  }
+  if (!Array.isArray(pulls)) {
+    fail('process PRs: GitHub response is not an array');
+  }
+  const current = Number(process.env.PR_NUMBER ?? '0');
+  const others = pulls.filter(
+    (pr) =>
+      pr &&
+      typeof pr === 'object' &&
+      pr.draft !== true &&
+      Number(pr.number) !== current,
+  );
+  return others.map((pr) => {
+    const number = Number(pr.number);
+    const filesRes = spawnSync(
+      'gh',
+      ['api', '--paginate', `repos/${repo}/pulls/${number}/files?per_page=100`],
+      { encoding: 'utf8', maxBuffer: 10_000_000, env: process.env },
+    );
+    if (filesRes.status !== 0) {
+      fail(
+        `process PRs: #${number} files ${(filesRes.stderr || filesRes.stdout).trim()}`,
+      );
+    }
+    let files;
+    try {
+      files = JSON.parse(filesRes.stdout);
+    } catch {
+      fail(`process PRs: #${number} invalid files`);
+    }
+    if (!Array.isArray(files)) {
+      fail(`process PRs: #${number} files not an array`);
+    }
+    return {
+      number,
+      files: flattenProcessFiles(files),
+    };
+  });
+};
+
+const checkProcessExclusive = () => {
+  const current = Number(process.env.PR_NUMBER ?? '0');
+  const others = parseProcessPrs();
+  for (const other of others) {
+    if (Number(other.number) === current) continue;
+    const hit = (other.files ?? []).filter((file) => isProcessPath(file));
+    if (hit.length > 0) {
+      return {
+        kind: 'process-in-flight',
+        other: Number(other.number),
+        paths: [...hit].sort(),
+      };
+    }
+  }
+  return null;
+};
+
+const checkProcessRules = (files, body, failures) => {
+  if (!touchesProcess(files)) return;
+  if (!hasOverlapsSection(body)) {
+    failures.push({ kind: 'missing-overlaps' });
+  }
+  const inFlight = checkProcessExclusive();
+  if (inFlight) failures.push(inFlight);
 };
 
 const runCheck = (config) => {
@@ -541,11 +731,13 @@ const runCheck = (config) => {
         cwd,
         base: process.env.BASE_SHA ?? '',
         head,
-        globs: ['**'],
+        globs: mainPatchGlobs(baseRef, ['**']),
+        exactHead: false,
       });
       if (bound) failures.push(bound);
     }
     bindPresent({ config, files: [], labels, failures, baseRef });
+    checkProcessRules(files, body, failures);
     emitFailures(failures);
     return;
   }
@@ -557,6 +749,7 @@ const runCheck = (config) => {
     baseRef,
   });
   bindPresent({ config, files, labels, failures, baseRef });
+  checkProcessRules(files, body, failures);
   emitFailures(failures);
 };
 

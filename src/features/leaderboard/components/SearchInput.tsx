@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 
 interface Props {
   onSearch: (value: string) => void;
-  isLoading?: boolean;
-  currSearch?: string;
+  isLoading?: boolean | undefined;
+  currSearch?: string | undefined;
 }
 
 const autofocus = atom(false);

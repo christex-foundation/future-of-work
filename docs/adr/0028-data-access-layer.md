@@ -177,7 +177,7 @@ Test files named `*.test.ts` or `*.spec.ts` are excluded. Generated client outpu
 
 CI passes the merge base as the Semgrep baseline. A finding that exists on that commit does not fail the job. A new match does.
 
-Semgrep does not see whether a handler returns 401. `scripts/check-route-inventory.mjs` is the session half of the rule. It classifies each route from those wrapper and session calls. The JSON is the path list. It is not a second hand-written list. The wrapper matrix in `tests/unit/authz-matrix.test.ts` covers 401 and 403 at `withAuth`, `withSponsorAuth`, and `withAgentAuth`. There is no admin wrapper and no step-up cookie in this tree.
+Semgrep does not see whether a handler returns 401. `scripts/check-route-inventory.mjs` is the session half of the rule. It classifies each route from those wrapper and session calls. The JSON is the path list. It is not a second hand-written list. The wrapper matrix in `tests/unit/authz-matrix.test.ts` covers 401 and 403 at `withAuth`, `withSponsorAuth`, and `withAgentAuth`. Admin step-up lives in `src/sldtp/auth` (`requireRole`, `loadPrivilegedPage`) and the signed `sldtp-step-up` cookie.
 
 ### Migration order
 

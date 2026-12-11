@@ -18,8 +18,8 @@ import { HomeSponsorBanner } from './SponsorBanner';
 import { HomeTalentBanner } from './TalentBanner';
 
 interface BannerCarouselProps {
-  readonly totalUsers?: number | null;
-  readonly totalSponsors?: number | null;
+  readonly totalUsers?: number | null | undefined;
+  readonly totalSponsors?: number | null | undefined;
 }
 
 /**

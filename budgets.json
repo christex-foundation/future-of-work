@@ -27,6 +27,12 @@
       "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
     },
     {
+      "route": "/admin/users",
+      "eagerBytes": 297984,
+      "totalBytes": 913408,
+      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
+    },
+    {
       "route": "/earn",
       "eagerBytes": 415744,
       "totalBytes": 1164288,
@@ -366,6 +372,7 @@
   "routes": {
     "/": {},
     "/_error": {},
+    "/admin/users": {},
     "/earn": {},
     "/earn/404": {},
     "/earn/[sponsor]": {},

@@ -28,14 +28,14 @@ interface Props {
   listingType: string;
   listingSlug: string;
   isAnnounced: boolean;
-  isVerified?: boolean;
+  isVerified?: boolean | undefined;
   count: number;
-  take?: number;
+  take?: number | undefined;
   setCount: Dispatch<SetStateAction<number>>;
-  isTemplate?: boolean;
+  isTemplate?: boolean | undefined;
   onSuccess?: (newComment: Comment) => void;
-  isDisabled?: boolean;
-  isListingAndUserPro?: boolean;
+  isDisabled?: boolean | undefined;
+  isListingAndUserPro?: boolean | undefined;
 }
 export const Comments = ({
   refId,

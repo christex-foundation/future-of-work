@@ -34,6 +34,40 @@ const formatNumber = (num: string): string => {
   }
 };
 
+/**
+ * URL `next/og` may fetch. Relative paths, SVG, loopback, and http are
+ * omitted: `@vercel/og` throws SSRF protection on localhost and 127.0.0.1,
+ * and it requires an absolute http(s) URL.
+ */
+function ogSafeImageSrc(url: string | null): string | null {
+  if (!url) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host === '127.0.0.1' ||
+    host === '::1'
+  ) {
+    return null;
+  }
+  if (parsed.pathname.toLowerCase().endsWith('.svg')) {
+    return null;
+  }
+  return parsed.toString();
+}
+
 function ogFontWeight(font: string): string {
   const match = /wght@(\d+)/.exec(font);
   const weight = match?.[1];
@@ -110,4 +144,5 @@ export {
   loadOgFont,
   ogFallbackImageResponse,
   ogMissingListingResponse,
+  ogSafeImageSrc,
 };

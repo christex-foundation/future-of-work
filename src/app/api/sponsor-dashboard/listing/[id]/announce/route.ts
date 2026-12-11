@@ -284,21 +284,25 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
                 ? (baseUsdValue / baseRewardAmount) * amount
                 : 0;
 
-            promises.push(
-              prisma.submission.update({
-                where: {
-                  id: winners[currentIndex]?.id,
-                },
-                data: {
-                  rewardInUSD,
-                  status: 'Approved',
-                  label:
-                    winners[currentIndex]?.label === 'Unreviewed'
-                      ? 'Reviewed'
-                      : winners[currentIndex]?.label,
-                },
-              }),
-            );
+            const winner = winners[currentIndex];
+            if (winner?.id) {
+              promises.push(
+                prisma.submission.update({
+                  where: {
+                    id: winner.id,
+                  },
+                  data: {
+                    rewardInUSD,
+                    status: 'Approved',
+                    ...(winner.label === 'Unreviewed'
+                      ? { label: 'Reviewed' as const }
+                      : winner.label === undefined
+                        ? {}
+                        : { label: winner.label }),
+                  },
+                }),
+              );
+            }
 
             promises.push(
               addWinBonusCredit(

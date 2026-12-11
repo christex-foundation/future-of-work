@@ -32,7 +32,7 @@ interface Props {
   submissions: SubmissionWithUser[];
   usedPositions: number[];
   onWinnersAnnounceOpen: () => void;
-  isMultiSelectOn?: boolean;
+  isMultiSelectOn?: boolean | undefined;
 }
 
 export const SubmissionPanel = ({

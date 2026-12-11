@@ -130,8 +130,8 @@ describe('pr-title', () => {
 });
 
 describe('head-branch', () => {
-  it('allows develop, hotfix/*, and ops/* into main', () => {
-    for (const head of ['develop', 'hotfix/payment', 'ops/register-workflow']) {
+  it('allows release/* and hotfix/* into main', () => {
+    for (const head of ['release/1.0', 'hotfix/payment']) {
       const result = runCli(['head-branch'], {
         BASE_REF: 'main',
         HEAD_REF: head,
@@ -142,9 +142,13 @@ describe('head-branch', () => {
 
   it('rejects other heads into main', () => {
     for (const head of [
+      'develop',
+      'ops/register-workflow',
       'cursor/foo',
       'hotfix',
       'hotfix/',
+      'release',
+      'release/',
       'ops',
       'feature/x',
     ]) {

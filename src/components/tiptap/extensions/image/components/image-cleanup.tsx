@@ -2,7 +2,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Extension } from '@tiptap/react';
 
 interface ImageCleanupOptions {
-  onCleanup?: (src: string) => void;
+  onCleanup?: ((src: string) => void) | undefined;
 }
 
 export const ImageCleanup = Extension.create<ImageCleanupOptions>({

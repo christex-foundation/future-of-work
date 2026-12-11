@@ -19,7 +19,7 @@ import type { ParsedOpportunityTags } from '@/features/listings/utils/parse-oppo
 interface SkillData {
   readonly name: string;
   readonly type: 'parent' | 'subskill';
-  readonly parent?: string;
+  readonly parent?: string | undefined;
 }
 
 interface CategoryData {
@@ -36,12 +36,12 @@ interface HomeProps {
     | 'category'
     | 'category-all'
     | 'opportunity';
-  readonly skillData?: SkillData;
-  readonly categoryData?: CategoryData;
-  readonly opportunityTags?: ParsedOpportunityTags;
-  readonly listingType?: 'bounties' | 'projects';
-  readonly potentialSession?: boolean;
-  readonly meta?: ReactNode;
+  readonly skillData?: SkillData | undefined;
+  readonly categoryData?: CategoryData | undefined;
+  readonly opportunityTags?: ParsedOpportunityTags | undefined;
+  readonly listingType?: 'bounties' | 'projects' | undefined;
+  readonly potentialSession?: boolean | undefined;
+  readonly meta?: ReactNode | undefined;
 }
 
 type CategoryTypes = 'content' | 'development' | 'design' | 'other' | 'all';

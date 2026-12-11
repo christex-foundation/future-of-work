@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "legacyBudget": 94,
+  "legacyBudget": 92,
   "routes": [
     {
       "path": "/",
@@ -25,6 +25,18 @@
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["no session guard"]
+    },
+    {
+      "path": "/admin/users",
+      "file": "src/pages/admin/users/index.tsx",
+      "router": "pages",
+      "kind": "page",
+      "methods": ["GET"],
+      "auth": "role-gated",
+      "input": "no-input",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["admin step-up"]
     },
     {
       "path": "/api/agents",
@@ -633,6 +645,42 @@
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["no session guard"]
+    },
+    {
+      "path": "/api/me/logout",
+      "file": "src/pages/api/me/logout.ts",
+      "router": "pages",
+      "kind": "api",
+      "methods": ["POST"],
+      "auth": "public",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["no session guard"]
+    },
+    {
+      "path": "/api/me/step-up",
+      "file": "src/pages/api/me/step-up/index.ts",
+      "router": "pages",
+      "kind": "api",
+      "methods": ["POST"],
+      "auth": "role-gated",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["admin step-up"]
+    },
+    {
+      "path": "/api/me/step-up/init",
+      "file": "src/pages/api/me/step-up/init.ts",
+      "router": "pages",
+      "kind": "api",
+      "methods": ["POST"],
+      "auth": "role-gated",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["admin step-up"]
     },
     {
       "path": "/api/og/get",

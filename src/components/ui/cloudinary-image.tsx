@@ -3,15 +3,15 @@ import type React from 'react';
 import { cloudinaryDeliveryUrl } from '@/lib/media-policy';
 
 interface ExternalImageProps {
-  className?: string;
+  className?: string | undefined;
   src: string;
   alt: string | undefined;
-  style?: React.CSSProperties;
-  loading?: 'lazy' | 'eager';
-  decoding?: 'async' | 'sync';
-  transformations?: Record<string, string | number>;
-  width?: number | string;
-  height?: number | string;
+  style?: React.CSSProperties | undefined;
+  loading?: 'lazy' | 'eager' | undefined;
+  decoding?: 'async' | 'sync' | undefined;
+  transformations?: Record<string, string | number> | undefined;
+  width?: number | string | undefined;
+  height?: number | string | undefined;
 }
 
 export const ExternalImage = ({

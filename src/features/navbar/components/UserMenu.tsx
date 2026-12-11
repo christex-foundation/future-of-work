@@ -37,7 +37,7 @@ const rowCls =
 export function UserMenu({
   variant = 'navbar',
 }: {
-  variant?: 'navbar' | 'rail';
+  variant?: 'navbar' | 'rail' | undefined;
 }) {
   const router = useRouter();
 

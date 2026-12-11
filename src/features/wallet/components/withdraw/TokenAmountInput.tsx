@@ -15,11 +15,11 @@ import type { TokenAsset } from '../../types/TokenAsset';
 
 interface TokenAmountInputProps {
   tokens: TokenAsset[];
-  selectedToken?: TokenAsset;
+  selectedToken?: TokenAsset | undefined;
   onTokenChange: (value: string) => void;
   amount: string;
   onAmountChange: (value: string) => void;
-  className?: string;
+  className?: string | undefined;
 }
 
 export const TokenAmountInput = ({
@@ -63,7 +63,7 @@ export const TokenAmountInput = ({
       <div className={`border-input flex rounded-md border ${className}`}>
         <Select
           onValueChange={onTokenChange}
-          value={selectedToken?.tokenAddress}
+          value={selectedToken?.tokenAddress as string}
         >
           <SelectTrigger className="bg-background w-[140px] rounded-r-none border-0 border-r">
             <SelectValue>

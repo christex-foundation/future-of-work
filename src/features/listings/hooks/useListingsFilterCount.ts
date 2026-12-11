@@ -16,11 +16,11 @@ type ListingContext = z.infer<typeof ListingContextSchema>;
 interface ListingsFilterCountParams {
   context: ListingContext;
   tab: ListingTab;
-  status?: ListingStatus;
-  region?: string;
-  sponsor?: string;
-  skill?: string;
-  authenticated?: boolean;
+  status?: ListingStatus | undefined;
+  region?: string | undefined;
+  sponsor?: string | undefined;
+  skill?: string | undefined;
+  authenticated?: boolean | undefined;
 }
 
 type CategoryCounts = Record<string, number>;

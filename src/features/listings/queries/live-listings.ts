@@ -5,12 +5,12 @@ import { api } from '@/lib/api';
 import type { Listing } from '../types';
 
 interface ListingsParams {
-  take?: number;
-  deadline?: string;
-  type?: 'bounty' | 'project';
-  order?: 'asc' | 'desc';
-  excludeIds?: string[];
-  exclusiveSponsorId?: string;
+  take?: number | undefined;
+  deadline?: string | undefined;
+  type?: 'bounty' | 'project' | undefined;
+  order?: 'asc' | 'desc' | undefined;
+  excludeIds?: string[] | undefined;
+  exclusiveSponsorId?: string | undefined;
 }
 
 const fetchLiveListings = async (

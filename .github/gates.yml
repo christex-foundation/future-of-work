@@ -6,7 +6,7 @@
 # A path of ** matches the whole PR, including an empty file list.
 # security-cleared is required only on PRs into main (every path).
 # It is never required on develop or release/*.
-# Follow-up: mirror this list into CODEOWNERS after #267 merges.
+# CODEOWNERS mirrors these paths. See tests/unit/ci/codeowners-gates.test.ts.
 # Off-allowlist npm licences are the existing licence check, not this file.
 #
 # actors: GitHub logins whose labeled events count. Observed labeled events
@@ -32,6 +32,7 @@ gates:
       - src/app/api/sponsor-dashboard/listing/[id]/total-payments-made/route.ts
       - src/context/SolanaWallet.tsx
       - src/utils/solanaTransactionHelpers.ts
+      - src/lib/server/public-routes.ts
       - prisma/**
     labels:
       - cto-approved

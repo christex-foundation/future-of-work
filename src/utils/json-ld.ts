@@ -13,21 +13,21 @@ interface BaseSchema {
 interface OrganizationSchema extends BaseSchema {
   readonly '@type': 'Organization';
   readonly name: string;
-  readonly url?: string;
-  readonly logo?: string | ImageObjectSchema;
-  readonly description?: string;
-  readonly sameAs?: readonly string[];
-  readonly email?: string;
-  readonly foundingDate?: string;
-  readonly address?: string;
+  readonly url?: string | undefined;
+  readonly logo?: string | ImageObjectSchema | undefined;
+  readonly description?: string | undefined;
+  readonly sameAs?: readonly string[] | undefined;
+  readonly email?: string | undefined;
+  readonly foundingDate?: string | undefined;
+  readonly address?: string | undefined;
 }
 
 interface WebSiteSchema extends BaseSchema {
   readonly '@type': 'WebSite';
   readonly name: string;
   readonly url: string;
-  readonly description?: string;
-  readonly potentialAction?: SearchActionSchema;
+  readonly description?: string | undefined;
+  readonly potentialAction?: SearchActionSchema | undefined;
 }
 
 interface SearchActionSchema {
@@ -39,8 +39,8 @@ interface SearchActionSchema {
 interface ImageObjectSchema {
   readonly '@type': 'ImageObject';
   readonly url: string;
-  readonly width?: number;
-  readonly height?: number;
+  readonly width?: number | undefined;
+  readonly height?: number | undefined;
 }
 
 interface JobPostingSchema extends BaseSchema {
@@ -48,40 +48,44 @@ interface JobPostingSchema extends BaseSchema {
   readonly title: string;
   readonly description: string;
   readonly hiringOrganization: OrganizationSchema;
-  readonly employmentType?: string;
-  readonly baseSalary?: MonetaryAmountSchema;
+  readonly employmentType?: string | undefined;
+  readonly baseSalary?: MonetaryAmountSchema | undefined;
   readonly datePosted: string;
-  readonly validThrough?: string;
-  readonly jobLocation?: JobLocationSchema;
-  readonly applicationContact?: string;
-  readonly directApply?: boolean;
-  readonly url?: string;
-  readonly skills?: string;
-  readonly responsibilities?: string;
-  readonly identifier?: {
-    readonly '@type': 'PropertyValue';
-    readonly name: string;
-    readonly value: string;
-  };
+  readonly validThrough?: string | undefined;
+  readonly jobLocation?: JobLocationSchema | undefined;
+  readonly applicationContact?: string | undefined;
+  readonly directApply?: boolean | undefined;
+  readonly url?: string | undefined;
+  readonly skills?: string | undefined;
+  readonly responsibilities?: string | undefined;
+  readonly identifier?:
+    | {
+        readonly '@type': 'PropertyValue';
+        readonly name: string;
+        readonly value: string;
+      }
+    | undefined;
 }
 
 interface MonetaryAmountSchema {
   readonly '@type': 'MonetaryAmount';
   readonly currency: string;
-  readonly value?: {
-    readonly '@type': 'QuantitativeValue';
-    readonly value?: number;
-    readonly minValue?: number;
-    readonly maxValue?: number;
-    readonly unitText?: string;
-  };
+  readonly value?:
+    | {
+        readonly '@type': 'QuantitativeValue';
+        readonly value?: number | undefined;
+        readonly minValue?: number | undefined;
+        readonly maxValue?: number | undefined;
+        readonly unitText?: string | undefined;
+      }
+    | undefined;
 }
 
 interface JobLocationSchema {
   readonly '@type': 'Place';
   readonly address?: {
     readonly '@type': 'PostalAddress';
-    readonly addressCountry?: string;
+    readonly addressCountry?: string | undefined;
   };
   readonly applicantLocationRequirements?: {
     readonly '@type': 'Country';
@@ -97,7 +101,7 @@ interface BreadcrumbListSchema extends BaseSchema {
 interface CollectionPageSchema extends BaseSchema {
   readonly '@type': 'CollectionPage';
   readonly name: string;
-  readonly description?: string;
+  readonly description?: string | undefined;
   readonly url: string;
   readonly about?: {
     readonly '@type': 'Thing';
@@ -113,7 +117,7 @@ interface BreadcrumbItemSchema {
   readonly '@type': 'ListItem';
   readonly position: number;
   readonly name: string;
-  readonly item?: string;
+  readonly item?: string | undefined;
 }
 
 interface PlaceSchema {
@@ -124,18 +128,20 @@ interface PlaceSchema {
 interface PersonSchema extends BaseSchema {
   readonly '@type': 'Person';
   readonly name: string;
-  readonly url?: string;
-  readonly image?: string | ImageObjectSchema;
-  readonly jobTitle?: string;
-  readonly worksFor?: OrganizationSchema;
-  readonly sameAs?: readonly string[];
-  readonly homeLocation?: PlaceSchema;
-  readonly knowsAbout?: readonly string[];
-  readonly identifier?: {
-    readonly '@type': 'PropertyValue';
-    readonly name: string;
-    readonly value: string;
-  };
+  readonly url?: string | undefined;
+  readonly image?: string | ImageObjectSchema | undefined;
+  readonly jobTitle?: string | undefined;
+  readonly worksFor?: OrganizationSchema | undefined;
+  readonly sameAs?: readonly string[] | undefined;
+  readonly homeLocation?: PlaceSchema | undefined;
+  readonly knowsAbout?: readonly string[] | undefined;
+  readonly identifier?:
+    | {
+        readonly '@type': 'PropertyValue';
+        readonly name: string;
+        readonly value: string;
+      }
+    | undefined;
 }
 
 export function generateOrganizationSchema(): OrganizationSchema {
@@ -398,18 +404,18 @@ export function generateCategoryCollectionSchema(
  * Generate Person schema for a talent profile
  */
 export function generatePersonSchema(person: {
-  readonly firstName?: string;
-  readonly lastName?: string;
-  readonly username?: string;
-  readonly photo?: string;
-  readonly workPreference?: string | null;
-  readonly currentEmployer?: string;
-  readonly location?: string;
-  readonly skills?: unknown;
-  readonly twitter?: string;
-  readonly linkedin?: string;
-  readonly github?: string;
-  readonly website?: string;
+  readonly firstName?: string | undefined;
+  readonly lastName?: string | undefined;
+  readonly username?: string | undefined;
+  readonly photo?: string | undefined;
+  readonly workPreference?: string | null | undefined;
+  readonly currentEmployer?: string | undefined;
+  readonly location?: string | undefined;
+  readonly skills?: unknown | undefined;
+  readonly twitter?: string | undefined;
+  readonly linkedin?: string | undefined;
+  readonly github?: string | undefined;
+  readonly website?: string | undefined;
 }): PersonSchema {
   const baseUrl = getURL();
   const fullName = `${person.firstName || ''} ${person.lastName || ''}`.trim();

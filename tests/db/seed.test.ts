@@ -120,6 +120,7 @@ describe('synthetic QA seed', () => {
       await prisma.userSponsors.count({ where: { userId: admin.id } }),
     ).toBe(1);
 
+    expect(listing.agentAccess).toBe('AGENT_ALLOWED');
     expect(listing.pocSocials).toMatch(emailRegex);
     const winners = await prisma.bounties.findFirstOrThrow({
       where: { slug: 'qa-winners-bounty' },

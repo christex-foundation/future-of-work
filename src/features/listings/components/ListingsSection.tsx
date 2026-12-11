@@ -299,10 +299,10 @@ interface ListingsSectionProps extends ListingTabsProps {
     | ((filters: EmptySectionFilters) => React.ReactNode);
   // 'daybreak' renders the Filing Index masthead + sticky control rail used on
   // the dedicated browse page (/earn/all), in place of the legacy header.
-  browseVariant?: 'daybreak';
+  browseVariant?: 'daybreak' | undefined;
   // sponsor-only: renders the catalogue as the Daybreak "editorial index"
   // (numbered leader rows) used on the company profile, in place of the card grid.
-  sponsorIndex?: boolean;
+  sponsorIndex?: boolean | undefined;
 }
 const FOR_YOU_SUPPORTED_TYPES: ReadonlyArray<ListingContext> = [
   'home',
@@ -708,11 +708,7 @@ export const ListingsSection = ({
           onSortChange={handleSortChange}
           resultCount={!isLoading && !error ? listings?.length : undefined}
         />
-        <div className="mt-8">
-          <AnimateChangeInHeight disableOnHeightZero>
-            {renderContent()}
-          </AnimateChangeInHeight>
-        </div>
+        <div className="mt-8">{renderContent()}</div>
       </div>
     );
   }

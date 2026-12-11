@@ -64,10 +64,10 @@ const SponsorInfoModal = dynamic(
 
 interface LinkItemProps {
   name: string;
-  link?: string;
+  link?: string | undefined;
   icon: IconType;
-  isExternal?: boolean;
-  posthog?: string;
+  isExternal?: boolean | undefined;
+  posthog?: string | undefined;
 }
 
 export function SponsorLayout({
@@ -75,7 +75,7 @@ export function SponsorLayout({
   isCollapsible = false,
 }: {
   children: ReactNode;
-  isCollapsible?: boolean;
+  isCollapsible?: boolean | undefined;
 }) {
   const { user, isLoading: isUserLoading } = useUser();
   const { authenticated, ready } = useAuth();

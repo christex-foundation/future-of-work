@@ -36,8 +36,8 @@ export function ShareListing({
   onOpenChange,
 }: {
   listing: Listing | undefined;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   function setShareOpen(o: boolean) {
     if (o) posthog.capture('open_share listing');
@@ -48,7 +48,7 @@ export function ShareListing({
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={setShareOpen}>
+      <Dialog open={open as boolean} onOpenChange={setShareOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="font-medium">
@@ -65,7 +65,7 @@ export function ShareListing({
   }
 
   return (
-    <Drawer open={open} onOpenChange={setShareOpen}>
+    <Drawer open={open as boolean} onOpenChange={setShareOpen}>
       <DrawerContent>
         <DrawerHeader className="mb-2 text-left">
           <DrawerTitle className="font-medium">

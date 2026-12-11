@@ -76,9 +76,9 @@ export interface AvatarBadgeProps
 }
 
 type AvatarGroupContextValue = {
-  count?: number;
-  limit?: number;
-  setCount?: React.Dispatch<React.SetStateAction<number>>;
+  count?: number | undefined;
+  limit?: number | undefined;
+  setCount?: React.Dispatch<React.SetStateAction<number>> | undefined;
 };
 
 const AvatarGroupContext = React.createContext<AvatarGroupContextValue>({});
@@ -87,8 +87,8 @@ function AvatarGroupProvider({
   children,
   limit,
 }: {
-  children?: React.ReactNode;
-  limit?: number;
+  children?: React.ReactNode | undefined;
+  limit?: number | undefined;
 }) {
   const [count, setCount] = React.useState<number>(0);
 
@@ -110,7 +110,7 @@ function useAvatarGroupContext() {
 }
 
 export interface AvatarGroupProps extends React.HTMLAttributes<HTMLDivElement> {
-  limit?: number;
+  limit?: number | undefined;
 }
 
 function AvatarGroup({

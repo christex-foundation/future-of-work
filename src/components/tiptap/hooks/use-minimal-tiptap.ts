@@ -142,14 +142,15 @@ async function deleteImageFromCloudinary(
   }
 }
 
-export interface UseMinimalTiptapEditorProps extends UseEditorOptions {
-  value?: Content;
-  output?: 'html' | 'json' | 'text';
-  placeholder?: string;
-  editorClassName?: string;
-  throttleDelay?: number;
-  onUpdate?: (content: Content) => void;
-  onBlur?: (content: Content) => void;
+export interface UseMinimalTiptapEditorProps
+  extends Omit<UseEditorOptions, 'onUpdate' | 'onBlur'> {
+  value?: Content | undefined;
+  output?: 'html' | 'json' | 'text' | undefined;
+  placeholder?: string | undefined;
+  editorClassName?: string | undefined;
+  throttleDelay?: number | undefined;
+  onUpdate?: ((content: Content) => void) | undefined;
+  onBlur?: ((content: Content) => void) | undefined;
   imageSetting: ImageSetting;
 }
 

@@ -6,15 +6,18 @@ import FaGlobe from '@/components/icons/FaGlobe';
 import FaLinkedin from '@/components/icons/FaLinkedin';
 import FaTelegram from '@/components/icons/FaTelegram';
 import FaXTwitter from '@/components/icons/FaXTwitter';
-import type { IconType } from '@/components/icons/helpers/GenIcon';
+import type {
+  IconBaseProps,
+  IconType,
+} from '@/components/icons/helpers/GenIcon';
 import { cn } from '@/utils/cn';
 import { getURLSanitized } from '@/utils/getURLSanitized';
 
 interface SocialIconProps extends React.ComponentPropsWithoutRef<'svg'> {
-  link?: string;
-  as?: IconType;
-  size?: string | number;
-  className?: string;
+  link?: string | undefined;
+  as?: IconType | undefined;
+  size?: string | number | undefined;
+  className?: string | undefined;
 }
 
 const SocialIcon = ({
@@ -35,7 +38,7 @@ const SocialIcon = ({
         link && 'cursor-pointer opacity-100 hover:opacity-80',
         className,
       )}
-      {...props}
+      {...(props as IconBaseProps)}
     />
   );
 
@@ -61,7 +64,7 @@ const SocialIcon = ({
 };
 
 interface IndividualSocialIconProps extends Omit<SocialIconProps, 'as'> {
-  link?: string;
+  link?: string | undefined;
 }
 
 const Twitter = ({ link, ...props }: IndividualSocialIconProps) => (

@@ -17,8 +17,8 @@ const EmailSignIn = dynamic(
 interface SigninProps {
   loginStep: number;
   setLoginStep: Dispatch<SetStateAction<number>>;
-  redirectTo?: string;
-  onSuccess?: () => void;
+  redirectTo?: string | undefined;
+  onSuccess?: (() => void) | undefined;
 }
 
 export const SignIn = ({

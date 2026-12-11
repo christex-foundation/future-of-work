@@ -17,8 +17,8 @@ interface SubmissionUpdatePayload {
 
 interface ToggleWinnerResponse {
   success: boolean;
-  autoFixed?: boolean;
-  autoFixedSubmissions?: string[];
+  autoFixed?: boolean | undefined;
+  autoFixedSubmissions?: string[] | undefined;
 }
 
 const BATCH_UPDATE_LIMIT = 50;

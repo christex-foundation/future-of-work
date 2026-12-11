@@ -1,9 +1,41 @@
 # A11. Sensitive paths. Owners must have write access.
+# Mirror .github/gates.yml. Drift test: tests/unit/ci/codeowners-gates.test.ts.
+# Handles are only those already used here. Do not invent logins.
+
+# Extra (not a gates.yml path)
 .github/ @davxdo
-prisma/ @davxdo
 .sldtp/ @davxdo
-src/sldtp/auth/ @davxdo
 next.config.ts @davxdo
+
+# cto-approved
+src/sldtp/auth/ @davxdo
+src/features/auth/ @davxdo
+src/app/api/wallet/ @davxdo
+src/features/wallet/ @davxdo
+src/features/sponsor-dashboard/utils/paymentRecord.ts @davxdo
+src/features/sponsor-dashboard/utils/paymentRPCValidation.ts @davxdo
+src/features/sponsor-dashboard/components/Submissions/PayoutButton.tsx @davxdo
+src/features/sponsor-dashboard/components/Submissions/PayoutSection.tsx @davxdo
+src/features/sponsor-dashboard/components/Submissions/WalletConnectionBadge.tsx @davxdo
+src/features/sponsor-dashboard/components/Modals/VerifyPayment.tsx @davxdo
+src/pages/api/sponsor-dashboard/submission/add-payment.ts @davxdo
+src/pages/api/sponsor-dashboard/listings/verify-external-payment.ts @davxdo
+src/app/api/sponsor-dashboard/listing/[id]/total-payments-made/route.ts @davxdo
+src/context/SolanaWallet.tsx @davxdo
+src/utils/solanaTransactionHelpers.ts @davxdo
+src/lib/server/public-routes.ts @davxdo
+prisma/ @davxdo
+.github/workflows/ @davxdo
+.github/gates.yml @davxdo
+LICENSE @davxdo
+scripts/ci/license-exceptions.txt @davxdo
+scripts/ci/license-texts/ @davxdo
+scripts/ci/pr-gates.mjs @davxdo
+mise.toml @davxdo
+
+# qa-approved
+tests/acceptance/ @davxdo
+
+# deps-approved
 package.json @davxdo
 pnpm-lock.yaml @davxdo
-mise.toml @davxdo

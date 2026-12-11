@@ -38,10 +38,10 @@ export function ListingHeader({
   isSubmissionNumberLoading = false,
 }: {
   listing: Listing;
-  isTemplate?: boolean;
-  commentCount?: number;
-  submissionNumber?: number;
-  isSubmissionNumberLoading?: boolean;
+  isTemplate?: boolean | undefined;
+  commentCount?: number | undefined;
+  submissionNumber?: number | undefined;
+  isSubmissionNumberLoading?: boolean | undefined;
 }) {
   const {
     type,

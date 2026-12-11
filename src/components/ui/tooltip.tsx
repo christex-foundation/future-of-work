@@ -6,13 +6,13 @@ import { cn } from '@/utils/cn';
 export interface TooltipProps extends TooltipPrimitive.TooltipProps {
   content: React.ReactNode;
   children: React.ReactNode;
-  contentProps?: React.ComponentProps<typeof TooltipContent>;
-  disabled?: boolean;
-  triggerClassName?: string;
-  disableOnClickClose?: boolean;
-  showArrow?: boolean;
-  arrowProps?: React.ComponentProps<typeof TooltipPrimitive.Arrow>;
-  zIndex?: string;
+  contentProps?: React.ComponentProps<typeof TooltipContent> | undefined;
+  disabled?: boolean | undefined;
+  triggerClassName?: string | undefined;
+  disableOnClickClose?: boolean | undefined;
+  showArrow?: boolean | undefined;
+  arrowProps?: React.ComponentProps<typeof TooltipPrimitive.Arrow> | undefined;
+  zIndex?: string | undefined;
 }
 
 function TooltipContent({
@@ -23,9 +23,9 @@ function TooltipContent({
   zIndex = 'z-200',
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
-  showArrow?: boolean;
-  arrowProps?: React.ComponentProps<typeof TooltipPrimitive.Arrow>;
-  zIndex?: string;
+  showArrow?: boolean | undefined;
+  arrowProps?: React.ComponentProps<typeof TooltipPrimitive.Arrow> | undefined;
+  zIndex?: string | undefined;
 }) {
   return (
     <TooltipPrimitive.Portal>

@@ -18,14 +18,14 @@ import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/Daybrea
 type Listing = {
   title: string;
   slug: string;
-  rewardAmount?: number | null;
-  usdValue?: number | null;
-  token?: string | null;
-  type?: string | null;
-  skills?: unknown;
-  deadline?: string | null;
-  sponsor?: { name?: string | null } | null;
-  _count?: { Submission?: number } | null;
+  rewardAmount?: number | null | undefined;
+  usdValue?: number | null | undefined;
+  token?: string | null | undefined;
+  type?: string | null | undefined;
+  skills?: unknown | undefined;
+  deadline?: string | null | undefined;
+  sponsor?: { name?: string | null } | null | undefined;
+  _count?: { Submission?: number } | null | undefined;
 };
 
 function skillNames(raw: unknown): string[] {
