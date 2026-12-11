@@ -17,7 +17,8 @@ const SUCCESS = 'success';
 const FAILURE = 'failure';
 const CANCELLED = 'cancelled';
 
-const isDocsPath = (file) => file.endsWith('.md');
+const isDocsPath = (file) =>
+  file.endsWith('.md') || file === 'docs' || file.startsWith('docs/');
 
 const readPaths = () => {
   if (process.env.CHANGED_FILES !== undefined) {
