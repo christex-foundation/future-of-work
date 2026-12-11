@@ -61,6 +61,9 @@ describe('quarantine marker', () => {
     expect(
       parseTitleMarkers(`${ac('#316/I316-1')} admin step-up`).acIds,
     ).toEqual(['#316/I316-1']);
+    expect(tickableAcIds(`${ac('#316/I316-5')} logout`)).toEqual([
+      '#316/I316-5',
+    ]);
   });
 
   it('treats [quarantine] without an issue number as bare', () => {
