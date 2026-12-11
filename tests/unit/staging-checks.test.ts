@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -17,7 +23,6 @@ import {
   envRowsForSlot,
   evaluateBurst,
   evaluateCacheSample,
-  evaluateCapturedMail,
   evaluateEnvExample,
   evaluateForgedBurst,
   evaluateHeaders,
@@ -25,8 +30,6 @@ import {
   evaluateListing,
   evaluateNoindexGate,
   evaluateScan,
-  evaluateSession,
-  evaluateSignin,
   evaluateSmoke,
   exitCodeFor,
   extractHomeImageHref,
@@ -115,11 +118,7 @@ const sample = (
   text,
 });
 
-const writeG9Smoke = (
-  req: IncomingMessage,
-  res: ServerResponse,
-  email: 'none' | 'missing' | 'empty' = 'none',
-): void => {
+const writeG9Smoke = (req: IncomingMessage, res: ServerResponse): void => {
   const url = req.url ?? '';
   res.setHeader('x-robots-tag', 'noindex');
   res.setHeader('cache-control', 'no-store');
@@ -135,30 +134,10 @@ const writeG9Smoke = (
     res.end('QA open bounty');
     return;
   }
-  if (url === '/earn/signin') {
-    res.end('<html>_next privy</html>');
-    return;
-  }
-  if (url === '/api/user') {
-    res.statusCode = 401;
-    res.end('{"error":"Unauthorized"}');
-    return;
-  }
   if (url === '/og.png') {
     res.setHeader('content-type', 'image/png');
     res.end('png');
     return;
-  }
-  if (url.startsWith('/api/email/captured')) {
-    if (email === 'missing') {
-      res.statusCode = 404;
-      res.end('{"error":"not found"}');
-      return;
-    }
-    if (email === 'empty') {
-      res.end('{"messages":[]}');
-      return;
-    }
   }
   if (url === '/') {
     res.end('<html><meta property="og:image" content="/og.png"></html>');
@@ -589,7 +568,7 @@ describe('evaluateSmoke', () => {
 });
 
 describe('G9 smoke extras', () => {
-  it('[AC:G9] listing, image, signin, session, and captured mail', () => {
+  it('[AC:G9] listing and image', () => {
     expect(
       evaluateListing(sample(200, {}, '<h1>QA open bounty</h1>')).status,
     ).toBe('pass');
@@ -605,19 +584,6 @@ describe('G9 smoke extras', () => {
     expect(extractHomeImageHref('<img src="/_next/image?url=%2Fog.png">')).toBe(
       '/_next/image?url=%2Fog.png',
     );
-    expect(
-      evaluateSignin(sample(200, {}, '<script src="/_next/static/x.js">'))
-        .status,
-    ).toBe('pass');
-    expect(
-      evaluateSession(sample(401, {}, '{"error":"Unauthorized"}')).status,
-    ).toBe('pass');
-    expect(evaluateSession(sample(200, {}, '{}')).detail).toBe('status 200');
-    expect(evaluateCapturedMail(sample(404, {}, '')).status).toBe('skip');
-    expect(
-      evaluateCapturedMail(sample(200, {}, '{"messages":[]}')).status,
-    ).toBe('pass');
-    expect(evaluateCapturedMail(sample(500, {}, '')).status).toBe('fail');
   });
 });
 
@@ -919,15 +885,15 @@ describe('staging-checks cli', () => {
       expect(result.stdout).toContain('pass healthz');
       expect(result.stdout).toContain('pass listing');
       expect(result.stdout).toContain('pass image');
-      expect(result.stdout).toContain('pass signin');
-      expect(result.stdout).toContain('pass session');
-      expect(result.stdout).toContain('skip email MAIL_CAPTURE_SECRET unset');
+      expect(result.stdout).not.toContain('signin');
+      expect(result.stdout).not.toContain('session');
+      expect(result.stdout).not.toContain('email');
       expect(paths.filter((item) => item === '/').length).toBe(1);
       expect(paths).toContain('/healthz');
       expect(paths).toContain('/robots.txt');
       expect(paths).toContain('/earn/listing/qa-open-bounty');
-      expect(paths).toContain('/earn/signin');
-      expect(paths).toContain('/api/user');
+      expect(paths).not.toContain('/earn/signin');
+      expect(paths).not.toContain('/api/user');
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
@@ -1334,80 +1300,28 @@ describe('staging-checks cli', () => {
     }
   });
 
-  it('[AC:G9] skips captured mail on 404 and does not print the secret', async () => {
-    const secret = 'unit-mail-capture-secret';
-    const seen: string[] = [];
-    let mailHeader: string | undefined;
-    const server = createServer((req, res) => {
-      const url = req.url ?? '';
-      seen.push(url);
-      if (url.startsWith('/api/email/captured')) {
-        mailHeader = requestHeader(req.headers['x-mail-capture-secret']);
-      }
-      writeG9Smoke(req, res, 'missing');
-    });
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', resolve);
-    });
-    const addr = server.address() as AddressInfo;
-    try {
-      const result = await runCliAsync(['smoke'], {
-        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
-        MAIL_CAPTURE_SECRET: secret,
-      });
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('skip email route-missing');
-      expect(seen.some((item) => item.startsWith('/api/email/captured'))).toBe(
-        true,
-      );
-      expect(mailHeader).toBe(secret);
-      expect(`${result.stdout}${result.stderr}`).not.toContain(secret);
-    } finally {
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
-      });
-    }
-  });
-
-  it('[AC:G9] passes captured mail when the route returns messages', async () => {
-    const secret = 'unit-mail-capture-secret';
-    const server = createServer((req, res) => {
-      writeG9Smoke(req, res, 'empty');
-    });
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', resolve);
-    });
-    const addr = server.address() as AddressInfo;
-    try {
-      const result = await runCliAsync(['smoke'], {
-        STAGING_BASE_URL: `http://127.0.0.1:${addr.port}`,
-        MAIL_CAPTURE_SECRET: secret,
-      });
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('pass email messages 0');
-      expect(`${result.stdout}${result.stderr}`).not.toContain(secret);
-    } finally {
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
-      });
-    }
-  });
-
-  it('[AC:G9] staging-smoke workflow is a develop deployment_status job', () => {
+  it('[AC:G9] acceptance.yml verify is a develop-only smoke job with no secrets', () => {
+    expect(
+      existsSync(path.join(repoRoot, '.github/workflows/staging-smoke.yml')),
+    ).toBe(false);
     const workflow = readFileSync(
-      path.join(repoRoot, '.github/workflows/staging-smoke.yml'),
+      path.join(repoRoot, '.github/workflows/acceptance.yml'),
       'utf8',
     );
-    expect(workflow).toContain('on:\n  deployment_status:');
+    expect(workflow).toContain('\n  verify:\n');
+    expect(workflow).toContain(
+      "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'",
+    );
     expect(workflow).toContain('node scripts/staging-checks.mjs smoke');
-    expect(workflow).toContain('name: Staging smoke');
-    expect(workflow).toContain('name: staging-smoke');
-    expect(workflow).toContain('environment: staging');
+    expect(workflow).toContain('STAGING_BASE_URL:');
     expect(workflow).toContain('vars.STAGING_URL');
-    expect(workflow).not.toMatch(/vercel\.app|cf-future-of-work/);
-    expect(workflow).not.toContain('pull_request');
     expect(workflow).not.toMatch(/\n {2}ci:\n/);
     expect(workflow).not.toContain('name: ci');
     expect(workflow).not.toContain('gates / evaluate');
+    expect(workflow).not.toContain('deployment_status');
+    const verifyBlock = workflow.slice(workflow.indexOf('\n  verify:\n'));
+    expect(verifyBlock).not.toContain('secrets.');
+    expect(verifyBlock).not.toContain('MAIL_CAPTURE_SECRET');
+    expect(verifyBlock).not.toContain('VERCEL_AUTOMATION_BYPASS_SECRET');
   });
 });

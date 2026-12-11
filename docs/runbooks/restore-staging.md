@@ -35,7 +35,7 @@ DATABASE_URL="$STAGING_DATABASE_URL_UNPOOLED" node scripts/staging-checks.mjs sc
 STAGING_BASE_URL="$STAGING_BASE_URL" VERCEL_AUTOMATION_BYPASS_SECRET="$VERCEL_AUTOMATION_BYPASS_SECRET" PRODUCTION_HOST="$PRODUCTION_HOST" node scripts/staging-checks.mjs smoke
 ```
 
-You should see `pass synthetic-scan` and `pass` lines for healthz, home, robots, listing, image, signin, and session. Email may `skip` when `MAIL_CAPTURE_SECRET` is unset or `/api/email/captured` is 404. If `STAGING_BASE_URL` is unset, smoke prints `skip` and exits 0.
+You should see `pass synthetic-scan` and `pass` lines for healthz, home, robots, listing, and image. If `STAGING_BASE_URL` is unset, smoke prints `skip` and exits 0.
 
 ## Stop
 

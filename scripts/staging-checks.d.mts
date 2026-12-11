@@ -78,11 +78,6 @@ export function evaluateSmoke(
 export function extractHomeImageHref(html: string): string | undefined;
 export function evaluateListing(sample: HttpSample | undefined): CheckResult;
 export function evaluateImage(sample: HttpSample | undefined): CheckResult;
-export function evaluateSignin(sample: HttpSample | undefined): CheckResult;
-export function evaluateSession(sample: HttpSample | undefined): CheckResult;
-export function evaluateCapturedMail(
-  sample: HttpSample | undefined,
-): CheckResult;
 export const HEADER_PATHS: readonly string[];
 export function evaluateHeaders(
   samples: Readonly<Record<string, HttpSample>>,
