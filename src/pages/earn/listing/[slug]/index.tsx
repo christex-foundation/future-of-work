@@ -17,6 +17,7 @@ import {
   generateBreadcrumbListSchema,
   generateJobPostingSchema,
 } from '@/utils/json-ld';
+import { omitUndefined } from '@/utils/omit-undefined';
 
 import { DescriptionUI } from '@/features/listings/components/ListingPage/DescriptionUI';
 import { listingWinnersQuery } from '@/features/listings/queries/listing-winners';
@@ -83,7 +84,9 @@ function ListingDetails({
             </div>
           )}
           <DescriptionUI
-            description={initialListing?.description}
+            {...omitUndefined({
+              description: initialListing?.description,
+            })}
             isPro={
               (initialListing?.isPro ?? false) &&
               !(initialListing?.isWinnersAnnounced ?? false)
