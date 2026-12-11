@@ -162,7 +162,7 @@ describe('check-migrations', () => {
     );
   });
 
-  it('passes on this repo, which only has 0000_baseline', () => {
+  it('[AC:I111-3] passes on this repo, which only has 0000_baseline', () => {
     const result = runChecker(repoRoot);
 
     expect(result.status, result.stdout + result.stderr).toBe(0);
