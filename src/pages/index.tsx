@@ -1,6 +1,6 @@
 import type { GetServerSideProps } from 'next';
 
-import { ASSET_URL } from '@/constants/ASSET_URL';
+import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
@@ -20,7 +20,7 @@ export default function Home({ bounties }: HomeProps) {
         title="Future of Work | Where good work meets fair pay"
         description="A calm, open marketplace connecting talent who want to earn with companies who need work done — fast, transparent, and paid in USDC."
         canonical="https://future-of-work-lovat.vercel.app/"
-        og={`${ASSET_URL}/st/og/og-home.png`}
+        og={DEFAULT_OG_IMAGE}
       />
       <DaybreakLanding bounties={bounties} />
     </>
