@@ -82,14 +82,31 @@ const runCli = (
   args: readonly string[],
   env: Readonly<Record<string, string>>,
   cwd: string | undefined = undefined,
+  config: string = FIXTURE,
 ): CliResult => {
   const dir = mkdtempSync(path.join(tmpdir(), 'pr-gates-'));
   const configPath = path.join(dir, 'gates.yml');
-  writeFileSync(configPath, FIXTURE);
+  writeFileSync(configPath, config);
   const result = spawnSync(
     process.execPath,
     [script, ...args, '--config', configPath],
     { encoding: 'utf8', cwd, env: { ...process.env, ...env } },
+  );
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+};
+
+const runRepo = (env: Readonly<Record<string, string>>): CliResult => {
+  const result = spawnSync(
+    process.execPath,
+    [script, '--config', path.join(repoRoot, '.github/gates.yml')],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, ...env },
+    },
   );
   return {
     status: result.status ?? 1,
@@ -123,6 +140,39 @@ const initRepo = (): string => {
   git(cwd, ['add', '.']);
   git(cwd, ['commit', '-m', 'base']);
   return cwd;
+};
+
+const cloneOrigin = (): { readonly origin: string; readonly cwd: string } => {
+  const origin = initRepo();
+  const cwd = path.join(
+    mkdtempSync(path.join(tmpdir(), 'gates-clone-')),
+    'work',
+  );
+  const cloned = spawnSync('git', ['clone', origin, cwd], { encoding: 'utf8' });
+  if (cloned.status !== 0) {
+    throw new Error(cloned.stderr || cloned.stdout || 'clone');
+  }
+  git(cwd, ['config', 'user.email', 'gates@test.invalid']);
+  git(cwd, ['config', 'user.name', 'gates']);
+  git(cwd, ['config', 'commit.gpgsign', 'false']);
+  return { origin, cwd };
+};
+
+const releaseEnv = (
+  cwd: string,
+  labels: string,
+  extra: Readonly<Record<string, string>> = {},
+): Readonly<Record<string, string>> => {
+  const head = git(cwd, ['rev-parse', 'HEAD']);
+  return {
+    CHANGED_FILES: 'src/features/auth/session.ts\n',
+    PR_LABELS: labels,
+    PR_BODY: 'Part of #278',
+    BASE_REF: 'main',
+    HEAD_REF: 'release/1.2.0',
+    HEAD_SHA: head,
+    ...extra,
+  };
 };
 
 const bindEnv = (
@@ -233,71 +283,106 @@ describe('pr-gates', () => {
   });
 
   it('[AC:I278-3] counts a qa-approved label applied by davxdo on a QA-gated path', () => {
-    const result = spawnSync(
-      process.execPath,
-      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
-          PR_LABELS: 'qa-approved',
-          PR_BODY: 'Part of #278',
-          HEAD_SHA: SHA,
-          PR_TIMELINE: timeline(labeledAt('qa-approved', 'davxdo', SHA)),
+    const result = runRepo({
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: 'qa-approved,security-cleared',
+      PR_BODY: 'Part of #278',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline([
+        ...labeledAt('qa-approved', 'davxdo', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'davxdo' },
         },
-      },
-    );
+      ]),
+    });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
   });
 
-  it('[AC:I278-3] release → main needs only cto-approved; missing it fails', () => {
-    const files = 'src/sldtp/auth/session.ts\ntests/acceptance/login.spec.ts\n';
-    const missing = runCli([], {
-      CHANGED_FILES: files,
-      PR_LABELS: '',
-      PR_BODY: 'Part of #278',
-      BASE_REF: 'main',
-      HEAD_REF: 'release/1.2.0',
-    });
-    const securityOnly = runCli([], {
-      CHANGED_FILES: files,
-      PR_LABELS: 'security-cleared,qa-approved',
-      PR_BODY: 'Part of #278',
-      BASE_REF: 'main',
-      HEAD_REF: 'release/1.2.0',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline([
-        ...labeledAt('security-cleared', 'se-bot', SHA),
-        {
-          event: 'labeled',
-          created_at: '2026-01-01T00:00:02Z',
-          label: { name: 'qa-approved' },
-          actor: { login: 'qa-bot' },
-        },
-      ]),
-    });
-    const cto = runCli([], {
-      CHANGED_FILES: files,
-      PR_LABELS: 'cto-approved',
-      PR_BODY: 'Part of #278',
-      BASE_REF: 'main',
-      HEAD_REF: 'release/1.2.0',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('cto-approved', 'cto-bot', SHA)),
-    });
+  it('[AC:I278-3] release → main ancestor of origin/develop needs cto-approved and security-cleared', () => {
+    const { origin, cwd } = cloneOrigin();
+    git(cwd, ['checkout', '-b', 'release/1.2.0']);
+    writeRel(origin, 'README.md', 'develop ahead\n');
+    git(origin, ['add', '.']);
+    git(origin, ['commit', '-m', 'develop ahead']);
+    const missing = runCli([], releaseEnv(cwd, ''), cwd);
+    const securityOnly = runCli(
+      [],
+      releaseEnv(cwd, 'security-cleared', {
+        PR_TIMELINE: timeline(
+          labeledAt(
+            'security-cleared',
+            'se-bot',
+            git(cwd, ['rev-parse', 'HEAD']),
+          ),
+        ),
+      }),
+      cwd,
+    );
+    const cto = runCli(
+      [],
+      releaseEnv(cwd, 'cto-approved', {
+        PR_TIMELINE: timeline(
+          labeledAt('cto-approved', 'cto-bot', git(cwd, ['rev-parse', 'HEAD'])),
+        ),
+      }),
+      cwd,
+    );
     expect(missing.status).toBe(1);
     expect(missing.stderr).toBe(
       'missing label cto-approved (paths: release to main)\n',
     );
-    expect(missing.stderr).not.toContain('security-cleared');
-    expect(missing.stderr).not.toContain('qa-approved');
     expect(securityOnly.status).toBe(1);
     expect(securityOnly.stderr).toBe(
       'missing label cto-approved (paths: release to main)\n',
     );
     expect(cto.status).toBe(0);
+  });
+
+  it('[AC:I278-3] release → main fails when HEAD is not an ancestor of origin/develop', () => {
+    const { cwd } = cloneOrigin();
+    git(cwd, ['checkout', '-b', 'release/1.2.0']);
+    writeRel(cwd, 'README.md', 'release only\n');
+    git(cwd, ['add', '.']);
+    git(cwd, ['commit', '-m', 'release unique']);
+    const result = runCli(
+      [],
+      releaseEnv(cwd, 'cto-approved', {
+        PR_TIMELINE: timeline(
+          labeledAt('cto-approved', 'cto-bot', git(cwd, ['rev-parse', 'HEAD'])),
+        ),
+      }),
+      cwd,
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'release ancestry: HEAD is not an ancestor of origin/develop\n',
+    );
+  });
+
+  it('[AC:I278-3] release → main fails closed when fetch or ancestry check errors', () => {
+    const cwd = initRepo();
+    git(cwd, ['checkout', '-b', 'release/1.2.0']);
+    const fetchFail = runCli([], releaseEnv(cwd, 'cto-approved'), cwd);
+    const { cwd: withOrigin } = cloneOrigin();
+    git(withOrigin, ['checkout', '-b', 'release/1.2.0']);
+    const checkFail = runCli(
+      [],
+      {
+        ...releaseEnv(withOrigin, 'cto-approved'),
+        HEAD_SHA: 'not-a-commit',
+      },
+      withOrigin,
+    );
+    expect(fetchFail.status).toBe(1);
+    expect(fetchFail.stderr).toBe(
+      'release ancestry: fetch origin/develop failed\n',
+    );
+    expect(checkFail.status).toBe(1);
+    expect(checkFail.stderr).toBe('release ancestry: check failed\n');
   });
 
   it('[AC:I278-3] hotfix → main still applies path gates', () => {
@@ -329,22 +414,17 @@ describe('pr-gates', () => {
   });
 
   it('[AC:I278-3] fails a PR that adds .github/workflows/fake.yml without cto-approved', () => {
-    const result = spawnSync(
-      process.execPath,
-      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CHANGED_FILES: '.github/workflows/fake.yml\n',
-          PR_LABELS: '',
-          PR_BODY: 'Part of #278',
-        },
-      },
-    );
+    const result = runRepo({
+      CHANGED_FILES: '.github/workflows/fake.yml\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+    });
     expect(result.status).toBe(1);
-    expect(result.stderr).toBe(
-      'missing label cto-approved (paths: .github/workflows/fake.yml)\n',
+    expect(result.stderr).toContain(
+      'missing label cto-approved (paths: .github/workflows/fake.yml)',
+    );
+    expect(result.stderr).toContain(
+      'missing label security-cleared (paths: .github/workflows/fake.yml)',
     );
   });
 
@@ -373,6 +453,248 @@ describe('pr-gates', () => {
     );
     expect(depsOnly.status).toBe(1);
     expect(cto.status).toBe(0);
+  });
+
+  it('repo gates: develop auth passes with cto-approved and no security-cleared', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('repo gates: develop workflows fail without security-cleared', () => {
+    const ctoOnly = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    expect(ctoOnly.status).toBe(1);
+    expect(ctoOnly.stderr).toBe(
+      'missing label security-cleared (paths: .github/workflows/ci.yml)\n',
+    );
+  });
+
+  it('repo gates: develop .github/CODEOWNERS needs security-cleared', () => {
+    const result = runRepo({
+      CHANGED_FILES: '.github/CODEOWNERS\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: .github/CODEOWNERS)\n',
+    );
+  });
+
+  it('repo gates: develop scripts/** needs security-cleared', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'scripts/ci/gates.mjs\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: scripts/ci/gates.mjs)\n',
+    );
+  });
+
+  it('repo gates: develop tests/acceptance/** needs security-cleared', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: 'qa-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('qa-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: tests/acceptance/login.spec.ts)\n',
+    );
+  });
+
+  it('repo gates: develop playwright.config.ts needs security-cleared', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'playwright.config.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'missing label security-cleared (paths: playwright.config.ts)\n',
+    );
+  });
+
+  it('repo gates: package.json stays deps-approved only', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'package.json\n',
+      PR_LABELS: 'deps-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('deps-approved', 'davxdo', SHA)),
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('repo gates: release into main fails without security-cleared and passes with it', () => {
+    const { origin, cwd } = cloneOrigin();
+    git(cwd, ['checkout', '-b', 'release/1.2.0']);
+    writeRel(origin, 'README.md', 'develop ahead\n');
+    git(origin, ['add', '.']);
+    git(origin, ['commit', '-m', 'develop ahead']);
+    const head = git(cwd, ['rev-parse', 'HEAD']);
+    const env = {
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'release/1.2.0',
+      HEAD_SHA: head,
+    };
+    const missing = spawnSync(
+      process.execPath,
+      [
+        script,
+        '--config',
+        path.join(repoRoot, '.github/gates.yml'),
+        '--repo',
+        cwd,
+      ],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          ...env,
+          PR_LABELS: 'cto-approved',
+          PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', head)),
+        },
+      },
+    );
+    const both = spawnSync(
+      process.execPath,
+      [
+        script,
+        '--config',
+        path.join(repoRoot, '.github/gates.yml'),
+        '--repo',
+        cwd,
+      ],
+      {
+        encoding: 'utf8',
+        cwd,
+        env: {
+          ...process.env,
+          ...env,
+          PR_LABELS: 'cto-approved,security-cleared',
+          PR_TIMELINE: timeline([
+            ...labeledAt('cto-approved', 'davxdo', head),
+            {
+              event: 'labeled',
+              created_at: '2026-01-01T00:00:02Z',
+              label: { name: 'security-cleared' },
+              actor: { login: 'davxdo' },
+            },
+          ]),
+        },
+      },
+    );
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('missing label security-cleared');
+    expect(both.status).toBe(0);
+  });
+
+  it('repo gates: hotfix into main fails without security-cleared and passes with it', () => {
+    const missing = runRepo({
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_LABELS: 'cto-approved',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'hotfix/session',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+    });
+    const both = runRepo({
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_LABELS: 'cto-approved,security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_REF: 'hotfix/session',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline([
+        ...labeledAt('cto-approved', 'davxdo', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'davxdo' },
+        },
+      ]),
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('missing label security-cleared');
+    expect(both.status).toBe(0);
+  });
+
+  it('invalid empty bases list fails closed', () => {
+    const result = runCli(
+      [],
+      {
+        CHANGED_FILES: 'README.md\n',
+        PR_LABELS: '',
+        PR_BODY: 'Part of #278',
+      },
+      undefined,
+      `gates:
+  - bases:
+    paths:
+      - README.md
+    labels:
+      - cto-approved
+actors:
+  cto-approved:
+    - cto-bot
+`,
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('gates.yml: empty bases\n');
+  });
+
+  it('invalid require key fails closed', () => {
+    const result = runCli(
+      [],
+      {
+        CHANGED_FILES: 'README.md\n',
+        PR_LABELS: '',
+        PR_BODY: 'Part of #278',
+      },
+      undefined,
+      `gates:
+  - paths:
+      - README.md
+    labels:
+      - cto-approved
+    require: all
+actors:
+  cto-approved:
+    - cto-bot
+`,
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('gates.yml: unexpected line: require: all\n');
   });
 
   it('[AC:I278-3] fails package.json without deps-approved; cto-approved does not count', () => {
@@ -453,24 +775,15 @@ describe('pr-gates', () => {
     expect(result.status).toBe(0);
   });
 
-  it('reads the repo gates.yml for the public-route list', () => {
-    const result = spawnSync(
-      process.execPath,
-      [script, '--config', path.join(repoRoot, '.github/gates.yml')],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
-          PR_LABELS: '',
-          PR_BODY: 'Part of #278',
-        },
-      },
-    );
-    expect(result.status).toBe(1);
-    expect(result.stderr).toBe(
-      'missing label security-cleared (paths: src/lib/server/public-routes.ts)\n',
-    );
+  it('does not require security-cleared for src/lib/server on develop', () => {
+    const result = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'develop',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
   });
 });
 
