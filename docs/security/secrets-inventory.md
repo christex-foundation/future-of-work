@@ -4,7 +4,7 @@
 
 This is the starter inventory for exit-bar S3 and spec R-23. It lists names only. It does not list values, account names, hostnames, project ids, deployment ids, bucket names, or emails.
 
-Rows come from the env matrix in `scripts/staging-checks.mjs` (`MATRIX_ROWS` and `GITHUB_STAGING_NAMES`) and from the names in `.env.example`. `src/lib/env.ts` validates `APP_ENV`, `NEXT_PUBLIC_SITE_URL`, and `AGENT_EMAIL_DOMAIN`. Those three are public. They are not rows here.
+Rows come from the env matrix in `scripts/staging-checks.mjs` (`MATRIX_ROWS` and `GITHUB_STAGING_NAMES`) and from the names in `.env.example`. `WEBHOOK_SECRET` is not in that matrix. It is listed because `src/lib/webhook.ts` reads it. `src/lib/env.ts` validates `APP_ENV`, `NEXT_PUBLIC_SITE_URL`, and `AGENT_EMAIL_DOMAIN`. Those three are public. They are not rows here.
 
 The env matrix slot `development` is local in this file. Need letters in the script are required, optional, or forbidden.
 
@@ -40,6 +40,7 @@ That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [d
 | `CLOUDINARY_API_KEY` | Cloudinary API key for uploads | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret for signed uploads | CTO | required | required | required | required | local `.env`, and Vercel project env | |
 | `RESEND_API_KEY` | Resend send key. Production only. Other slots capture mail | CTO | forbidden | forbidden | forbidden | required | Vercel project env | |
+| `WEBHOOK_SECRET` | Verifies the provider signature on `POST /api/email/webhook` | CTO | used | used | used | used | local `.env`, and Vercel project env | |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL for cache and rate limits | CTO | optional | optional | required | required | local `.env` when set, and Vercel project env | |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token. Set with the URL, or set neither | CTO | optional | optional | required | required | local `.env` when set, and Vercel project env | |
 | `TRUSTED_PROXY_IPS` | Reverse-proxy addresses off Vercel. Ignored when `VERCEL=1` | Tech Lead | optional | forbidden | forbidden | forbidden | local `.env` | |
@@ -55,6 +56,8 @@ That rule is in [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md), [d
 Upstash is a pair. Staging and production require both names. Local and preview may set both or neither. One name alone fails at startup. [ADR-0022](../adr/0022-redis-optional-in-memory-fallback.md).
 
 `FEEPAYER_PRIVATE_KEY` is optional in the production slot of the script. Spec §10 still says it is a production-only sensitive variable and must not be set in staging or preview.
+
+`WEBHOOK_SECRET` is not in `MATRIX_ROWS`. `src/lib/webhook.ts` reads it at import. The four slots say used, not required, because the env matrix does not classify this name. Repo docs do not state a rotation note for it.
 
 ## GitHub Actions staging names
 
