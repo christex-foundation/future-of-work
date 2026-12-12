@@ -357,7 +357,11 @@ const SECURITY = [
   ['x-content-type-options', 'nosniff'],
   ['referrer-policy', 'strict-origin-when-cross-origin'],
   ['x-frame-options', 'SAMEORIGIN'],
-  ['content-security-policy', "default-src 'self'"],
+  ['content-security-policy-report-only', "default-src 'self'"],
+  ['content-security-policy', "frame-ancestors 'self'"],
+  ['content-security-policy', "base-uri 'self'"],
+  ['content-security-policy', "object-src 'none'"],
+  ['content-security-policy', "form-action 'self'"],
 ];
 
 const cacheCheck = (sample, name, needle) => {
@@ -390,9 +394,13 @@ export function evaluateHeaders(samples) {
       ),
     ];
   }
-  const missing = SECURITY.filter(
-    ([name, needle]) => !header(home.headers, name).includes(needle),
-  ).map(([name]) => name);
+  const missing = [
+    ...new Set(
+      SECURITY.filter(
+        ([name, needle]) => !header(home.headers, name).includes(needle),
+      ).map(([name]) => name),
+    ),
+  ];
   const robots = clampRemoteText(header(home.headers, 'x-robots-tag'));
   return [
     missing.length

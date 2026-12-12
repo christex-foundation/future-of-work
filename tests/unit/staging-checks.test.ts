@@ -612,28 +612,63 @@ describe('G9 smoke extras', () => {
 });
 
 describe('evaluateHeaders', () => {
+  const securityHeaders = {
+    'strict-transport-security': 'max-age=31536000; includeSubDomains',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'SAMEORIGIN',
+    'content-security-policy':
+      "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    'content-security-policy-report-only': "default-src 'self'",
+    'x-robots-tag': 'noindex',
+  };
+  const cacheSamples = {
+    '/healthz': sample(200, { 'cache-control': 'no-store' }, ''),
+    '/assets/banner/banner.avif': sample(
+      200,
+      { 'cache-control': 'public, max-age=31536000, immutable' },
+      '',
+    ),
+  };
+
   it('checks security, noindex, healthz no-store, and immutable assets', () => {
+    const results = evaluateHeaders({
+      '/': sample(200, securityHeaders, ''),
+      ...cacheSamples,
+    });
+    expect(results.every((row) => row.status === 'pass')).toBe(true);
+  });
+
+  it('fails when the report-only CSP header is missing', () => {
+    const { 'content-security-policy-report-only': _, ...headers } =
+      securityHeaders;
+    const results = evaluateHeaders({
+      '/': sample(200, headers, ''),
+      ...cacheSamples,
+    });
+    const security = results.find((row) => row.name === 'security-headers');
+    expect(security?.status).toBe('fail');
+    expect(security?.detail).toBe(
+      'missing content-security-policy-report-only',
+    );
+  });
+
+  it('fails when an enforced CSP directive is missing', () => {
     const results = evaluateHeaders({
       '/': sample(
         200,
         {
-          'strict-transport-security': 'max-age=31536000; includeSubDomains',
-          'x-content-type-options': 'nosniff',
-          'referrer-policy': 'strict-origin-when-cross-origin',
-          'x-frame-options': 'SAMEORIGIN',
-          'content-security-policy': "default-src 'self'",
-          'x-robots-tag': 'noindex',
+          ...securityHeaders,
+          'content-security-policy':
+            "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
         },
         '',
       ),
-      '/healthz': sample(200, { 'cache-control': 'no-store' }, ''),
-      '/assets/banner/banner.avif': sample(
-        200,
-        { 'cache-control': 'public, max-age=31536000, immutable' },
-        '',
-      ),
+      ...cacheSamples,
     });
-    expect(results.every((row) => row.status === 'pass')).toBe(true);
+    const security = results.find((row) => row.name === 'security-headers');
+    expect(security?.status).toBe('fail');
+    expect(security?.detail).toBe('missing content-security-policy');
   });
 
   it('fails when noindex is missing', () => {
