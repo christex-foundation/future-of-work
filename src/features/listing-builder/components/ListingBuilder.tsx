@@ -1,3 +1,5 @@
+import '@/styles/app.module.css';
+
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';

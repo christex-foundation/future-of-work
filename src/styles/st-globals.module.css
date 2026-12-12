@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Bounty cards and ticker marquee. Class names stay as written via
+   scripts/css-modules-as-global.cjs. Homepage and /earn boards import
+   this module. */
 /*
  * Shared Daybreak styles used outside the homepage module:
  * bounty cards and the cover mosaic on /earn, the live ticker marquee,
@@ -426,85 +430,4 @@
   to {
     transform: translateX(-50%);
   }
-}
-
-/* ===== Daybreak toasts (Sonner) ===== */
-[data-sonner-toast] {
-  position: relative;
-  overflow: hidden;
-  background: #fbf7ef;
-  color: #221a14;
-  border: 1px solid #e6dcc9;
-  border-radius: 16px;
-  box-shadow:
-    0 22px 60px -34px rgba(54, 38, 22, 0.5),
-    0 4px 12px -6px rgba(54, 38, 22, 0.18);
-  font-family: var(--font-hanken), "Hanken Grotesk", sans-serif;
-  padding-left: 20px;
-}
-[data-sonner-toast] [data-title] {
-  color: #221a14;
-  font-weight: 600;
-}
-[data-sonner-toast] [data-description] {
-  color: #5c5147;
-}
-/* left accent bar, tinted by type */
-[data-sonner-toast]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: #8fa37e;
-}
-[data-sonner-toast][data-type="success"]::before {
-  background: #8fa37e;
-}
-[data-sonner-toast][data-type="error"]::before {
-  background: #c4502e;
-}
-[data-sonner-toast][data-type="warning"]::before {
-  background: #6b7a4f;
-}
-[data-sonner-toast][data-type="info"]::before {
-  background: #2c3a2e;
-}
-[data-sonner-toast][data-type="loading"]::before {
-  background: #c4a06a;
-}
-[data-sonner-toast][data-type="success"] [data-icon] {
-  color: #2c3a2e;
-}
-[data-sonner-toast][data-type="error"] [data-icon] {
-  color: #c4502e;
-}
-[data-sonner-toast][data-type="warning"] [data-icon] {
-  color: #6b7a4f;
-}
-[data-sonner-toast][data-type="info"] [data-icon] {
-  color: #2c3a2e;
-}
-[data-sonner-toast] [data-action] {
-  background: #2c3a2e;
-  color: #fbf7ef;
-  border-radius: 999px;
-  font-weight: 600;
-}
-[data-sonner-toast] [data-action]:hover {
-  background: #3c4d3d;
-}
-[data-sonner-toast] [data-cancel] {
-  color: #5c5147;
-  background: transparent;
-}
-[data-sonner-toast] [data-close-button] {
-  background: #fbf7ef;
-  border: 1px solid #e6dcc9;
-  color: #5c5147;
-}
-[data-sonner-toast] [data-close-button]:hover {
-  background: #f2ead9;
-  color: #221a14;
 }

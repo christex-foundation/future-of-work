@@ -1,3 +1,5 @@
+import '@/styles/app.module.css';
+
 import { useQuery } from '@tanstack/react-query';
 import { useSetAtom } from 'jotai';
 import { Lock, Pencil, PencilLine, Plus, Users } from 'lucide-react';

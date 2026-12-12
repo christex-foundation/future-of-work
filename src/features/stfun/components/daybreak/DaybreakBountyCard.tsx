@@ -1,3 +1,5 @@
+import '@/styles/st-globals.module.css';
+
 import Link from 'next/link';
 
 /**
@@ -7,7 +9,7 @@ import Link from 'next/link';
  * instance is the standard masonry card. Bounties read as a contest (prize pool,
  * submissions, elapsed meter); projects read as a hire (compensation,
  * applications, apply-by). Shared `.bounty-card` styles live in
- * `src/styles/st-globals.css` (homepage layout is `DaybreakLanding.module.css`).
+ * `src/styles/st-globals.module.css` (homepage layout is `DaybreakLanding.module.css`).
  */
 export type LiveBounty = {
   title: string;
