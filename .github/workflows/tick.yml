@@ -25,7 +25,7 @@ jobs:
   tick:
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
@@ -74,10 +74,31 @@ jobs:
           node --experimental-strip-types --no-warnings scripts/tick.ts --gate
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         if: steps.gate.outputs.run == 'true'
+      - name: pnpm store path
+        if: steps.gate.outputs.run == 'true'
+        id: pnpm-store
+        run: echo "dir=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Cache pnpm store
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.dir }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+      - name: Cache Playwright browsers
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
       - name: Install
         if: steps.gate.outputs.run == 'true'
         run: pnpm install --frozen-lockfile
       - name: Wait for staging
+        id: wait
         if: steps.gate.outputs.run == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -85,7 +106,7 @@ jobs:
           set -euo pipefail
           node --experimental-strip-types --no-warnings scripts/tick.ts --wait-staging
       - name: Mask OTP and email secrets
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true'
         env:
           PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
           PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
@@ -98,8 +119,11 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/mask-e2e-secrets.mjs
       - name: Acceptance
-        if: steps.gate.outputs.run == 'true'
+        id: acceptance
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true'
+        timeout-minutes: 12
         env:
+          E2E_REQUIRE_AUTH: '1'
           STAGING_URL: ${{ vars.STAGING_URL }}
           PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
           PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
@@ -141,20 +165,30 @@ jobs:
           fi
           node --experimental-strip-types --no-warnings scripts/tick.ts \
             --assert-acceptance test-results/junit.xml
+          if node --experimental-strip-types --no-warnings scripts/tick.ts \
+            --check-auth-setup test-results/report.json; then
+            echo "skip_tick=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::auth setup failed; skipping issue updates because skipped tests would be counted as failed"
+            echo "skip_tick=true" >> "$GITHUB_OUTPUT"
+          fi
           cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
           cp test-results/report.json "$RUNNER_TEMP/junit/acceptance/report.json"
       - name: Upload develop acceptance report
-        if: ${{ always() && steps.gate.outputs.run == 'true' }}
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: develop-acceptance-report
           path: |
             test-results/report.json
             test-results/junit.xml
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
+      - name: Warn on Tick failure
+        if: failure()
+        run: echo '::warning::Tick run failed; check the uploaded report and JUnit artifacts'
       - name: Fetch ci JUnit
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true' && steps.acceptance.outputs.skip_tick != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -167,11 +201,19 @@ jobs:
                 --commit "$sha" --limit 5 \
                 --json databaseId,status,conclusion
             )"
-            if run_id="$(
+            set +e
+            run_id="$(
               printf '%s' "$runs" \
                 | node --experimental-strip-types --no-warnings scripts/tick.ts --pick-ci-run
-            )"; then
+            )"
+            pick_status=$?
+            set -e
+            if [ "$pick_status" -eq 0 ]; then
               break
+            fi
+            if [ "$pick_status" -eq 2 ]; then
+              echo "no ci junit to fetch"
+              exit 1
             fi
             sleep 15
           done
@@ -187,7 +229,7 @@ jobs:
           gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
           find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/ci/" \;
       - name: Tick issues
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true' && steps.acceptance.outputs.skip_tick != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

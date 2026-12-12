@@ -1,0 +1,79 @@
+{
+  "deployment": {
+    "url": "https://api.example.com/repos/example-org/example-repo/deployments/1",
+    "id": 1,
+    "node_id": "PLACEHOLDER_NODE",
+    "task": "deploy",
+    "original_environment": "Preview",
+    "environment": "Preview",
+    "description": null,
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "statuses_url": "https://api.example.com/repos/example-org/example-repo/deployments/1/statuses",
+    "repository_url": "https://api.example.com/repos/example-org/example-repo",
+    "creator": {
+      "login": "vercel[bot]",
+      "id": 1,
+      "node_id": "PLACEHOLDER_USER",
+      "avatar_url": "https://avatars.example.com/in/1",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "payload": {},
+    "transient_environment": false,
+    "production_environment": false,
+    "performed_via_github_app": null
+  },
+  "statuses": [
+    {
+      "url": "https://api.example.com/repos/example-org/example-repo/deployments/1/statuses/1",
+      "id": 1,
+      "node_id": "PLACEHOLDER_NODE",
+      "state": "inactive",
+      "creator": {
+        "login": "vercel[bot]",
+        "id": 1,
+        "node_id": "PLACEHOLDER_USER",
+        "avatar_url": "https://avatars.example.com/in/1",
+        "type": "Bot",
+        "site_admin": false
+      },
+      "description": "Canceled from the Vercel Dashboard",
+      "environment": "Preview",
+      "target_url": "https://example-repo-abc123-example-org.vercel.app",
+      "created_at": "2026-01-01T00:10:00Z",
+      "updated_at": "2026-01-01T00:10:00Z",
+      "deployment_url": "https://api.example.com/repos/example-org/example-repo/deployments/1",
+      "repository_url": "https://api.example.com/repos/example-org/example-repo",
+      "environment_url": "https://example-repo-abc123-example-org.vercel.app",
+      "log_url": "https://example-repo-abc123-example-org.vercel.app",
+      "performed_via_github_app": null
+    },
+    {
+      "url": "https://api.example.com/repos/example-org/example-repo/deployments/1/statuses/2",
+      "id": 2,
+      "node_id": "PLACEHOLDER_NODE",
+      "state": "failure",
+      "creator": {
+        "login": "vercel[bot]",
+        "id": 1,
+        "node_id": "PLACEHOLDER_USER",
+        "avatar_url": "https://avatars.example.com/in/1",
+        "type": "Bot",
+        "site_admin": false
+      },
+      "description": "Deployment has failed — run this Vercel CLI command: npx vercel inspect dpl_FOREIGN_DEPLOYMENT_ID --logs",
+      "environment": "Preview",
+      "target_url": "https://example-repo-xyz789-foreign-scope.vercel.app",
+      "created_at": "2026-01-01T00:05:00Z",
+      "updated_at": "2026-01-01T00:05:00Z",
+      "deployment_url": "https://api.example.com/repos/example-org/example-repo/deployments/1",
+      "repository_url": "https://api.example.com/repos/example-org/example-repo",
+      "environment_url": "https://example-repo-xyz789-foreign-scope.vercel.app",
+      "log_url": "https://example-repo-xyz789-foreign-scope.vercel.app",
+      "performed_via_github_app": null
+    }
+  ]
+}
