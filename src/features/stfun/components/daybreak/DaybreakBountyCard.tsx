@@ -93,9 +93,7 @@ export function DaybreakBountyCard({
       >
         <span className="plate" aria-hidden="true" />
         <span className="lines" aria-hidden="true" />
-        <span className="type-flag">
-          Cover · {typeLabel}
-        </span>
+        <span className="type-flag">Cover · {typeLabel}</span>
         <span className="clock">{due}</span>
         <div className="cv-body">
           <div className="cv-spon">
