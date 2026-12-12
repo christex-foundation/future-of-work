@@ -214,8 +214,9 @@ export async function GET(request: Request) {
         ],
       },
     );
-  } catch (e: any) {
-    logger.info(`${e.message}`);
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : 'unknown';
+    logger.info(`${message}`);
     return new Response(`Failed to generate the image`, {
       status: 500,
     });
