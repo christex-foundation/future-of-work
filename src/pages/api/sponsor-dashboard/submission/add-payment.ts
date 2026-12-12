@@ -1,6 +1,7 @@
 import type { NextApiResponse } from 'next';
 
 import { internalErrorBody } from '@/lib/server/api-error';
+import { submissionIdsWithPaymentTx } from '@/lib/server/data/json-filters';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { getTokenBySymbol } from '@/server/tokenList';
@@ -110,6 +111,29 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
           message: `Expected tranche ${expectedNextTranche}, but received tranche ${newTranche}`,
         });
       }
+    }
+
+    const matchingPaymentIds = await submissionIdsWithPaymentTx([
+      paymentDetail.txId,
+    ]);
+    const existingPaymentDetails = currentSubmission.paymentDetails;
+    const isSameTrancheRetry =
+      Array.isArray(existingPaymentDetails) &&
+      existingPaymentDetails.some(
+        (payment) =>
+          payment &&
+          typeof payment === 'object' &&
+          (payment as { txId?: string; tranche?: number }).txId ===
+            paymentDetail.txId &&
+          (payment as { tranche?: number }).tranche === paymentDetail.tranche,
+      );
+    if (!isSameTrancheRetry && matchingPaymentIds.length > 0) {
+      logger.warn(
+        `Transaction ID already used for submission ID: ${id}: ${paymentDetail.txId}`,
+      );
+      return res.status(400).json({
+        error: `Transaction IDs already used: ${paymentDetail.txId}`,
+      });
     }
 
     if (!winnerPosition) {
