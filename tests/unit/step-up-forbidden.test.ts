@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from 'next';
+import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -66,7 +67,7 @@ vi.mock('@/sldtp/auth/privy-mfa', () => ({
   verifyEmailStepUp: sideEffects.verifyEmailStepUp,
 }));
 
-import initHandler from '@/pages/api/me/step-up/init';
+import { POST as initPost } from '@/app/api/me/step-up/init/route';
 import verifyHandler from '@/pages/api/me/step-up/index';
 
 type Result = {
@@ -88,6 +89,13 @@ const businessUser: UserRow = {
   isBlocked: false,
 };
 
+const adminUser: UserRow = {
+  id: 'admin-1',
+  role: 'ADMIN',
+  privyDid: 'did:privy:admin',
+  isBlocked: false,
+};
+
 function signIn(user: UserRow): void {
   state.user = user;
   state.claims = {
@@ -97,7 +105,35 @@ function signIn(user: UserRow): void {
   };
 }
 
-async function post(route: NextApiHandler, body: unknown): Promise<Result> {
+const OMIT_BODY = Symbol('omit-body');
+
+async function postInit(
+  body: unknown | typeof OMIT_BODY = OMIT_BODY,
+): Promise<Result> {
+  const headers = new Headers({ authorization: 'Bearer token' });
+  const url = 'http://localhost/api/me/step-up/init';
+  let request: NextRequest;
+  if (body === OMIT_BODY) {
+    request = new NextRequest(url, { method: 'POST', headers });
+  } else if (typeof body === 'string') {
+    request = new NextRequest(url, { method: 'POST', headers, body });
+  } else {
+    headers.set('content-type', 'application/json');
+    request = new NextRequest(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+  }
+  const response = await initPost(request);
+  const text = await response.text();
+  return {
+    statusCode: response.status,
+    payload: text.length === 0 ? undefined : (JSON.parse(text) as unknown),
+  };
+}
+
+async function postVerify(body: unknown): Promise<Result> {
   const result: Result = { statusCode: 0, payload: undefined };
   const res = {
     status(code: number) {
@@ -115,7 +151,7 @@ async function post(route: NextApiHandler, body: unknown): Promise<Result> {
       return this;
     },
   };
-  await route(
+  await (verifyHandler as NextApiHandler)(
     {
       method: 'POST',
       body,
@@ -152,25 +188,62 @@ describe('step-up routes refuse talent and business accounts', () => {
 
   it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner on POST /api/me/step-up/init', async () => {
     signIn(talentUser);
-    expectForbidden(await post(initHandler as NextApiHandler, {}));
+    expectForbidden(await postInit({}));
+  });
+
+  it('[AC:#316/I316-4] returns 403 for a learner on POST /api/me/step-up/init with an empty-string body', async () => {
+    signIn(talentUser);
+    expectForbidden(await postInit(''));
+  });
+
+  it('[AC:#316/I316-4] returns 403 for a learner on POST /api/me/step-up/init with no body', async () => {
+    signIn(talentUser);
+    expectForbidden(await postInit());
   });
 
   it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member on POST /api/me/step-up/init', async () => {
     signIn(businessUser);
-    expectForbidden(await post(initHandler as NextApiHandler, {}));
+    expectForbidden(await postInit({}));
+  });
+
+  it('[AC:#316/I316-4] returns 403 for a business member on POST /api/me/step-up/init with an empty-string body', async () => {
+    signIn(businessUser);
+    expectForbidden(await postInit(''));
+  });
+
+  it('[AC:#316/I316-4] returns 403 for a business member on POST /api/me/step-up/init with no body', async () => {
+    signIn(businessUser);
+    expectForbidden(await postInit());
+  });
+
+  it('returns 401 for an unauthenticated POST /api/me/step-up/init with no body', async () => {
+    const result = await postInit();
+    expect(result.statusCode).toBe(401);
+    expect(result.statusCode).not.toBe(400);
+    expect(result.payload).toEqual({ error: 'unauthorized' });
+    expect(sideEffects.consumeStepUpInitLimit).not.toHaveBeenCalled();
+    expect(sideEffects.initEmailStepUp).not.toHaveBeenCalled();
+  });
+
+  it('returns 200 for an admin POST /api/me/step-up/init with no body', async () => {
+    signIn(adminUser);
+    sideEffects.consumeStepUpInitLimit.mockResolvedValue({ success: true });
+    sideEffects.initEmailStepUp.mockResolvedValue({ ok: true });
+
+    const result = await postInit();
+
+    expect(result.statusCode).toBe(200);
+    expect(result.payload).toEqual({ ok: true });
+    expect(sideEffects.initEmailStepUp).toHaveBeenCalledTimes(1);
   });
 
   it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner on POST /api/me/step-up', async () => {
     signIn(talentUser);
-    expectForbidden(
-      await post(verifyHandler as NextApiHandler, { code: '123456' }),
-    );
+    expectForbidden(await postVerify({ code: '123456' }));
   });
 
   it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member on POST /api/me/step-up', async () => {
     signIn(businessUser);
-    expectForbidden(
-      await post(verifyHandler as NextApiHandler, { code: '123456' }),
-    );
+    expectForbidden(await postVerify({ code: '123456' }));
   });
 });

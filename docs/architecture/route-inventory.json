@@ -672,8 +672,8 @@
     },
     {
       "path": "/api/me/step-up/init",
-      "file": "src/pages/api/me/step-up/init.ts",
-      "router": "pages",
+      "file": "src/app/api/me/step-up/init/route.ts",
+      "router": "app",
       "kind": "api",
       "methods": ["POST"],
       "auth": "role-gated",
