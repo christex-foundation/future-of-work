@@ -3,7 +3,7 @@ import { useSetAtom } from 'jotai';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,9 +15,15 @@ import {
 import { cn } from '@/utils/cn';
 
 import { loginEventAtom } from '../atoms';
+import {
+  INVALID_EMAIL_CODE_MESSAGE,
+  emailCodeResendRemainingSeconds,
+  requestEmailCodeResend,
+} from '../email-code-resend';
 import { useAuth } from '../use-auth';
 import { checkEmailValidity, validateEmailRegex } from '../utils/email';
 import { handleUserCreation } from '../utils/handleUserCreation';
+import { EmailCodeResendControl } from './email-code-resend-control';
 
 interface LoginProps {
   redirectTo?: string | undefined;
@@ -45,9 +51,38 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const [lastSentAtMs, setLastSentAtMs] = useState<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [resendSending, setResendSending] = useState(false);
 
   const router = useRouter();
   const setLoginEvent = useSetAtom(loginEventAtom);
+
+  useEffect(() => {
+    if (lastSentAtMs === null) {
+      setRemainingSeconds(0);
+      return;
+    }
+    const tick = (): number => {
+      const remaining = emailCodeResendRemainingSeconds(
+        lastSentAtMs,
+        Date.now(),
+      );
+      setRemainingSeconds(remaining);
+      return remaining;
+    };
+    if (tick() === 0) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      if (tick() === 0) {
+        window.clearInterval(id);
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(id);
+    };
+  }, [lastSentAtMs]);
 
   const { state, sendCode, loginWithCode } = useLoginWithEmail({
     onComplete: async ({ user, wasAlreadyAuthenticated }) => {
@@ -85,6 +120,7 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
           posthog.capture('email OTP_auth');
           localStorage.setItem('emailForSignIn', email);
           await sendCode({ email });
+          setLastSentAtMs(Date.now());
         } else {
           setIsLoading(false);
           setEmailError(
@@ -108,9 +144,31 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
     setIsLoading(true);
     try {
       await loginWithCode({ code: value });
-    } catch (error) {
-      setEmailError('Invalid code. Please try again.');
+    } catch {
+      setEmailError(INVALID_EMAIL_CODE_MESSAGE);
       setIsLoading(false);
+    }
+  };
+
+  const handleResend = async (): Promise<void> => {
+    if (resendSending) {
+      return;
+    }
+    setResendSending(true);
+    try {
+      const result = await requestEmailCodeResend({
+        email,
+        nowMs: Date.now(),
+        lastSentAtMs,
+        sendCode,
+      });
+      if (result.status === 'started') {
+        setLastSentAtMs(result.lastSentAtMs);
+      }
+    } catch {
+      // Keep Invalid code. Please try again.
+    } finally {
+      setResendSending(false);
     }
   };
 
@@ -156,6 +214,14 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
             {emailError}
           </p>
         )}
+        <EmailCodeResendControl
+          emailError={emailError}
+          remainingSeconds={remainingSeconds}
+          sending={resendSending}
+          onResend={() => {
+            void handleResend();
+          }}
+        />
       </div>
     );
   }
