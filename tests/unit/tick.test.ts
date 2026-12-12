@@ -447,6 +447,12 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
       /tick-failure-evidence-\$\{\{\s*github\.run_id\s*\}\}/,
     );
     expect(yaml).toContain('gitleaks_8.28.0_linux_x64.tar.gz');
+    expect(yaml).toContain(
+      'a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb',
+    );
+    expect(yaml).toContain('sha256sum -c');
+    expect(yaml).toContain('gitleaks config .gitleaks.toml is missing');
+    expect(yaml).not.toContain('FEEPAYER_PRIVATE_KEY');
     expect(yaml).toContain('!test-results/**/.auth/**');
     expect(yaml).toContain('!test-results/**/storageState*');
     expect(yaml).toMatch(/retention-days: 7/);
