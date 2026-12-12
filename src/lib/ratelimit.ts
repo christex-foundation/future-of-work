@@ -30,6 +30,12 @@ export const agentClaimRateLimiter = createRateLimiter({
   prefix: 'ratelimit:agent_claim',
 });
 
+export const agentRevokeRateLimiter = createRateLimiter({
+  tokens: 20,
+  window: '10 m',
+  prefix: 'ratelimit:agent_revoke',
+});
+
 export const ogMetadataRateLimiter = createRateLimiter({
   tokens: 60,
   window: '1 m',

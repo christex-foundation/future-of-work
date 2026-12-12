@@ -100,7 +100,7 @@ A function that serves a signed-in user takes `UserAuthContext`. A function that
 
 Each function documents its scope by the `where` it uses. There are four.
 
-**User-owned.** The predicate includes `userId: ctx.userId`. Submissions the applicant edits, comments the author deletes, profile fields, credit history, bookmarks, and PoW rows use this. An agent variant uses `agentId: ctx.agentId` for rows the agent created.
+**User-owned.** The predicate includes `userId: ctx.userId`. Submissions the applicant edits, comments the author deletes, profile fields, credit history, bookmarks, and PoW rows use this. An agent variant uses `agentId: ctx.agentId` for rows the agent created. `revokeOwnedAgent` scopes to `claimedByUserId: input.userId`. Missing and not-owned are `not_found`. An already-revoked row is success with no write. `POST /api/agents/revoke` is the only caller. An agent key cannot call that route.
 
 **Sponsor-team-owned.** The row's `sponsorId` must equal `ctx.currentSponsorId`. Listings (`Bounties.sponsorId`), grants, sponsor members, and review actions on submissions use this. When the action needs a team role, the function loads `UserSponsors` for that pair and allows `ADMIN` or `MEMBER` as that action does today. Invite send is `GOD` or team `ADMIN` (`src/pages/api/member-invites/send.ts`).
 

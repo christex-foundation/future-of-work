@@ -263,10 +263,11 @@ Files: 6. Call sites: 15. Lines: 438.
 
 `POST /api/agents` creates a user and an agent with no session (`src/pages/api/agents/index.ts:66`). That is open registration. It is on the public list. The write is `registerAgent`, which takes no auth context. ADR-0028 names it next to the Privy lookup and the health ping. A job does not call it.
 
-`GET /api/agents` returns a short description and is public. Claim (`src/pages/api/agents/claim.ts`) is a signed-in user and opens a transaction. Listing and status routes under `src/pages/api/agents/` import an auth helper. The agent listing detail still filters on `isActive` and agent access, not on `isPublished` (`src/pages/api/agents/listings/details/[slug].ts:15`). There is no `Worker` in this tree. `queueAgent.ts` does not import the client.
+`GET /api/agents` returns a short description and is public. Claim (`src/pages/api/agents/claim.ts`) is a signed-in user and opens a transaction. `POST /api/agents/revoke` is a signed-in user; `revokeOwnedAgent` scopes the write to `claimedByUserId` and maps missing or not-owned to the same not-found result. A second revoke of an already-revoked agent writes nothing. Listing and status routes under `src/pages/api/agents/` import an auth helper. The agent listing detail still filters on `isActive` and agent access, not on `isPublished` (`src/pages/api/agents/listings/details/[slug].ts:15`). There is no `Worker` in this tree. `queueAgent.ts` does not import the client.
 
-Files: 5. Call sites: 7. Lines: 535.
+Files: 6. Call sites: 7. Lines: 535.
 
+- `src/lib/server/data/agents.ts` (`createRegisteredAgent`, `revokeOwnedAgent`)
 - `src/pages/api/agents/claim.ts` (3 calls, 172 lines)
 - `src/pages/api/agents/index.ts` (1 call, 155 lines)
 - `src/pages/api/agents/listings/details/[slug].ts` (1 call, 108 lines)
@@ -538,6 +539,7 @@ This is the starting contents of `src/lib/server/public-routes.ts`. A route not 
 | POST | `/api/email/webhook` | Provider signature |
 | GET | `/api/agents` | Short description |
 | POST | `/api/agents` | Open registration |
+| POST | `/api/agents/revoke` | Signed-in claimant. Sets `Agent.status` to `REVOKED`. Not on the public list |
 | GET | `/api/sponsor-dashboard/members/invite-verify` | Invite token. `/api/member-invites/verify` is gone |
 | GET | `/healthz` | `SELECT 1` |
 | GET | `/api/server-time` | Timestamp. No database |

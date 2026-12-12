@@ -42,10 +42,13 @@ export async function getAgentSession(
       select: { id: true, userId: true, claimedByUserId: true, status: true },
     });
 
-    if (!agent || agent.status !== 'ACTIVE') {
-      logger.warn('Unauthorized, invalid or inactive agent API key', {
-        apiKeyHash,
-      });
+    if (!agent) {
+      logger.warn('Unauthorized, invalid agent credential');
+      return null;
+    }
+
+    if (agent.status !== 'ACTIVE') {
+      logger.warn('Unauthorized, inactive agent', { agentId: agent.id });
       return null;
     }
 

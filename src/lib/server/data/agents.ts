@@ -26,6 +26,21 @@ export type CreateRegisteredAgentResult =
   | { readonly ok: true; readonly value: CreatedAgent }
   | { readonly ok: false; readonly error: 'username_collision' };
 
+export type RevokeOwnedAgentInput = {
+  readonly userId: string;
+  readonly agentId: string;
+};
+
+export type RevokedAgent = {
+  readonly agentId: string;
+  readonly status: 'REVOKED';
+  readonly written: boolean;
+};
+
+export type RevokeOwnedAgentResult =
+  | { readonly ok: true; readonly value: RevokedAgent }
+  | { readonly ok: false; readonly error: 'not_found' };
+
 function isUsernameCollision(error: unknown): boolean {
   if (
     !(error instanceof PrismaClientKnownRequestError) ||
@@ -85,4 +100,60 @@ export async function createRegisteredAgent(
     }
     throw error;
   }
+}
+
+/**
+ * Sets an agent the caller claimed to REVOKED. Missing and not-owned rows
+ * are the same `not_found` result. A second revoke writes nothing.
+ */
+export async function revokeOwnedAgent(
+  input: RevokeOwnedAgentInput,
+): Promise<RevokeOwnedAgentResult> {
+  const agent = await prisma.agent.findUnique({
+    where: { id: input.agentId },
+    select: { id: true, claimedByUserId: true, status: true },
+  });
+
+  if (!agent || agent.claimedByUserId !== input.userId) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  if (agent.status === 'REVOKED') {
+    return {
+      ok: true,
+      value: { agentId: agent.id, status: 'REVOKED', written: false },
+    };
+  }
+
+  const updated = await prisma.agent.updateMany({
+    where: {
+      id: agent.id,
+      claimedByUserId: input.userId,
+      status: 'ACTIVE',
+    },
+    data: { status: 'REVOKED' },
+  });
+
+  if (updated.count === 0) {
+    const again = await prisma.agent.findUnique({
+      where: { id: agent.id },
+      select: { id: true, claimedByUserId: true, status: true },
+    });
+    if (
+      again &&
+      again.claimedByUserId === input.userId &&
+      again.status === 'REVOKED'
+    ) {
+      return {
+        ok: true,
+        value: { agentId: again.id, status: 'REVOKED', written: false },
+      };
+    }
+    return { ok: false, error: 'not_found' };
+  }
+
+  return {
+    ok: true,
+    value: { agentId: agent.id, status: 'REVOKED', written: true },
+  };
 }
