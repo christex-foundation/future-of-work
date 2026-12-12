@@ -111,8 +111,6 @@ export type CiJunitFetchDecision =
   | { readonly action: 'wait' }
   | { readonly action: 'none' };
 
-export const AUTH_SETUP_PROJECT = 'setup';
-
 export type StaleTickDecision =
   | { readonly skip: false }
   | { readonly skip: true; readonly reason: string };
@@ -148,6 +146,17 @@ const attrsOf = (raw: string): Record<string, string> => {
   return attrs;
 };
 
+const isSkippedOnlyChild = (inner: string): boolean =>
+  /^<skipped\b[^>]*\/>$|^<skipped\b[^>]*>[\s\S]*<\/skipped>$/.test(
+    inner.trim(),
+  );
+
+/**
+ * A testcase whose only child is `<skipped>` is no result and is omitted,
+ * so {@link planIssues} leaves the box untouched. `<failure>` and
+ * `<error>` stay failures. Playwright 1.65.1 writes `<skipped/>` for a
+ * deliberate skip, an interrupted test, and a test that never ran.
+ */
 export const parseJunit = (xml: string): readonly TestCaseResult[] => {
   const cases: TestCaseResult[] = [];
   TESTCASE_RE.lastIndex = 0;
@@ -156,7 +165,11 @@ export const parseJunit = (xml: string): readonly TestCaseResult[] => {
     const attrs = attrsOf(match[1] ?? '');
     const title = `${attrs.classname ?? ''} ${attrs.name ?? ''}`.trim();
     const inner = match[2] ?? '';
-    const failed = /<(?:failure|error|skipped)\b/.test(inner);
+    if (isSkippedOnlyChild(inner)) {
+      match = TESTCASE_RE.exec(xml);
+      continue;
+    }
+    const failed = /<(?:failure|error)\b/.test(inner);
     cases.push({ title, passed: !failed });
     match = TESTCASE_RE.exec(xml);
   }
@@ -529,54 +542,6 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
-
-const visitReportSuites = (
-  suites: readonly unknown[],
-  onTest: (test: Record<string, unknown>) => void,
-): void => {
-  for (const suite of suites) {
-    const rec = asRecord(suite);
-    if (!rec) continue;
-    if (Array.isArray(rec.specs)) {
-      for (const spec of rec.specs) {
-        const specRec = asRecord(spec);
-        if (!specRec || !Array.isArray(specRec.tests)) continue;
-        for (const test of specRec.tests) {
-          const testRec = asRecord(test);
-          if (testRec) onTest(testRec);
-        }
-      }
-    }
-    if (Array.isArray(rec.suites)) visitReportSuites(rec.suites, onTest);
-  }
-};
-
-/**
- * True when the Playwright JSON report has a failed `setup` project test.
- * Dependent specs are then skipped, and {@link parseJunit} would treat
- * those skips as failures.
- */
-export const authSetupFailed = (reportJson: string | undefined): boolean => {
-  if (reportJson === undefined) return false;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(reportJson) as unknown;
-  } catch {
-    return false;
-  }
-  const root = asRecord(parsed);
-  if (!root || !Array.isArray(root.suites)) return false;
-  let failed = false;
-  visitReportSuites(root.suites, (test) => {
-    if (
-      test.projectName === AUTH_SETUP_PROJECT &&
-      test.status === 'unexpected'
-    ) {
-      failed = true;
-    }
-  });
-  return failed;
-};
 
 export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.sha)) {
@@ -1119,19 +1084,6 @@ const main = async (): Promise<void> => {
     }
     process.stderr.write('no successful ci run\n');
     process.exitCode = 1;
-    return;
-  }
-
-  if (process.argv.includes('--check-auth-setup')) {
-    const file = argValue('--check-auth-setup');
-    if (!file) {
-      throw new Error('usage: --check-auth-setup <report.json>');
-    }
-    if (authSetupFailed(readReportJson(file))) {
-      process.stderr.write('auth setup failed\n');
-      process.exitCode = 1;
-      return;
-    }
     return;
   }
 

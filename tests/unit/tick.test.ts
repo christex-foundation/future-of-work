@@ -22,7 +22,6 @@ import type {
 } from '../../scripts/tick';
 import {
   applyPlans,
-  authSetupFailed,
   compareStatusIsAncestor,
   decideCiJunitFetch,
   decideWaitStaging,
@@ -447,8 +446,8 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toMatch(/timeout-minutes: 12/);
     expect(yaml).toMatch(/if: always\(\)/);
     expect(yaml).toContain('::warning::Tick run failed');
-    expect(yaml).toContain('--check-auth-setup');
-    expect(yaml).toContain('skip_tick');
+    expect(yaml).not.toContain('--check-auth-setup');
+    expect(yaml).not.toContain('skip_tick');
     expect(yaml).toContain('actions/cache@');
     expect(yaml).toContain('pnpm store path');
     expect(yaml).toContain('~/.cache/ms-playwright');
@@ -481,6 +480,115 @@ describe('parseJunit', () => {
       { title: '[AC:G5] first', passed: true },
       { title: '[AC:P1] second', passed: false },
     ]);
+  });
+
+  it('omits a deliberate skip written as <skipped/>', () => {
+    expect(
+      parseJunit(
+        '<testsuite><testcase name="[AC:#1/G5] skip" classname="a"><skipped/></testcase></testsuite>',
+      ),
+    ).toEqual([]);
+  });
+
+  it('omits an interrupted test written as <skipped/>', () => {
+    expect(
+      parseJunit(
+        '<testsuite><testcase name="[AC:#1/P1] interrupted" classname="b"><skipped/></testcase></testsuite>',
+      ),
+    ).toEqual([]);
+  });
+
+  it('omits a test that never ran written as <skipped/>', () => {
+    expect(
+      parseJunit(
+        '<testsuite><testcase name="[AC:#1/S4] never ran" classname="c"><skipped/></testcase></testsuite>',
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps <failure> and <error> as failures', () => {
+    expect(
+      parseJunit(
+        [
+          '<testsuite>',
+          '<testcase name="fail"><failure message="x"/></testcase>',
+          '<testcase name="err"><error message="y"/></testcase>',
+          '</testsuite>',
+        ].join(''),
+      ),
+    ).toEqual([
+      { title: 'fail', passed: false },
+      { title: 'err', passed: false },
+    ]);
+  });
+});
+
+describe('skipped JUnit is no result', () => {
+  it('treats a skip plus a pass for the same (issue, ID) as a pass', async () => {
+    const xml = [
+      '<testsuite>',
+      '<testcase name="[AC:#1/G5] skipped path" classname="a"><skipped/></testcase>',
+      '<testcase name="[AC:#1/G5] ran path" classname="a"/>',
+      '</testsuite>',
+    ].join('');
+    const statuses = mergeResults({
+      acceptance: parseJunit(xml),
+      ci: [],
+    }).statuses;
+    expect(statuses.get(acKey(1, 'G5'))).toBe('pass');
+    const [plan] = planIssues(
+      [issue(1, '- [x] G5 go', { state: 'closed' })],
+      statuses,
+    );
+    expect(plan?.nextBody).toContain('- [x] G5');
+    expect(plan?.bodyChanged).toBe(false);
+    expect(plan?.stateChanged).toBe(false);
+    expect(plan?.comment).toBeUndefined();
+    const store: IssueStore = {
+      listFowBoardIssues: async () => [],
+      updateIssue: async () => undefined,
+      createComment: async () => undefined,
+    };
+    const applied = await applyPlans(store, plan ? [plan] : []);
+    expect(applied.edits).toBe(0);
+  });
+
+  it('changes no boxes and reopens no issues when setup failed and dependents are skipped', async () => {
+    const xml = [
+      '<testsuites>',
+      '<testsuite name="setup">',
+      '<testcase name="authenticate as talent" classname="auth.setup.ts"><failure message="x"/></testcase>',
+      '</testsuite>',
+      '<testsuite name="chromium">',
+      '<testcase name="[AC:#1/G5] journey" classname="j01"><skipped/></testcase>',
+      '</testsuite>',
+      '</testsuites>',
+    ].join('');
+    const statuses = mergeResults({
+      acceptance: parseJunit(xml),
+      ci: [],
+    }).statuses;
+    expect(statuses.size).toBe(0);
+    const [plan] = planIssues(
+      [issue(1, '- [x] G5 go', { state: 'closed' })],
+      statuses,
+    );
+    expect(plan?.nextBody).toContain('- [x] G5');
+    expect(plan?.nextState).toBe('closed');
+    expect(plan?.bodyChanged).toBe(false);
+    expect(plan?.stateChanged).toBe(false);
+    expect(plan?.comment).toBeUndefined();
+    const comments: string[] = [];
+    const store: IssueStore = {
+      listFowBoardIssues: async () => [],
+      updateIssue: async () => undefined,
+      createComment: async (_number, body) => {
+        comments.push(body);
+      },
+    };
+    const applied = await applyPlans(store, plan ? [plan] : []);
+    expect(applied.edits).toBe(0);
+    expect(comments).toEqual([]);
   });
 });
 
@@ -1478,94 +1586,6 @@ describe('trusted tick inputs', () => {
         ],
       }),
     ).toEqual({ action: 'ready' });
-  });
-});
-
-describe('auth setup failure skips ticks', () => {
-  it('detects a failed Playwright setup project in the JSON report', () => {
-    expect(authSetupFailed(undefined)).toBe(false);
-    expect(authSetupFailed('{')).toBe(false);
-    expect(authSetupFailed('{"suites":[]}')).toBe(false);
-    expect(
-      authSetupFailed(
-        JSON.stringify({
-          suites: [
-            {
-              title: '',
-              specs: [],
-              suites: [
-                {
-                  title: 'auth.setup.ts',
-                  specs: [
-                    {
-                      title: 'authenticate as talent',
-                      ok: false,
-                      tests: [
-                        {
-                          projectName: 'setup',
-                          status: 'unexpected',
-                        },
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      authSetupFailed(
-        JSON.stringify({
-          suites: [
-            {
-              specs: [
-                {
-                  tests: [
-                    { projectName: 'setup', status: 'expected' },
-                    { projectName: 'chromium', status: 'unexpected' },
-                  ],
-                },
-              ],
-            },
-          ],
-        }),
-      ),
-    ).toBe(false);
-
-    const dir = mkdtempSync(path.join(tmpdir(), 'tick-setup-'));
-    try {
-      writeFileSync(
-        path.join(dir, 'report.json'),
-        JSON.stringify({
-          suites: [
-            {
-              specs: [
-                {
-                  tests: [{ projectName: 'setup', status: 'unexpected' }],
-                },
-              ],
-            },
-          ],
-        }),
-      );
-      const failed = spawnSync(
-        process.execPath,
-        [
-          '--experimental-strip-types',
-          '--no-warnings',
-          script,
-          '--check-auth-setup',
-          path.join(dir, 'report.json'),
-        ],
-        { encoding: 'utf8', cwd: repoRoot },
-      );
-      expect(failed.status).toBe(1);
-      expect(failed.stderr).toContain('auth setup failed');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });
 

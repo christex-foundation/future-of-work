@@ -165,13 +165,6 @@ jobs:
           fi
           node --experimental-strip-types --no-warnings scripts/tick.ts \
             --assert-acceptance test-results/junit.xml
-          if node --experimental-strip-types --no-warnings scripts/tick.ts \
-            --check-auth-setup test-results/report.json; then
-            echo "skip_tick=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::auth setup failed; skipping issue updates because skipped tests would be counted as failed"
-            echo "skip_tick=true" >> "$GITHUB_OUTPUT"
-          fi
           cp test-results/junit.xml "$RUNNER_TEMP/junit/acceptance/acceptance.xml"
           cp test-results/report.json "$RUNNER_TEMP/junit/acceptance/report.json"
       - name: Upload develop acceptance report
@@ -188,7 +181,7 @@ jobs:
         if: failure()
         run: echo '::warning::Tick run failed; check the uploaded report and JUnit artifacts'
       - name: Fetch ci JUnit
-        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true' && steps.acceptance.outputs.skip_tick != 'true'
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -261,7 +254,7 @@ jobs:
           gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
           find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/ci/" \;
       - name: Tick issues
-        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true' && steps.acceptance.outputs.skip_tick != 'true'
+        if: steps.gate.outputs.run == 'true' && steps.wait.outputs.ready == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
