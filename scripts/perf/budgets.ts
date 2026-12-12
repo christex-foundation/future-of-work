@@ -3,7 +3,7 @@
 // budgets.json for the first-view byte checker (ADR-0049).
 import { P4_CEILINGS } from './first-view-bytes.ts';
 
-/** Gzip of the same graph jitters a few bytes across CI packs. Caps stay exact. */
+/** Slack on the global 225,280 cap only. Ratchet caps already include measured spread. */
 export const JITTER_TOLERANCE_BYTES = 1024;
 
 export class BudgetsParseError extends Error {
@@ -19,6 +19,7 @@ export type Ratchet = {
   readonly owner: string;
   readonly targetBytes: number;
   readonly comment: string;
+  readonly runs: readonly number[];
 };
 
 export type RouteEntry = {
@@ -247,12 +248,31 @@ export const parseBudgetsFile = (
         `budgets.json exceptions ${route} meets the global budget; remove it`,
       );
     }
+    if (
+      !Array.isArray(item.runs) ||
+      item.runs.length !== 5 ||
+      item.runs.some((value) => !positiveInt(value))
+    ) {
+      fail(
+        `budgets.json exceptions ${route} runs must be five positive integers`,
+      );
+    }
+    const runs = item.runs as number[];
+    const runMin = Math.min(...runs);
+    const runMax = Math.max(...runs);
+    const fromRuns = runMax + (runMax - runMin);
+    if (item.totalBytes !== fromRuns) {
+      fail(
+        `budgets.json exceptions ${route} totalBytes must equal max(runs)+(max-min) (${fromRuns})`,
+      );
+    }
     exceptions.push({
       route,
       totalBytes: item.totalBytes as number,
       owner: (item.owner as string).trim(),
       targetBytes: item.targetBytes as number,
       comment,
+      runs,
     });
   }
   let precacheGzipBytes: number | undefined;

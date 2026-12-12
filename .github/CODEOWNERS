@@ -32,6 +32,7 @@ scripts/ci/license-exceptions.txt @davxdo
 scripts/ci/license-texts/ @davxdo
 scripts/ci/pr-gates.mjs @davxdo
 mise.toml @davxdo
+budgets.json @davxdo
 
 # qa-approved
 tests/acceptance/ @davxdo

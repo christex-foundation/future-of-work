@@ -48,6 +48,7 @@ gates:
       - scripts/ci/license-texts/**
       - scripts/ci/pr-gates.mjs
       - mise.toml
+      - budgets.json
     labels:
       - cto-approved
   - paths:

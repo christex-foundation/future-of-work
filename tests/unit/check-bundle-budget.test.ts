@@ -72,6 +72,7 @@ const ratchet = (
   totalBytes,
   owner: 'Tech Lead - FoW',
   targetBytes: P4_CEILINGS.total,
+  runs: [totalBytes, totalBytes, totalBytes, totalBytes, totalBytes],
   _comment: 'Ratchet. Acceptance P4 stays 225280. Not a waiver.',
 });
 
@@ -135,6 +136,7 @@ describe('parseBudgetsFile and ratchet lookup', () => {
                 totalBytes: 308224,
                 owner: '',
                 targetBytes: P4_CEILINGS.total,
+                runs: [308224, 308224, 308224, 308224, 308224],
               },
             ],
           }),
@@ -151,6 +153,7 @@ describe('parseBudgetsFile and ratchet lookup', () => {
                 totalBytes: 308224,
                 owner: 'Tech Lead - FoW',
                 targetBytes: 226000,
+                runs: [308224, 308224, 308224, 308224, 308224],
               },
             ],
           }),
@@ -158,32 +161,103 @@ describe('parseBudgetsFile and ratchet lookup', () => {
       ),
     ).toThrow(/targetBytes/);
   });
+
+  it('requires five runs and totalBytes equal to max+(max-min)', () => {
+    expect(() =>
+      parseBudgetsFile(
+        JSON.parse(
+          budgetsJson({
+            exceptions: [
+              {
+                route: '/',
+                totalBytes: 308893,
+                owner: 'Tech Lead - FoW',
+                targetBytes: P4_CEILINGS.total,
+                runs: [308893, 308893, 308893],
+              },
+            ],
+          }),
+        ),
+      ),
+    ).toThrow(/runs must be five/);
+    expect(() =>
+      parseBudgetsFile(
+        JSON.parse(
+          budgetsJson({
+            exceptions: [
+              {
+                route: '/',
+                totalBytes: 308893,
+                owner: 'Tech Lead - FoW',
+                targetBytes: P4_CEILINGS.total,
+                runs: [308893, 308893, 308893, 308893, 308893],
+              },
+            ],
+          }),
+        ),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      parseBudgetsFile(
+        JSON.parse(
+          budgetsJson({
+            exceptions: [
+              {
+                route: '/',
+                totalBytes: 750089,
+                owner: 'Tech Lead - FoW',
+                targetBytes: P4_CEILINGS.total,
+                runs: [750038, 750015, 750051, 750051, 750052],
+              },
+            ],
+          }),
+        ),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      parseBudgetsFile(
+        JSON.parse(
+          budgetsJson({
+            exceptions: [
+              {
+                route: '/',
+                totalBytes: 308894,
+                owner: 'Tech Lead - FoW',
+                targetBytes: P4_CEILINGS.total,
+                runs: [308893, 308893, 308893, 308893, 308893],
+              },
+            ],
+          }),
+        ),
+      ),
+    ).toThrow(/max\(runs\)\+\(max-min\)/);
+  });
 });
 
 describe('evaluateRouteBudget', () => {
-  it('passes at the ratchet plus 1024 B jitter and fails one byte over', () => {
-    const cap = 308224;
+  it('applies no extra jitter on a ratchet; fails one byte over the cap', () => {
+    const cap = 308893;
     expect(
       evaluateRouteBudget({
         route: '/',
-        total: cap + JITTER_TOLERANCE_BYTES,
+        total: cap,
         httpStatus: 200,
         optional: false,
         cap,
         globalCap: P4_CEILINGS.total,
-        jitter: JITTER_TOLERANCE_BYTES,
+        jitter: 0,
         hasRatchet: true,
       }).issues,
     ).toEqual([]);
     expect(
       evaluateRouteBudget({
         route: '/',
-        total: cap + JITTER_TOLERANCE_BYTES + 1,
+        total: cap + 1,
         httpStatus: 200,
         optional: false,
         cap,
         globalCap: P4_CEILINGS.total,
-        jitter: JITTER_TOLERANCE_BYTES,
+        jitter: 0,
         hasRatchet: true,
       }).issues,
     ).toEqual(['over-total-cap']);

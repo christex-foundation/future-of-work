@@ -34,12 +34,12 @@ Option 1.
 
 | Route | CI ratchet (bytes) |
 | --- | ---: |
-| `/` | 308,224 |
-| `/earn/signin` | 302,080 |
-| `/earn/all` | 760,832 |
-| `/earn/listing/[slug]` | 749,568 |
+| `/` | 308,893 |
+| `/earn/signin` | 303,089 |
+| `/earn/all` | 761,697 |
+| `/earn/listing/[slug]` | 750,089 |
 
-The 1,024 B jitter already in the checker stays. HTML / CSS / font ceilings are enforced in acceptance P4, not by raising those numbers in CI. `/learn` stays in `routes` as optional until FEATURE_LEARN ships; a 404 is skipped, not excepted.
+Each ratchet is `max` of five production runs plus `(max-min)`. The four ratchets have no extra 1,024 B jitter; that slack stays only on the global 225,280 cap. HTML / CSS / font ceilings are enforced in acceptance P4, not by raising those numbers in CI. `/learn` stays in `routes` as optional until FEATURE_LEARN ships; a 404 is skipped, not excepted.
 
 Public first-view JS still must not contain the ADR-0038 forbidden module strings. Precache gzip still fails over 300 KiB.
 

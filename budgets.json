@@ -28,31 +28,35 @@
   "exceptions": [
     {
       "route": "/",
-      "totalBytes": 308224,
+      "totalBytes": 308893,
       "owner": "Tech Lead - FoW",
       "targetBytes": 225280,
-      "_comment": "Ratchet cap 301 KiB. Acceptance P4 stays 225280. Not a waiver."
+      "runs": [308893, 308893, 308893, 308893, 308893],
+      "_comment": "Ratchet = max(5 runs)+(max-min). Acceptance P4 stays 225280. Not a waiver. No extra 1024 B jitter."
     },
     {
       "route": "/earn/signin",
-      "totalBytes": 302080,
+      "totalBytes": 303089,
       "owner": "Tech Lead - FoW",
       "targetBytes": 225280,
-      "_comment": "Ratchet cap 295 KiB. Acceptance P4 stays 225280. Not a waiver."
+      "runs": [303089, 303089, 303089, 303089, 303089],
+      "_comment": "Ratchet = max(5 runs)+(max-min). Acceptance P4 stays 225280. Not a waiver. No extra 1024 B jitter."
     },
     {
       "route": "/earn/all",
-      "totalBytes": 760832,
+      "totalBytes": 761697,
       "owner": "Tech Lead - FoW",
       "targetBytes": 225280,
-      "_comment": "Ratchet cap 743 KiB. Acceptance P4 stays 225280. Not a waiver."
+      "runs": [761697, 761697, 761697, 761697, 761697],
+      "_comment": "Ratchet = max(5 runs)+(max-min). Acceptance P4 stays 225280. Not a waiver. No extra 1024 B jitter."
     },
     {
       "route": "/earn/listing/[slug]",
-      "totalBytes": 749568,
+      "totalBytes": 750089,
       "owner": "Tech Lead - FoW",
       "targetBytes": 225280,
-      "_comment": "Ratchet cap 732 KiB. Acceptance P4 stays 225280. Not a waiver."
+      "runs": [750038, 750015, 750051, 750051, 750052],
+      "_comment": "Ratchet = max(5 runs)+(max-min). Acceptance P4 stays 225280. Not a waiver. No extra 1024 B jitter. Spread 37 B from Cloudinary image encoded lengths and a 1 B HTML header."
     }
   ]
 }

@@ -267,7 +267,7 @@ const printReport = (
   }
   return [
     `mode ${budgets.mode}`,
-    `jitter tolerance ${JITTER_TOLERANCE_BYTES} B`,
+    `ratchet caps include measured spread; jitter ${JITTER_TOLERANCE_BYTES} B applies only to the global P4 total`,
     `P4 total ${budgets.totalBytes} B (HTML ${budgets.htmlBytes}, CSS ${budgets.cssBytes}, font ${budgets.fontBytes}; no JS cap)`,
     ...table,
     ...precacheLines,
@@ -297,7 +297,7 @@ const verdictFor = (
     optional: entry.optional,
     cap,
     globalCap: budgets.totalBytes,
-    jitter: JITTER_TOLERANCE_BYTES,
+    jitter: ratchet === undefined ? JITTER_TOLERANCE_BYTES : 0,
     hasRatchet: ratchet !== undefined,
   });
   const issues = [
@@ -486,7 +486,7 @@ const run = async (): Promise<void> => {
       .filter((line) => line.startsWith('|') || line.startsWith('Routes '));
     fs.appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `## First-view budget (${budgets.mode}, jitter ${JITTER_TOLERANCE_BYTES} B)\n\n${table.join('\n')}${extra}\n`,
+      `## First-view budget (${budgets.mode}; ratchet spread in cap; jitter ${JITTER_TOLERANCE_BYTES} B on global total only)\n\n${table.join('\n')}${extra}\n`,
     );
   }
   if (failRun) process.exit(1);

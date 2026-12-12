@@ -104,16 +104,17 @@ describe('ratchet lookup', () => {
       exceptions: [
         {
           route: '/',
-          totalBytes: 308224,
+          totalBytes: 308893,
           owner: 'Tech Lead - FoW',
           targetBytes: P4_CEILINGS.total,
+          runs: [308893, 308893, 308893, 308893, 308893],
           _comment: 'Ratchet. Not a waiver.',
         },
       ],
     });
-    expect(lookupRatchet(budgets.exceptions, '/')?.totalBytes).toBe(308224);
+    expect(lookupRatchet(budgets.exceptions, '/')?.totalBytes).toBe(308893);
     expect(lookupRatchet(budgets.exceptions, '/earn/signin')).toBeUndefined();
-    expect(totalCapForRoute(budgets, '/')).toBe(308224);
+    expect(totalCapForRoute(budgets, '/')).toBe(308893);
     expect(totalCapForRoute(budgets, '/earn/signin')).toBe(P4_CEILINGS.total);
   });
 });
