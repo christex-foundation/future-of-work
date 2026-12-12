@@ -82,18 +82,20 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async ({
         )
       : null;
     const reward = b.rewardAmount ?? b.usdValue ?? null;
+    const listingType: 'bounty' | 'project' =
+      b.type === 'project' ? 'project' : 'bounty';
     return omitUndefined({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
-      cat: tags[0] ?? getListingTypeLabel(b.type ?? 'bounty') ?? 'Paid task',
+      cat: tags[0] ?? getListingTypeLabel(listingType) ?? 'Paid task',
       reward,
       prizeLabel:
         reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,
       token: b.token ?? 'USDC',
       tags,
       daysLeft,
-      type: b.type === 'project' ? 'project' : 'bounty',
+      type: listingType,
     });
   });
 
