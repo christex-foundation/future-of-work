@@ -4,8 +4,15 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import type { LiveBounty } from './DaybreakBountyCard';
 import { DaybreakBountyCard } from './DaybreakBountyCard';
+import styles from './DaybreakLanding.module.css';
 
 export type { LiveBounty };
+
+/** Map Daybreak CSS-module hashes; unknown tokens pass through for Tailwind. */
+const db = (...names: string[]): string => {
+  const map = styles as Record<string, string | undefined>;
+  return names.map((name) => map[name] ?? name).join(' ');
+};
 
 /**
  * The "Future ◑f Work" wordmark — kept from the existing brand
@@ -54,7 +61,7 @@ export default function DaybreakLanding({
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
-            e.target.classList.add('in');
+            e.target.classList.add(db('in'));
             io.unobserve(e.target);
           }
         });
@@ -62,7 +69,7 @@ export default function DaybreakLanding({
       { threshold: 0.14 },
     );
     document
-      .querySelectorAll('.daybreak .reveal')
+      .querySelectorAll(`.${db('daybreak')} .${db('reveal')}`)
       .forEach((el) => io.observe(el));
 
     function animateCount(el: HTMLElement) {
@@ -74,7 +81,7 @@ export default function DaybreakLanding({
       const start = performance.now();
       function tick(now: number) {
         let p = Math.min((now - start) / dur, 1);
-        p = 1 - Math.pow(1 - p, 3);
+        p = 1 - (1 - p) ** 3;
         const val = target * p;
         const out = isFloat ? val.toFixed(1) : Math.round(val).toLocaleString();
         el.textContent = prefix + out + suffix;
@@ -94,10 +101,12 @@ export default function DaybreakLanding({
       { threshold: 0.5 },
     );
     document
-      .querySelectorAll<HTMLElement>('.daybreak [data-count]')
+      .querySelectorAll<HTMLElement>(`.${db('daybreak')} [data-count]`)
       .forEach((el) => cio.observe(el));
 
-    const plate = document.querySelector<HTMLElement>('.daybreak .plate');
+    const plate = document.querySelector<HTMLElement>(
+      `.${db('daybreak')} .${db('plate')}`,
+    );
     const onScroll = () => {
       const y = window.scrollY;
       if (plate && y < 700)
@@ -124,23 +133,23 @@ export default function DaybreakLanding({
   }, []);
 
   return (
-    <div className="daybreak min-h-screen">
+    <div className={db('daybreak', 'min-h-screen')}>
       {/* NAV */}
-      <header className="dbnav">
-        <div className="wrap nav-in">
+      <header className={db('dbnav')}>
+        <div className={db('wrap', 'nav-in')}>
           <Link href="/" aria-label="Future of Work">
             <Wordmark />
           </Link>
-          <nav className="links">
+          <nav className={db('links')}>
             <Link href="/earn">Browse Bounties</Link>
             <a href="#builders">For Builders</a>
             <a href="#companies">For Companies</a>
           </nav>
-          <div className="nav-cta">
-            <Link href="/earn/new/sponsor" className="btn btn-ghost">
+          <div className={db('nav-cta')}>
+            <Link href="/earn/new/sponsor" className={db('btn', 'btn-ghost')}>
               Post a bounty
             </Link>
-            <Link href="/earn" className="btn btn-solid">
+            <Link href="/earn" className={db('btn', 'btn-solid')}>
               Start earning
             </Link>
           </div>
@@ -148,33 +157,36 @@ export default function DaybreakLanding({
       </header>
 
       {/* HERO */}
-      <section className="hero">
-        <div className="wrap">
-          <div className="hero-grid">
-            <div className="reveal in">
-              <span className="kicker">A new day for paid work</span>
-              <h1 className="serif">
+      <section className={db('hero')}>
+        <div className={db('wrap')}>
+          <div className={db('hero-grid')}>
+            <div className={db('reveal', 'in')}>
+              <span className={db('kicker')}>A new day for paid work</span>
+              <h1 className={db('serif')}>
                 Where good work
                 <br />
                 meets <em>fair pay</em>,
                 <br />
-                every <span className="leaf">morning.</span>
+                every <span className={db('leaf')}>morning.</span>
               </h1>
-              <p className="lead">
+              <p className={db('lead')}>
                 Sierra Leone&apos;s open marketplace — connecting local
                 companies who need work done with talent who want to earn. Fast,
                 transparent, paid in USDC.
               </p>
-              <div className="hero-actions">
-                <Link href="/earn" className="btn btn-terra">
+              <div className={db('hero-actions')}>
+                <Link href="/earn" className={db('btn', 'btn-terra')}>
                   Find work &amp; get paid →
                 </Link>
-                <Link href="/earn/new/sponsor" className="btn btn-ghost">
+                <Link
+                  href="/earn/new/sponsor"
+                  className={db('btn', 'btn-ghost')}
+                >
                   Post a bounty
                 </Link>
               </div>
-              <p className="tiny-note">
-                <span className="av">
+              <p className={db('tiny-note')}>
+                <span className={db('av')}>
                   <span>AM</span>
                   <span>DS</span>
                   <span>PN</span>
@@ -186,26 +198,29 @@ export default function DaybreakLanding({
               </p>
             </div>
 
-            <div className="reveal in" style={{ transitionDelay: '.12s' }}>
-              <div className="plate sunrise">
-                <div className="art" />
-                <div className="grain" />
+            <div
+              className={db('reveal', 'in')}
+              style={{ transitionDelay: '.12s' }}
+            >
+              <div className={db('plate', 'sunrise')}>
+                <div className={db('art')} />
+                <div className={db('grain')} />
 
                 {/* sky: live data */}
-                <div className="paid-kicker">
+                <div className={db('paid-kicker')}>
                   <i />
                   312 bounties live
                 </div>
-                <div className="payout">
-                  <div className="cap">Paid out today</div>
-                  <div className="big serif">
+                <div className={db('payout')}>
+                  <div className={db('cap')}>Paid out today</div>
+                  <div className={db('big', 'serif')}>
                     <span id="db-payout" data-count="18420" data-prefix="$">
                       $0
                     </span>
-                    <span className="up">↑</span>
+                    <span className={db('up')}>↑</span>
                   </div>
                   <svg
-                    className="spark"
+                    className={db('spark')}
                     viewBox="0 0 124 38"
                     fill="none"
                     aria-hidden="true"
@@ -223,7 +238,7 @@ export default function DaybreakLanding({
                       strokeLinejoin="round"
                     />
                     <circle
-                      className="dot"
+                      className={db('dot')}
                       cx="122"
                       cy="4"
                       r="6"
@@ -237,7 +252,7 @@ export default function DaybreakLanding({
 
                 {/* the rising sun on the horizon */}
                 <svg
-                  className="sundial"
+                  className={db('sundial')}
                   viewBox="0 0 160 96"
                   fill="none"
                   aria-hidden="true"
@@ -295,17 +310,17 @@ export default function DaybreakLanding({
                   <path d="M52,96 A28,28 0 0 1 108,96 Z" fill="url(#dbSun)" />
                 </svg>
 
-                <div className="horizon" />
+                <div className={db('horizon')} />
 
                 {/* ground: featured bounty + winner */}
-                <div className="float">
+                <div className={db('float')}>
                   Ava M. just won
                   <br />
-                  <span className="amt serif">$3,000</span>
+                  <span className={db('amt', 'serif')}>$3,000</span>
                 </div>
-                <div className="label">
-                  <div className="k">Featured bounty</div>
-                  <div className="t">
+                <div className={db('label')}>
+                  <div className={db('k')}>Featured bounty</div>
+                  <div className={db('t')}>
                     Design a mobile-banking
                     <br />
                     landing page
@@ -316,47 +331,47 @@ export default function DaybreakLanding({
           </div>
 
           {/* TRUST FIGURE ROW */}
-          <div className="figrow reveal">
-            <div className="fig">
+          <div className={db('figrow', 'reveal')}>
+            <div className={db('fig')}>
               <div
-                className="n serif"
+                className={db('n', 'serif')}
                 data-count="2.4"
                 data-suffix="M+"
                 data-prefix="$"
               >
                 $0
               </div>
-              <div className="l">Paid to builders</div>
+              <div className={db('l')}>Paid to builders</div>
             </div>
-            <div className="fig">
-              <div className="n serif" data-count="14200">
+            <div className={db('fig')}>
+              <div className={db('n', 'serif')} data-count="14200">
                 0
               </div>
-              <div className="l">Builders earning</div>
+              <div className={db('l')}>Builders earning</div>
             </div>
-            <div className="fig">
-              <div className="n serif" data-count="680">
+            <div className={db('fig')}>
+              <div className={db('n', 'serif')} data-count="680">
                 0
               </div>
-              <div className="l">Companies hiring</div>
+              <div className={db('l')}>Companies hiring</div>
             </div>
-            <div className="fig">
-              <div className="n serif" data-count="9400">
+            <div className={db('fig')}>
+              <div className={db('n', 'serif')} data-count="9400">
                 0
               </div>
-              <div className="l">Bounties completed</div>
+              <div className={db('l')}>Bounties completed</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* LOGO STRIP */}
-      <section className="logos reveal">
-        <div className="wrap">
-          <div className="eyebrow">
+      <section className={db('logos', 'reveal')}>
+        <div className={db('wrap')}>
+          <div className={db('eyebrow')}>
             Trusted by Sierra Leone&apos;s boldest teams
           </div>
-          <div className="marks">
+          <div className={db('marks')}>
             <span>Lion Mountain</span>
             <span>Rokel Pay</span>
             <span>Bai Bureh</span>
@@ -368,11 +383,15 @@ export default function DaybreakLanding({
       </section>
 
       {/* DUAL PATHS */}
-      <section className="sec" id="builders" style={{ paddingBottom: '54px' }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">Built for both sides</span>
-            <h2 className="serif">
+      <section
+        className={db('sec')}
+        id="builders"
+        style={{ paddingBottom: '54px' }}
+      >
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>Built for both sides</span>
+            <h2 className={db('serif')}>
               Whether you came to earn
               <br />
               or to <em>hire</em>.
@@ -381,65 +400,65 @@ export default function DaybreakLanding({
               Same marketplace, written for you. Pick the side you&apos;re on.
             </p>
           </div>
-          <div className="spreads reveal">
-            <div className="spread builders">
-              <div className="authored">For Builders</div>
-              <h3 className="serif">
+          <div className={db('spreads', 'reveal')}>
+            <div className={db('spread', 'builders')}>
+              <div className={db('authored')}>For Builders</div>
+              <h3 className={db('serif')}>
                 Find work, get paid,
                 <br />
                 build a <em>reputation</em>.
               </h3>
-              <p className="body">
+              <p className={db('body')}>
                 Browse paid bounties from vetted companies. Submit your best
                 work, win the prize, and watch your name climb the leaderboard.
               </p>
               <ul>
                 <li>
-                  <span className="dot" />
+                  <span className={db('dot')} />
                   Real payouts in USDC — no invoices, no chasing.
                 </li>
                 <li>
-                  <span className="dot" />A public profile that proves what you
-                  can do.
+                  <span className={db('dot')} />A public profile that proves
+                  what you can do.
                 </li>
                 <li>
-                  <span className="dot" />
+                  <span className={db('dot')} />
                   New work every morning across six disciplines.
                 </li>
               </ul>
-              <Link href="/earn" className="btn btn-terra">
+              <Link href="/earn" className={db('btn', 'btn-terra')}>
                 Browse open bounties →
               </Link>
             </div>
-            <div className="spread companies" id="companies">
-              <div className="authored">For Companies</div>
-              <h3 className="serif">
+            <div className={db('spread', 'companies')} id="companies">
+              <div className={db('authored')}>For Companies</div>
+              <h3 className={db('serif')}>
                 Post a bounty,
                 <br />
                 only pay for <em>results</em>.
               </h3>
-              <p className="body">
+              <p className={db('body')}>
                 Describe the work, set the prize, and receive dozens of finished
                 submissions from vetted Sierra Leonean talent. Pay the winners —
                 that&apos;s it.
               </p>
               <ul>
                 <li>
-                  <span className="dot" />
+                  <span className={db('dot')} />
                   Dozens of real submissions, not résumés.
                 </li>
                 <li>
-                  <span className="dot" />
+                  <span className={db('dot')} />
                   Verified talent, ranked by proven track record.
                 </li>
                 <li>
-                  <span className="dot" />
+                  <span className={db('dot')} />
                   You only pay when work meets the brief.
                 </li>
               </ul>
               <Link
                 href="/earn/new/sponsor"
-                className="btn btn-ghost"
+                className={db('btn', 'btn-ghost')}
                 style={{ borderColor: 'var(--forest)', color: 'var(--forest)' }}
               >
                 Post a bounty →
@@ -450,40 +469,42 @@ export default function DaybreakLanding({
       </section>
 
       {/* CASE STUDY BAND (Sierra Leone) — leads into the proof board */}
-      <div className="wrap" style={{ paddingTop: '54px' }}>
-        <section className="casestudy reveal">
-          <div className="sungrad" />
-          <div className="cs-grid">
+      <div className={db('wrap')} style={{ paddingTop: '54px' }}>
+        <section className={db('casestudy', 'reveal')}>
+          <div className={db('sungrad')} />
+          <div className={db('cs-grid')}>
             <div>
-              <div className="cs-logo serif">
-                Lion Mountain Labs <span className="vrf">Verified</span>
+              <div className={db('cs-logo', 'serif')}>
+                Lion Mountain Labs <span className={db('vrf')}>Verified</span>
               </div>
-              <div className="cs-metrics">
-                <div className="cm">
-                  <div className="v serif">6 days</div>
-                  <div className="k">Brief to delivered</div>
+              <div className={db('cs-metrics')}>
+                <div className={db('cm')}>
+                  <div className={db('v', 'serif')}>6 days</div>
+                  <div className={db('k')}>Brief to delivered</div>
                 </div>
-                <div className="cm">
-                  <div className="v serif">$5K paid · $40K quote</div>
-                  <div className="k">Paid vs. agency estimate</div>
+                <div className={db('cm')}>
+                  <div className={db('v', 'serif')}>$5K paid · $40K quote</div>
+                  <div className={db('k')}>Paid vs. agency estimate</div>
                 </div>
-                <div className="cm">
-                  <div className="v serif">47 submissions</div>
-                  <div className="k">Finished concepts received</div>
+                <div className={db('cm')}>
+                  <div className={db('v', 'serif')}>47 submissions</div>
+                  <div className={db('k')}>Finished concepts received</div>
                 </div>
               </div>
             </div>
-            <div className="cs-quote">
-              <blockquote className="serif">
+            <div className={db('cs-quote')}>
+              <blockquote className={db('serif')}>
                 We got our landing page redesigned in{' '}
                 <em>six days for $5,000</em>. A Freetown agency quoted us
                 $40,000 and eight weeks.
               </blockquote>
-              <div className="who">
-                <div className="avatar serif">AK</div>
+              <div className={db('who')}>
+                <div className={db('avatar', 'serif')}>AK</div>
                 <div>
-                  <div className="nm">Aminata Kamara</div>
-                  <div className="rl">Head of Product, Lion Mountain Labs</div>
+                  <div className={db('nm')}>Aminata Kamara</div>
+                  <div className={db('rl')}>
+                    Head of Product, Lion Mountain Labs
+                  </div>
                 </div>
               </div>
             </div>
@@ -494,24 +515,24 @@ export default function DaybreakLanding({
       {/* OPEN BOUNTIES — live from the database */}
       {bounties.length > 0 && (
         <section
-          className="sec"
+          className={db('sec')}
           style={{ paddingTop: '72px', paddingBottom: '54px' }}
         >
-          <div className="wrap">
-            <div className="board-head reveal">
-              <div className="sec-head">
-                <span className="kicker">Open bounties</span>
-                <h2 className="serif">
+          <div className={db('wrap')}>
+            <div className={db('board-head', 'reveal')}>
+              <div className={db('sec-head')}>
+                <span className={db('kicker')}>Open bounties</span>
+                <h2 className={db('serif')}>
                   Open on the board
                   <br />
                   right <em>now</em>.
                 </h2>
               </div>
-              <Link href="/earn" className="browse">
+              <Link href="/earn" className={db('browse')}>
                 Browse all bounties →
               </Link>
             </div>
-            <div className="gallery reveal">
+            <div className={db('gallery', 'reveal')}>
               {bounties.map((b) => (
                 <DaybreakBountyCard bounty={b} key={b.slug} />
               ))}
@@ -521,57 +542,65 @@ export default function DaybreakLanding({
       )}
 
       {/* FEATURED BOUNTY — spotlight */}
-      <section className="sec" style={{ paddingTop: '54px' }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">In the spotlight</span>
-            <h2 className="serif">
+      <section className={db('sec')} style={{ paddingTop: '54px' }}>
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>In the spotlight</span>
+            <h2 className={db('serif')}>
               The most-watched bounty
               <br />
               on the board right now.
             </h2>
           </div>
-          <div className="lead-bounty reveal">
-            <div className="copy">
-              <div className="tagline">Featured · Design</div>
-              <h3 className="serif">Design our mobile-banking landing page</h3>
-              <p className="by">
+          <div className={db('lead-bounty', 'reveal')}>
+            <div className={db('copy')}>
+              <div className={db('tagline')}>Featured · Design</div>
+              <h3 className={db('serif')}>
+                Design our mobile-banking landing page
+              </h3>
+              <p className={db('by')}>
                 Posted by <b>Lion Mountain Labs</b> · Verified sponsor · 4 days
                 ago
               </p>
-              <div className="tags">
-                <span className="tag">Figma</span>
-                <span className="tag">Web</span>
-                <span className="tag">Branding</span>
+              <div className={db('tags')}>
+                <span className={db('tag')}>Figma</span>
+                <span className={db('tag')}>Web</span>
+                <span className={db('tag')}>Branding</span>
               </div>
-              <div className="metarow">
-                <div className="m">
-                  <div className="v serif" style={{ color: 'var(--terra)' }}>
+              <div className={db('metarow')}>
+                <div className={db('m')}>
+                  <div
+                    className={db('v', 'serif')}
+                    style={{ color: 'var(--terra)' }}
+                  >
                     $5,000
                   </div>
-                  <div className="k">Total prize</div>
+                  <div className={db('k')}>Total prize</div>
                 </div>
-                <div className="m">
-                  <div className="v serif">47</div>
-                  <div className="k">Submissions</div>
+                <div className={db('m')}>
+                  <div className={db('v', 'serif')}>47</div>
+                  <div className={db('k')}>Submissions</div>
                 </div>
-                <div className="m">
-                  <div className="v serif" style={{ color: 'var(--forest)' }}>
+                <div className={db('m')}>
+                  <div
+                    className={db('v', 'serif')}
+                    style={{ color: 'var(--forest)' }}
+                  >
                     2d 14h
                   </div>
-                  <div className="k">Left to enter</div>
+                  <div className={db('k')}>Left to enter</div>
                 </div>
               </div>
-              <Link href="/earn" className="btn btn-solid">
+              <Link href="/earn" className={db('btn', 'btn-solid')}>
                 Read the brief &amp; submit →
               </Link>
             </div>
-            <div className="art2">
-              <div className="lines" />
-              <div className="clock">⏱ 2d 14h left</div>
-              <div className="prize">
-                <div className="k">First place</div>
-                <div className="v serif">$3,000</div>
+            <div className={db('art2')}>
+              <div className={db('lines')} />
+              <div className={db('clock')}>⏱ 2d 14h left</div>
+              <div className={db('prize')}>
+                <div className={db('k')}>First place</div>
+                <div className={db('v', 'serif')}>$3,000</div>
               </div>
             </div>
           </div>
@@ -579,17 +608,17 @@ export default function DaybreakLanding({
       </section>
 
       {/* HOW IT WORKS — for companies */}
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">How it works</span>
-            <h2 className="serif">
+      <section className={db('sec')} style={{ paddingTop: 0 }}>
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>How it works</span>
+            <h2 className={db('serif')}>
               From brief to done
               <br />
               in <em>four steps</em>.
             </h2>
           </div>
-          <div className="steps reveal">
+          <div className={db('steps', 'reveal')}>
             {[
               [
                 '1',
@@ -612,10 +641,10 @@ export default function DaybreakLanding({
                 'USDC & escrow handled for you. IP transfers on payout.',
               ],
             ].map(([no, st, sb]) => (
-              <div className="step" key={no}>
-                <div className="no serif">{no}</div>
-                <div className="st serif">{st}</div>
-                <div className="sb">{sb}</div>
+              <div className={db('step')} key={no}>
+                <div className={db('no', 'serif')}>{no}</div>
+                <div className={db('st', 'serif')}>{st}</div>
+                <div className={db('sb')}>{sb}</div>
               </div>
             ))}
           </div>
@@ -623,17 +652,17 @@ export default function DaybreakLanding({
       </section>
 
       {/* TRUST & SAFETY ROW */}
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">Built to be safe to buy on</span>
-            <h2 className="serif">
+      <section className={db('sec')} style={{ paddingTop: 0 }}>
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>Built to be safe to buy on</span>
+            <h2 className={db('serif')}>
               Hiring here is
               <br />
               low-risk by <em>design</em>.
             </h2>
           </div>
-          <div className="trust reveal">
+          <div className={db('trust', 'reveal')}>
             {[
               ['IP is yours', 'Full rights transfer the moment you pay.'],
               [
@@ -643,10 +672,10 @@ export default function DaybreakLanding({
               ['Vetted talent', 'Every sponsor and winner is verified.'],
               ['Zero downside', "If nothing meets the brief, you don't pay."],
             ].map(([tt, tb]) => (
-              <div className="trustcard" key={tt}>
-                <div className="ic" />
-                <div className="tt serif">{tt}</div>
-                <div className="tb">{tb}</div>
+              <div className={db('trustcard')} key={tt}>
+                <div className={db('ic')} />
+                <div className={db('tt', 'serif')}>{tt}</div>
+                <div className={db('tb')}>{tb}</div>
               </div>
             ))}
           </div>
@@ -654,17 +683,17 @@ export default function DaybreakLanding({
       </section>
 
       {/* CATEGORIES */}
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">Browse by craft</span>
-            <h2 className="serif">
+      <section className={db('sec')} style={{ paddingTop: 0 }}>
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>Browse by craft</span>
+            <h2 className={db('serif')}>
               Six disciplines,
               <br />
               refreshed daily.
             </h2>
           </div>
-          <div className="cats reveal">
+          <div className={db('cats', 'reveal')}>
             {[
               ['Design', '84 open', '$312K live'],
               ['Development', '112 open', '$580K live'],
@@ -673,9 +702,9 @@ export default function DaybreakLanding({
               ['Marketing', '37 open', '$88K live'],
               ['Research', '18 open', '$44K live'],
             ].map(([name, open, live]) => (
-              <Link className="cat" href="/earn" key={name}>
-                <div className="cn serif">{name}</div>
-                <div className="cm">
+              <Link className={db('cat')} href="/earn" key={name}>
+                <div className={db('cn', 'serif')}>{name}</div>
+                <div className={db('cm')}>
                   <b>{open}</b> · {live}
                 </div>
               </Link>
@@ -685,22 +714,22 @@ export default function DaybreakLanding({
       </section>
 
       {/* PULL QUOTES */}
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <div className="sec-head reveal">
-            <span className="kicker">From both sides</span>
-            <h2 className="serif">What people say.</h2>
+      <section className={db('sec')} style={{ paddingTop: 0 }}>
+        <div className={db('wrap')}>
+          <div className={db('sec-head', 'reveal')}>
+            <span className={db('kicker')}>From both sides</span>
+            <h2 className={db('serif')}>What people say.</h2>
           </div>
-          <div className="quotes reveal">
-            <div className="quote">
-              <div className="mark serif">“</div>
-              <blockquote className="serif">
+          <div className={db('quotes', 'reveal')}>
+            <div className={db('quote')}>
+              <div className={db('mark', 'serif')}>“</div>
+              <blockquote className={db('serif')}>
                 I went from zero clients to <em>$48,200 earned</em> and a global
                 rank of #12 — all from work I was proud to publish.
               </blockquote>
-              <div className="who">
+              <div className={db('who')}>
                 <div
-                  className="avatar"
+                  className={db('avatar')}
                   style={{
                     background: 'linear-gradient(135deg,var(--terra),#E8B48E)',
                   }}
@@ -708,22 +737,22 @@ export default function DaybreakLanding({
                   AM
                 </div>
                 <div>
-                  <div className="nm">Ava Mercer</div>
-                  <div className="rl">
+                  <div className={db('nm')}>Ava Mercer</div>
+                  <div className={db('rl')}>
                     Product Designer &amp; Frontend Dev · Builder
                   </div>
                 </div>
               </div>
             </div>
-            <div className="quote alt">
-              <div className="mark serif">“</div>
-              <blockquote className="serif">
+            <div className={db('quote', 'alt')}>
+              <div className={db('mark', 'serif')}>“</div>
+              <blockquote className={db('serif')}>
                 We posted one bounty and got <em>47 finished concepts</em> in a
                 week. We paid for the three we loved. Nothing else compares.
               </blockquote>
-              <div className="who">
+              <div className={db('who')}>
                 <div
-                  className="avatar"
+                  className={db('avatar')}
                   style={{
                     background:
                       'linear-gradient(135deg,var(--sage),var(--olive))',
@@ -732,8 +761,8 @@ export default function DaybreakLanding({
                   LM
                 </div>
                 <div>
-                  <div className="nm">Lion Mountain Labs</div>
-                  <div className="rl">Verified sponsor · Freetown</div>
+                  <div className={db('nm')}>Lion Mountain Labs</div>
+                  <div className={db('rl')}>Verified sponsor · Freetown</div>
                 </div>
               </div>
             </div>
@@ -742,15 +771,15 @@ export default function DaybreakLanding({
       </section>
 
       {/* CTA */}
-      <div className="wrap">
-        <section className="cta reveal">
-          <div className="sungrad" />
-          <div className="cta-grid">
+      <div className={db('wrap')}>
+        <section className={db('cta', 'reveal')}>
+          <div className={db('sungrad')} />
+          <div className={db('cta-grid')}>
             <div>
-              <span className="kicker" style={{ color: 'var(--sage)' }}>
+              <span className={db('kicker')} style={{ color: 'var(--sage)' }}>
                 Sunrise on what comes next
               </span>
-              <h2 className="serif" style={{ marginTop: '16px' }}>
+              <h2 className={db('serif')} style={{ marginTop: '16px' }}>
                 Open the day.
                 <br />
                 Start <em>this morning</em>.
@@ -760,11 +789,11 @@ export default function DaybreakLanding({
                 fair, transparent pay.
               </p>
             </div>
-            <div className="cta-actions">
-              <Link href="/earn" className="btn btn-terra">
+            <div className={db('cta-actions')}>
+              <Link href="/earn" className={db('btn', 'btn-terra')}>
                 I want to earn →
               </Link>
-              <Link href="/earn/new/sponsor" className="btn btn-paper">
+              <Link href="/earn/new/sponsor" className={db('btn', 'btn-paper')}>
                 I want to hire →
               </Link>
             </div>
@@ -773,14 +802,14 @@ export default function DaybreakLanding({
       </div>
 
       {/* FOOTER */}
-      <footer className="dbfoot">
-        <div className="wrap">
-          <div className="foot-grid">
+      <footer className={db('dbfoot')}>
+        <div className={db('wrap')}>
+          <div className={db('foot-grid')}>
             <div>
               <Link href="/" aria-label="Future of Work">
                 <Wordmark />
               </Link>
-              <p className="foot-blurb">
+              <p className={db('foot-blurb')}>
                 Sierra Leone&apos;s marketplace for paid work — connecting local
                 companies with talent, settled in USDC.
               </p>
@@ -806,7 +835,7 @@ export default function DaybreakLanding({
               <a href="https://christex.foundation">Christex Foundation</a>
             </div>
           </div>
-          <div className="foot-bottom">
+          <div className={db('foot-bottom')}>
             <span>© 2026 Future of Work — built by Christex Foundation.</span>
             <span>Paid in USDC · Remote, worldwide</span>
           </div>

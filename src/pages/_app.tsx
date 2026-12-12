@@ -1,4 +1,6 @@
 import '../styles/globals.css';
+/* Shared Daybreak chrome (bounty cards, ticker, toasts). Homepage-only
+   rules live in DaybreakLanding.module.css; ST page chrome is gone. */
 import '../styles/st-globals.css';
 
 import type { AppProps } from 'next/app';
