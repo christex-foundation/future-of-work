@@ -10,6 +10,27 @@ import { attachProtectionBypassRoute } from './protection-bypass';
 
 const AUTH_DIR = path.join(process.cwd(), 'tests/acceptance/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
+const SIGN_IN_WAIT_MS = 2_000;
+
+/**
+ * #346 puts Continue with Email behind a Sign in tap on /earn/signin.
+ * Pre-#346 the email dialog is already open. Click Sign in only if it
+ * appears within a short wait.
+ */
+export async function tapEarnSignInIfPresent(page: Page): Promise<void> {
+  const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
+  try {
+    await signIn.waitFor({ state: 'visible', timeout: SIGN_IN_WAIT_MS });
+  } catch {
+    return;
+  }
+  await signIn.click();
+}
+
+async function openEmailCodeDialog(page: Page): Promise<void> {
+  await tapEarnSignInIfPresent(page);
+  await page.getByRole('button', { name: 'Continue with Email' }).click();
+}
 
 interface StoredCookie {
   readonly name: string | undefined;
@@ -53,7 +74,7 @@ export async function signInWithEmailCode(
   account: Account,
 ): Promise<void> {
   await page.goto('/earn/signin');
-  await page.getByRole('button', { name: 'Continue with Email' }).click();
+  await openEmailCodeDialog(page);
   await page.getByPlaceholder('Enter your email address').fill(account.email);
   await page.getByRole('button', { name: 'Continue →' }).click();
   await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();
@@ -74,7 +95,7 @@ export async function submitWrongCode(
 ): Promise<void> {
   const wrong = account.otp === '000000' ? '111111' : '000000';
   await page.goto('/earn/signin');
-  await page.getByRole('button', { name: 'Continue with Email' }).click();
+  await openEmailCodeDialog(page);
   await page.getByPlaceholder('Enter your email address').fill(account.email);
   await page.getByRole('button', { name: 'Continue →' }).click();
   await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();

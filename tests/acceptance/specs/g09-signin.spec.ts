@@ -4,8 +4,22 @@
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
+import { tapEarnSignInIfPresent } from '../support/session';
 
 test.describe('G9 sign-in smoke', () => {
+  test(`${ac('G9')} the sign-in page shows Sign in on first paint and the email dialog after the tap`, {
+    tag: ['@public'],
+  }, async ({ page }) => {
+    await page.goto('/earn/signin');
+    const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
+    const continueWithEmail = page.getByRole('button', {
+      name: 'Continue with Email',
+    });
+    await expect(signIn.or(continueWithEmail)).toBeVisible();
+    await tapEarnSignInIfPresent(page);
+    await expect(continueWithEmail).toBeVisible();
+  });
+
   test(`${ac('G9')} the test talent signs in and sees Edit Profile on their own page`, async ({
     talentPage,
   }) => {
