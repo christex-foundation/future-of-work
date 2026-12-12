@@ -128,14 +128,6 @@ const walkFirstViewGraph = (entry: string): readonly string[] => {
   return [...visited];
 };
 
-const dynamicCall = (source: string, spec: string): string => {
-  const start = source.indexOf(`import('${spec}')`);
-  expect(start).toBeGreaterThanOrEqual(0);
-  const from = source.lastIndexOf('const ', start);
-  const until = source.indexOf(');', start);
-  return source.slice(from, until + 2);
-};
-
 describe('/earn/all first-view JS', () => {
   const pagePath = path.join(root, 'src/pages/earn/all/index.tsx');
   const pageSource = readFileSync(pagePath, 'utf8');
@@ -144,50 +136,19 @@ describe('/earn/all first-view JS', () => {
     'src/features/listings/components/DaybreakAllListings.tsx',
   );
 
-  it('[AC:#364/P1] lazy-loads the board and conversion popup off the page module', () => {
+  it('[AC:#364/P1] uses the Daybreak board instead of ListingsSection', () => {
+    expect(pageSource).not.toMatch(/next\/dynamic/);
+    expect(collectStaticSpecs(pageSource)).toEqual(
+      expect.arrayContaining([
+        '@/features/listings/components/DaybreakAllListings',
+        '@/features/conversion-popups/components/HomepagePop',
+      ]),
+    );
     expect(collectStaticSpecs(pageSource)).not.toEqual(
       expect.arrayContaining([
         '@/features/listings/components/ListingsSection',
-        '@/features/listings/components/DaybreakAllListings',
-        '@/features/listings/components/daybreak-all-listings-lazy',
-        '@/features/conversion-popups/components/HomepagePop',
-        '@/features/conversion-popups/components/homepage-pop-lazy',
       ]),
     );
-    expect(pageSource).toMatch(
-      /import\(['"]@\/features\/listings\/components\/daybreak-all-listings-lazy['"]\)/,
-    );
-    expect(pageSource).toMatch(
-      /import\(['"]@\/features\/conversion-popups\/components\/homepage-pop-lazy['"]\)/,
-    );
-
-    const popup = dynamicCall(
-      pageSource,
-      '@/features/conversion-popups/components/homepage-pop-lazy',
-    );
-    expect(popup).toMatch(/ssr:\s*false/);
-
-    const board = dynamicCall(
-      pageSource,
-      '@/features/listings/components/daybreak-all-listings-lazy',
-    );
-    expect(board).not.toMatch(/ssr:\s*false/);
-
-    const boardLazyPath = path.join(
-      root,
-      'src/features/listings/components/daybreak-all-listings-lazy.tsx',
-    );
-    const boardLazy = readFileSync(boardLazyPath, 'utf8');
-    const boardHop = dynamicCall(boardLazy, './DaybreakAllListings');
-    expect(boardHop).not.toMatch(/ssr:\s*false/);
-
-    const popupLazyPath = path.join(
-      root,
-      'src/features/conversion-popups/components/homepage-pop-lazy.tsx',
-    );
-    const popupLazy = readFileSync(popupLazyPath, 'utf8');
-    const popupHop = dynamicCall(popupLazy, './HomepagePop');
-    expect(popupHop).toMatch(/ssr:\s*false/);
   });
 
   it('[AC:#364/P1] keeps SEO tags on the page module', () => {

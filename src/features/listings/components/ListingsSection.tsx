@@ -33,7 +33,7 @@ import { useListingsFilterCount } from '../hooks/useListingsFilterCount';
 import { useListingState } from '../hooks/useListingState';
 import type { ListingTabsProps } from '../types';
 import { AddListingCard } from './AddListingCard';
-import { ListingCardSkeleton } from './ListingCardSkeleton';
+import { ListingCardSkeleton } from './ListingCard';
 import { ListingFilters } from './ListingFilters';
 import { ListingTabs } from './ListingTabs';
 import { ViewAllButton } from './ViewAllButton';

@@ -1,24 +1,11 @@
 import type { GetServerSideProps } from 'next';
-import dynamic from 'next/dynamic';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
+import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
+import { DaybreakAllListings } from '@/features/listings/components/DaybreakAllListings';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
 import { getURL } from '@/utils/validUrl';
-
-const HomepagePop = dynamic(
-  () =>
-    import('@/features/conversion-popups/components/homepage-pop-lazy').then(
-      (mod) => mod.HomepagePopLazy,
-    ),
-  { ssr: false },
-);
-
-const DaybreakAllListings = dynamic(() =>
-  import('@/features/listings/components/daybreak-all-listings-lazy').then(
-    (mod) => mod.DaybreakAllListingsLazy,
-  ),
-);
 
 interface HomePageProps {
   readonly potentialSession: boolean;
