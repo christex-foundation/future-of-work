@@ -17,9 +17,14 @@ describe('proxy request id', () => {
     expect(response.headers.get('x-middleware-request-x-request-id')).toBe(
       'abc12345',
     );
-    expect(response.headers.get('content-security-policy')).toContain(
-      "default-src 'self'",
-    );
+    const enforced = response.headers.get('content-security-policy') ?? '';
+    const reportOnly =
+      response.headers.get('content-security-policy-report-only') ?? '';
+    expect(enforced).toContain("frame-ancestors 'self'");
+    expect(enforced).toContain("form-action 'self'");
+    expect(enforced).not.toContain('script-src');
+    expect(reportOnly).toContain("default-src 'self'");
+    expect(reportOnly).toContain('script-src');
   });
 
   it('replaces an unusable token and echoes the replacement', () => {

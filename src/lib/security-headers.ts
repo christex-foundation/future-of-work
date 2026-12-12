@@ -41,34 +41,34 @@ const PERMISSIONS_POLICY = [
   'xr-spatial-tracking=()',
 ].join(', ');
 
-export type CspManifest = {
-  readonly hashes: readonly string[];
-};
-
-function scriptSrc(
-  nodeEnv: string | undefined,
-  hashes: readonly string[],
-): string {
+function scriptSrc(nodeEnv: string | undefined): string {
   const parts = ["'self'"];
   if (nodeEnv === 'development') {
     parts.push("'unsafe-inline'", "'unsafe-eval'");
-  } else {
-    for (const hash of hashes) {
-      const token = hash.startsWith('sha256-') ? hash : `sha256-${hash}`;
-      parts.push(`'${token}'`);
-    }
   }
   parts.push('https://challenges.cloudflare.com');
   return `script-src ${parts.join(' ')}`;
 }
 
-export function contentSecurityPolicy(
-  nodeEnv: string | undefined,
-  hashes: readonly string[] = [],
-): string {
+/**
+ * Enforced CSP. Only non-script directives that cannot break hydration.
+ */
+export function enforcedContentSecurityPolicy(): string {
+  return `${[
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ].join('; ')};`;
+}
+
+/**
+ * Full CSP, including script-src. Sent as Report-Only.
+ */
+export function contentSecurityPolicy(nodeEnv: string | undefined): string {
   const directives = [
     "default-src 'self'",
-    scriptSrc(nodeEnv, hashes),
+    scriptSrc(nodeEnv),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://res.cloudinary.com https://*.googleusercontent.com",
     "connect-src 'self' blob: https://auth.privy.io https://*.rpc.privy.systems https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://api.testnet.solana.com https://us.i.posthog.com https://app.posthog.com https://verify.walletconnect.com https://verify.walletconnect.org https://res.cloudinary.com https://api.cloudinary.com",
@@ -89,37 +89,14 @@ export function contentSecurityPolicy(
   return `${directives.join('; ')};`;
 }
 
-export function isMissingProductionCspHashes(
-  nodeEnv: string,
-  hashes: readonly string[],
-): boolean {
-  return nodeEnv === 'production' && hashes.length === 0;
-}
-
-export function parseCspManifest(raw: string): CspManifest {
-  const parsed: unknown = JSON.parse(raw);
-  if (
-    parsed === null ||
-    typeof parsed !== 'object' ||
-    !('hashes' in parsed) ||
-    !Array.isArray((parsed as { hashes: unknown }).hashes)
-  ) {
-    return { hashes: [] };
-  }
-  const hashes = (parsed as { hashes: unknown[] }).hashes.filter(
-    (item): item is string => typeof item === 'string' && item.length > 0,
-  );
-  return { hashes };
-}
-
 export function applyContentSecurityPolicy(
   headers: Headers,
   nodeEnv: string | undefined,
-  hashes: readonly string[],
 ): void {
+  headers.set('Content-Security-Policy', enforcedContentSecurityPolicy());
   headers.set(
-    'Content-Security-Policy',
-    contentSecurityPolicy(nodeEnv, hashes),
+    'Content-Security-Policy-Report-Only',
+    contentSecurityPolicy(nodeEnv),
   );
 }
 

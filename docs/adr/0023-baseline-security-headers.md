@@ -8,6 +8,7 @@
 Updated: cleanup PR 5 removes the identity-check, spreadsheet, and analytics hosts from the policy and denies camera, microphone, and geolocation.
 Updated: FND-16 removes Google Fonts and unpkg from style-src and font-src. Fonts are self-hosted woff2 with font-display: swap.
 Updated: ADR-0039. Production script-src is hashed. `headers()` no longer sends Content-Security-Policy.
+Updated: 12 Dec 2026. ADR-0039 superseded. `src/proxy.ts` sends a short enforced `Content-Security-Policy` (`frame-ancestors`, `base-uri`, `object-src`, `form-action`) and the full policy as `Content-Security-Policy-Report-Only`. The hash pipeline is removed.
 
 ## Context and problem statement
 
@@ -39,7 +40,7 @@ Option 2. `baselineSecurityHeaders` returns this list for source `/:path*`:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy` denying unused features, listed below
 - `X-Frame-Options: SAMEORIGIN`
-- `Content-Security-Policy` is not on this list. `src/proxy.ts` sets it from the post-build hash manifest. Production `script-src` is `'self'`, SHA-256 hashes of Pages (and App `_not-found`) inline bootstraps, and `https://challenges.cloudflare.com`. No `'unsafe-inline'` or `'unsafe-eval'`. See [ADR-0039](0039-csp-method.md).
+- `Content-Security-Policy` is not on this list. `src/proxy.ts` sets a short enforced policy (`frame-ancestors 'self'`, `base-uri 'self'`, `object-src 'none'`, `form-action 'self'`) and the full policy, including `script-src` without hashes, as `Content-Security-Policy-Report-Only`. See [ADR-0039](0039-csp-method.md).
 
 `max-age` is 31536000 seconds (one year). `includeSubDomains` is the R-20 value. There is no `preload`. Preload is a one-way public list, and R-20 does not ask for it.
 
@@ -49,7 +50,7 @@ Option 2. `baselineSecurityHeaders` returns this list for source `/:path*`:
 
 Camera, microphone, and geolocation are not denied. `@sumsub/websdk` 2.5.0 sets its iframe `allow` to `camera; microphone; geolocation; clipboard-write`. A parent `camera=()` (or the same for microphone or geolocation) would block that iframe. The app does not call `getUserMedia` or `navigator.geolocation` itself. KYC still mounts `SumsubWebSdk`. `clipboard-write`, `autoplay`, `encrypted-media`, and `fullscreen` are not denied, because copy buttons and the YouTube iframes use them.
 
-The Content Security Policy no longer names `wss://earn-vibe-production.up.railway.app`. No rendered page opens that socket. `VibeCard` still contains the URL, and no other file imports `VibeCard`. Production `script-src` is hashed per [ADR-0039](0039-csp-method.md). `upgrade-insecure-requests` stays production only. `src/proxy.ts` sets `Content-Security-Policy`. `headers()` in `next.config.ts` does not, so a leftover `'unsafe-inline'` policy cannot AND with the hashed one.
+The Content Security Policy no longer names `wss://earn-vibe-production.up.railway.app`. No rendered page opens that socket. `VibeCard` still contains the URL, and no other file imports `VibeCard`. `upgrade-insecure-requests` stays production only on the report-only policy. `src/proxy.ts` sets the two CSP headers. `headers()` in `next.config.ts` does not, so Next cannot AND a second policy with them.
 
 `src/pages/api/token-icon.ts` no longer sets `X-Content-Type-Options`. The shared list already does.
 

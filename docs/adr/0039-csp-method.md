@@ -2,11 +2,13 @@
 
 # ADR-0039: CSP on the Pages Router without `unsafe-inline`
 
-- Status: Accepted (CTO, 7 Dec 2026)
+- Status: Superseded, CSP standard under review
 - Date: 2026-12-05
-- Deciders: CTO (Exit Bar S7, decision D2). Accepted option 2 on 7 Dec 2026.
+- Deciders: CTO (Exit Bar S7, decision D2). Accepted option 2 on 7 Dec 2026. Superseded 12 Dec 2026 (David, via CTO).
 - Relates to: [ADR-0023](0023-baseline-security-headers.md), [ADR-0014](0014-pages-router-only.md), spec §10, Exit Bar P12
 - Measured on: `develop` at `56c9f08a168800bb0f3e0c5f11652ad8782dee50`, Next.js 16.4.6 (Turbopack production build)
+
+Updated: 12 Dec 2026. David, via the CTO: stop enforcing script CSP. `src/proxy.ts` sends `Content-Security-Policy` with only `frame-ancestors 'self'`, `base-uri 'self'`, `object-src 'none'`, and `form-action 'self'`. The full policy, including `script-src` without hashes, is `Content-Security-Policy-Report-Only`. The post-build hash pipeline (`scripts/csp-hashes.mjs`, the `csp-manifest.json` artefact, and `.vc-config.json` `filePathMap` patching) is removed. The CI job `csp` asserts both headers on a live response from the built app. The CSP standard is under review.
 
 The CTO decided not to wait for the bundle-diet PRs. The numbers below are from this tree, not a dieted build.
 

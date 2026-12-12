@@ -353,14 +353,16 @@ jobs:
       # Trivy off: the image job builds without push, so there is no
       # digest-pinned image-ref to scan.
 
-  # Post-build CSP inventory (ADR-0039). Append-only. The bundle job also
-  # runs next build; keep this job until they share one build.
+  # Live CSP headers from the built app (ADR-0039 superseded). Same job
+  # name so the required `ci` aggregate still depends on it. The bundle
+  # job also runs next build; keep this job until they share one build.
   csp:
     needs: changes
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
       APP_ENV: development
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       AGENT_EMAIL_DOMAIN: agents.example.invalid
@@ -383,8 +385,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
-      - name: CSP inventory
-        run: node --experimental-strip-types --no-warnings scripts/csp-hashes.mjs --check
+      - name: CSP headers
+        run: node scripts/ci/check-csp-headers.mjs --start
 
   # ADR index and SPDX headers. Runs on docs-only PRs too.
   policy:
