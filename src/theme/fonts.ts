@@ -1,19 +1,16 @@
 import localFont from 'next/font/local';
 
+/**
+ * Inter is the app UI face. `_app` also mounts Daybreak, so Inter is not
+ * preloaded here: a true preload would land on `/` and blow the 90 KB P4
+ * font cap. App routes still get the family through `--font-sans` with
+ * `display: swap`. Italic is synthesised.
+ */
 const fontSans = localFont({
-  src: [
-    {
-      path: '../../public/fonts/Inter-latin-variable.woff2',
-      style: 'normal',
-    },
-    {
-      path: '../../public/fonts/Inter-latin-variable-italic.woff2',
-      style: 'italic',
-    },
-  ],
+  src: '../../public/fonts/Inter-latin-variable.woff2',
   display: 'swap',
   adjustFontFallback: 'Arial',
-  preload: true,
+  preload: false,
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
   weight: '100 900',
   variable: '--font-sans',

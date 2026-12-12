@@ -21,7 +21,7 @@ The choice is how to allow Next's remaining inline script without those two keyw
 ## Decision drivers
 
 - Drop `'unsafe-inline'` and `'unsafe-eval'` from production `script-src`
-- Keep public HTML cacheable where it already is (P12, and the two talent pages that set `s-maxage=60`)
+- Keep public HTML cacheable where it already is (P12; `PUBLIC_HTML_CACHE_PATHS` only. Talent profile HTML is personal, `private, no-store`)
 - Stay on the Pages Router. Do not move product pages to the App Router for CSP
 - Do not add a new third party. Privy Turnstile already loads `https://challenges.cloudflare.com/turnstile/v0/api.js`
 - Development may keep `'unsafe-eval'`. React uses `eval` for debug stacks. Next's Pages CSP guide says production React and Next do not
@@ -51,7 +51,7 @@ A live `GET /earn/signin/` from `next start` returned the same 1,198-byte inline
 
 ### 1. Per-request nonces in `src/proxy.ts`
 
-Next's Pages CSP guide. `proxy` mints a nonce, puts `'nonce-...'` in `script-src`, and Next stamps it on framework tags. Every HTML body becomes unique. Static optimization and ISR stop. CDN cache of HTML needs `no-store` (or equivalent). The 14 static pages and `/earn/agents` become dynamic. The two talent pages that set `s-maxage=60` can no longer share a body. 42 pages are already `ƒ`, so nonce does not make those slower to render, but it still unique-ifies the bytes P12 wants to cache.
+Next's Pages CSP guide. `proxy` mints a nonce, puts `'nonce-...'` in `script-src`, and Next stamps it on framework tags. Every HTML body becomes unique. Static optimization and ISR stop. CDN cache of HTML needs `no-store` (or equivalent). The 14 static pages and `/earn/agents` become dynamic. 42 pages are already `ƒ`, so nonce does not make those slower to render, but it still unique-ifies the bytes P12 wants to cache.
 
 ### 2. Build-time SHA-256 hashes of the Turbopack bootstrap (recommended)
 
