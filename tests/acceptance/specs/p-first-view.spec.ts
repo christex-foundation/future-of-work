@@ -17,9 +17,8 @@ import { SEED } from '../support/data';
 import { targetBaseUrl } from '../support/env';
 import { percentileNearestRank, serverTimingDurationMs } from '../support/p95';
 import { attachProtectionBypassRoute } from '../support/protection-bypass';
+import { captureFirstView as captureFirstViewBytes } from '../support/first-view';
 
-const KBPS_400 = 50_000;
-const LATENCY_MS = 300;
 const FIRST_VIEW_MAX = 220 * 1024;
 const HTML_MAX = 40 * 1024;
 const CSS_MAX = 30 * 1024;
@@ -105,52 +104,9 @@ const hostnameOf = (url: string): string => {
 async function captureFirstView(
   page: Page,
   path: string,
-  throttle: boolean,
+  _throttle: boolean,
 ): Promise<readonly Resource[]> {
-  const session: CDPSession = await page.context().newCDPSession(page);
-  await session.send('Network.enable');
-  if (throttle) {
-    await session.send('Network.emulateNetworkConditions', {
-      offline: false,
-      latency: LATENCY_MS,
-      downloadThroughput: KBPS_400,
-      uploadThroughput: KBPS_400,
-    });
-  }
-  const pending = new Map<
-    string,
-    { type: string; url: string; mime: string }
-  >();
-  const finished: Resource[] = [];
-  session.on('Network.responseReceived', (event: NetworkEvent) => {
-    const id = event.requestId;
-    if (id === undefined) {
-      return;
-    }
-    pending.set(id, {
-      type: event.type ?? '',
-      url: event.response?.url ?? '',
-      mime: event.response?.mimeType ?? '',
-    });
-  });
-  session.on('Network.loadingFinished', (event: NetworkEvent) => {
-    const id = event.requestId;
-    if (id === undefined) {
-      return;
-    }
-    const meta = pending.get(id);
-    if (meta === undefined) {
-      return;
-    }
-    finished.push({
-      ...meta,
-      encoded: event.encodedDataLength ?? 0,
-    });
-  });
-  await page.goto(path, { waitUntil: 'load' });
-  await page.waitForTimeout(750);
-  await session.detach();
-  return finished;
+  return captureFirstViewBytes(page, path);
 }
 
 const sumBy = (

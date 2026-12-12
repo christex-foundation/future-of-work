@@ -403,11 +403,25 @@ jobs:
       - name: README headings
         run: node scripts/ci/check-readme-headings.mjs
 
-  # Gzip JS budget after one next build. Enforce mode. See ADR-0038.
+  # First-view transferred bytes after next build + next start. ADR-0049.
   bundle:
     needs: changes
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: build
+          POSTGRES_PASSWORD: build
+          POSTGRES_DB: build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U build -d build"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     env:
       HUSKY: 0
       NEXT_TELEMETRY_DISABLED: 1
@@ -420,9 +434,15 @@ jobs:
       PRIVY_APP_SECRET: build-placeholder
       PRIVY_VERIFICATION_KEY: build-placeholder
       WEBHOOK_SECRET: whsec_YnVpbGQtcGxhY2Vob2xkZXI=
+      RESEND_API_KEY: build-placeholder
       NEXT_PUBLIC_RPC_URL: example.invalid
       NEXT_PUBLIC_RPC_WS_URL: wss://example.invalid
       GIT_SHA: ${{ github.sha }}
+      AGENT_EMAIL_DOMAIN: agents.example.invalid
+      STEP_UP_COOKIE_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      SKIP_EMAIL_VALIDATION: 'true'
+      SEED_ALLOW: staging
+      STAGING_NEON_ENDPOINT: 127.0.0.1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -430,8 +450,14 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Migrate
+        run: pnpm exec prisma migrate deploy
+      - name: Seed
+        run: pnpm db:seed
       - name: Fixture enforce fails
-        run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts
+        run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts tests/unit/first-view-bytes.test.ts
       - name: Build
         run: pnpm build
       - name: Bundle budget

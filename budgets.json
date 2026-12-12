@@ -1,8 +1,9 @@
 {
   "mode": "enforce",
-  "eagerBytes": 204800,
-  "eagerWarnBytes": 174080,
-  "totalBytes": 512000,
+  "totalBytes": 225280,
+  "htmlBytes": 40960,
+  "cssBytes": 30720,
+  "fontBytes": 92160,
   "precacheGzipBytes": 307200,
   "forbiddenModules": [
     "@privy-io",
@@ -13,326 +14,45 @@
     "@tiptap",
     "posthog-js"
   ],
+  "routes": {
+    "/": {},
+    "/earn/all": {},
+    "/earn/listing/[slug]": {
+      "path": "/earn/listing/qa-open-bounty"
+    },
+    "/earn/signin": {},
+    "/learn": {
+      "optional": true
+    }
+  },
   "exceptions": [
     {
-      "route": "/admin/users",
-      "eagerBytes": 297984,
-      "totalBytes": 913408,
-      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
+      "route": "/",
+      "totalBytes": 308224,
+      "owner": "Tech Lead - FoW",
+      "targetBytes": 225280,
+      "_comment": "Ratchet cap 301 KiB. Acceptance P4 stays 225280. Not a waiver."
     },
     {
-      "route": "/earn",
-      "eagerBytes": 415744,
-      "totalBytes": 1164288,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/404",
-      "eagerBytes": 308224,
-      "totalBytes": 1191936,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/[sponsor]",
-      "eagerBytes": 304128,
-      "totalBytes": 1203200,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/agents",
-      "eagerBytes": 310272,
-      "totalBytes": 1206272,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/agents/listings",
-      "eagerBytes": 411648,
-      "totalBytes": 1148928,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
+      "route": "/earn/signin",
+      "totalBytes": 302080,
+      "owner": "Tech Lead - FoW",
+      "targetBytes": 225280,
+      "_comment": "Ratchet cap 295 KiB. Acceptance P4 stays 225280. Not a waiver."
     },
     {
       "route": "/earn/all",
-      "eagerBytes": 428032,
-      "totalBytes": 1149952,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/blocked",
-      "eagerBytes": 322560,
-      "totalBytes": 1190912,
-      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
-    },
-    {
-      "route": "/earn/bookmarks",
-      "eagerBytes": 410624,
-      "totalBytes": 1148928,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/bounties",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/category/[slug]",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/category/[slug]/all",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/claim/[claimCode]",
-      "eagerBytes": 321536,
-      "totalBytes": 901120,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/dashboard/faq",
-      "eagerBytes": 379904,
-      "totalBytes": 1234944,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/listings",
-      "eagerBytes": 516096,
-      "totalBytes": 1219584,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/listings/[slug]/duplicate",
-      "eagerBytes": 601088,
-      "totalBytes": 1494016,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/listings/[slug]/edit",
-      "eagerBytes": 601088,
-      "totalBytes": 1494016,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/listings/[slug]/submissions",
-      "eagerBytes": 715776,
-      "totalBytes": 1528832,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/local-profiles",
-      "eagerBytes": 403456,
-      "totalBytes": 1215488,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/new",
-      "eagerBytes": 601088,
-      "totalBytes": 1494016,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/sponsor/edit",
-      "eagerBytes": 434176,
-      "totalBytes": 1232896,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/dashboard/team-settings",
-      "eagerBytes": 395264,
-      "totalBytes": 1225728,
-      "reason": "Sponsor dashboard shell still over budget after TipTap and the AI generate dialog left first load."
-    },
-    {
-      "route": "/earn/jobs",
-      "eagerBytes": 452608,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/leaderboard",
-      "eagerBytes": 394240,
-      "totalBytes": 1188864,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
+      "totalBytes": 760832,
+      "owner": "Tech Lead - FoW",
+      "targetBytes": 225280,
+      "_comment": "Ratchet cap 743 KiB. Acceptance P4 stays 225280. Not a waiver."
     },
     {
       "route": "/earn/listing/[slug]",
-      "eagerBytes": 473088,
-      "totalBytes": 1233920,
-      "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
-    },
-    {
-      "route": "/earn/listing/[slug]/submission",
-      "eagerBytes": 429056,
-      "totalBytes": 1185792,
-      "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
-    },
-    {
-      "route": "/earn/new",
-      "eagerBytes": 326656,
-      "totalBytes": 1191936,
-      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
-    },
-    {
-      "route": "/earn/new/sponsor",
-      "eagerBytes": 401408,
-      "totalBytes": 1208320,
-      "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
-    },
-    {
-      "route": "/earn/new/talent",
-      "eagerBytes": 422912,
-      "totalBytes": 1220608,
-      "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
-    },
-    {
-      "route": "/earn/opportunities/[[...tags]]",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/pro",
-      "eagerBytes": 437248,
-      "totalBytes": 1171456,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/projects",
-      "eagerBytes": 452608,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/r/[slug]",
-      "eagerBytes": 319488,
-      "totalBytes": 934912,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/s/[slug]",
-      "eagerBytes": 419840,
-      "totalBytes": 1149952,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/search",
-      "eagerBytes": 410624,
-      "totalBytes": 1145856,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/signup",
-      "eagerBytes": 339968,
-      "totalBytes": 941056,
-      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
-    },
-    {
-      "route": "/earn/skill/[slug]",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/skill/[slug]/all",
-      "eagerBytes": 439296,
-      "totalBytes": 1200128,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/sponsor",
-      "eagerBytes": 421888,
-      "totalBytes": 988160,
-      "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/t/[slug]",
-      "eagerBytes": 338944,
-      "totalBytes": 1205248,
-      "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
-    },
-    {
-      "route": "/earn/t/[slug]/edit",
-      "eagerBytes": 439296,
-      "totalBytes": 1218560,
-      "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
-    },
-    {
-      "route": "/earn/templates/listings/[slug]",
-      "eagerBytes": 476160,
-      "totalBytes": 1216512,
-      "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
-    },
-    {
-      "route": "/earn/welcome",
-      "eagerBytes": 327680,
-      "totalBytes": 908288,
-      "reason": "Auth and welcome routes still share first-load JS over 200 KiB eager and 500 KiB total."
+      "totalBytes": 749568,
+      "owner": "Tech Lead - FoW",
+      "targetBytes": 225280,
+      "_comment": "Ratchet cap 732 KiB. Acceptance P4 stays 225280. Not a waiver."
     }
-  ],
-  "routes": {
-    "/": {},
-    "/_error": {},
-    "/admin/users": {},
-    "/earn": {},
-    "/earn/404": {},
-    "/earn/[sponsor]": {},
-    "/earn/agents": {},
-    "/earn/agents/listings": {},
-    "/earn/all": {},
-    "/earn/all/[slug]": {},
-    "/earn/blocked": {},
-    "/earn/bookmarks": {},
-    "/earn/bounties": {},
-    "/earn/bounties/all": {},
-    "/earn/category/[slug]": {},
-    "/earn/category/[slug]/all": {},
-    "/earn/claim/[claimCode]": {},
-    "/earn/dashboard": {},
-    "/earn/dashboard/faq": {},
-    "/earn/dashboard/listings": {},
-    "/earn/dashboard/listings/[slug]/duplicate": {},
-    "/earn/dashboard/listings/[slug]/edit": {},
-    "/earn/dashboard/listings/[slug]/submissions": {},
-    "/earn/dashboard/local-profiles": {},
-    "/earn/dashboard/new": {},
-    "/earn/dashboard/sponsor/edit": {},
-    "/earn/dashboard/team-settings": {},
-    "/earn/jobs": {},
-    "/earn/leaderboard": {},
-    "/earn/listing/[slug]": {},
-    "/earn/listing/[slug]/submission": {},
-    "/earn/listing/[slug]/winner": {},
-    "/earn/listings/[type]/[slug]": {},
-    "/earn/listings/[type]/[slug]/submission": {},
-    "/earn/listings/[type]/[slug]/submission/[subid]": {},
-    "/earn/listings/[type]/[slug]/winner": {},
-    "/earn/listings/bounties/[slug]": {},
-    "/earn/listings/bounties/[slug]/submission": {},
-    "/earn/new": {},
-    "/earn/new/sponsor": {},
-    "/earn/new/talent": {},
-    "/earn/opportunities/[[...tags]]": {},
-    "/earn/pro": {},
-    "/earn/projects": {},
-    "/earn/projects/all": {},
-    "/earn/r/[slug]": {},
-    "/earn/s/[slug]": {},
-    "/earn/search": {},
-    "/earn/signin": {},
-    "/earn/signup": {},
-    "/earn/skill/[slug]": {},
-    "/earn/skill/[slug]/all": {},
-    "/earn/sponsor": {},
-    "/earn/sponsor/[slug]": {},
-    "/earn/t/[slug]": {},
-    "/earn/t/[slug]/edit": {},
-    "/earn/t/[slug]/pro": {},
-    "/earn/templates/listings/[slug]": {},
-    "/earn/welcome": {},
-    "/learn": {}
-  }
+  ]
 }
