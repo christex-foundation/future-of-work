@@ -163,19 +163,24 @@ const nextConfig: NextConfig = {
       }
     }
 
+    const sitemapXmlHeaders = [
+      {
+        key: 'Content-Type',
+        value: 'application/xml; charset=UTF-8',
+      },
+      {
+        key: 'Cache-Control',
+        value:
+          'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400',
+      },
+    ];
+    headers.push({
+      source: '/sitemap.xml',
+      headers: sitemapXmlHeaders,
+    });
     headers.push({
       source: '/sitemap/:path*.xml',
-      headers: [
-        {
-          key: 'Content-Type',
-          value: 'application/xml; charset=UTF-8',
-        },
-        {
-          key: 'Cache-Control',
-          value:
-            'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400',
-        },
-      ],
+      headers: sitemapXmlHeaders,
     });
 
     headers.push({
@@ -222,6 +227,38 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      {
+        source: '/healthz',
+        destination: '/api/healthz',
+      },
+      {
+        source: '/healthz/',
+        destination: '/api/healthz',
+      },
+      {
+        source: '/robots.txt',
+        destination: '/api/robots.txt',
+      },
+      {
+        source: '/robots.txt/',
+        destination: '/api/robots.txt',
+      },
+      {
+        source: '/sitemap.xml',
+        destination: '/api/sitemap.xml',
+      },
+      {
+        source: '/sitemap.xml/',
+        destination: '/api/sitemap.xml',
+      },
+      {
+        source: '/.well-known/agent.json',
+        destination: '/api/well-known/agent.json',
+      },
+      {
+        source: '/.well-known/agent.json/',
+        destination: '/api/well-known/agent.json',
+      },
       {
         source: '/offline',
         destination: '/offline.html',

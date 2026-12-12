@@ -128,7 +128,7 @@ There is one app process in the cloud. A new standalone cloud service defaults t
 
 * The cleanup has not run yet. docs/strip/allowlist.txt and the strip checker describe the old 114-file strip. The cleanup PR replaces them with a removal list and a check that no removed file comes back.
 
-* FND-09 ends with a fresh baseline: one new prisma/schema.prisma for the kept tables (§5) and one first migration, 0000\_baseline, generated from it. The MySQL 0\_init from PR \#26 goes. GET /healthz stays in src/app/healthz/route.ts, because src/app is kept. R-01 must keep passing.
+* FND-09 ends with a fresh baseline: one new prisma/schema.prisma for the kept tables (§5) and one first migration, 0000\_baseline, generated from it. The MySQL 0\_init from PR \#26 goes. GET /healthz is a Pages Router API route at `src/pages/api/healthz.ts` (public URL `/healthz`). R-01 must keep passing.
 
 ### 3.4 Request path
 

@@ -9,6 +9,12 @@
 
 At `97bfeeb8e`, all 91 UI pages used the Pages Router, and API code was split between `src/pages/api` (117 files) and App Router handlers in `src/app/api` (71 files), with two helper families for the same auth check. On `b6c208cf6` the unauthenticated `dummy-submissions` route is gone, so `src/app/api` has 70 route handlers. Page files are still 91 and `src/pages/api` is still 117. There are still no App Router pages. `src/app` also has `robots.txt/route.ts`, `.well-known/agent.json/route.ts` and `sitemap.ts`. The allowlist strip (ADR-0007) deletes `src/app`.
 
+### Amendment (eager JS, 12 Dec 2026)
+
+`sitemap.ts`, `robots.txt/route.ts`, `healthz/route.ts`, and `.well-known/agent.json/route.ts` moved to Pages Router API handlers. Public URLs stay `/sitemap.xml`, `/robots.txt`, `/healthz`, and `/.well-known/agent.json` via rewrites in `next.config.ts`. There were no App Router `page.tsx`, `layout.tsx`, or `'use client'` files left to move.
+
+`src/app/api/**/route.ts` handlers stay in the App Router for this step. They are request handlers, not pages, and they do not add their own client chunks. Next still compiles a hybrid app while that folder exists. The remaining delete of `src/app/` is the strip (ADR-0007).
+
 ## Decision drivers
 
 - One way to do things
@@ -36,4 +42,4 @@ Migration: the five `src/app/api` handlers that survive (image sign and delete; 
 
 ### Confirmation
 
-No files under `src/app/` (CI check); OFL-06 records page weight for the revisit.
+No App Router pages, layouts, or client components under `src/app/`. `src/app/api` route handlers remain until the strip. OFL-06 records page weight for the revisit.

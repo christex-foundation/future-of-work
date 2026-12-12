@@ -12,7 +12,7 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-import { GET } from '@/app/healthz/route';
+import { GET } from '@/lib/server/healthz';
 
 const cacheControl = (response: Response): string | null =>
   response.headers.get('Cache-Control');

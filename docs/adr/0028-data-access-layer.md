@@ -169,7 +169,7 @@ CI runs `scripts/check-public-route-session.mjs` against that `auth=public` set.
 One rule. It matches a file outside `src/lib/server/data/` and outside `src/prisma.ts` when the file does any of the following.
 
 - A static import from `@/prisma`.
-- A dynamic `import("@/prisma")` or `import('@/prisma')`. `src/app/healthz/route.ts` is the current dynamic import. A static-only pattern misses it.
+- A dynamic `import("@/prisma")` or `import('@/prisma')`. `src/lib/server/data/health.ts` is the current dynamic import (`pingDatabase` for `/healthz`). A static-only pattern misses it.
 - `new PrismaClient`.
 - An import from `mysql2` or `mysql2/promise`.
 
