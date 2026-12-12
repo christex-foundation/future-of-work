@@ -20,7 +20,7 @@ const QUERY_OG_CACHE = 'no-store';
 // Published listing share cards are user-agnostic: listing id in, PNG
 // out, no session. Query-param and missing-id responses stay no-store.
 const PUBLISHED_LISTING_OG_CACHE =
-  'public, s-maxage=60, stale-while-revalidate=600';
+  'public, max-age=60, s-maxage=60, stale-while-revalidate=600';
 const LISTING_OG_BG_COLORS = [
   '#FFFBEB',
   '#FAFAF9',
