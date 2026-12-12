@@ -9,7 +9,7 @@ import {
   databaseUrlHosts,
 } from '../scripts/assert-staging-database-url.mjs';
 import { QA_PUBLISHED_LISTING_SLUG } from '../scripts/qa-published-listing.mjs';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { Prisma, PrismaClient } from '../src/generated/prisma/client';
 import { lower } from '../src/utils/normalize';
 
 /**
@@ -35,6 +35,10 @@ const PAYOUT = {
   pocSocials: 'qa-poc@example.com',
 } as const;
 const WINNERS_PENDING_REWARDS = { '1': 300, '2': 200 } as const;
+/** Devnet fixtures for I242-17 / I109-7. Public addresses only. See docs/dev-staging-data.md. */
+const DEVNET_USDC_MINT = 'DWHUDSnSc2UfVvDTHjA8navcFSaXFyiJNuwibrvB1GT4';
+const QA_TALENT_1_WALLET = '3EeR2qZjsvSAsrEDoqn8JDaXMyt6jESmkj514YAuu4rt';
+const PAID_PROJECT_REWARDS = { '1': 800 } as const;
 const QA_SHARE_CARD_LONG_TITLE_HEAD =
   'QA share-card title of exactly three hundred characters. ';
 
@@ -74,6 +78,7 @@ const ID = {
   l7: seedId(0x46),
   l8: seedId(0x47),
   l9: seedId(0x48),
+  l10: seedId(0x49),
   tmplB: seedId(0x50),
   tmplP: seedId(0x51),
   usdc: seedId(0x60),
@@ -81,6 +86,7 @@ const ID = {
   subR: seedId(0x71),
   subP1: seedId(0x72),
   subP2: seedId(0x73),
+  subPay: seedId(0x74),
   c1: seedId(0x80),
   c2: seedId(0x81),
   c3: seedId(0x82),
@@ -260,6 +266,24 @@ async function resetWinnersPendingListing(prisma: PrismaClient): Promise<void> {
   });
 }
 
+/**
+ * Payment recording is append-only, so a re-seed puts the two winner
+ * submissions back to unpaid with no entries. Scoped to fixed ids only.
+ */
+async function resetPaymentState(
+  prisma: PrismaClient,
+  submissionIds: readonly string[],
+): Promise<void> {
+  await prisma.submission.updateMany({
+    where: { id: { in: [...submissionIds] } },
+    data: {
+      isPaid: false,
+      paymentDetails: Prisma.DbNull,
+      paymentSynced: false,
+    },
+  });
+}
+
 export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
   const slug = { startsWith: 'qa-' } as const;
   const [
@@ -282,7 +306,9 @@ export async function countSeedRows(prisma: PrismaClient): Promise<SeedCounts> {
       where: { id: { in: [ID.c1, ID.c2, ID.c3] } },
     }),
     prisma.submission.count({
-      where: { id: { in: [ID.subW, ID.subR, ID.subP1, ID.subP2] } },
+      where: {
+        id: { in: [ID.subW, ID.subR, ID.subP1, ID.subP2, ID.subPay] },
+      },
     }),
     prisma.userSponsors.count({
       where: { userId: { in: [ID.admin, ID.mA, ID.mB, ID.mC] } },
@@ -325,7 +351,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       id: ID.usdc,
       tokenName: 'USD Coin',
       tokenSymbol: 'USDC',
-      mintAddress: 'QaUsdcSeed11111111111111111111111111111111',
+      mintAddress: DEVNET_USDC_MINT,
       icon: '/assets/dollar.svg',
       decimals: 6,
       sortOrder: 0,
@@ -333,7 +359,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     },
     update: {
       tokenName: 'USD Coin',
-      mintAddress: 'QaUsdcSeed11111111111111111111111111111111',
+      mintAddress: DEVNET_USDC_MINT,
       icon: '/assets/dollar.svg',
       decimals: 6,
       isActive: true,
@@ -471,7 +497,12 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       acceptedTOS: true,
       telegram: key.replaceAll('-', '_'),
       skills: isTalentFilled ? SKILLS : undefined,
-      ...(id === ID.t1 ? { referralCode: TALENT_REFERRAL_CODE } : {}),
+      ...(id === ID.t1
+        ? {
+            referralCode: TALENT_REFERRAL_CODE,
+            walletAddress: QA_TALENT_1_WALLET,
+          }
+        : {}),
       ...(id === ID.t2 ? { referredById: ID.t1 } : {}),
       ...authSubjectWrite(subject, key),
     });
@@ -582,6 +613,15 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       ID.mA,
       'open',
     ],
+    [
+      ID.l10,
+      'qa-paid-project',
+      'QA paid project, winner paid in tranches',
+      'project',
+      ID.sA,
+      ID.mA,
+      'winners',
+    ],
   ];
   for (const [id, slug, title, type, sponsorId, pocId, flag] of listings) {
     const winners = flag === 'winners';
@@ -591,6 +631,9 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       ...PAYOUT,
       ...(closed
         ? { rewards: WINNERS_PENDING_REWARDS, rewardAmount: 500, usdValue: 500 }
+        : {}),
+      ...(id === ID.l10
+        ? { rewards: PAID_PROJECT_REWARDS, rewardAmount: 800, usdValue: 800 }
         : {}),
       title,
       slug: lower(slug),
@@ -684,6 +727,18 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
     link: 'https://pending-two.example.com/work',
   });
   await resetWinnersPendingListing(prisma);
+  await upsert(prisma.submission, ID.subPay, {
+    userId: ID.t1,
+    listingId: ID.l10,
+    isWinner: true,
+    winnerPosition: 1,
+    rewardInUSD: 800,
+    isActive: true,
+    isArchived: false,
+    status: 'Approved',
+    link: 'https://paid-project.example.com/work',
+  });
+  await resetPaymentState(prisma, [ID.subW, ID.subPay]);
 
   for (const [id, authorId, refId, type, message] of [
     [ID.c1, ID.t1, ID.l1, 'NORMAL', 'Synthetic QA comment on the open bounty.'],
