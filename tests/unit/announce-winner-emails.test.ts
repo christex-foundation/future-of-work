@@ -16,9 +16,7 @@ interface QueueEmailArgs {
 
 const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(async () => ({ count: 1 })),
-  queueEmail: vi.fn(
-    async (_args: QueueEmailArgs): Promise<void> => undefined,
-  ),
+  queueEmail: vi.fn(async (_args: QueueEmailArgs): Promise<void> => undefined),
 }));
 
 const state = vi.hoisted(() => ({
