@@ -6,11 +6,19 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
 });
 
+/** Shape of `prisma.poW.findMany` `select` on the talent profile GSSP. */
+interface PowListRow {
+  readonly id: string;
+  readonly title: string;
+  readonly link: string;
+  readonly createdAt: Date;
+}
+
 const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   submissionFindMany: vi.fn(async () => []),
   submissionFindFirst: vi.fn(async () => null),
-  poWFindMany: vi.fn(async () => []),
+  poWFindMany: vi.fn(async (): Promise<PowListRow[]> => []),
   talentRankingsFindFirst: vi.fn(async () => null),
   talentRankingsFindMany: vi.fn(async () => []),
   submissionStatsForUsername: vi.fn(async () => ({
@@ -140,7 +148,7 @@ describe('GET /earn/t/[slug]', () => {
 
   it('[AC:#242/I242-6] profile GSSP is private, no-store and PoW is newest first', async () => {
     mocks.userFindUnique.mockResolvedValue(existingTalent);
-    mocks.poWFindMany.mockResolvedValue([
+    const powRows: PowListRow[] = [
       {
         id: 'pow-old',
         title: 'Older Proof',
@@ -153,7 +161,8 @@ describe('GET /earn/t/[slug]', () => {
         link: 'https://example.invalid/new',
         createdAt: new Date('2026-12-12T12:00:00.000Z'),
       },
-    ]);
+    ];
+    mocks.poWFindMany.mockResolvedValue(powRows);
 
     const ctx = context('alice');
     const result = await getServerSideProps(ctx);
