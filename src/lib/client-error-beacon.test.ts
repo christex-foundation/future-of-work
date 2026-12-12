@@ -96,7 +96,7 @@ describe('installClientErrorBeacon', () => {
     expect(listeners.size).toBe(2);
   });
 
-  it('[AC:I259-4][AC:I259-5] keeps the beacon off the instrumentation-client first-load graph', () => {
+  const keepBeaconOffFirstLoadGraph = (): void => {
     const instrumentation = readFileSync(
       path.join(root, 'src/instrumentation-client.ts'),
       'utf8',
@@ -109,5 +109,14 @@ describe('installClientErrorBeacon', () => {
     expect(instrumentation).toMatch(/client-error-beacon-lazy/);
     expect(lazy).toMatch(/import\('\.\/client-error-beacon'\)/);
     expect(lazy).not.toMatch(/from ['"]\.\/client-error-beacon['"]/);
-  });
+  };
+
+  it(
+    '[AC:I259-4] keeps the beacon off the instrumentation-client first-load graph',
+    keepBeaconOffFirstLoadGraph,
+  );
+  it(
+    '[AC:I259-5] keeps the beacon off the instrumentation-client first-load graph',
+    keepBeaconOffFirstLoadGraph,
+  );
 });

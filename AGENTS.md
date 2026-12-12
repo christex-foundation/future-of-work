@@ -27,7 +27,7 @@ pnpm test
 pnpm test:db
 ```
 
-`pnpm lint` is `biome check`, the pages-test guard, and the `src/sldtp/*/README.md` check. Formatting is `pnpm exec biome format .` without `--write`. The TypeScript ratchet is [ADR-0044](docs/adr/0044-typescript-strict-ratchet.md).
+`pnpm lint` is `biome check`, the pages-test guard, the `src/sldtp/*/README.md` check, and the one-`[AC:]`-tag-per-test check. Formatting is `pnpm exec biome format .` without `--write`. The TypeScript ratchet is [ADR-0044](docs/adr/0044-typescript-strict-ratchet.md).
 
 ## Module map
 

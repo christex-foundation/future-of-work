@@ -75,7 +75,7 @@ describe('sitemap', () => {
     vi.unstubAllEnvs();
   });
 
-  it('[AC:#106/J12] [AC:#108/J12] returns at least the static routes with no database rows and none of the removed URLs', async () => {
+  const returnsStaticRoutesAndOmitsRemoved = async (): Promise<void> => {
     const entries = await buildSitemapEntries();
     const paths = pathnames(entries);
 
@@ -84,7 +84,16 @@ describe('sitemap', () => {
     for (const removed of REMOVED_URLS) {
       expect(entries.some((entry) => entry.url.includes(removed))).toBe(false);
     }
-  });
+  };
+
+  it(
+    '[AC:#106/J12] returns at least the static routes with no database rows and none of the removed URLs',
+    returnsStaticRoutesAndOmitsRemoved,
+  );
+  it(
+    '[AC:#108/J12] returns at least the static routes with no database rows and none of the removed URLs',
+    returnsStaticRoutesAndOmitsRemoved,
+  );
 
   it('builds every loc from getSiteUrl()', async () => {
     const origin = 'https://origin.example.test';

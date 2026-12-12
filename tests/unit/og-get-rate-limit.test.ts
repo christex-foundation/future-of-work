@@ -46,8 +46,10 @@ describe('GET /api/og/get rate limit', () => {
     vi.useRealTimers();
   });
 
-  it('[AC:I256-4][AC:I256-5] the 61st request from one client returns 429 with Retry-After', async () => {
-    const headers = { 'x-vercel-forwarded-for': '198.51.100.61' };
+  const sixtyFirstRequestReturns429 = async (
+    clientIp: string,
+  ): Promise<void> => {
+    const headers = { 'x-vercel-forwarded-for': clientIp };
     const statuses: number[] = [];
     let limited: Response | undefined;
     for (let attempt = 0; attempt < 61; attempt += 1) {
@@ -60,14 +62,19 @@ describe('GET /api/og/get rate limit', () => {
     expect(limited?.status).toBe(429);
     expect(limited).toBeDefined();
     expect(limited && retryAfterSeconds(limited)).toBe(60);
-  });
+  };
 
-  it('[AC:I256-4][AC:I256-5] does not change the bucket when x-real-ip is spoofed', async () => {
+  it('[AC:I256-4] the 61st request from one client returns 429 with Retry-After', () =>
+    sixtyFirstRequestReturns429('198.51.100.61'));
+  it('[AC:I256-5] the 61st request from one client returns 429 with Retry-After', () =>
+    sixtyFirstRequestReturns429('198.51.100.161'));
+
+  const spoofedRealIpKeepsBucket = async (clientIp: string): Promise<void> => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 61; attempt += 1) {
       const response = await GET(
         ogRequest({
-          'x-vercel-forwarded-for': '198.51.100.62',
+          'x-vercel-forwarded-for': clientIp,
           'x-real-ip': `203.0.113.${(attempt % 250) + 1}`,
         }),
       );
@@ -75,9 +82,14 @@ describe('GET /api/og/get rate limit', () => {
     }
 
     expect(statuses[60]).toBe(429);
-  });
+  };
 
-  it('[AC:I256-4][AC:I256-5] uses one shared bucket when only spoofed x-real-ip values are present', async () => {
+  it('[AC:I256-4] does not change the bucket when x-real-ip is spoofed', () =>
+    spoofedRealIpKeepsBucket('198.51.100.62'));
+  it('[AC:I256-5] does not change the bucket when x-real-ip is spoofed', () =>
+    spoofedRealIpKeepsBucket('198.51.100.162'));
+
+  const onlySpoofedRealIpSharesBucket = async (): Promise<void> => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 61; attempt += 1) {
       const response = await GET(
@@ -89,7 +101,16 @@ describe('GET /api/og/get rate limit', () => {
     }
 
     expect(statuses[60]).toBe(429);
-  });
+  };
+
+  it(
+    '[AC:I256-4] uses one shared bucket when only spoofed x-real-ip values are present',
+    onlySpoofedRealIpSharesBucket,
+  );
+  it(
+    '[AC:I256-5] uses one shared bucket when only spoofed x-real-ip values are present',
+    onlySpoofedRealIpSharesBucket,
+  );
 
   it('does not return 400 when the rate-limit store throws', async () => {
     const spy = vi

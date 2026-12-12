@@ -115,21 +115,39 @@ describe('redis selection', () => {
     ).resolves.toBe('OK');
   });
 
-  it('[AC:I256-1][AC:I256-5] throws at load when APP_ENV is staging and Upstash is unset', async () => {
+  const throwsWhenStagingUpstashUnset = async (): Promise<void> => {
     process.env.APP_ENV = 'staging';
 
     await expect(loadRedis()).rejects.toThrow(
       /required when APP_ENV is staging/,
     );
-  });
+  };
 
-  it('[AC:I256-1][AC:I256-5] throws at load when APP_ENV is production and Upstash is unset', async () => {
+  it(
+    '[AC:I256-1] throws at load when APP_ENV is staging and Upstash is unset',
+    throwsWhenStagingUpstashUnset,
+  );
+  it(
+    '[AC:I256-5] throws at load when APP_ENV is staging and Upstash is unset',
+    throwsWhenStagingUpstashUnset,
+  );
+
+  const throwsWhenProductionUpstashUnset = async (): Promise<void> => {
     process.env.APP_ENV = 'production';
 
     await expect(loadRedis()).rejects.toThrow(
       /required when APP_ENV is production/,
     );
-  });
+  };
+
+  it(
+    '[AC:I256-1] throws at load when APP_ENV is production and Upstash is unset',
+    throwsWhenProductionUpstashUnset,
+  );
+  it(
+    '[AC:I256-5] throws at load when APP_ENV is production and Upstash is unset',
+    throwsWhenProductionUpstashUnset,
+  );
 
   it('throws at load when only UPSTASH_REDIS_REST_URL is set', async () => {
     process.env.UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';

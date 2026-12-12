@@ -111,7 +111,7 @@ describe('requireRole', () => {
     vi.restoreAllMocks();
   });
 
-  it('[AC:#316/I316-1][AC:#127/S5] refuses an admin action without a step-up cookie', async () => {
+  const refusesAdminWithoutStepUp = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -127,9 +127,18 @@ describe('requireRole', () => {
       status: 403,
       body: { error: 'step_up_required' },
     });
-  });
+  };
 
-  it('[AC:#316/I316-2][AC:#127/S5] allows an admin action after a fresh step-up', async () => {
+  it(
+    '[AC:#316/I316-1] refuses an admin action without a step-up cookie',
+    refusesAdminWithoutStepUp,
+  );
+  it(
+    '[AC:#127/S5] refuses an admin action without a step-up cookie',
+    refusesAdminWithoutStepUp,
+  );
+
+  const allowsAdminAfterFreshStepUp = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -144,9 +153,18 @@ describe('requireRole', () => {
       ok: true,
       user: { id: adminUser.id, role: 'GOD' },
     });
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] refuses again after the 8 hour window', async () => {
+  it(
+    '[AC:#316/I316-2] allows an admin action after a fresh step-up',
+    allowsAdminAfterFreshStepUp,
+  );
+  it(
+    '[AC:#127/S5] allows an admin action after a fresh step-up',
+    allowsAdminAfterFreshStepUp,
+  );
+
+  const refusesAfterEightHourWindow = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -168,9 +186,18 @@ describe('requireRole', () => {
       status: 403,
       body: { error: 'step_up_required' },
     });
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] allows a standard action 1ms before 8 hours', async () => {
+  it(
+    '[AC:#316/I316-3] refuses again after the 8 hour window',
+    refusesAfterEightHourWindow,
+  );
+  it(
+    '[AC:#127/S5] refuses again after the 8 hour window',
+    refusesAfterEightHourWindow,
+  );
+
+  const allowsStandard1msBeforeEightHours = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -185,9 +212,18 @@ describe('requireRole', () => {
       'ADMIN',
     ]);
     expect(result.ok).toBe(true);
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] refuses a sensitive action after 15 minutes', async () => {
+  it(
+    '[AC:#316/I316-3] allows a standard action 1ms before 8 hours',
+    allowsStandard1msBeforeEightHours,
+  );
+  it(
+    '[AC:#127/S5] allows a standard action 1ms before 8 hours',
+    allowsStandard1msBeforeEightHours,
+  );
+
+  const refusesSensitiveAfterFifteenMinutes = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -206,9 +242,18 @@ describe('requireRole', () => {
       status: 403,
       body: { error: 'step_up_required' },
     });
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] allows a sensitive action 1ms before 15 minutes', async () => {
+  it(
+    '[AC:#316/I316-3] refuses a sensitive action after 15 minutes',
+    refusesSensitiveAfterFifteenMinutes,
+  );
+  it(
+    '[AC:#127/S5] refuses a sensitive action after 15 minutes',
+    refusesSensitiveAfterFifteenMinutes,
+  );
+
+  const allowsSensitive1msBeforeFifteenMinutes = async (): Promise<void> => {
     state.user = adminUser;
     state.claims = {
       user_id: adminUser.privyDid,
@@ -225,9 +270,18 @@ describe('requireRole', () => {
       'sensitive',
     );
     expect(result.ok).toBe(true);
-  });
+  };
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner even with a fresh cookie', async () => {
+  it(
+    '[AC:#316/I316-3] allows a sensitive action 1ms before 15 minutes',
+    allowsSensitive1msBeforeFifteenMinutes,
+  );
+  it(
+    '[AC:#127/S5] allows a sensitive action 1ms before 15 minutes',
+    allowsSensitive1msBeforeFifteenMinutes,
+  );
+
+  const learnerForbiddenWithFreshCookie = async (): Promise<void> => {
     state.user = {
       id: 'user-1',
       role: 'USER',
@@ -255,9 +309,18 @@ describe('requireRole', () => {
       status: 403,
       body: { error: 'forbidden' },
     });
-  });
+  };
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member even with a fresh cookie', async () => {
+  it(
+    '[AC:#316/I316-4] returns 403 for a learner even with a fresh cookie',
+    learnerForbiddenWithFreshCookie,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a learner even with a fresh cookie',
+    learnerForbiddenWithFreshCookie,
+  );
+
+  const businessForbiddenWithFreshCookie = async (): Promise<void> => {
     state.user = {
       id: 'biz-1',
       role: 'USER',
@@ -285,7 +348,16 @@ describe('requireRole', () => {
       status: 403,
       body: { error: 'forbidden' },
     });
-  });
+  };
+
+  it(
+    '[AC:#316/I316-4] returns 403 for a business member even with a fresh cookie',
+    businessForbiddenWithFreshCookie,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a business member even with a fresh cookie',
+    businessForbiddenWithFreshCookie,
+  );
 
   it('[AC:#127/S5] accepts ADMIN through the same map as GOD', async () => {
     state.user = {

@@ -71,7 +71,7 @@ describe('stepUpExpiryUnixSeconds', () => {
 });
 
 describe('isStepUpFresh', () => {
-  it('[AC:#316/I316-3][AC:#127/S5] is true just before 8 hours and false at 8 hours', () => {
+  const trueJustBeforeEightHours = (): void => {
     const iat = 1_700_000_000;
     const exp = iat + EIGHT_HOURS;
     const claims = claimsAt(iat, exp);
@@ -80,9 +80,18 @@ describe('isStepUpFresh', () => {
       true,
     );
     expect(isStepUpFresh(claims, 'standard', clockAt(exp * 1000))).toBe(false);
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] applies the 15 minute check only to sensitive freshness', () => {
+  it(
+    '[AC:#316/I316-3] is true just before 8 hours and false at 8 hours',
+    trueJustBeforeEightHours,
+  );
+  it(
+    '[AC:#127/S5] is true just before 8 hours and false at 8 hours',
+    trueJustBeforeEightHours,
+  );
+
+  const fifteenMinuteCheckOnlyForSensitive = (): void => {
     const iat = 1_700_000_000;
     const exp = iat + EIGHT_HOURS;
     const claims = claimsAt(iat, exp);
@@ -97,7 +106,16 @@ describe('isStepUpFresh', () => {
     expect(isStepUpFresh(claims, 'standard', clockAt(sensitiveDeadline))).toBe(
       true,
     );
-  });
+  };
+
+  it(
+    '[AC:#316/I316-3] applies the 15 minute check only to sensitive freshness',
+    fifteenMinuteCheckOnlyForSensitive,
+  );
+  it(
+    '[AC:#127/S5] applies the 15 minute check only to sensitive freshness',
+    fifteenMinuteCheckOnlyForSensitive,
+  );
 });
 
 describe('verifyStepUpCookieValue', () => {
@@ -160,7 +178,7 @@ describe('verifyStepUpCookieValue', () => {
     ).toEqual({ ok: false, reason: 'mismatch' });
   });
 
-  it('[AC:#316/I316-3][AC:#127/S5] rejects a previously valid value after the clock passes exp', () => {
+  const rejectsAfterClockPassesExp = (): void => {
     useValidSecret();
     let now = issuedAtMs;
     const clock = { now: () => now };
@@ -181,7 +199,16 @@ describe('verifyStepUpCookieValue', () => {
     expect(
       verifyStepUpCookieValue(signed.value, binding, 'standard', clock),
     ).toEqual({ ok: false, reason: 'expired' });
-  });
+  };
+
+  it(
+    '[AC:#316/I316-3] rejects a previously valid value after the clock passes exp',
+    rejectsAfterClockPassesExp,
+  );
+  it(
+    '[AC:#127/S5] rejects a previously valid value after the clock passes exp',
+    rejectsAfterClockPassesExp,
+  );
 });
 
 describe('issue then verify with fake timers', () => {
@@ -203,7 +230,7 @@ describe('issue then verify with fake timers', () => {
     ).value;
   }
 
-  it('[AC:#316/I316-3][AC:#127/S5] a cookie issued then verified is valid 1ms before 8h and expired at 8h', () => {
+  const valid1msBeforeEightHours = (): void => {
     useValidSecret();
     vi.useFakeTimers();
     vi.setSystemTime(issuedAtMs);
@@ -218,9 +245,18 @@ describe('issue then verify with fake timers', () => {
     expect(
       verifyStepUpCookieValue(value, binding, 'standard', systemClock),
     ).toEqual({ ok: false, reason: 'expired' });
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] a cookie issued then verified is valid 1ms before 15m for sensitive and expired at 15m', () => {
+  it(
+    '[AC:#316/I316-3] a cookie issued then verified is valid 1ms before 8h and expired at 8h',
+    valid1msBeforeEightHours,
+  );
+  it(
+    '[AC:#127/S5] a cookie issued then verified is valid 1ms before 8h and expired at 8h',
+    valid1msBeforeEightHours,
+  );
+
+  const valid1msBeforeFifteenMinutesSensitive = (): void => {
     useValidSecret();
     vi.useFakeTimers();
     vi.setSystemTime(issuedAtMs);
@@ -241,9 +277,18 @@ describe('issue then verify with fake timers', () => {
     expect(
       verifyStepUpCookieValue(value, binding, 'standard', systemClock).ok,
     ).toBe(true);
-  });
+  };
 
-  it('[AC:#316/I316-3][AC:#127/S5] verify does not slide the 15m window; a new issue resets iat; the original cookie still dies at 8h', () => {
+  it(
+    '[AC:#316/I316-3] a cookie issued then verified is valid 1ms before 15m for sensitive and expired at 15m',
+    valid1msBeforeFifteenMinutesSensitive,
+  );
+  it(
+    '[AC:#127/S5] a cookie issued then verified is valid 1ms before 15m for sensitive and expired at 15m',
+    valid1msBeforeFifteenMinutesSensitive,
+  );
+
+  const verifyDoesNotSlideWindow = (): void => {
     useValidSecret();
     vi.useFakeTimers();
     vi.setSystemTime(issuedAtMs);
@@ -279,7 +324,16 @@ describe('issue then verify with fake timers', () => {
     expect(
       verifyStepUpCookieValue(reissued, binding, 'standard', systemClock),
     ).toEqual({ ok: false, reason: 'expired' });
-  });
+  };
+
+  it(
+    '[AC:#316/I316-3] verify does not slide the 15m window; a new issue resets iat; the original cookie still dies at 8h',
+    verifyDoesNotSlideWindow,
+  );
+  it(
+    '[AC:#127/S5] verify does not slide the 15m window; a new issue resets iat; the original cookie still dies at 8h',
+    verifyDoesNotSlideWindow,
+  );
 });
 
 describe('getStepUpCookieSecret', () => {

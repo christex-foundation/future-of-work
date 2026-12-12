@@ -170,21 +170,39 @@ describe('POST /api/email/webhook signature', () => {
     vi.restoreAllMocks();
   });
 
-  it('[AC:I242-17] [AC:I242-19] an unsigned delivery webhook is rejected with 401', async () => {
+  const unsignedDeliveryRejected = async (): Promise<void> => {
     const result = await post({});
     assertRejected(result);
-  });
+  };
 
-  it('[AC:I242-17] [AC:I242-19] a bad-signature delivery webhook is rejected with 401', async () => {
+  it(
+    '[AC:I242-17] an unsigned delivery webhook is rejected with 401',
+    unsignedDeliveryRejected,
+  );
+  it(
+    '[AC:I242-19] an unsigned delivery webhook is rejected with 401',
+    unsignedDeliveryRejected,
+  );
+
+  const badSignatureDeliveryRejected = async (): Promise<void> => {
     const result = await post({
       'svix-id': 'msg_unit_bad_sig',
       'svix-timestamp': String(Math.floor(Date.now() / 1000)),
       'svix-signature': 'v1,deadbeefdeadbeefdeadbeefdeadbeef',
     });
     assertRejected(result);
-  });
+  };
 
-  it('[AC:I242-17] [AC:I242-19] a missing WEBHOOK_SECRET fails closed with 401', async () => {
+  it(
+    '[AC:I242-17] a bad-signature delivery webhook is rejected with 401',
+    badSignatureDeliveryRejected,
+  );
+  it(
+    '[AC:I242-19] a bad-signature delivery webhook is rejected with 401',
+    badSignatureDeliveryRejected,
+  );
+
+  const missingWebhookSecretFailsClosed = async (): Promise<void> => {
     const lines = listenLogs();
     delete process.env.WEBHOOK_SECRET;
     const result = await post(signedHeaders());
@@ -192,7 +210,16 @@ describe('POST /api/email/webhook signature', () => {
     const logged = lines.join('');
     expect(logged).toContain('webhook.secret_unconfigured');
     expect(logged).not.toContain(SECRET);
-  });
+  };
+
+  it(
+    '[AC:I242-17] a missing WEBHOOK_SECRET fails closed with 401',
+    missingWebhookSecretFailsClosed,
+  );
+  it(
+    '[AC:I242-19] a missing WEBHOOK_SECRET fails closed with 401',
+    missingWebhookSecretFailsClosed,
+  );
 
   it('processes a delivery event when the provider signature matches', async () => {
     prisma.user.findMany.mockResolvedValue([]);

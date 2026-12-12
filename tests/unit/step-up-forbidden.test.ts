@@ -186,10 +186,19 @@ describe('step-up routes refuse talent and business accounts', () => {
     vi.restoreAllMocks();
   });
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner on POST /api/me/step-up/init', async () => {
+  const learnerInitForbidden = async (): Promise<void> => {
     signIn(talentUser);
     expectForbidden(await postInit({}));
-  });
+  };
+
+  it(
+    '[AC:#316/I316-4] returns 403 for a learner on POST /api/me/step-up/init',
+    learnerInitForbidden,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a learner on POST /api/me/step-up/init',
+    learnerInitForbidden,
+  );
 
   it('[AC:#316/I316-4] returns 403 for a learner on POST /api/me/step-up/init with an empty-string body', async () => {
     signIn(talentUser);
@@ -201,10 +210,19 @@ describe('step-up routes refuse talent and business accounts', () => {
     expectForbidden(await postInit());
   });
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member on POST /api/me/step-up/init', async () => {
+  const businessInitForbidden = async (): Promise<void> => {
     signIn(businessUser);
     expectForbidden(await postInit({}));
-  });
+  };
+
+  it(
+    '[AC:#316/I316-4] returns 403 for a business member on POST /api/me/step-up/init',
+    businessInitForbidden,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a business member on POST /api/me/step-up/init',
+    businessInitForbidden,
+  );
 
   it('[AC:#316/I316-4] returns 403 for a business member on POST /api/me/step-up/init with an empty-string body', async () => {
     signIn(businessUser);
@@ -237,13 +255,31 @@ describe('step-up routes refuse talent and business accounts', () => {
     expect(sideEffects.initEmailStepUp).toHaveBeenCalledTimes(1);
   });
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a learner on POST /api/me/step-up', async () => {
+  const learnerVerifyForbidden = async (): Promise<void> => {
     signIn(talentUser);
     expectForbidden(await postVerify({ code: '123456' }));
-  });
+  };
 
-  it('[AC:#316/I316-4][AC:#127/S5] returns 403 for a business member on POST /api/me/step-up', async () => {
+  it(
+    '[AC:#316/I316-4] returns 403 for a learner on POST /api/me/step-up',
+    learnerVerifyForbidden,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a learner on POST /api/me/step-up',
+    learnerVerifyForbidden,
+  );
+
+  const businessVerifyForbidden = async (): Promise<void> => {
     signIn(businessUser);
     expectForbidden(await postVerify({ code: '123456' }));
-  });
+  };
+
+  it(
+    '[AC:#316/I316-4] returns 403 for a business member on POST /api/me/step-up',
+    businessVerifyForbidden,
+  );
+  it(
+    '[AC:#127/S5] returns 403 for a business member on POST /api/me/step-up',
+    businessVerifyForbidden,
+  );
 });
