@@ -117,14 +117,109 @@ const addBootstrapFiles = (into, buildManifest, route) => {
 
 const none = new Set();
 
+const NEXT_DATA = /<script id="__NEXT_DATA__"[^>]*>([^<]*)<\/script>/;
+
+/**
+ * `dynamicIds` from a Pages HTML `__NEXT_DATA__` script. Empty when the
+ * document has no such script or the JSON has no array.
+ */
+export const nextDataDynamicIds = (html) => {
+  if (typeof html !== 'string' || html === '') return [];
+  const match = html.match(NEXT_DATA);
+  if (match?.[1] === undefined) return [];
+  try {
+    const data = JSON.parse(match[1]);
+    return Array.isArray(data.dynamicIds) ? data.dynamicIds : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * JS files listed in a `react-loadable-manifest.json` object.
+ */
+export const loadableJsFiles = (raw) => {
+  const files = new Set();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return files;
+  for (const item of Object.values(raw)) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.files)) {
+      continue;
+    }
+    for (const file of item.files) {
+      if (isJs(file)) files.add(file.replace(/^\/_next\//, ''));
+    }
+  }
+  return files;
+};
+
+/**
+ * JS files for the given loadable ids in a `react-loadable-manifest.json`.
+ */
+export const loadableJsFilesForIds = (raw, ids) => {
+  const files = new Set();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return files;
+  if (!Array.isArray(ids)) return files;
+  for (const id of ids) {
+    const item = raw[id] ?? raw[String(id)];
+    if (!item || typeof item !== 'object' || !Array.isArray(item.files)) {
+      continue;
+    }
+    for (const file of item.files) {
+      if (isJs(file)) files.add(file.replace(/^\/_next\//, ''));
+    }
+  }
+  return files;
+};
+
+/**
+ * Extra eager JS for a `getServerSideProps` Pages route with no HTML file.
+ * When the page's loadable manifest holds more than one id from prerendered
+ * Default HTML (`dynamicIds` shared by Header/Default), those groups are
+ * the Header loadable set a live response writes as `<script src>`. A page
+ * that names exactly one extra loadable file (Daybreak landing on `/`)
+ * adds that file. Otherwise nothing extra.
+ */
+export const gsspExtraEagerFiles = (
+  reconstruct,
+  pageLoadable,
+  appLoadable,
+  defaultGroupIds,
+) => {
+  const extra = new Set();
+  const raw =
+    pageLoadable &&
+    typeof pageLoadable === 'object' &&
+    !Array.isArray(pageLoadable)
+      ? pageLoadable
+      : {};
+  const ids = Array.isArray(defaultGroupIds) ? defaultGroupIds : [];
+  const keys = new Set(Object.keys(raw));
+  const present = ids.filter((id) => keys.has(String(id)));
+  if (present.length > 1) {
+    for (const rel of loadableJsFilesForIds(raw, present)) {
+      if (!reconstruct.has(rel)) extra.add(rel);
+    }
+    return extra;
+  }
+  const unique = [...loadableJsFiles(raw)].filter(
+    (rel) => !reconstruct.has(rel) && !loadableJsFiles(appLoadable).has(rel),
+  );
+  if (unique.length === 1) {
+    const only = unique[0];
+    if (only !== undefined) extra.add(only);
+  }
+  return extra;
+};
+
 /**
  * Eager JS files for one route. Pages Router uses that route's built HTML
  * `<script src>` tags when `html` is set (next/dynamic chunks and nomodule
  * polyfills included, preload hints out). Without HTML, the set is what
  * Next writes into Pages HTML: `pages[route]`, `pages["/_app"]`,
  * `polyfillFiles`, `lowPriorityFiles`, `externalBrowserRuntimeFile`, and
- * Turbopack bootstrap `otherChunks`. `rootMainFiles` count only for App
- * Router routes.
+ * Turbopack bootstrap `otherChunks`. Callers add {@link gsspExtraEagerFiles}
+ * for `getServerSideProps` Default pages (Header loadable group).
+ * `rootMainFiles` count only for App Router routes.
  */
 export const eagerFilesFor = (buildManifest, appPages, route, html) => {
   const pages =
@@ -320,40 +415,42 @@ const run = () => {
     return `server/pages${route}/react-loadable-manifest.json`;
   };
 
-  const loadableJs = (abs) => {
-    const files = new Set();
-    if (!exists(abs)) return files;
-    let raw;
+  const readLoadableRaw = (route) => {
+    const abs = path.join(nextDir, loadableRel(route));
+    if (!exists(abs)) return {};
     try {
-      raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+      const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     } catch {
-      return files;
+      return {};
     }
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return files;
-    for (const item of Object.values(raw)) {
-      if (!item || typeof item !== 'object' || !Array.isArray(item.files)) {
-        continue;
-      }
-      for (const file of item.files) {
-        if (isJs(file)) files.add(file.replace(/^\/_next\//, ''));
-      }
-    }
-    return files;
   };
 
-  /**
-   * One extra `next/dynamic` that belongs to this page only (Daybreak
-   * landing on `/`). A Default/Header group is many files; leave those
-   * to prerendered HTML.
-   */
-  const addPageUniqueLoadable = (into, route) => {
-    const appFiles = loadableJs(path.join(nextDir, loadableRel('/_app')));
-    const unique = [
-      ...loadableJs(path.join(nextDir, loadableRel(route))),
-    ].filter((rel) => !into.has(rel) && !appFiles.has(rel));
-    if (unique.length !== 1) return;
-    const only = unique[0];
-    if (only !== undefined) into.add(only);
+  const collectDefaultGroupIds = () => {
+    const ids = new Set();
+    const pagesDir = path.join(nextDir, 'server/pages');
+    const walk = (dir) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const ent of entries) {
+        const abs = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          walk(abs);
+          continue;
+        }
+        if (!ent.name.endsWith('.html')) continue;
+        const found = nextDataDynamicIds(fs.readFileSync(abs, 'utf8'));
+        if (found.length > 1) {
+          for (const id of found) ids.add(id);
+        }
+      }
+    };
+    if (fs.existsSync(pagesDir)) walk(pagesDir);
+    return [...ids];
   };
 
   const sumGzip = (files) =>
@@ -421,6 +518,8 @@ const run = () => {
   const unusedExceptions = budgets.exceptions
     .map((item) => item.route)
     .filter((route) => !routeSet.has(route));
+  const defaultGroupIds = collectDefaultGroupIds();
+  const appLoadableRaw = readLoadableRaw('/_app');
 
   const rows = [];
   const missing = [];
@@ -435,7 +534,14 @@ const run = () => {
       : readPagesHtml(route);
     const eagerFiles = eagerFilesFor(buildManifest, appPages, route, html);
     if (html === undefined && !isAppRouterRoute(appPages, route)) {
-      addPageUniqueLoadable(eagerFiles, route);
+      for (const rel of gsspExtraEagerFiles(
+        eagerFiles,
+        readLoadableRaw(route),
+        appLoadableRaw,
+        defaultGroupIds,
+      )) {
+        eagerFiles.add(rel);
+      }
     }
     if (typeof html === 'string' && html !== '') {
       const fromHtml = eagerScriptFilesFromHtml(html);

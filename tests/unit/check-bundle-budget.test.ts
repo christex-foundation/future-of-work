@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { randomBytes } from 'node:crypto';
@@ -6,10 +6,13 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +22,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   eagerFilesFor,
   eagerScriptFilesFromHtml,
+  gsspExtraEagerFiles,
+  loadableJsFiles,
+  nextDataDynamicIds,
   pagesHtmlRel,
 } from '../../scripts/check-bundle-budget.mjs';
 
@@ -100,6 +106,49 @@ const manifest = (pages: Record<string, string[]>): string =>
 
 const tiny = "console.log('ok');\n";
 const gzipLen = (body: string | Buffer): number => zlib.gzipSync(body).length;
+
+const walkHtmlFiles = (dir: string, found: string[] = []): string[] => {
+  if (!existsSync(dir)) return found;
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkHtmlFiles(abs, found);
+    else if (ent.name.endsWith('.html')) found.push(abs);
+  }
+  return found;
+};
+
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address() as AddressInfo | null;
+      const port = addr?.port;
+      server.close((error) => {
+        if (error) reject(error);
+        else if (port === undefined) reject(new Error('no port'));
+        else resolve(port);
+      });
+    });
+  });
+
+const waitForUrl = async (url: string, timeoutMs: number): Promise<void> => {
+  const start = Date.now();
+  let last: unknown;
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.status < 500) return;
+      last = res.status;
+    } catch (error) {
+      last = error;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+  }
+  throw new Error(`timeout waiting for ${url}: ${String(last)}`);
+};
 
 /**
  * Route whose eager gzip is `overBy` bytes above a per-route eager cap.
@@ -505,6 +554,12 @@ describe('check-bundle-budget', () => {
     pagesHtmlRel('/earn/signin'),
   );
 
+  const builtManifest = path.join(repoRoot, '.next/build-manifest.json');
+  const builtAllLoadable = path.join(
+    repoRoot,
+    '.next/server/pages/earn/all/react-loadable-manifest.json',
+  );
+
   it.skipIf(!existsSync(builtSigninHtml))(
     '[AC:#119/P1] built /earn/signin eager files equal HTML script tags',
     () => {
@@ -550,6 +605,118 @@ describe('check-bundle-budget', () => {
     },
   );
 
+  it.skipIf(!existsSync(builtManifest) || !existsSync(builtAllLoadable))(
+    '[AC:#119/P1] GSSP /earn/all eager files equal live HTML script tags',
+    async () => {
+      const port = await freePort();
+      const origin = `http://127.0.0.1:${port}`;
+      const child = spawn(
+        process.execPath,
+        [
+          path.join(repoRoot, 'node_modules/next/dist/bin/next'),
+          'start',
+          '-H',
+          '127.0.0.1',
+          '-p',
+          String(port),
+        ],
+        {
+          cwd: repoRoot,
+          env: {
+            ...process.env,
+            NODE_ENV: 'production',
+            APP_ENV: 'development',
+            NEXT_PUBLIC_SITE_URL: origin,
+            DATABASE_URL:
+              process.env.DATABASE_URL ??
+              'postgresql://build:build@127.0.0.1:5432/build',
+            DATABASE_URL_UNPOOLED:
+              process.env.DATABASE_URL_UNPOOLED ??
+              'postgresql://build:build@127.0.0.1:5432/build',
+            NEXT_PUBLIC_PRIVY_APP_ID:
+              process.env.NEXT_PUBLIC_PRIVY_APP_ID ??
+              'build-placeholder-0000000',
+            PRIVY_APP_SECRET:
+              process.env.PRIVY_APP_SECRET ?? 'build-placeholder',
+            PRIVY_VERIFICATION_KEY:
+              process.env.PRIVY_VERIFICATION_KEY ?? 'build-placeholder',
+            WEBHOOK_SECRET:
+              process.env.WEBHOOK_SECRET ?? 'whsec_YnVpbGQtcGxhY2Vob2xkZXI=',
+            NEXT_PUBLIC_RPC_URL:
+              process.env.NEXT_PUBLIC_RPC_URL ?? 'example.invalid',
+            NEXT_PUBLIC_RPC_WS_URL:
+              process.env.NEXT_PUBLIC_RPC_WS_URL ?? 'wss://example.invalid',
+            STEP_UP_COOKIE_SECRET:
+              process.env.STEP_UP_COOKIE_SECRET ?? 'a'.repeat(32),
+            SKIP_EMAIL_VALIDATION: 'true',
+            NEXT_TELEMETRY_DISABLED: '1',
+          },
+          stdio: 'pipe',
+        },
+      );
+      try {
+        await waitForUrl(`${origin}/earn/all`, 30_000);
+        const res = await fetch(`${origin}/earn/all`);
+        expect(res.ok).toBe(true);
+        const html = await res.text();
+        const liveEager = [...eagerScriptFilesFromHtml(html)].sort();
+        const nextDir = path.join(repoRoot, '.next');
+        const buildManifest = JSON.parse(
+          readFileSync(path.join(nextDir, 'build-manifest.json'), 'utf8'),
+        ) as object;
+        const appManifestPath = path.join(nextDir, 'app-build-manifest.json');
+        const appPages = existsSync(appManifestPath)
+          ? ((
+              JSON.parse(readFileSync(appManifestPath, 'utf8')) as {
+                readonly pages: Record<string, readonly string[]> | undefined;
+              }
+            ).pages ?? {})
+          : {};
+        const reconstruct = eagerFilesFor(buildManifest, appPages, '/earn/all');
+        const pageLoadable = JSON.parse(
+          readFileSync(builtAllLoadable, 'utf8'),
+        ) as object;
+        const appLoadablePath = path.join(
+          nextDir,
+          'server/pages/_app/react-loadable-manifest.json',
+        );
+        const appLoadable = existsSync(appLoadablePath)
+          ? (JSON.parse(readFileSync(appLoadablePath, 'utf8')) as object)
+          : {};
+        const defaultGroupIds = [
+          ...new Set(
+            walkHtmlFiles(path.join(nextDir, 'server/pages')).flatMap((abs) => {
+              const ids = nextDataDynamicIds(readFileSync(abs, 'utf8'));
+              return ids.length > 1 ? ids : [];
+            }),
+          ),
+        ];
+        const checkerEager = [
+          ...reconstruct,
+          ...gsspExtraEagerFiles(
+            reconstruct,
+            pageLoadable,
+            appLoadable,
+            defaultGroupIds,
+          ),
+        ].sort();
+
+        expect(liveEager.length).toBeGreaterThan(reconstruct.size);
+        expect(checkerEager).toEqual(liveEager);
+        expect(loadableJsFiles(pageLoadable).size).toBeGreaterThan(0);
+      } finally {
+        child.kill('SIGTERM');
+        await new Promise((resolve) => {
+          setTimeout(resolve, 300);
+        });
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill('SIGKILL');
+        }
+      }
+    },
+    60_000,
+  );
+
   it('reconstructs GSSP Pages HTML as page plus app plus polyfill and lowPriority', () => {
     const buildManifest = {
       polyfillFiles: ['static/chunks/polyfills.js'],
@@ -566,6 +733,90 @@ describe('check-bundle-budget', () => {
       'static/chunks/pages/index.js',
       'static/chunks/polyfills.js',
     ]);
+  });
+
+  it('adds Header loadable groups when GSSP page holds Default dynamicIds', () => {
+    const reconstruct = new Set([
+      'static/chunks/pages/_app.js',
+      'static/chunks/pages/earn/all.js',
+    ]);
+    const pageLoadable = {
+      11: { files: ['static/chunks/header-login.js'] },
+      22: { files: ['static/chunks/header-wallet.js'] },
+      99: { files: ['static/chunks/not-in-html.js'] },
+    };
+    const extra = gsspExtraEagerFiles(reconstruct, pageLoadable, {}, [11, 22]);
+
+    expect([...extra].sort()).toEqual([
+      'static/chunks/header-login.js',
+      'static/chunks/header-wallet.js',
+    ]);
+  });
+
+  it('adds a single page-unique loadable when GSSP is not a Default page', () => {
+    const reconstruct = new Set([
+      'static/chunks/pages/_app.js',
+      'static/chunks/pages/index.js',
+    ]);
+    const pageLoadable = {
+      1: { files: ['static/chunks/daybreak-landing.js'] },
+      504036: { files: ['static/chunks/public-styles.js'] },
+    };
+    const appLoadable = {
+      504036: { files: ['static/chunks/public-styles.js'] },
+    };
+    const extra = gsspExtraEagerFiles(
+      reconstruct,
+      pageLoadable,
+      appLoadable,
+      [11, 22],
+    );
+
+    expect([...extra]).toEqual(['static/chunks/daybreak-landing.js']);
+  });
+
+  it('counts Header loadable group on a GSSP Default route in CLI', () => {
+    const extraLogin = "console.log('login');\n";
+    const extraWallet = "console.log('wallet');\n";
+    const root = writeTree({
+      'budgets.json': budgets({ '/earn/all': {}, '/earn/404': {} }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/earn/all': ['static/chunks/pages/earn/all.js'],
+        '/earn/404': ['static/chunks/pages/earn/404.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/earn/all.js': tiny,
+      '.next/static/chunks/pages/earn/404.js': tiny,
+      '.next/static/chunks/header-login.js': extraLogin,
+      '.next/static/chunks/header-wallet.js': extraWallet,
+      '.next/server/pages/earn/404.html':
+        '<script id="__NEXT_DATA__" type="application/json">' +
+        '{"dynamicIds":[11,22]}' +
+        '</script>' +
+        '<script src="/_next/static/chunks/pages/_app.js"></script>' +
+        '<script src="/_next/static/chunks/pages/earn/404.js"></script>' +
+        '<script src="/_next/static/chunks/header-login.js"></script>' +
+        '<script src="/_next/static/chunks/header-wallet.js"></script>',
+      '.next/server/pages/earn/all/react-loadable-manifest.json': `${JSON.stringify(
+        {
+          11: { files: ['static/chunks/header-login.js'] },
+          22: { files: ['static/chunks/header-wallet.js'] },
+        },
+      )}\n`,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+    const eager =
+      gzipLen(tiny) +
+      gzipLen(tiny) +
+      gzipLen(extraLogin) +
+      gzipLen(extraWallet);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('/earn/all\t');
+    expect(result.stdout).toContain(`${eager}\t`);
+    expect(result.stdout).toContain('\nOK\n');
   });
 
   it('counts Turbopack bootstrap otherChunks when Pages HTML is missing', () => {
