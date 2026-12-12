@@ -85,8 +85,9 @@ To launch the app and prove a user path, follow [verify-future-of-work](../.curs
 | [0045](adr/0045-api-cache-private-no-store.md) | API responses default to private, no-store | Accepted |
 | [0046](adr/0046-staging-mail-capture.md) | Staging mail capture in resend_logs | Accepted |
 | [0047](adr/0047-main-merges-from-release-or-hotfix.md) | Only `release/*` and `hotfix/*` merge into `main` | Accepted |
+| [0048](adr/0048-css-per-route-split.md) | CSS per route (Tailwind split) | Accepted |
 
-The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 are not in this tree yet. 0038 is in this tree. 0040 through 0047 are in this tree.
+The draft ADR-0018 was not copied. The copy already in this repository is the one that applies. Numbers without a file are rows marked Skipped, with a reason. 0020 is the journey-tests record on PR #8. 0025 is in this tree (Postgres TLS). 0033 through 0036 are not in this tree yet. 0038 is in this tree. 0040 through 0048 are in this tree.
 
 ### Reconciliation with the 15 ADRs planned in `engineering-plan.md` §10
 
