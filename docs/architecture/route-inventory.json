@@ -111,6 +111,18 @@
       "notes": ["agent wrapper"]
     },
     {
+      "path": "/api/agents/revoke",
+      "file": "src/app/api/agents/revoke/route.ts",
+      "router": "app",
+      "kind": "api",
+      "methods": ["POST"],
+      "auth": "authenticated",
+      "input": "validated",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["getUserSession required"]
+    },
+    {
       "path": "/api/agents/status",
       "file": "src/pages/api/agents/status.ts",
       "router": "pages",
