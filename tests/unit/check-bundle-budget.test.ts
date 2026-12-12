@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 // Copyright (c) 2026 Christex Foundation
 import { randomBytes } from 'node:crypto';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -17,7 +18,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   eagerFilesFor,
-  extractJs,
+  eagerScriptFilesFromHtml,
+  pagesHtmlRel,
 } from '../../scripts/check-bundle-budget.mjs';
 
 const repoRoot = path.resolve(
@@ -457,34 +459,173 @@ describe('check-bundle-budget', () => {
       readonly lowPriorityFiles: readonly string[];
       readonly polyfillFiles: readonly string[];
     };
-    const html = JSON.parse(
+    const listed = JSON.parse(
       readFileSync(path.join(fixtureDir, 'html-script-srcs.json'), 'utf8'),
     ) as {
       readonly route: string;
       readonly scriptSrcs: readonly string[];
       readonly nomoduleSrcs: readonly string[];
+      readonly notScriptSrcs: readonly string[];
     };
-    const skip = new Set([
-      ...buildManifest.lowPriorityFiles,
-      ...html.nomoduleSrcs.map((src) => src.replace(/^\/_next\//, '')),
-    ]);
-    const htmlEager = [...extractJs(html.scriptSrcs.join('\n'))]
-      .filter((file) => !skip.has(file))
-      .sort();
+    const html = readFileSync(path.join(fixtureDir, 'signin.html'), 'utf8');
+    const htmlEager = [...eagerScriptFilesFromHtml(html)].sort();
     const checkerEager = [
-      ...eagerFilesFor(buildManifest, {}, html.route),
+      ...eagerFilesFor(buildManifest, {}, listed.route, html),
     ].sort();
+    const listedEager = listed.scriptSrcs
+      .map((src) => src.replace(/^\/_next\//, ''))
+      .sort();
 
     expect(checkerEager).toEqual(htmlEager);
+    expect(htmlEager).toEqual(listedEager);
     expect(htmlEager).toEqual([
+      'static/build/_buildManifest.js',
+      'static/build/_ssgManifest.js',
       'static/chunks/framework.js',
+      'static/chunks/header-login.js',
+      'static/chunks/header-wallet.js',
+      'static/chunks/layout-footer.js',
       'static/chunks/main.js',
       'static/chunks/pages/_app.js',
       'static/chunks/pages/earn/signin.js',
+      'static/chunks/polyfills.js',
     ]);
     for (const file of buildManifest.rootMainFiles) {
       expect(checkerEager).not.toContain(file);
     }
+    for (const src of listed.notScriptSrcs) {
+      expect(htmlEager).not.toContain(src.replace(/^\/_next\//, ''));
+    }
+    expect(htmlEager.join('\n')).not.toContain('prefetch');
+  });
+
+  const builtSigninHtml = path.join(
+    repoRoot,
+    '.next',
+    pagesHtmlRel('/earn/signin'),
+  );
+
+  it.skipIf(!existsSync(builtSigninHtml))(
+    '[AC:#119/P1] built /earn/signin eager files equal HTML script tags',
+    () => {
+      const html = readFileSync(builtSigninHtml, 'utf8');
+      const buildManifest = JSON.parse(
+        readFileSync(path.join(repoRoot, '.next/build-manifest.json'), 'utf8'),
+      ) as {
+        readonly rootMainFiles: readonly string[];
+      };
+      const appManifestPath = path.join(
+        repoRoot,
+        '.next/app-build-manifest.json',
+      );
+      const appPages = existsSync(appManifestPath)
+        ? ((
+            JSON.parse(readFileSync(appManifestPath, 'utf8')) as {
+              readonly pages: Record<string, readonly string[]> | undefined;
+            }
+          ).pages ?? {})
+        : {};
+      const htmlEager = [...eagerScriptFilesFromHtml(html)].sort();
+      const checkerEager = [
+        ...eagerFilesFor(buildManifest, appPages, '/earn/signin', html),
+      ].sort();
+
+      expect(htmlEager.length).toBeGreaterThan(0);
+      expect(checkerEager).toEqual(htmlEager);
+      const htmlSet = new Set(htmlEager);
+      for (const file of buildManifest.rootMainFiles ?? []) {
+        if (!htmlSet.has(file)) {
+          expect(checkerEager).not.toContain(file);
+        }
+      }
+      const nextDir = path.join(repoRoot, '.next');
+      const eagerBytes = htmlEager.reduce((sum, rel) => {
+        const abs = path.join(nextDir, rel);
+        return existsSync(abs)
+          ? sum + zlib.gzipSync(readFileSync(abs)).length
+          : sum;
+      }, 0);
+      expect(eagerBytes).toBeGreaterThan(190 * 1024);
+      expect(eagerBytes).toBeLessThan(205 * 1024);
+    },
+  );
+
+  it('reconstructs GSSP Pages HTML as page plus app plus polyfill and lowPriority', () => {
+    const buildManifest = {
+      polyfillFiles: ['static/chunks/polyfills.js'],
+      lowPriorityFiles: ['static/build/_buildManifest.js'],
+      rootMainFiles: ['static/chunks/app-next-turbopack.js'],
+      pages: {
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      },
+    };
+    expect([...eagerFilesFor(buildManifest, {}, '/')].sort()).toEqual([
+      'static/build/_buildManifest.js',
+      'static/chunks/pages/_app.js',
+      'static/chunks/pages/index.js',
+      'static/chunks/polyfills.js',
+    ]);
+  });
+
+  it('counts Turbopack bootstrap otherChunks when Pages HTML is missing', () => {
+    const extra = "console.log('dynamic');\n";
+    const root = writeTree({
+      'budgets.json': budgets({ '/': {} }),
+      '.next/build-manifest.json': `${JSON.stringify({
+        polyfillFiles: [],
+        devFiles: [],
+        lowPriorityFiles: ['static/development/_buildManifest.js'],
+        rootMainFiles: ['static/chunks/runtime.js'],
+        pages: {
+          '/_app': ['static/chunks/pages/_app.js'],
+          '/': ['static/chunks/pages/index.js'],
+        },
+        pagesChunkGroupBootstrapParams: {
+          '/_app': { otherChunks: ['static/chunks/pages/_app.js'] },
+          '/': { otherChunks: ['static/chunks/header-login.js'] },
+        },
+      })}\n`,
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/index.js': tiny,
+      '.next/static/chunks/header-login.js': extra,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+    const eager = gzipLen(tiny) + gzipLen(tiny) + gzipLen(extra);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('/\t');
+    expect(result.stdout).toContain(`${eager}\t`);
+    expect(result.stdout).toContain('\nOK\n');
+  });
+
+  it('counts next/dynamic HTML script tags and skips preload hints in CLI', () => {
+    const extra = "console.log('dynamic');\n";
+    const root = writeTree({
+      'budgets.json': budgets({ '/earn/signin': {} }),
+      '.next/build-manifest.json': manifest({
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/earn/signin': ['static/chunks/pages/earn/signin.js'],
+      }),
+      '.next/static/chunks/runtime.js': tiny,
+      '.next/static/chunks/pages/_app.js': tiny,
+      '.next/static/chunks/pages/earn/signin.js': tiny,
+      '.next/static/chunks/header-login.js': extra,
+      '.next/server/pages/earn/signin.html':
+        '<script src="/_next/static/chunks/pages/_app.js"></script>' +
+        '<script src="/_next/static/chunks/pages/earn/signin.js"></script>' +
+        '<script src="/_next/static/chunks/header-login.js"></script>' +
+        '<link rel="modulepreload" href="/_next/static/chunks/prefetch.js"/>',
+      '.next/static/chunks/prefetch.js': tiny,
+    });
+    const result = runCli(root, ['--mode', 'enforce']);
+    const eager = gzipLen(tiny) + gzipLen(tiny) + gzipLen(extra);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('/earn/signin\t');
+    expect(result.stdout).toContain(`${eager}\t`);
+    expect(result.stdout).toContain('\nOK\n');
   });
 
   it('counts rootMainFiles only for App Router routes', () => {

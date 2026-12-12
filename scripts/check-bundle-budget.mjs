@@ -28,8 +28,6 @@ const fail = (message) => {
 
 const isJs = (file) => typeof file === 'string' && file.endsWith('.js');
 
-const isNomodulePolyfill = (file) => isJs(file) && !file.endsWith('.module.js');
-
 export const extractJs = (text) =>
   new Set([...text.matchAll(JS_REF)].map((match) => match[1]));
 
@@ -63,37 +61,94 @@ const isAppRouterRoute = (appPages, route) => {
 };
 
 /**
- * Eager JS files for one route. Pages Router matches that route's HTML
- * script tags: `pages[route]`, `pages["/_app"]`, and polyfill/framework
- * files Next emits as module script tags. `rootMainFiles` count only for
- * App Router routes. `lowPriorityFiles` and nomodule `polyfillFiles` are
- * out.
+ * Prerendered Pages HTML path under `.next`, or empty when the route has
+ * no HTML file name.
  */
-export const eagerFilesFor = (buildManifest, appPages, route) => {
+export const pagesHtmlRel = (route) => {
+  const normalized = normRoute(route);
+  if (!normalized) return '';
+  if (normalized === '/') return 'server/pages/index.html';
+  return `server/pages${normalized}.html`;
+};
+
+const SCRIPT_OPEN = /<script\b([^>]*)>/gi;
+const SRC_QUOTED = /\bsrc\s*=\s*(["'])([^"']+)\1/i;
+const SRC_BARE = /\bsrc\s*=\s*([^\s>]+)/i;
+
+/**
+ * Unique `/_next/static/*.js` files from HTML `<script src>` tags.
+ * `link` preload/prefetch/modulepreload hints are out. Inline scripts
+ * have no `src` and are out. Nomodule polyfills are in: they are real
+ * script tags Next writes into Pages HTML.
+ */
+export const eagerScriptFilesFromHtml = (html) => {
+  const files = new Set();
+  if (typeof html !== 'string' || html === '') return files;
+  for (const match of html.matchAll(SCRIPT_OPEN)) {
+    const attrs = match[1] ?? '';
+    const srcMatch = attrs.match(SRC_QUOTED) ?? attrs.match(SRC_BARE);
+    if (!srcMatch) continue;
+    const src = (srcMatch[2] ?? srcMatch[1] ?? '')
+      .trim()
+      .replace(/[?#].*$/, '');
+    const rel = src.replace(/^\/_next\//, '').replace(/^\//, '');
+    if (rel.startsWith('static/') && rel.endsWith('.js')) files.add(rel);
+  }
+  return files;
+};
+
+const bootstrapEntry = (params, route) => {
+  if (params[route]) return params[route];
+  const raw = Object.keys(params).find((key) => normRoute(key) === route);
+  return raw ? params[raw] : undefined;
+};
+
+const addBootstrapFiles = (into, buildManifest, route) => {
+  const params = buildManifest?.pagesChunkGroupBootstrapParams;
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return;
+  for (const key of ['/_app', route]) {
+    const entry = bootstrapEntry(params, key);
+    if (entry === undefined) continue;
+    for (const file of extractJs(JSON.stringify(entry))) {
+      into.add(file);
+    }
+  }
+};
+
+const none = new Set();
+
+/**
+ * Eager JS files for one route. Pages Router uses that route's built HTML
+ * `<script src>` tags when `html` is set (next/dynamic chunks and nomodule
+ * polyfills included, preload hints out). Without HTML, the set is what
+ * Next writes into Pages HTML: `pages[route]`, `pages["/_app"]`,
+ * `polyfillFiles`, `lowPriorityFiles`, `externalBrowserRuntimeFile`, and
+ * Turbopack bootstrap `otherChunks`. `rootMainFiles` count only for App
+ * Router routes.
+ */
+export const eagerFilesFor = (buildManifest, appPages, route, html) => {
   const pages =
     buildManifest?.pages &&
     typeof buildManifest.pages === 'object' &&
     !Array.isArray(buildManifest.pages)
       ? buildManifest.pages
       : {};
-  const skipLow = new Set((buildManifest?.lowPriorityFiles ?? []).filter(isJs));
   const files = new Set();
   if (isAppRouterRoute(appPages, route)) {
-    addFiles(files, buildManifest?.rootMainFiles, skipLow);
-    addFiles(files, filesOf(appPages, route), skipLow);
+    addFiles(files, buildManifest?.rootMainFiles, none);
+    addFiles(files, filesOf(appPages, route), none);
     return files;
   }
-  addFiles(files, pages['/_app'], skipLow);
-  addFiles(files, filesOf(pages, route), skipLow);
-  addFiles(
-    files,
-    (buildManifest?.polyfillFiles ?? []).filter(
-      (file) => isJs(file) && !isNomodulePolyfill(file),
-    ),
-    skipLow,
-  );
+  if (typeof html === 'string' && html !== '') {
+    return eagerScriptFilesFromHtml(html);
+  }
+  addFiles(files, pages['/_app'], none);
+  addFiles(files, filesOf(pages, route), none);
+  addFiles(files, buildManifest?.polyfillFiles, none);
+  addFiles(files, buildManifest?.lowPriorityFiles, none);
   const runtime = buildManifest?.externalBrowserRuntimeFile;
-  if (typeof runtime === 'string') addFiles(files, [runtime], skipLow);
+  if (typeof runtime === 'string') addFiles(files, [runtime], none);
+  addBootstrapFiles(files, buildManifest, route);
   return files;
 };
 
@@ -233,13 +288,72 @@ const run = () => {
   const skipLow = new Set((buildManifest.lowPriorityFiles ?? []).filter(isJs));
   const gzipCache = new Map();
 
+  const readPagesHtml = (route) => {
+    const rel = pagesHtmlRel(route);
+    if (!rel) return undefined;
+    const abs = path.join(nextDir, rel);
+    if (exists(abs)) return fs.readFileSync(abs, 'utf8');
+    const asIndex = abs.replace(/\.html$/, '/index.html');
+    if (asIndex !== abs && exists(asIndex)) {
+      return fs.readFileSync(asIndex, 'utf8');
+    }
+    return undefined;
+  };
+
   const gzipFile = (rel) => {
     if (gzipCache.has(rel)) return gzipCache.get(rel);
     const abs = path.join(nextDir, rel);
-    if (!exists(abs)) fail(`missing chunk ${rel}`);
+    if (!exists(abs)) {
+      if (skipLow.has(rel)) {
+        gzipCache.set(rel, 0);
+        return 0;
+      }
+      fail(`missing chunk ${rel}`);
+    }
     const size = zlib.gzipSync(fs.readFileSync(abs)).length;
     gzipCache.set(rel, size);
     return size;
+  };
+
+  const loadableRel = (route) => {
+    if (route === '/') return 'server/pages/index/react-loadable-manifest.json';
+    return `server/pages${route}/react-loadable-manifest.json`;
+  };
+
+  const loadableJs = (abs) => {
+    const files = new Set();
+    if (!exists(abs)) return files;
+    let raw;
+    try {
+      raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+    } catch {
+      return files;
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return files;
+    for (const item of Object.values(raw)) {
+      if (!item || typeof item !== 'object' || !Array.isArray(item.files)) {
+        continue;
+      }
+      for (const file of item.files) {
+        if (isJs(file)) files.add(file.replace(/^\/_next\//, ''));
+      }
+    }
+    return files;
+  };
+
+  /**
+   * One extra `next/dynamic` that belongs to this page only (Daybreak
+   * landing on `/`). A Default/Header group is many files; leave those
+   * to prerendered HTML.
+   */
+  const addPageUniqueLoadable = (into, route) => {
+    const appFiles = loadableJs(path.join(nextDir, loadableRel('/_app')));
+    const unique = [
+      ...loadableJs(path.join(nextDir, loadableRel(route))),
+    ].filter((rel) => !into.has(rel) && !appFiles.has(rel));
+    if (unique.length !== 1) return;
+    const only = unique[0];
+    if (only !== undefined) into.add(only);
   };
 
   const sumGzip = (files) =>
@@ -271,6 +385,7 @@ const run = () => {
     for (const rel of eager) {
       const abs = path.join(nextDir, rel);
       if (!exists(abs)) continue;
+      if (skipLow.has(rel)) continue;
       for (const ref of extractJs(fs.readFileSync(abs, 'utf8'))) {
         if (
           !eager.has(ref) &&
@@ -315,7 +430,33 @@ const run = () => {
       missing.push(route);
       continue;
     }
-    const eagerFiles = eagerFilesFor(buildManifest, appPages, route);
+    const html = isAppRouterRoute(appPages, route)
+      ? undefined
+      : readPagesHtml(route);
+    const eagerFiles = eagerFilesFor(buildManifest, appPages, route, html);
+    if (html === undefined && !isAppRouterRoute(appPages, route)) {
+      addPageUniqueLoadable(eagerFiles, route);
+    }
+    if (typeof html === 'string' && html !== '') {
+      const fromHtml = eagerScriptFilesFromHtml(html);
+      for (const file of eagerFiles) {
+        if (!fromHtml.has(file)) {
+          fail(`${route} eager file ${file} is not an HTML <script src>`);
+        }
+      }
+      for (const file of fromHtml) {
+        if (!eagerFiles.has(file)) {
+          fail(`${route} HTML <script src> ${file} is missing from eager set`);
+        }
+      }
+    }
+    if (
+      html !== undefined &&
+      eagerFiles.size === 0 &&
+      filesOf(pages, route).some(isJs)
+    ) {
+      fail(`${route} HTML has no <script src> tags`);
+    }
     const eagerBytes = sumGzip(eagerFiles);
     const totalBytes = eagerBytes + sumGzip(deferredFor(eagerFiles));
     const eagerLimit = Number.isInteger(rule.eagerBytes)
