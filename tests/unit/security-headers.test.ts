@@ -260,9 +260,13 @@ describe('next.config headers()', () => {
       };
     };
     const config = loaded.headers ? loaded : loaded.default;
-    expect(config?.headers).toEqual(expect.any(Function));
+    const headersFn = config?.headers;
+    expect(headersFn).toEqual(expect.any(Function));
+    if (typeof headersFn !== 'function') {
+      throw new Error('expected next.config headers()');
+    }
 
-    const rules = await config!.headers!();
+    const rules = await headersFn();
     const baseline = rules.find((rule) => rule.source === '/:path*');
     expect(baseline?.headers).toEqual(baselineSecurityHeaders('production'));
     expect(

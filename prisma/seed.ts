@@ -220,8 +220,8 @@ function logEmailOverride(envName: string, envValue: string | undefined): void {
   console.log(`${envName} is unset; using the example.com fallback email`);
 }
 
-const upsert = async (
-  delegate: { upsert: (args: any) => Promise<unknown> },
+const upsert = async <TArgs>(
+  delegate: { upsert: (args: TArgs) => Promise<unknown> },
   id: string,
   data: Record<string, unknown>,
 ): Promise<void> => {
@@ -229,7 +229,7 @@ const upsert = async (
     where: { id },
     create: { id, ...data },
     update: data,
-  });
+  } as TArgs);
 };
 
 /**
