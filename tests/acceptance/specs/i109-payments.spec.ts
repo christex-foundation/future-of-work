@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
-// I109-5..8: payment recording own-business, append, retry, tx check.
+// I109-5, I109-6, I109-8. I109-7 lives on the j13 happy path.
 import type { APIRequestContext } from '@playwright/test';
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
@@ -185,13 +185,6 @@ test.describe('I109 payment recording', { tag: ['@J13'] }, () => {
       await submissions(businessPage.request, SEED.winnersBounty.slug),
     );
     expect(after).toBe(before);
-  });
-
-  test(`${ac('#109/I109-7')} recording the same payment twice leaves one entry`, async () => {
-    test.skip(
-      true,
-      'blocked: missing a valid test-network transaction id (#109)',
-    );
   });
 
   test(`${ac('#109/I109-8')} an unknown transaction id is 400 and the submission stays unpaid`, async ({
