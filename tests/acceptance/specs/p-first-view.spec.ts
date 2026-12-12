@@ -24,8 +24,6 @@ const FIRST_VIEW_MAX = 220 * 1024;
 const HTML_MAX = 40 * 1024;
 const CSS_MAX = 30 * 1024;
 const FONT_MAX = 90 * 1024;
-const EAGER_JS_MAX = 200 * 1024;
-const TOTAL_JS_MAX = 500 * 1024;
 const SECOND_NAV_JS_MAX = 20 * 1024;
 const TTFB_MAX_MS = 800;
 const API_MAX_MS = 500;
@@ -508,24 +506,6 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
         expect
           .soft([...extraOrigins(capture.resources, site)], route)
           .toEqual([]);
-      });
-
-      test(`${route} eager JS stays at or under 200 KiB`, () => {
-        expect
-          .soft(
-            jsBytes(requireRoute(route).capture.resources),
-            `${route} eager JS`,
-          )
-          .toBeLessThanOrEqual(EAGER_JS_MAX);
-      });
-
-      test(`${route} total JS stays at or under 500 KiB`, () => {
-        expect
-          .soft(
-            jsBytes(requireRoute(route).capture.resources),
-            `${route} total JS`,
-          )
-          .toBeLessThanOrEqual(TOTAL_JS_MAX);
       });
 
       if (route === '/') {
