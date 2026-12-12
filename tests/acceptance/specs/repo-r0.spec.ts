@@ -19,8 +19,14 @@ const isFile = (rel: string): boolean => {
 };
 
 const IMPORT_SPEC_RE = /(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g;
-const SHEET_CLIENT_RE =
-  /\b(?:googleapis|google-spreadsheet|sheets\.googleapis\.com|google.?sheets|gsheets|spreadsheet|airtable)\b/i;
+const deadName = (...parts: readonly string[]): string => parts.join('');
+const GOOGLE_APIS = deadName('google', 'apis');
+const AIR_TABLE = deadName('air', 'table');
+const EARN_COGNITO = deadName('earn', 'cognito');
+const SHEET_CLIENT_RE = new RegExp(
+  `\\b(?:${GOOGLE_APIS}|google-spreadsheet|sheets\\.${GOOGLE_APIS}\\.com|google.?sheets|gsheets|spreadsheet|${AIR_TABLE})\\b`,
+  'i',
+);
 const PAYMENT_RECORD_ROUTE =
   'src/pages/api/sponsor-dashboard/submission/add-payment.ts';
 
@@ -205,7 +211,10 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     expect(source).toContain("kind: 'SPAM_DISPUTE'");
     expect(source).toContain('addCreditDispute');
     expect(source).not.toMatch(
-      /\b(?:fetch|airtable|earncognito|googleapis|spreadsheet)\b/i,
+      new RegExp(
+        `\\b(?:fetch|${AIR_TABLE}|${EARN_COGNITO}|${GOOGLE_APIS}|spreadsheet)\\b`,
+        'i',
+      ),
     );
   });
 

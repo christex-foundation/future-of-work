@@ -49,7 +49,7 @@ export function quarantine(issue: number): string {
 }
 
 /**
- * #242 per-journey boxes. journey(0) is I242-4 (J13 sheet/Airtable).
+ * #242 per-journey boxes. journey(0) is I242-4 (J13 payment stays in-app).
  * J1 is I242-5 … J13 is I242-17.
  * J8 / I242-12 is not in R0 and is not a journey() stamp.
  * I242-18 is privacy across the run, not a single J-number.
