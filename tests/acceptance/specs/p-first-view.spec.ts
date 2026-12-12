@@ -76,6 +76,9 @@ interface NetworkEvent {
 }
 
 const originOf = (url: string): string => {
+  if (/^(?:data|blob):/i.test(url)) {
+    return '';
+  }
   try {
     return new URL(url).origin;
   } catch {
@@ -299,7 +302,7 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
       }
       extra.push({ ...meta, encoded: event.encodedDataLength ?? 0 });
     });
-    const jobsLink = page.locator('a[href="/earn/all"]').first();
+    const jobsLink = page.locator('a[href="/earn"]').first();
     await expect(jobsLink).toBeVisible();
     await jobsLink.click();
     await page.waitForLoadState('load');

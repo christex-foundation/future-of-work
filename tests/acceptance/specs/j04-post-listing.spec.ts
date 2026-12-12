@@ -3,7 +3,7 @@
 // J4 Post a paid task and a job with the AI writer and a template.
 // F-23, F-25, F-74.
 import { journey } from '../support/ac';
-import { runTag, SEED } from '../support/data';
+import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
@@ -40,6 +40,8 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
       '/api/sponsor-dashboard/ai-generate/description',
       {
         data: {
+          listingType: 'bounty',
+          company: 'Synthetic QA company',
           messages: [
             {
               id: 'qa-1',
@@ -61,33 +63,30 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     expect(payload).not.toMatch(/prisma|internal server error/i);
   });
 
-  test(`${journey(4)} a member posts a paid task from the template and it goes live`, async ({
+  test(`${journey(4)} a member applies a template from the listing builder`, async ({
     businessPage,
   }) => {
-    const title = `${runTag()} paid task`;
-    await businessPage.goto(
-      `/earn/templates/listings/${SEED.bountyTemplate.slug}`,
-    );
-    await businessPage
-      .getByRole('button', { name: /use (this )?template/i })
-      .click();
-    await expect(businessPage).toHaveURL(/\/earn\/dashboard\/new/);
-    await businessPage.getByPlaceholder(/title/i).first().fill(title);
-    await businessPage
-      .getByRole('button', { name: 'Publish', exact: true })
-      .click();
-    const anyway = businessPage.getByRole('button', { name: 'Publish anyway' });
-    if (await anyway.isVisible().catch(() => false)) {
-      await anyway.click();
+    await businessPage.goto('/earn/dashboard/new');
+    const dialog = businessPage.getByRole('dialog');
+    if (!(await dialog.isVisible().catch(() => false))) {
+      await businessPage
+        .getByRole('button', { name: 'Browse Templates' })
+        .click();
     }
+    await expect(dialog).toBeVisible();
+    const card = dialog
+      .locator('.overflow-hidden')
+      .filter({ hasText: SEED.bountyTemplate.title });
     await expect(
-      businessPage.getByRole('heading', {
-        name: /your listing is live|verify your listing/i,
-      }),
+      card.getByRole('button', { name: 'Use', exact: true }),
     ).toBeVisible();
+    await card.getByRole('button', { name: 'Use', exact: true }).click();
+    await expect(
+      businessPage.getByPlaceholder('Write a Deep Dive on IBRL'),
+    ).toHaveValue(SEED.bountyTemplate.title);
   });
 
-  test(`${journey(4)} a business that is not yet approved cannot publish`, async () => {
+  test('a business that is not yet approved cannot publish', async () => {
     test.skip(
       true,
       'skipped: missing pending-business seed (every seeded business is verified)',

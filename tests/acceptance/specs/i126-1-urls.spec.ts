@@ -2,11 +2,10 @@
 // Copyright (c) 2026 Christex Foundation
 // I126-1: URLs the app builds carry no email, phone, sign-in code or token.
 import { ac } from '../support/ac';
+import { getCapturedMail, mailCaptureSecret } from '../support/captured-mail';
 import { REMOVED_URLS, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
-const CAPTURED = '/api/email/captured';
-const HEADER = 'x-mail-capture-secret';
 const SAMPLE_TO = 'qa-talent-1@example.com';
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const PHONE_RE = /(?:\+|tel:)\d{8,15}\b/;
@@ -41,15 +40,13 @@ test.describe('I126-1 built URLs', { tag: ['@public'] }, () => {
   test(`${ac('#126/I126-1')} captured-mail links hold no email, phone, sign-in code or token`, async ({
     request,
   }) => {
-    const secret = (process.env.MAIL_CAPTURE_SECRET ?? '').trim();
+    const secret = mailCaptureSecret();
     test.skip(
       secret.length === 0,
       'blocked: set MAIL_CAPTURE_SECRET to read captured staging mail',
     );
     const hits: string[] = [];
-    const captured = await request.get(`${CAPTURED}?to=${SAMPLE_TO}`, {
-      headers: { [HEADER]: secret },
-    });
+    const captured = await getCapturedMail(request, SAMPLE_TO);
     expect(captured.status()).toBe(200);
     const body = (await captured.json()) as {
       messages: ReadonlyArray<{

@@ -78,7 +78,7 @@ test.describe('J2 proof of work and leaderboard', { tag: ['@J2'] }, () => {
     expect(counted).toBeLessThanOrEqual(1);
   });
 
-  test(`${journey(2)} a rewarded user is ranked on the leaderboard by the agreed rule`, async () => {
+  test('a rewarded user is ranked on the leaderboard by the agreed rule', async () => {
     test.skip(
       true,
       'skipped: missing TalentRankings seed rows (F-18 ranking reshape is R1)',

@@ -69,14 +69,14 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     ).toBeVisible();
   });
 
-  test(`${journey(6)} a talent with no credits is told how to earn them and nothing is saved`, async () => {
+  test('a talent with no credits is told how to earn them and nothing is saved', async () => {
     test.skip(
       true,
       'skipped: missing spent-allowance talent (every seeded user has the default credit allowance)',
     );
   });
 
-  test(`${ac('#109/J6')}${journey(6)} a spam dispute writes one row and makes no outbound request`, async () => {
+  test(`${ac('#109/J6')} a spam dispute writes one row and makes no outbound request`, async () => {
     test.skip(true, 'blocked: missing in-app spam queue (#109)');
   });
 });

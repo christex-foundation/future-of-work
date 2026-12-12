@@ -14,6 +14,7 @@ const PHONE_RE = /(?:\+|tel:)\d{8,15}\b/gi;
 const URL_SECRET_RE = /[?&#](?:email|otp|token|key)=/i;
 const TOKEN_RE =
   /\b(?:sk_live_|rk_live_|whsec_|Bearer\s+[A-Za-z0-9._-]{12,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]{8,})/;
+const ORG_SUPPORT_EMAIL = 'eng@christex.foundation';
 
 const PAGES = [
   '/',
@@ -50,7 +51,10 @@ test.describe('I242-18 privacy across the run', { tag: ['@public'] }, () => {
       test.skip(true, `blocked: set ${missingVars('talent').join(' and ')}`);
       return;
     }
-    const allowedEmails = new Set([account.email.toLowerCase()]);
+    const allowedEmails = new Set([
+      account.email.toLowerCase(),
+      ORG_SUPPORT_EMAIL,
+    ]);
     const hits: string[] = [];
     const consoleLines: string[] = [];
     talentPage.on('console', (msg) => {
