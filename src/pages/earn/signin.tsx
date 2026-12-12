@@ -26,38 +26,16 @@ function SigninShell({
   readonly onSignIn: () => void;
 }) {
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center bg-[#FBF7EF] px-5 py-16">
-      <div className="w-full max-w-[460px] rounded-[22px] border border-[#E6DCC9] bg-white p-8 shadow-[0_30px_80px_-32px_rgba(34,22,14,0.5)] md:p-10">
-        <p className="text-[11.5px] font-semibold tracking-[0.2em] text-[#C4502E] uppercase">
-          Join Future of Work
-        </p>
-        <h1 className="mt-2.5 font-serif text-[27px] leading-[1.1] font-normal tracking-[-0.01em] text-[#221A14]">
-          You&apos;re one step away
-        </h1>
-        <p className="mt-1.5 text-[14.5px] text-[#5C5147]">
-          from earning in global standards
-        </p>
-        <button
-          type="button"
-          onClick={onSignIn}
-          disabled={intent}
-          aria-busy={intent}
-          className="mt-7 h-12 w-full rounded-full bg-[#2C3A2E] px-6 text-[15px] font-semibold text-[#FBF7EF] hover:bg-[#3C4D3D] disabled:opacity-60"
-        >
-          {intent ? (
-            <span className="inline-flex items-center justify-center gap-2">
-              <span
-                className="size-4 animate-spin rounded-full border-2 border-[#E6DCC9] border-t-[#FBF7EF]"
-                aria-hidden="true"
-              />
-              Loading&hellip;
-            </span>
-          ) : (
-            'Sign in'
-          )}
-        </button>
-      </div>
-    </div>
+    <main className="grid min-h-screen place-items-center p-6">
+      <button
+        type="button"
+        onClick={onSignIn}
+        disabled={intent}
+        aria-busy={intent}
+      >
+        {intent ? 'Loading…' : 'Sign in'}
+      </button>
+    </main>
   );
 }
 
