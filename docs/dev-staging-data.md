@@ -132,7 +132,7 @@ The other staging checks (`smoke`, `headers`, `rate-limit`, `env-matrix`) are `n
 
 ## Devnet payment fixtures (I242-17 J13, I109-7)
 
-Both fixture transfers were made on devnet on 12 Dec 2026 and are finalized. No secret keys.
+All three fixture transfers were made on devnet on 12 Dec 2026 and are finalized. No secret keys.
 
 Payment recording (add-payment) only reads a transaction. It calls `getTransaction` (jsonParsed, `confirmed`) on the RPC at `https://${NEXT_PUBLIC_RPC_URL}` (host only, no scheme) and checks, in order: no on-chain error; the winner's wallet (`User.walletAddress`) appears as a token-balance `owner`; the balance's `mint` equals the listing token's `mintAddress`; the received amount (post minus pre, in UI units) is within 0.5% of the amount sent in the request. Sender and decimals are not checked.
 
@@ -151,8 +151,11 @@ Payment recording (add-payment) only reads a transaction. It calls `getTransacti
 | tx tranche 2 | `5bXH344zkCfrRRwQWdjhpdAHTEY3MsdFcE7CG329q69CafDGyx1kse2zgp1hJJpj6Ant9M9b46KVVqeVcXApkJdy` |
 | Explorer tranche 1 | https://explorer.solana.com/tx/sNdxLrGeMa35i3gmf137cE836EjSStg8aDw8rk2vzaGNetaWPfK1ipCQ7bar7gq5zjmngiV7oXdB8HdCHnJAc1B?cluster=devnet |
 | Explorer tranche 2 | https://explorer.solana.com/tx/5bXH344zkCfrRRwQWdjhpdAHTEY3MsdFcE7CG329q69CafDGyx1kse2zgp1hJJpj6Ant9M9b46KVVqeVcXApkJdy?cluster=devnet |
+| Bounty payment (TX3) | 500 USDC (500000000 raw) |
+| tx bounty payment (TX3) | `35qbUpRnUR4Bn9RURsQZRKT7F44ZBiFbamB1EfQmb1UFApCifQgRdZiSkRTFbru9pzQcZSmt4LFUnnWqhrWocqRW` |
+| Explorer bounty payment (TX3) | https://explorer.solana.com/tx/35qbUpRnUR4Bn9RURsQZRKT7F44ZBiFbamB1EfQmb1UFApCifQgRdZiSkRTFbru9pzQcZSmt4LFUnnWqhrWocqRW?cluster=devnet |
 
-Tranche 1 equals the `qa-winners-bounty` reward (500), so one transaction pays that paid task in full and is also tranche 1 of the `qa-paid-project` (reward 800); tranche 2 completes the project.
+Tranches 1 (500) and 2 (300) pay the `qa-paid-project` (reward 800) winner `00000000-0000-4000-a000-000000000074`. A txId can be recorded only once (#357), so the `qa-winners-bounty` winner `00000000-0000-4000-a000-000000000070` (reward 500, `qa-talent-1`) has its own 500 transfer, TX3. The seed records no txId and still resets both submissions to unpaid.
 
 ### Where the keys live
 
