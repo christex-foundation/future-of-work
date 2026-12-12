@@ -1,0 +1,22 @@
+{
+  "polyfillFiles": ["static/chunks/polyfills.js"],
+  "devFiles": [],
+  "ampDevFiles": [],
+  "lowPriorityFiles": [
+    "static/build/_buildManifest.js",
+    "static/build/_ssgManifest.js"
+  ],
+  "rootMainFiles": [
+    "static/chunks/app-next-turbopack.js",
+    "static/chunks/app-bootstrap.js",
+    "static/chunks/app-index.js"
+  ],
+  "pages": {
+    "/_app": [
+      "static/chunks/framework.js",
+      "static/chunks/main.js",
+      "static/chunks/pages/_app.js"
+    ],
+    "/earn/signin": ["static/chunks/pages/earn/signin.js"]
+  }
+}

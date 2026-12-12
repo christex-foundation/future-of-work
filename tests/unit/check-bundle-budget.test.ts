@@ -2,12 +2,23 @@ import { spawnSync } from 'node:child_process';
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
+
+import {
+  eagerFilesFor,
+  extractJs,
+} from '../../scripts/check-bundle-budget.mjs';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -91,10 +102,11 @@ const gzipLen = (body: string | Buffer): number => zlib.gzipSync(body).length;
 /**
  * Route whose eager gzip is `overBy` bytes above a per-route eager cap.
  * Total stays on the global 500 KiB cap so only eager is under test.
+ * Pages eager is `_app` plus the page chunk, not `rootMainFiles`.
  */
 const writeEagerOverCap = (overBy: number): string => {
   const page = randomBytes(8 * 1024);
-  const eager = gzipLen(tiny) + gzipLen(tiny) + gzipLen(page);
+  const eager = gzipLen(tiny) + gzipLen(page);
   const cap = eager - overBy;
   if (!Number.isInteger(cap) || cap <= 0) {
     throw new Error(`eager cap ${cap} is not a positive integer`);
@@ -431,6 +443,72 @@ describe('check-bundle-budget', () => {
     expect(result.stdout).toContain('jitter tolerance 1024 B');
     expect(result.stdout).toMatch(/\tok\n/);
     expect(result.stdout).toContain('\nOK\n');
+  });
+
+  it('[AC:#119/P1] Pages route eager files equal that route HTML script tags', () => {
+    const fixtureDir = path.join(
+      repoRoot,
+      'tests/unit/fixtures/pages-route-eager',
+    );
+    const buildManifest = JSON.parse(
+      readFileSync(path.join(fixtureDir, 'build-manifest.json'), 'utf8'),
+    ) as {
+      readonly rootMainFiles: readonly string[];
+      readonly lowPriorityFiles: readonly string[];
+      readonly polyfillFiles: readonly string[];
+    };
+    const html = JSON.parse(
+      readFileSync(path.join(fixtureDir, 'html-script-srcs.json'), 'utf8'),
+    ) as {
+      readonly route: string;
+      readonly scriptSrcs: readonly string[];
+      readonly nomoduleSrcs: readonly string[];
+    };
+    const skip = new Set([
+      ...buildManifest.lowPriorityFiles,
+      ...html.nomoduleSrcs.map((src) => src.replace(/^\/_next\//, '')),
+    ]);
+    const htmlEager = [...extractJs(html.scriptSrcs.join('\n'))]
+      .filter((file) => !skip.has(file))
+      .sort();
+    const checkerEager = [
+      ...eagerFilesFor(buildManifest, {}, html.route),
+    ].sort();
+
+    expect(checkerEager).toEqual(htmlEager);
+    expect(htmlEager).toEqual([
+      'static/chunks/framework.js',
+      'static/chunks/main.js',
+      'static/chunks/pages/_app.js',
+      'static/chunks/pages/earn/signin.js',
+    ]);
+    for (const file of buildManifest.rootMainFiles) {
+      expect(checkerEager).not.toContain(file);
+    }
+  });
+
+  it('counts rootMainFiles only for App Router routes', () => {
+    const buildManifest = {
+      polyfillFiles: [],
+      lowPriorityFiles: [],
+      rootMainFiles: ['static/chunks/app-next-turbopack.js'],
+      pages: {
+        '/_app': ['static/chunks/pages/_app.js'],
+        '/': ['static/chunks/pages/index.js'],
+      },
+    };
+    const appPages = { '/learn': ['static/chunks/app/learn.js'] };
+    const pagesEager = eagerFilesFor(buildManifest, appPages, '/');
+    const appEager = eagerFilesFor(buildManifest, appPages, '/learn');
+
+    expect([...pagesEager].sort()).toEqual([
+      'static/chunks/pages/_app.js',
+      'static/chunks/pages/index.js',
+    ]);
+    expect([...appEager].sort()).toEqual([
+      'static/chunks/app-next-turbopack.js',
+      'static/chunks/app/learn.js',
+    ]);
   });
 
   it('fails an exception whose route is missing from the build', () => {
