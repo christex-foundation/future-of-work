@@ -75,6 +75,13 @@ export type CiRun = {
   readonly conclusion: string | undefined;
 };
 
+export type CiJunitFallbackRun = {
+  readonly databaseId: number;
+  readonly status: string;
+  readonly conclusion: string | undefined;
+  readonly headSha: string;
+};
+
 export type StagingStatus = {
   readonly state: string;
   readonly targetUrl: string;
@@ -354,6 +361,23 @@ export const pickSuccessfulCiRun = (
 ): CiRun | undefined =>
   runs.find(
     (run) => run.status === 'completed' && run.conclusion === 'success',
+  );
+
+/**
+ * Newest successful develop ci run that is not the sha's run (which
+ * skipped `check` and has no ci-unit-report). Callers try
+ * `gh run download -n ci-unit-report` and exclude again on miss.
+ */
+export const pickCiJunitFallback = (
+  runs: readonly CiJunitFallbackRun[],
+  excludeRunIds: readonly number[],
+): CiJunitFallbackRun | undefined =>
+  runs.find(
+    (run) =>
+      run.status === 'completed' &&
+      run.conclusion === 'success' &&
+      HEX_SHA_RE.test(run.headSha) &&
+      !excludeRunIds.includes(run.databaseId),
   );
 
 /**
@@ -965,6 +989,40 @@ const parseCiRuns = (value: unknown): readonly CiRun[] => {
   return runs;
 };
 
+const parseCiJunitFallbackRuns = (
+  value: unknown,
+): readonly CiJunitFallbackRun[] => {
+  if (!Array.isArray(value)) return [];
+  const runs: CiJunitFallbackRun[] = [];
+  for (const row of value) {
+    const rec = asRecord(row);
+    if (!rec) continue;
+    const databaseId = rec.databaseId;
+    const status = rec.status;
+    const conclusion = rec.conclusion;
+    const headSha = rec.headSha;
+    if (typeof databaseId !== 'number' || typeof status !== 'string') continue;
+    if (typeof headSha !== 'string' || !HEX_SHA_RE.test(headSha)) continue;
+    runs.push({
+      databaseId,
+      status,
+      conclusion: typeof conclusion === 'string' ? conclusion : undefined,
+      headSha,
+    });
+  }
+  return runs;
+};
+
+const parseExcludeRunIds = (raw: string | undefined): readonly number[] => {
+  if (raw === undefined || raw === '') return [];
+  const ids: number[] = [];
+  for (const part of raw.split(',')) {
+    const id = Number(part);
+    if (Number.isInteger(id) && id > 0) ids.push(id);
+  }
+  return ids;
+};
+
 const waitMs = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -1033,6 +1091,20 @@ const main = async (): Promise<void> => {
     } catch {
       process.stderr.write('no successful ci run\n');
       process.exitCode = 1;
+      return;
+    }
+    const excludeRunIds = parseExcludeRunIds(argValue('--exclude-run'));
+    if (excludeRunIds.length > 0) {
+      const picked = pickCiJunitFallback(
+        parseCiJunitFallbackRuns(parsed),
+        excludeRunIds,
+      );
+      if (picked === undefined) {
+        process.stderr.write('no ci junit to fetch\n');
+        process.exitCode = 2;
+        return;
+      }
+      process.stdout.write(`${picked.databaseId} ${picked.headSha}\n`);
       return;
     }
     const decision = decideCiJunitFetch(parseCiRuns(parsed));

@@ -223,8 +223,40 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/ci-junit" "$RUNNER_TEMP/junit/ci"
           if ! gh run download "$run_id" -n ci-unit-report -D "$RUNNER_TEMP/ci-junit"; then
-            echo "ci-unit-report artifact missing"
-            exit 1
+            echo "ci-unit-report missing on run=$run_id; falling back"
+            develop_runs="$(
+              gh run list --workflow=CI --event push --branch develop \
+                --limit 20 \
+                --json databaseId,status,conclusion,headSha
+            )"
+            exclude="$run_id"
+            found=""
+            for _ in $(seq 1 20); do
+              set +e
+              picked="$(
+                printf '%s' "$develop_runs" \
+                  | node --experimental-strip-types --no-warnings scripts/tick.ts \
+                    --pick-ci-run --exclude-run "$exclude"
+              )"
+              pick_status=$?
+              set -e
+              if [ "$pick_status" -ne 0 ] || [ -z "$picked" ]; then
+                echo "ci-unit-report artifact missing"
+                exit 1
+              fi
+              read -r candidate candidate_sha _ <<< "$picked"
+              if gh run download "$candidate" -n ci-unit-report -D "$RUNNER_TEMP/ci-junit"; then
+                echo "ci-unit-report from sha=${candidate_sha} run=${candidate}"
+                run_id="$candidate"
+                found=1
+                break
+              fi
+              exclude="${exclude},${candidate}"
+            done
+            if [ -z "$found" ]; then
+              echo "ci-unit-report artifact missing"
+              exit 1
+            fi
           fi
           gh run download "$run_id" -n ci-db-report -D "$RUNNER_TEMP/ci-junit" || true
           find "$RUNNER_TEMP/ci-junit" -name '*.xml' -exec cp {} "$RUNNER_TEMP/junit/ci/" \;

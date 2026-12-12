@@ -35,6 +35,7 @@ import {
   parseJunit,
   parseStagingStatuses,
   parseTickShas,
+  pickCiJunitFallback,
   pickSuccessfulCiRun,
   planIssues,
   reopenComment,
@@ -454,6 +455,9 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toContain('pick_status');
     expect(yaml).toContain('no ci junit to fetch');
     expect(yaml).toContain("E2E_REQUIRE_AUTH: '1'");
+    expect(yaml).toContain('--exclude-run');
+    expect(yaml).toContain('ci-unit-report from sha=');
+    expect(yaml).toContain('--json databaseId,status,conclusion,headSha');
   });
 
   it('comments only IDs, never secrets or report text', () => {
@@ -1002,6 +1006,81 @@ describe('trusted tick inputs', () => {
     );
     expect(ok.status).toBe(0);
     expect(ok.stdout.trim()).toBe('42');
+  });
+
+  it('falls back to the newest successful develop ci run that is not the sha run', () => {
+    const docsOnlySha = '8b8c56839e9f19eb6318aebb8121306f6ff7fb88';
+    const failedSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const withReportSha = '1b83fd9fa04b6aa74080f4e01833806b678078c5';
+    const developRuns = [
+      {
+        databaseId: 48973368167,
+        status: 'completed',
+        conclusion: 'success',
+        headSha: docsOnlySha,
+      },
+      {
+        databaseId: 2,
+        status: 'completed',
+        conclusion: 'failure',
+        headSha: failedSha,
+      },
+      {
+        databaseId: 48970519302,
+        status: 'completed',
+        conclusion: 'success',
+        headSha: withReportSha,
+      },
+    ] as const;
+
+    expect(pickCiJunitFallback(developRuns, [48973368167])).toEqual({
+      databaseId: 48970519302,
+      status: 'completed',
+      conclusion: 'success',
+      headSha: withReportSha,
+    });
+    expect(
+      pickCiJunitFallback(developRuns, [48973368167, 48970519302]),
+    ).toBeUndefined();
+    expect(pickCiJunitFallback(developRuns, [])).toEqual(developRuns[0]);
+
+    const fallback = spawnSync(
+      process.execPath,
+      [
+        '--experimental-strip-types',
+        '--no-warnings',
+        script,
+        '--pick-ci-run',
+        '--exclude-run',
+        '48973368167',
+      ],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        input: JSON.stringify(developRuns),
+      },
+    );
+    expect(fallback.status).toBe(0);
+    expect(fallback.stdout.trim()).toBe(`48970519302 ${withReportSha}`);
+
+    const exhausted = spawnSync(
+      process.execPath,
+      [
+        '--experimental-strip-types',
+        '--no-warnings',
+        script,
+        '--pick-ci-run',
+        '--exclude-run',
+        '48973368167,48970519302',
+      ],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        input: JSON.stringify(developRuns),
+      },
+    );
+    expect(exhausted.status).toBe(2);
+    expect(exhausted.stderr).toContain('no ci junit to fetch');
   });
 
   it('rejects a non-ancestor sha before checkout and checks out develop', () => {
