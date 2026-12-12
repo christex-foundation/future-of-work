@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Dashboard and listing-builder utilities. Imported from Sponsor and
    ListingBuilder so public first-view CSS does not include them. */
-@reference "./tokens.css";
+@import "./tokens.css" reference;
 @import "tailwindcss/utilities" layer(utilities) source(none);
 @plugin "tailwind-scrollbar";
 
@@ -266,4 +266,3 @@ h3.tiptap-heading + h2.tiptap-heading {
     transition-duration: 0.01ms !important;
   }
 }
-

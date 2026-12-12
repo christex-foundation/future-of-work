@@ -2,7 +2,7 @@
 /* Public-route Tailwind utilities. Loaded from `_app` via next/dynamic
    PublicStyles so home (Daybreak) does not download them. Class names
    stay unhashed via scripts/css-modules-as-global.cjs. */
-@reference "./tokens.css";
+@import "./tokens.css" reference;
 @import "tw-animate-css";
 @import "tailwindcss/utilities" layer(utilities) source(none);
 
@@ -85,4 +85,3 @@ pre hr {
 .scrollbar-visible::-webkit-scrollbar-track {
   background-color: rgba(0, 0, 0, 0.05);
 }
-

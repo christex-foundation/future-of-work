@@ -32,7 +32,7 @@ Option 1.
 | Sheet | Loaded from | Contains |
 | --- | --- | --- |
 | `src/styles/globals.css` | `_app` | Theme, preflight, `_app` utilities, Sonner toast chrome |
-| `src/styles/tokens.css` | imported / `@reference`'d | `@theme` and `:root` tokens |
+| `src/styles/tokens.css` | imported / `@import … reference` | `@theme` and `:root` tokens |
 | `src/styles/public.module.css` | `PublicStyles` via `next/dynamic` in `_app` (non-home) | Public Tailwind utilities + tw-animate |
 | `src/styles/home.module.css` | `src/pages/index.tsx` | Homepage Tailwind utilities |
 | `src/styles/app.module.css` | `Sponsor` layout and `ListingBuilder` | Dashboard, builder, wallet, editor utilities |
