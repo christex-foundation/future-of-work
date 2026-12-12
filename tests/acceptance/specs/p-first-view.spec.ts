@@ -2,11 +2,21 @@
 // Copyright (c) 2026 Christex Foundation
 // Exit Bar P1, P2, P3, P4, P5, P8, P15. Real bars. A fail on today's
 // develop is expected until the budget work lands.
-import type { APIRequestContext, CDPSession, Page } from '@playwright/test';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type {
+  APIRequestContext,
+  Browser,
+  CDPSession,
+  Page,
+} from '@playwright/test';
 import { expect, test } from '../support/fixtures';
 import { ac } from '../support/ac';
 import { SEED } from '../support/data';
+import { targetBaseUrl } from '../support/env';
 import { percentileNearestRank, serverTimingDurationMs } from '../support/p95';
+import { attachProtectionBypassRoute } from '../support/protection-bypass';
 
 const KBPS_400 = 50_000;
 const LATENCY_MS = 300;
@@ -168,31 +178,89 @@ const isHtml = (item: Resource): boolean =>
 const FORBIDDEN_FIRST_LOAD =
   /privy\.io|solana|gsap|framer\.com|tiptap|posthog\.com|walletconnect|client-error-beacon/i;
 
-function assertCapturedBudgets(
-  path: string,
+/**
+ * Four throttled first views plus the `/` jobs-board click previously
+ * exhausted the 60 s test timeout before `/earn/signin` finished. 180 s
+ * is 45 s per route plus the click and CSS fetches.
+ */
+const FIRST_VIEW_CAPTURE_TIMEOUT_MS = 180_000;
+
+type BudgetPath = (typeof BUDGET_PATHS)[number];
+
+interface PathCapture {
+  readonly path: BudgetPath;
+  readonly resources: readonly Resource[];
+  readonly pageUrl: string;
+  readonly cssText: string;
+}
+
+interface FirstViewCapture {
+  readonly site: string;
+  readonly paths: readonly PathCapture[];
+}
+
+interface CapturedRun {
+  readonly firstView: FirstViewCapture;
+  readonly homeNavJs: number | undefined;
+  readonly homeNavError: Error | undefined;
+}
+
+type CaptureState =
+  | { readonly status: 'missing' }
+  | { readonly status: 'error'; readonly error: Error }
+  | { readonly status: 'ok'; readonly value: FirstViewCapture };
+
+type PersistedCapture =
+  | {
+      readonly status: 'ok';
+      readonly firstView: FirstViewCapture;
+      readonly homeNavJs: number | null;
+      readonly homeNavError: string | null;
+    }
+  | { readonly status: 'error'; readonly message: string };
+
+let firstViewState: CaptureState = { status: 'missing' };
+let homeNavJs: number | undefined;
+let homeNavError: Error | undefined;
+
+const asError = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(String(error));
+
+/**
+ * Playwright starts a new worker after a failed test, which drops
+ * in-memory beforeAll state. The parent pid is shared for one
+ * `playwright test` invocation so P4's expected fail does not
+ * recapture for P5.
+ */
+const captureCachePath = (): string =>
+  path.join(os.tmpdir(), `fow-p-first-view-${process.ppid}.json`);
+
+const readCaptureCache = (): PersistedCapture | undefined => {
+  const file = captureCachePath();
+  if (!existsSync(file)) {
+    return undefined;
+  }
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (typeof parsed !== 'object' || parsed === null || !('status' in parsed)) {
+    return undefined;
+  }
+  return parsed as PersistedCapture;
+};
+
+const writeCaptureCache = (payload: PersistedCapture): void => {
+  writeFileSync(captureCachePath(), JSON.stringify(payload));
+};
+
+const applyCapturedRun = (run: CapturedRun): void => {
+  firstViewState = { status: 'ok', value: run.firstView };
+  homeNavJs = run.homeNavJs;
+  homeNavError = run.homeNavError;
+};
+
+const extraOrigins = (
   resources: readonly Resource[],
   site: string,
-  pageUrl: string,
-): void {
-  const html = sumBy(resources, isHtml);
-  const css = sumBy(resources, isCss);
-  const fonts = sumBy(resources, isFont);
-  const images = sumBy(resources, isImage);
-  const js = sumBy(resources, isJs);
-  const total = html + css + fonts + images + js;
-  expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
-  expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
-  expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
-  expect.soft(total, `${path} first view`).toBeLessThanOrEqual(FIRST_VIEW_MAX);
-  const fontsOnPath = resources.filter(isFont);
-  const siteHost = hostnameOf(pageUrl);
-  for (const font of fontsOnPath) {
-    const host = hostnameOf(font.url);
-    expect.soft(host, `${path} font host ${font.url}`).toBe(siteHost);
-    expect
-      .soft(font.url + font.mime, `${path} woff2 ${font.url}`)
-      .toMatch(/woff2|font-woff2/i);
-  }
+): readonly string[] => {
   const extra = new Set<string>();
   for (const item of resources) {
     const origin = originOf(item.url);
@@ -205,9 +273,114 @@ function assertCapturedBudgets(
     }
     extra.add(origin);
   }
-  expect.soft([...extra], path).toEqual([]);
-  expect.soft(js, `${path} eager JS`).toBeLessThanOrEqual(EAGER_JS_MAX);
-  expect.soft(js, `${path} total JS`).toBeLessThanOrEqual(TOTAL_JS_MAX);
+  return [...extra];
+};
+
+const jsBytes = (resources: readonly Resource[]): number =>
+  sumBy(resources, isJs);
+
+/**
+ * Returns the shared 400 kbps first-view capture. Throws so a capture
+ * miss is a failure, not a skip (Playwright skips tests when beforeAll
+ * throws; Tick omits `<skipped/>` and would leave the box untouched).
+ */
+const requireFirstView = (): FirstViewCapture => {
+  if (firstViewState.status === 'ok') {
+    return firstViewState.value;
+  }
+  if (firstViewState.status === 'error') {
+    throw firstViewState.error;
+  }
+  throw new Error('400 kbps first-view capture did not run');
+};
+
+const requireHomeNavJs = (): number => {
+  requireFirstView();
+  if (homeNavError !== undefined) {
+    throw homeNavError;
+  }
+  if (homeNavJs === undefined) {
+    throw new Error('jobs-board navigation JS was not measured');
+  }
+  return homeNavJs;
+};
+
+const readCssText = async (
+  page: Page,
+  resources: readonly Resource[],
+): Promise<string> => {
+  const cssText = await Promise.all(
+    resources.filter(isCss).map(async (item) => {
+      const response = await page.request.get(item.url);
+      return response.ok() ? await response.text() : '';
+    }),
+  );
+  return cssText.join('\n');
+};
+
+function assertFirstViewBytes(capture: PathCapture): void {
+  const { path, resources, pageUrl, cssText } = capture;
+  const html = sumBy(resources, isHtml);
+  const css = sumBy(resources, isCss);
+  const fonts = sumBy(resources, isFont);
+  const images = sumBy(resources, isImage);
+  const js = jsBytes(resources);
+  const total = html + css + fonts + images + js;
+  expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
+  expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
+  expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
+  expect.soft(total, `${path} first view`).toBeLessThanOrEqual(FIRST_VIEW_MAX);
+  const siteHost = hostnameOf(pageUrl);
+  for (const font of resources.filter(isFont)) {
+    const host = hostnameOf(font.url);
+    expect.soft(host, `${path} font host ${font.url}`).toBe(siteHost);
+    expect
+      .soft(font.url + font.mime, `${path} woff2 ${font.url}`)
+      .toMatch(/woff2|font-woff2/i);
+  }
+  if (cssText.includes('@font-face')) {
+    expect
+      .soft(cssText, `${path} font-display: swap`)
+      .toMatch(/font-display:\s*swap/);
+    expect.soft(cssText, `${path} woff2 in CSS`).toMatch(/woff2/i);
+  }
+}
+
+async function capturePublicFirstViews(
+  browser: Browser,
+  baseURL: string | undefined,
+): Promise<CapturedRun> {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1280, height: 720 },
+  });
+  await attachProtectionBypassRoute(context, baseURL ?? targetBaseUrl());
+  const page = await context.newPage();
+  try {
+    const site = originOf(baseURL ?? '');
+    const paths: PathCapture[] = [];
+    let navJs: number | undefined;
+    let navError: Error | undefined;
+    for (const path of BUDGET_PATHS) {
+      const resources = await captureFirstView(page, path, true);
+      const cssText = await readCssText(page, resources);
+      paths.push({ path, resources, pageUrl: page.url(), cssText });
+      if (path === '/') {
+        try {
+          navJs = await captureClientNavJs(page);
+        } catch (error) {
+          navError = asError(error);
+        }
+      }
+    }
+    return {
+      firstView: { site, paths },
+      homeNavJs: navJs,
+      homeNavError: navError,
+    };
+  } finally {
+    await context.close();
+  }
 }
 
 async function captureClientNavJs(page: Page): Promise<number> {
@@ -255,37 +428,83 @@ async function captureClientNavJs(page: Page): Promise<number> {
 test.describe('performance budgets', { tag: ['@public'] }, () => {
   test.describe.configure({ timeout: 60_000 });
 
-  test(`${ac('#120/P4', '#135/P4', 'P5', 'P8')} first-view bytes, origins, JS budgets, forbidden bundles, and jobs-board navigation`, async ({
-    page,
-    baseURL,
-  }) => {
-    const site = originOf(baseURL ?? '');
-    for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, true);
-      assertCapturedBudgets(path, resources, site, page.url());
-      const cssText = await Promise.all(
-        resources.filter(isCss).map(async (item) => {
-          const response = await page.request.get(item.url);
-          return response.ok() ? await response.text() : '';
-        }),
-      );
-      const joined = cssText.join('\n');
-      if (joined.includes('@font-face')) {
-        expect
-          .soft(joined, `${path} font-display: swap`)
-          .toMatch(/font-display:\s*swap/);
-        expect.soft(joined, `${path} woff2 in CSS`).toMatch(/woff2/i);
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(FIRST_VIEW_CAPTURE_TIMEOUT_MS);
+    const cached = readCaptureCache();
+    if (cached !== undefined) {
+      if (cached.status === 'error') {
+        firstViewState = {
+          status: 'error',
+          error: new Error(cached.message),
+        };
+        return;
       }
-      if (path === '/') {
-        const hits = resources
-          .filter((item) => isJs(item) && FORBIDDEN_FIRST_LOAD.test(item.url))
-          .map((item) => item.url);
-        expect.soft(hits).toEqual([]);
-        expect
-          .soft(await captureClientNavJs(page))
-          .toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
-      }
+      applyCapturedRun({
+        firstView: cached.firstView,
+        homeNavJs: cached.homeNavJs === null ? undefined : cached.homeNavJs,
+        homeNavError:
+          cached.homeNavError === null
+            ? undefined
+            : new Error(cached.homeNavError),
+      });
+      return;
     }
+    try {
+      const run = await capturePublicFirstViews(browser, targetBaseUrl());
+      applyCapturedRun(run);
+      writeCaptureCache({
+        status: 'ok',
+        firstView: run.firstView,
+        homeNavJs: run.homeNavJs ?? null,
+        homeNavError: run.homeNavError?.message ?? null,
+      });
+    } catch (error) {
+      const next = asError(error);
+      firstViewState = { status: 'error', error: next };
+      writeCaptureCache({ status: 'error', message: next.message });
+    }
+  });
+
+  test(`${ac('#120/P4', '#135/P4')} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
+    for (const pathCapture of requireFirstView().paths) {
+      assertFirstViewBytes(pathCapture);
+    }
+  });
+
+  test(`${ac('P5')} first-view request origins are the site and Cloudinary`, () => {
+    const { site, paths } = requireFirstView();
+    for (const { path, resources } of paths) {
+      expect.soft([...extraOrigins(resources, site)], path).toEqual([]);
+    }
+  });
+
+  test('eager JS on each public first view stays at or under 200 KiB', () => {
+    for (const { path, resources } of requireFirstView().paths) {
+      expect
+        .soft(jsBytes(resources), `${path} eager JS`)
+        .toBeLessThanOrEqual(EAGER_JS_MAX);
+    }
+  });
+
+  test('total JS on each public first view stays at or under 500 KiB', () => {
+    for (const { path, resources } of requireFirstView().paths) {
+      expect
+        .soft(jsBytes(resources), `${path} total JS`)
+        .toBeLessThanOrEqual(TOTAL_JS_MAX);
+    }
+  });
+
+  test('home first view loads no forbidden bundles', () => {
+    const home = requireFirstView().paths.find((item) => item.path === '/');
+    expect(home, 'home first-view capture').toBeTruthy();
+    const hits = (home?.resources ?? [])
+      .filter((item) => isJs(item) && FORBIDDEN_FIRST_LOAD.test(item.url))
+      .map((item) => item.url);
+    expect.soft(hits).toEqual([]);
+  });
+
+  test(`${ac('P8')} jobs-board client navigation adds at most 20 KiB of JS`, () => {
+    expect.soft(requireHomeNavJs()).toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
   });
 
   test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, async ({
