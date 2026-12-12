@@ -28,12 +28,12 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
   if (
     !paymentDetails ||
     !Array.isArray(paymentDetails) ||
-    paymentDetails.length === 0
+    paymentDetails.length !== 1
   ) {
-    logger.warn('Payment details array is required');
+    logger.warn('Exactly one payment detail is required');
     return res.status(400).json({
-      error: 'Payment details array is required',
-      message: 'Payment details array is required',
+      error: 'Exactly one payment detail is required',
+      message: 'Exactly one payment detail is required',
     });
   }
 
@@ -82,7 +82,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
 
     const isProject = listing.type === 'project';
     if (!isProject) {
-      if (paymentDetails.length > 1 || paymentDetail.tranche !== 1) {
+      if (paymentDetail.tranche !== 1) {
         logger.warn('Bounties only support single payment with tranche 1');
         return res.status(400).json({
           error: 'Bounties only support single payment with tranche 1',
@@ -190,7 +190,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     }
 
     const recordedBy = userId ?? '';
-    let finalPaymentDetails = appendPaymentDetail(
+    const finalPaymentDetails = appendPaymentDetail(
       currentSubmission.paymentDetails,
       {
         txId: paymentDetail.txId,
@@ -199,24 +199,6 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
       },
       recordedBy,
     );
-    for (const extra of paymentDetails.slice(1)) {
-      if (
-        !extra?.txId ||
-        typeof extra.amount !== 'number' ||
-        typeof extra.tranche !== 'number'
-      ) {
-        continue;
-      }
-      finalPaymentDetails = appendPaymentDetail(
-        finalPaymentDetails,
-        {
-          txId: extra.txId,
-          amount: extra.amount,
-          tranche: extra.tranche,
-        },
-        recordedBy,
-      );
-    }
 
     const totalAllPayments = totalLatestPaymentAmount(finalPaymentDetails);
     const isFullyPaid = totalAllPayments >= winnerReward;

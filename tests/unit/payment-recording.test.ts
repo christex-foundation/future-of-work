@@ -455,4 +455,27 @@ describe('payment recording', () => {
     expect(written.paymentDetails[1]?.tranche).toBe(2);
     expect(written.isPaid).toBe(true);
   });
+
+  it('[AC:#357/5] refuses two payment details and writes nothing', async () => {
+    const paymentDetailsBefore = structuredClone(state.paymentDetails);
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [
+          { txId: 'new-tx', amount: 10, tranche: 1 },
+          { txId: 'extra-tx', amount: 1, tranche: 2 },
+        ],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.payload).toEqual({
+      error: 'Exactly one payment detail is required',
+      message: 'Exactly one payment detail is required',
+    });
+    expect(state.updatedPayment).toBeNull();
+    expect(state.paymentDetails).toEqual(paymentDetailsBefore);
+    expect(state.isPaid).toBe(false);
+  });
 });
