@@ -63,6 +63,8 @@
     // Next.js runtime. App code does not import this name.
     "styled-jsx",
     // Unused leftover. Follow-up: drop the direct dependency.
-    "@floating-ui/dom"
+    "@floating-ui/dom",
+    // Used by the R1 offline outbox (ADR-0041). Remove this entry when the outbox lands.
+    "idb-keyval"
   ]
 }

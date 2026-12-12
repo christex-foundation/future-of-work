@@ -106,6 +106,7 @@
     "flag-icons": "^7.5.0",
     "franc": "^6.2.0",
     "html-react-parser": "^5.2.7",
+    "idb-keyval": "^6.2.2",
     "input-otp": "^1.4.2",
     "ioredis": "^5.8.2",
     "isomorphic-dompurify": "^2.30.1",
