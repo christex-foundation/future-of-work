@@ -19,8 +19,6 @@ function urlLeaks(label: string, raw: string): readonly string[] {
   return hits;
 }
 
-test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-
 test.describe('I126-1 built URLs', { tag: ['@public'] }, () => {
   test(`${ac('#126/I126-1')} redirects and listing URLs hold no email, phone, sign-in code or token`, async ({
     request,

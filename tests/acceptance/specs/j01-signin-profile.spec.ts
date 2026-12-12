@@ -80,13 +80,18 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
       uploadThroughput: KBPS_400,
     });
     await page.goto('/earn/signin');
-    await tapEarnSignInIfPresent(page);
-    await page.getByRole('button', { name: 'Continue with Email' }).click();
-    await page.getByPlaceholder('Enter your email address').fill(account.email);
-    await page.getByRole('button', { name: 'Continue →' }).click();
+    await tapEarnSignInIfPresent(page, 15_000);
     await expect(
-      page.getByRole('heading', { name: 'Enter OTP' }),
-    ).toBeVisible();
+      page.getByRole('button', { name: 'Continue with Email' }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Continue with Email' }).click();
+    const emailField = page.getByPlaceholder('Enter your email address');
+    await expect(emailField).toBeVisible({ timeout: 15_000 });
+    await emailField.fill(account.email);
+    await page.getByRole('button', { name: 'Continue →' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
+      timeout: 15_000,
+    });
     await page
       .locator('[data-slot="input-otp"]')
       .pressSequentially(account.otp);

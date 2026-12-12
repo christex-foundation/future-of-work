@@ -16,9 +16,9 @@ const inCi = !!process.env.CI;
 // synthetic seed (docs/dev-staging-data.md).
 export default defineConfig({
   outputDir: 'test-results',
-  timeout: 90_000,
+  timeout: 60_000,
   globalTimeout: 9 * 60 * 1000,
-  expect: { timeout: 15_000 },
+  expect: { timeout: 8_000 },
   fullyParallel: false,
   // 1 worker for now. Raise to 3 only after 5 stable Tick runs.
   workers: 1,
@@ -50,7 +50,16 @@ export default defineConfig({
       name: 'chromium',
       testDir: 'tests/acceptance/specs',
       testMatch: /.*\.spec\.ts/,
+      testIgnore: /s06-rate-limit\.spec\.ts/,
       dependencies: ['setup'],
+    },
+    // Public API burst; no auth. Listed after chromium so workers: 1
+    // runs it last. No project dependency: a red chromium suite must
+    // not skip S6. Same `playwright test` / junit.xml as Tick.
+    {
+      name: 's6-rate-limit',
+      testDir: 'tests/acceptance/specs',
+      testMatch: /s06-rate-limit\.spec\.ts/,
     },
   ],
 });

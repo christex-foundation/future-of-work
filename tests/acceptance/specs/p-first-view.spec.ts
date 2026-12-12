@@ -165,160 +165,134 @@ const isImage = (item: Resource): boolean =>
 const isHtml = (item: Resource): boolean =>
   item.type === 'Document' || item.mime.includes('html');
 
-test.describe('performance budgets', { tag: ['@public'] }, () => {
-  test.describe.configure({ timeout: 120_000 });
+const FORBIDDEN_FIRST_LOAD =
+  /privy\.io|solana|gsap|framer\.com|tiptap|posthog\.com|walletconnect|client-error-beacon/i;
 
-  for (const p4 of ['#120/P4', '#135/P4'] as const) {
-    test(`${ac(p4)} first-view bytes on public routes are 220 KB compressed or less`, async ({
-      page,
-    }) => {
-      for (const path of BUDGET_PATHS) {
-        const resources = await captureFirstView(page, path, true);
-        const html = sumBy(resources, isHtml);
-        const css = sumBy(resources, isCss);
-        const fonts = sumBy(resources, isFont);
-        const images = sumBy(resources, isImage);
-        const js = sumBy(resources, isJs);
-        const total = html + css + fonts + images + js;
-        expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
-        expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
-        expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
-        expect
-          .soft(total, `${path} first view`)
-          .toBeLessThanOrEqual(FIRST_VIEW_MAX);
-        const fontsOnPath = resources.filter(isFont);
-        for (const font of fontsOnPath) {
-          const host = hostnameOf(font.url);
-          const siteHost = hostnameOf(page.url());
-          expect.soft(host, `${path} font host ${font.url}`).toBe(siteHost);
-          expect
-            .soft(font.url + font.mime, `${path} woff2 ${font.url}`)
-            .toMatch(/woff2|font-woff2/i);
-        }
-        const cssText = await Promise.all(
-          resources.filter(isCss).map(async (item) => {
-            const response = await page.request.get(item.url);
-            return response.ok() ? await response.text() : '';
-          }),
-        );
-        const joined = cssText.join('\n');
-        if (joined.includes('@font-face')) {
-          expect
-            .soft(joined, `${path} font-display: swap`)
-            .toMatch(/font-display:\s*swap/);
-          expect.soft(joined, `${path} woff2 in CSS`).toMatch(/woff2/i);
-        }
-      }
-    });
+function assertCapturedBudgets(
+  path: string,
+  resources: readonly Resource[],
+  site: string,
+  pageUrl: string,
+): void {
+  const html = sumBy(resources, isHtml);
+  const css = sumBy(resources, isCss);
+  const fonts = sumBy(resources, isFont);
+  const images = sumBy(resources, isImage);
+  const js = sumBy(resources, isJs);
+  const total = html + css + fonts + images + js;
+  expect.soft(html, `${path} HTML`).toBeLessThanOrEqual(HTML_MAX);
+  expect.soft(css, `${path} CSS`).toBeLessThanOrEqual(CSS_MAX);
+  expect.soft(fonts, `${path} fonts`).toBeLessThanOrEqual(FONT_MAX);
+  expect.soft(total, `${path} first view`).toBeLessThanOrEqual(FIRST_VIEW_MAX);
+  const fontsOnPath = resources.filter(isFont);
+  const siteHost = hostnameOf(pageUrl);
+  for (const font of fontsOnPath) {
+    const host = hostnameOf(font.url);
+    expect.soft(host, `${path} font host ${font.url}`).toBe(siteHost);
+    expect
+      .soft(font.url + font.mime, `${path} woff2 ${font.url}`)
+      .toMatch(/woff2|font-woff2/i);
   }
+  const extra = new Set<string>();
+  for (const item of resources) {
+    const origin = originOf(item.url);
+    if (origin === '' || origin === site) {
+      continue;
+    }
+    const host = hostnameOf(item.url);
+    if (host === 'res.cloudinary.com' || host.endsWith('.cloudinary.com')) {
+      continue;
+    }
+    extra.add(origin);
+  }
+  expect.soft([...extra], path).toEqual([]);
+  expect.soft(js, `${path} eager JS`).toBeLessThanOrEqual(EAGER_JS_MAX);
+  expect.soft(js, `${path} total JS`).toBeLessThanOrEqual(TOTAL_JS_MAX);
+}
 
-  test(`${ac('P5')} first view uses at most our origin and Cloudinary`, async ({
+async function captureClientNavJs(page: Page): Promise<number> {
+  const session: CDPSession = await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  const pending = new Map<
+    string,
+    { type: string; url: string; mime: string }
+  >();
+  const extra: Resource[] = [];
+  session.on('Network.responseReceived', (event: NetworkEvent) => {
+    const id = event.requestId;
+    if (id === undefined) {
+      return;
+    }
+    pending.set(id, {
+      type: event.type ?? '',
+      url: event.response?.url ?? '',
+      mime: event.response?.mimeType ?? '',
+    });
+  });
+  session.on('Network.loadingFinished', (event: NetworkEvent) => {
+    const id = event.requestId;
+    if (id === undefined) {
+      return;
+    }
+    const meta = pending.get(id);
+    if (meta === undefined) {
+      return;
+    }
+    extra.push({ ...meta, encoded: event.encodedDataLength ?? 0 });
+  });
+  const jobsLink = page.locator('a[href="/earn"]').first();
+  await expect(jobsLink).toBeVisible();
+  await jobsLink.click();
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(750);
+  await session.detach();
+  const js = extra.filter(
+    (item) => isJs(item) && !item.mime.startsWith('image/'),
+  );
+  return sumBy(js, () => true);
+}
+
+test.describe('performance budgets', { tag: ['@public'] }, () => {
+  test.describe.configure({ timeout: 60_000 });
+
+  test(`${ac('#120/P4', '#135/P4', 'P5', 'P8')} first-view bytes, origins, JS budgets, forbidden bundles, and jobs-board navigation`, async ({
     page,
     baseURL,
   }) => {
     const site = originOf(baseURL ?? '');
     for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, false);
-      const extra = new Set<string>();
-      for (const item of resources) {
-        const origin = originOf(item.url);
-        if (origin === '' || origin === site) {
-          continue;
-        }
-        const host = hostnameOf(item.url);
-        if (host === 'res.cloudinary.com' || host.endsWith('.cloudinary.com')) {
-          continue;
-        }
-        extra.add(origin);
+      const resources = await captureFirstView(page, path, true);
+      assertCapturedBudgets(path, resources, site, page.url());
+      const cssText = await Promise.all(
+        resources.filter(isCss).map(async (item) => {
+          const response = await page.request.get(item.url);
+          return response.ok() ? await response.text() : '';
+        }),
+      );
+      const joined = cssText.join('\n');
+      if (joined.includes('@font-face')) {
+        expect
+          .soft(joined, `${path} font-display: swap`)
+          .toMatch(/font-display:\s*swap/);
+        expect.soft(joined, `${path} woff2 in CSS`).toMatch(/woff2/i);
       }
-      expect.soft([...extra], path).toEqual([]);
+      if (path === '/') {
+        const hits = resources
+          .filter((item) => isJs(item) && FORBIDDEN_FIRST_LOAD.test(item.url))
+          .map((item) => item.url);
+        expect.soft(hits).toEqual([]);
+        expect
+          .soft(await captureClientNavJs(page))
+          .toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
+      }
     }
-  });
-
-  test('eager JavaScript per public route is 200 KB gzipped or less', async ({
-    page,
-  }) => {
-    for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, false);
-      expect
-        .soft(sumBy(resources, isJs), path)
-        .toBeLessThanOrEqual(EAGER_JS_MAX);
-    }
-  });
-
-  test('total JavaScript per public route is 500 KB gzipped or less', async ({
-    page,
-  }) => {
-    for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, false);
-      expect
-        .soft(sumBy(resources, isJs), path)
-        .toBeLessThanOrEqual(TOTAL_JS_MAX);
-    }
-  });
-
-  test('Privy, Solana, gsap, motion, tiptap, PostHog and the client error beacon are not on the first load of home', async ({
-    page,
-  }) => {
-    const resources = await captureFirstView(page, '/', false);
-    const forbidden =
-      /privy\.io|solana|gsap|framer\.com|tiptap|posthog\.com|walletconnect|client-error-beacon/i;
-    const hits = resources
-      .filter((item) => isJs(item) && forbidden.test(item.url))
-      .map((item) => item.url);
-    expect(hits).toEqual([]);
-  });
-
-  test(`${ac('P8')} a client-side navigation to the jobs board costs 20 KB gzipped or less`, async ({
-    page,
-  }) => {
-    await captureFirstView(page, '/', false);
-    const session: CDPSession = await page.context().newCDPSession(page);
-    await session.send('Network.enable');
-    const pending = new Map<
-      string,
-      { type: string; url: string; mime: string }
-    >();
-    const extra: Resource[] = [];
-    session.on('Network.responseReceived', (event: NetworkEvent) => {
-      const id = event.requestId;
-      if (id === undefined) {
-        return;
-      }
-      pending.set(id, {
-        type: event.type ?? '',
-        url: event.response?.url ?? '',
-        mime: event.response?.mimeType ?? '',
-      });
-    });
-    session.on('Network.loadingFinished', (event: NetworkEvent) => {
-      const id = event.requestId;
-      if (id === undefined) {
-        return;
-      }
-      const meta = pending.get(id);
-      if (meta === undefined) {
-        return;
-      }
-      extra.push({ ...meta, encoded: event.encodedDataLength ?? 0 });
-    });
-    const jobsLink = page.locator('a[href="/earn"]').first();
-    await expect(jobsLink).toBeVisible();
-    await jobsLink.click();
-    await page.waitForLoadState('load');
-    await page.waitForTimeout(750);
-    await session.detach();
-    const js = extra.filter(
-      (item) => isJs(item) && !item.mime.startsWith('image/'),
-    );
-    expect(sumBy(js, () => true)).toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
   });
 
   test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, async ({
     page,
     request,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(60_000);
     for (const path of BUDGET_PATHS) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const ttfb = await page.evaluate(() => {
@@ -333,19 +307,26 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
       expect.soft(ttfb, path).toBeLessThanOrEqual(TTFB_MAX_MS);
     }
     const healthz503: string[] = [];
-    for (const path of API_PATHS) {
-      const warmup = await sampleApi(request, path);
-      if (path === '/healthz' && warmup.status === 503) {
-        healthz503.push('warm-up');
-      }
-      const samples: ApiSample[] = [];
-      for (let i = 0; i < API_SAMPLE_COUNT; i += 1) {
-        const sample = await sampleApi(request, path);
-        if (path === '/healthz' && sample.status === 503) {
-          healthz503.push(`sample ${i + 1}`);
+    const pathResults = await Promise.all(
+      API_PATHS.map(async (path) => {
+        const warmup = await sampleApi(request, path);
+        const samples: ApiSample[] = [];
+        const sample503: string[] = [];
+        if (path === '/healthz' && warmup.status === 503) {
+          sample503.push('warm-up');
         }
-        samples.push(sample);
-      }
+        for (let i = 0; i < API_SAMPLE_COUNT; i += 1) {
+          const sample = await sampleApi(request, path);
+          if (path === '/healthz' && sample.status === 503) {
+            sample503.push(`sample ${i + 1}`);
+          }
+          samples.push(sample);
+        }
+        return { path, samples, sample503 };
+      }),
+    );
+    for (const { path, samples, sample503 } of pathResults) {
+      healthz503.push(...sample503);
       for (const [index, sample] of samples.entries()) {
         expect
           .soft(

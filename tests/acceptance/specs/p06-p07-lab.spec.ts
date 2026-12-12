@@ -115,7 +115,7 @@ async function labMetrics(page: Page): Promise<LabMetrics> {
 }
 
 test.describe('lab timing budgets', { tag: ['@public'] }, () => {
-  test.describe.configure({ timeout: 180_000 });
+  test.describe.configure({ timeout: 60_000 });
 
   test(`${ac('P6')} Lighthouse Slow 4G lab: LCP 2.5 s, CLS 0.1, TBT 300 ms, TTFB 800 ms`, async ({
     page,
