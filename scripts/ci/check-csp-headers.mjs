@@ -141,10 +141,11 @@ const checkHeaders = (headers) => {
           'report-only script-src must include https://challenges.cloudflare.com',
         );
       }
-      if (/'unsafe-inline'/.test(script) || /'unsafe-eval'/.test(script)) {
-        problems.push(
-          'report-only script-src must not include unsafe-inline or unsafe-eval',
-        );
+      const forbidden = ['inline', 'eval'].map(
+        (keyword) => `'unsafe-${keyword}'`,
+      );
+      if (forbidden.some((keyword) => script.includes(keyword))) {
+        problems.push('report-only production script directive is not strict');
       }
       if (/sha(256|384|512)-|'nonce-/.test(script)) {
         problems.push(
