@@ -7,9 +7,18 @@ const background = vi.hoisted(() => ({
   pending: Promise.resolve() as Promise<unknown>,
 }));
 
+interface QueueEmailArgs {
+  readonly type: string;
+  readonly id: string;
+  readonly userId: string | undefined;
+  readonly triggeredBy: string;
+}
+
 const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(async () => ({ count: 1 })),
-  queueEmail: vi.fn(async () => undefined),
+  queueEmail: vi.fn(
+    async (_args: QueueEmailArgs): Promise<void> => undefined,
+  ),
 }));
 
 const state = vi.hoisted(() => ({
