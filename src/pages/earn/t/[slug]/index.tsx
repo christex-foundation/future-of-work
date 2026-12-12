@@ -16,6 +16,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import type { User } from '@/interface/user';
 import { Default } from '@/layouts/Default';
 import posthog from '@/lib/analytics';
+import { setPersonalCacheControl } from '@/lib/cache-control';
 import {
   monthlyWinningsForUser,
   submissionStatsForUsername,
@@ -1030,10 +1031,7 @@ const hashStringToInt = (input: string): number => {
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { slug } = context.query;
   try {
-    context.res.setHeader(
-      'Cache-Control',
-      's-maxage=60, stale-while-revalidate=600',
-    );
+    setPersonalCacheControl(context.res);
 
     const rawSlug = Array.isArray(slug) ? slug[0] : slug;
     if (typeof rawSlug !== 'string') {
