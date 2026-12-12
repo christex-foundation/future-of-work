@@ -53,13 +53,13 @@ export default defineConfig({
       testIgnore: /s06-rate-limit\.spec\.ts/,
       dependencies: ['setup'],
     },
-    // Public API burst; no auth. Depends on chromium so Tick still
-    // runs it last in the same `playwright test` / junit.xml.
+    // Public API burst; no auth. Listed after chromium so workers: 1
+    // runs it last. No project dependency: a red chromium suite must
+    // not skip S6. Same `playwright test` / junit.xml as Tick.
     {
       name: 's6-rate-limit',
       testDir: 'tests/acceptance/specs',
       testMatch: /s06-rate-limit\.spec\.ts/,
-      dependencies: ['chromium'],
     },
   ],
 });
