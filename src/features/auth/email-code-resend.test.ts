@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EmailCodeResendControl } from './components/email-code-resend-control';
 import {
   EMAIL_CODE_RESEND_COOLDOWN_MS,
+  EMAIL_CODE_RESEND_FAILED_MESSAGE,
   INVALID_EMAIL_CODE_MESSAGE,
   emailCodeResendRemainingSeconds,
   requestEmailCodeResend,
@@ -71,5 +72,42 @@ describe('email-code resend', () => {
     expect(second).toEqual({ status: 'cooldown' });
     expect(sendCode).toHaveBeenCalledTimes(1);
     expect(emailCodeResendRemainingSeconds(1_000, 1_000)).toBe(30);
+  });
+
+  it('shows an inline error when resend sendCode fails and keeps Resend enabled', async () => {
+    const sendCode = vi.fn().mockRejectedValue(new Error('send failed'));
+    const result = await requestEmailCodeResend({
+      email: 'talent@example.com',
+      nowMs: 1_000,
+      lastSentAtMs: null,
+      sendCode,
+    });
+    expect(result).toEqual({ status: 'failed' });
+    expect(sendCode).toHaveBeenCalledWith({ email: 'talent@example.com' });
+
+    const retry = await requestEmailCodeResend({
+      email: 'talent@example.com',
+      nowMs: 1_001,
+      lastSentAtMs: null,
+      sendCode,
+    });
+    expect(retry).toEqual({ status: 'failed' });
+    expect(sendCode).toHaveBeenCalledTimes(2);
+
+    const html = renderToStaticMarkup(
+      createElement('div', null, [
+        createElement('p', { key: 'error' }, EMAIL_CODE_RESEND_FAILED_MESSAGE),
+        createElement(EmailCodeResendControl, {
+          key: 'resend',
+          emailError: EMAIL_CODE_RESEND_FAILED_MESSAGE,
+          remainingSeconds: 0,
+          sending: false,
+          onResend: () => {},
+        }),
+      ]),
+    );
+    expect(html).toContain(EMAIL_CODE_RESEND_FAILED_MESSAGE);
+    expect(html).toContain('>Resend</button>');
+    expect(html).not.toContain('disabled=""');
   });
 });
