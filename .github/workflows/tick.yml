@@ -177,6 +177,78 @@ jobs:
             test-results/junit.xml
           if-no-files-found: warn
           retention-days: 14
+      - name: Scrub failure evidence
+        id: scrub-evidence
+        if: failure()
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/scrub-playwright-artifacts.mjs --scrub \
+            test-results playwright-report
+      - name: Guard failure evidence
+        id: guard-evidence
+        if: failure() && steps.scrub-evidence.outcome == 'success'
+        env:
+          PRIVY_TEST_TALENT_EMAIL: ${{ secrets.PRIVY_TEST_TALENT_EMAIL }}
+          PRIVY_TEST_BUSINESS_EMAIL: ${{ secrets.PRIVY_TEST_BUSINESS_EMAIL }}
+          PRIVY_TEST_ADMIN_EMAIL: ${{ secrets.PRIVY_TEST_ADMIN_EMAIL }}
+          PRIVY_TEST_TALENT_OTP: ${{ secrets.PRIVY_TEST_TALENT_OTP }}
+          PRIVY_TEST_BUSINESS_OTP: ${{ secrets.PRIVY_TEST_BUSINESS_OTP }}
+          PRIVY_TEST_ADMIN_OTP: ${{ secrets.PRIVY_TEST_ADMIN_OTP }}
+          PRIVY_TEST_OTP: ${{ secrets.PRIVY_TEST_OTP }}
+          MAIL_CAPTURE_SECRET: ${{ secrets.MAIL_CAPTURE_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .gitleaks.toml ]; then
+            echo "gitleaks config .gitleaks.toml is missing"
+            exit 1
+          fi
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
+          printf '%s  %s\n' \
+            a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb \
+            "$RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          if [ -d test-results ]; then
+            "$RUNNER_TEMP/gitleaks" detect \
+              --source test-results \
+              --no-git \
+              --config .gitleaks.toml \
+              --redact \
+              --exit-code 1
+          fi
+          if [ -d playwright-report ]; then
+            "$RUNNER_TEMP/gitleaks" detect \
+              --source playwright-report \
+              --no-git \
+              --config .gitleaks.toml \
+              --redact \
+              --exit-code 1
+          fi
+          node scripts/ci/scrub-playwright-artifacts.mjs --guard \
+            test-results playwright-report
+      - name: Upload tick failure evidence
+        if: failure() && steps.guard-evidence.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tick-failure-evidence-${{ github.run_id }}
+          path: |
+            test-results/**
+            !test-results/**/.auth/**
+            !test-results/**/storageState*
+            !test-results/**/*.webm
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Warn on Tick failure
         if: failure()
         run: echo '::warning::Tick run failed; check the uploaded report and JUnit artifacts'

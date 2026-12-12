@@ -442,6 +442,21 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toContain('junit/acceptance/report.json');
     expect(yaml).toContain('secrets.PRIVY_TEST_TALENT_EMAIL');
     expect(yaml).toContain('scripts/mask-e2e-secrets.mjs');
+    expect(yaml).toContain('scripts/ci/scrub-playwright-artifacts.mjs');
+    expect(yaml).toMatch(
+      /tick-failure-evidence-\$\{\{\s*github\.run_id\s*\}\}/,
+    );
+    expect(yaml).toContain('gitleaks_8.28.0_linux_x64.tar.gz');
+    expect(yaml).toContain(
+      'a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb',
+    );
+    expect(yaml).toContain('sha256sum -c');
+    expect(yaml).toContain('gitleaks config .gitleaks.toml is missing');
+    expect(yaml).not.toContain('FEEPAYER_PRIVATE_KEY');
+    expect(yaml).toContain('!test-results/**/.auth/**');
+    expect(yaml).toContain('!test-results/**/storageState*');
+    expect(yaml).toMatch(/retention-days: 7/);
+    expect(yaml).toContain("steps.guard-evidence.outcome == 'success'");
     expect(yaml).toMatch(/^ {4}timeout-minutes: 20$/m);
     expect(yaml).toMatch(/timeout-minutes: 12/);
     expect(yaml).toMatch(/if: always\(\)/);
@@ -1600,6 +1615,10 @@ describe('playwright tick config', () => {
     expect(config).toMatch(/globalTimeout:\s*9 \* 60 \* 1000/);
     expect(config).toContain('Raise to 3 only after 5 stable Tick runs');
     expect(config).toMatch(/workers:\s*1/);
+    expect(config).toMatch(/mode:\s*'retain-on-failure'/);
+    expect(config).toMatch(/screenshots:\s*false/);
+    expect(config).toMatch(/screenshot:\s*'only-on-failure'/);
+    expect(config).not.toMatch(/maxFailures/);
     expect(config).toMatch(/name:\s*'setup'/);
     expect(config).toMatch(/dependencies:\s*\['setup'\]/);
     expect(config).toMatch(/testMatch:\s*\/auth\\.setup\\.ts\//);

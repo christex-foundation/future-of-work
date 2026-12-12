@@ -155,13 +155,16 @@ jobs:
     expect(workflow).not.toMatch(/push:\s*\n\s+branches:/);
   });
 
-  it('turns traces, screenshots and video off in CI and never sets extraHTTPHeaders', () => {
+  it('keeps CI traces on failure with no screencast, screenshots only on failure, video off, and never sets extraHTTPHeaders', () => {
     const config = readFileSync(PLAYWRIGHT_CONFIG, 'utf8');
     expect(config).not.toMatch(/extraHTTPHeaders/);
     expect(config).not.toMatch(/x-vercel-protection-bypass/);
     expect(config).toMatch(/retries:\s*0/);
-    expect(config).toMatch(/trace:\s*inCi\s*\?\s*'off'/);
-    expect(config).toMatch(/screenshot:\s*inCi\s*\?\s*'off'/);
-    expect(config).toMatch(/video:\s*inCi\s*\?\s*'off'/);
+    expect(config).not.toMatch(/maxFailures/);
+    expect(config).not.toMatch(/test\.retry/);
+    expect(config).toMatch(/mode:\s*'retain-on-failure'/);
+    expect(config).toMatch(/screenshots:\s*false/);
+    expect(config).toMatch(/screenshot:\s*'only-on-failure'/);
+    expect(config).toMatch(/video:\s*'off'/);
   });
 });
