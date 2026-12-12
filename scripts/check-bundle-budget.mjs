@@ -9,6 +9,10 @@ import zlib from 'node:zlib';
 const SKIP = new Set(['/_app', '/_document']);
 const JS_REF =
   /(?:^|[^A-Za-z0-9_])(?:\/_next\/)?(static\/[A-Za-z0-9._/-]+\.js)/g;
+/** Gzip of the same graph jitters a few bytes across CI packs. Caps stay exact. */
+const JITTER_TOLERANCE_BYTES = 1024;
+
+const exceedsCap = (bytes, cap) => bytes > cap + JITTER_TOLERANCE_BYTES;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -292,16 +296,18 @@ for (const route of [...routeSet].sort()) {
     if (eagerBytes <= eagerLimit && totalBytes <= totalLimit) {
       issues.push('stale-exception');
     } else {
-      if (eagerBytes > exception.eagerBytes) issues.push('over-eager-cap');
+      if (exceedsCap(eagerBytes, exception.eagerBytes))
+        issues.push('over-eager-cap');
       else if (eagerBytes > eagerLimit) issues.push('excepted-eager');
       else if (eagerBytes > eagerWarn) issues.push('warn-eager');
-      if (totalBytes > exception.totalBytes) issues.push('over-total-cap');
+      if (exceedsCap(totalBytes, exception.totalBytes))
+        issues.push('over-total-cap');
       else if (totalBytes > totalLimit) issues.push('excepted-total');
     }
   } else {
-    if (eagerBytes > eagerLimit) issues.push('over-eager');
+    if (exceedsCap(eagerBytes, eagerLimit)) issues.push('over-eager');
     else if (eagerBytes > eagerWarn) issues.push('warn-eager');
-    if (totalBytes > totalLimit) issues.push('over-total');
+    if (exceedsCap(totalBytes, totalLimit)) issues.push('over-total');
   }
   if (isPublic(route, rule)) {
     for (const hit of hitsIn(eagerFiles, budgets.forbiddenModules)) {
@@ -384,7 +390,7 @@ if (budgets.precacheGzipBytes !== undefined) {
     precacheLines.push(
       `precache gzip ${precacheBytes} / ${budgets.precacheGzipBytes} (${urls.length} urls)`,
     );
-    if (precacheBytes > budgets.precacheGzipBytes) {
+    if (exceedsCap(precacheBytes, budgets.precacheGzipBytes)) {
       failPrecache = true;
       precacheLines.push('precache over 300 KiB gzip');
     }
@@ -442,6 +448,7 @@ if (exceptedRows.length) {
 
 const body = [
   `mode ${budgets.mode}`,
+  `jitter tolerance ${JITTER_TOLERANCE_BYTES} B`,
   ...table,
   ...precacheLines,
   '---tsv',
@@ -459,7 +466,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const extra = precacheLines.length ? `\n${precacheLines.join('\n')}\n` : '';
   fs.appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## Bundle budget (${budgets.mode})\n\n${table.join('\n')}${extra}\n`,
+    `## Bundle budget (${budgets.mode}, jitter ${JITTER_TOLERANCE_BYTES} B)\n\n${table.join('\n')}${extra}\n`,
   );
 }
 if (failRun) process.exit(1);

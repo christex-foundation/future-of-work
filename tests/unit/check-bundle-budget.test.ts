@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const repoRoot = path.resolve(
@@ -85,6 +86,32 @@ const manifest = (pages: Record<string, string[]>): string =>
   })}\n`;
 
 const tiny = "console.log('ok');\n";
+const gzipLen = (body: string | Buffer): number => zlib.gzipSync(body).length;
+
+/**
+ * Route whose eager gzip is `overBy` bytes above a per-route eager cap.
+ * Total stays on the global 500 KiB cap so only eager is under test.
+ */
+const writeEagerOverCap = (overBy: number): string => {
+  const page = randomBytes(8 * 1024);
+  const eager = gzipLen(tiny) + gzipLen(tiny) + gzipLen(page);
+  const cap = eager - overBy;
+  if (!Number.isInteger(cap) || cap <= 0) {
+    throw new Error(`eager cap ${cap} is not a positive integer`);
+  }
+  return writeTree({
+    'budgets.json': budgets({
+      '/': { eagerBytes: cap, totalBytes: 512000 },
+    }),
+    '.next/build-manifest.json': manifest({
+      '/_app': ['static/chunks/pages/_app.js'],
+      '/': ['static/chunks/pages/index.js'],
+    }),
+    '.next/static/chunks/runtime.js': tiny,
+    '.next/static/chunks/pages/_app.js': tiny,
+    '.next/static/chunks/pages/index.js': page,
+  });
+};
 
 describe('check-bundle-budget', () => {
   it('passes under budget in enforce', () => {
@@ -355,8 +382,14 @@ describe('check-bundle-budget', () => {
   });
 
   it('fails when the precache gzip exceeds the cap', () => {
+    const offline = randomBytes(4 * 1024);
+    const sw = 'var g=[{revision:"abc",url:"/offline.html"}];\n';
+    const precache = gzipLen(offline) + gzipLen(sw);
     const root = writeTree({
-      'budgets.json': budgets({ '/': {} }, { precacheGzipBytes: 50 }),
+      'budgets.json': budgets(
+        { '/': {} },
+        { precacheGzipBytes: Math.max(1, precache - 1025) },
+      ),
       '.next/build-manifest.json': manifest({
         '/_app': ['static/chunks/pages/_app.js'],
         '/': ['static/chunks/pages/index.js'],
@@ -364,13 +397,40 @@ describe('check-bundle-budget', () => {
       '.next/static/chunks/runtime.js': tiny,
       '.next/static/chunks/pages/_app.js': tiny,
       '.next/static/chunks/pages/index.js': tiny,
-      'public/offline.html': '<html><body>offline</body></html>\n',
-      'public/sw.js': 'var g=[{revision:"abc",url:"/offline.html"}];\n',
+      'public/offline.html': offline,
+      'public/sw.js': sw,
     });
     const result = runCli(root, ['--mode', 'enforce']);
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('precache over 300 KiB gzip');
+  });
+
+  it('passes when eager gzip is exactly 1024 B over the cap', () => {
+    const result = runCli(writeEagerOverCap(1024), ['--mode', 'enforce']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('jitter tolerance 1024 B');
+    expect(result.stdout).not.toContain('over-eager');
+    expect(result.stdout).toContain('\nOK\n');
+  });
+
+  it('fails when eager gzip is 1025 B over the cap', () => {
+    const result = runCli(writeEagerOverCap(1025), ['--mode', 'enforce']);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('jitter tolerance 1024 B');
+    expect(result.stdout).toContain('over-eager');
+    expect(result.stdout).toContain('\nFAIL\n');
+  });
+
+  it('passes when eager gzip is under the cap', () => {
+    const result = runCli(writeEagerOverCap(-1), ['--mode', 'enforce']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('jitter tolerance 1024 B');
+    expect(result.stdout).toMatch(/\tok\n/);
+    expect(result.stdout).toContain('\nOK\n');
   });
 
   it('fails an exception whose route is missing from the build', () => {
