@@ -156,7 +156,9 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     const detail = (await detailResponse.json()) as ListingDetail;
     expect(detail.id).toBe(SEED.winnersPending.id);
 
-    const talent1Mail = 'qa-talent-1@example.com';
+    const talent1Mail =
+      (process.env.PRIVY_TEST_TALENT_EMAIL ?? '').trim().toLowerCase() ||
+      'qa-talent-1@example.com';
     const talent2Mail = 'qa-talent-2@example.com';
     const mailBefore = await winnerMailCount(businessPage.request, talent1Mail);
 
