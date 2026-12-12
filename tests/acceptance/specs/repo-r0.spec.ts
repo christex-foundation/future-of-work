@@ -4,12 +4,79 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '../support/fixtures';
-import { ac } from '../support/ac';
+import { ac, journey } from '../support/ac';
 
 const REPO = process.cwd();
 const read = (rel: string): string =>
   fs.readFileSync(path.join(REPO, rel), 'utf8');
 const exists = (rel: string): boolean => fs.existsSync(path.join(REPO, rel));
+const isFile = (rel: string): boolean => {
+  try {
+    return fs.statSync(path.join(REPO, rel)).isFile();
+  } catch {
+    return false;
+  }
+};
+
+const IMPORT_SPEC_RE = /(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g;
+const deadName = (...parts: readonly string[]): string => parts.join('');
+const GOOGLE_APIS = deadName('google', 'apis');
+const AIR_TABLE = deadName('air', 'table');
+const EARN_COGNITO = deadName('earn', 'cognito');
+const SHEET_CLIENT_RE = new RegExp(
+  `\\b(?:${GOOGLE_APIS}|google-spreadsheet|sheets\\.${GOOGLE_APIS}\\.com|google.?sheets|gsheets|spreadsheet|${AIR_TABLE})\\b`,
+  'i',
+);
+const PAYMENT_RECORD_ROUTE =
+  'src/pages/api/sponsor-dashboard/submission/add-payment.ts';
+
+const localImportRel = (fromRel: string, spec: string): string | undefined => {
+  let withoutExt: string | undefined;
+  if (spec.startsWith('@/')) {
+    withoutExt = path.join('src', spec.slice(2));
+  } else if (spec.startsWith('.')) {
+    withoutExt = path.normalize(path.join(path.dirname(fromRel), spec));
+  } else {
+    return undefined;
+  }
+  const candidates = [
+    withoutExt,
+    `${withoutExt}.ts`,
+    `${withoutExt}.tsx`,
+    `${withoutExt}.js`,
+    path.join(withoutExt, 'index.ts'),
+    path.join(withoutExt, 'index.tsx'),
+  ];
+  const hit = candidates.find((rel) => isFile(rel));
+  if (hit === undefined || hit.startsWith('src/generated/')) {
+    return undefined;
+  }
+  return hit;
+};
+
+const collectLocalModules = (entryRel: string): readonly string[] => {
+  const seen = new Set<string>();
+  const queue = [entryRel];
+  while (queue.length > 0) {
+    const rel = queue.pop();
+    if (rel === undefined || seen.has(rel)) continue;
+    seen.add(rel);
+    const source = read(rel);
+    IMPORT_SPEC_RE.lastIndex = 0;
+    let match = IMPORT_SPEC_RE.exec(source);
+    while (match) {
+      const spec = match[1];
+      if (spec !== undefined) {
+        const next = localImportRel(rel, spec);
+        if (next !== undefined && !seen.has(next)) {
+          queue.push(next);
+        }
+      }
+      match = IMPORT_SPEC_RE.exec(source);
+    }
+  }
+  return [...seen];
+};
 
 test.describe('repository R0 checks', { tag: ['@public'] }, () => {
   test(`${ac('H1')} mise.toml pins node and pnpm and .nvmrc is gone`, () => {
@@ -137,5 +204,37 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     const spec = read('docs/spec.md');
     expect(spec).not.toMatch(/branch integration/);
     expect(spec).not.toMatch(/FoW still uses integration/);
+  });
+
+  test(`${ac('#109/J6')} the spam-dispute route writes in-app and makes no outbound call`, () => {
+    const source = read('src/app/api/spam-dispute/route.ts');
+    expect(source).toContain("kind: 'SPAM_DISPUTE'");
+    expect(source).toContain('addCreditDispute');
+    expect(source).not.toMatch(
+      new RegExp(
+        `\\b(?:fetch|${AIR_TABLE}|${EARN_COGNITO}|${GOOGLE_APIS}|spreadsheet)\\b`,
+        'i',
+      ),
+    );
+  });
+
+  test(`${journey(0)} the payment-record route and its imports reference no Google Sheets or sheet client`, () => {
+    const modules = collectLocalModules(PAYMENT_RECORD_ROUTE);
+    expect(modules).toContain(PAYMENT_RECORD_ROUTE);
+    expect(modules.length).toBeGreaterThan(1);
+    for (const rel of modules) {
+      expect(read(rel), rel).not.toMatch(SHEET_CLIENT_RE);
+    }
+  });
+
+  test(`${journey(4)} the AI writer shows a fail-closed error when the key is unset`, () => {
+    const chat = read(
+      'src/features/listing-builder/components/AutoGenerate/Chat.tsx',
+    );
+    expect(chat).toContain(
+      'Failed to generate description, please try again later',
+    );
+    const spec = read('docs/spec.md');
+    expect(spec).toMatch(/AI buttons show an error\. Core flows unaffected/);
   });
 });

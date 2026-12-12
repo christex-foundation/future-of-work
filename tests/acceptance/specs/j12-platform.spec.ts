@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J12 Health check, sitemap, share images. F-64, F-77.
+import type { APIRequestContext } from '@playwright/test';
 import { ac, journey } from '../support/ac';
 import { REMOVED_URLS, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
@@ -11,6 +12,37 @@ import {
   publicCacheLifetimeSeconds,
   shareCardLeaks,
 } from '../support/share-card';
+
+interface SeedListing {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+}
+
+async function assertListingShareCard(
+  request: APIRequestContext,
+  listing: SeedListing,
+): Promise<void> {
+  const page = await request.get(`/earn/listing/${listing.slug}`);
+  expect(page.status(), `${listing.slug} listing page (seed PR #349)`).toBe(
+    200,
+  );
+  const html = await page.text();
+  const ogImage = metaContent(html, 'og:image');
+  expect(ogImage, `${listing.slug} og:image`).toBeTruthy();
+  expect(ogImage ?? '', listing.slug).toContain(listing.id);
+  const width = Number(metaContent(html, 'og:image:width')) || 1200;
+  const height = Number(metaContent(html, 'og:image:height')) || 630;
+  // Same-origin OG path (I274-3/4). Listing og:image is an absolute
+  // git-develop preview URL; that host is protection-gated and returns HTML.
+  const card = await request.get(listingOgPath(listing.id));
+  expect(card.status(), listing.slug).toBe(200);
+  expect(card.headers()['content-type'] ?? '', listing.slug).toMatch(
+    /^image\/png\b/,
+  );
+  const body = Buffer.from(await card.body());
+  expect(pngDimensions(body), listing.slug).toEqual({ width, height });
+}
 
 test.describe('J12 platform', { tag: ['@J12'] }, () => {
   test(`${ac('H10', 'G9')}${journey(12)} /healthz is healthy, reports the deployed commit and is not cached`, {
@@ -218,12 +250,15 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     expect(shareCardLeaks(extraBody, 'Injected person')).toEqual([]);
   });
 
-  test(`${ac('I274-5')} a 300-character title and non-Latin listing still return a valid image of the declared size`, {
+  test(`${ac('I274-5')} a 300-character listing title still returns a valid share-card image of the declared size`, {
     tag: ['@public'],
-  }, () => {
-    test.skip(
-      true,
-      'skipped: missing seeded listings with a 300-character title and with non-Latin text',
-    );
+  }, async ({ request }) => {
+    await assertListingShareCard(request, SEED.shareCardLongTitle);
+  });
+
+  test(`${ac('I274-5')} a non-Latin listing title still returns a valid share-card image of the declared size`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
+    await assertListingShareCard(request, SEED.shareCardNonLatin);
   });
 });

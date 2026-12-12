@@ -6,6 +6,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
+import { ensureCurrentSponsor } from '../support/sponsor';
 
 async function listingId(
   request: APIRequestContext,
@@ -76,7 +77,93 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     );
   });
 
-  test(`${ac('#109/J6')} a spam dispute writes one row and makes no outbound request`, async () => {
-    test.skip(true, 'blocked: missing in-app spam queue (#109)');
+  test(`${ac('#109/J6')}${journey(6)} a spam dispute writes one row and a second identical dispute does not`, async ({
+    talentPage,
+    businessPage,
+  }) => {
+    await ensureCurrentSponsor(businessPage, SEED.sponsorAlpha.name);
+    const me = (await (await talentPage.request.get('/api/user')).json()) as {
+      id: string;
+    };
+    const listingIdValue = await listingId(
+      talentPage.request,
+      SEED.openBounty.slug,
+    );
+    let rows = (await (
+      await businessPage.request.get(
+        `/api/sponsor-dashboard/${SEED.openBounty.slug}/submissions`,
+      )
+    ).json()) as ReadonlyArray<{
+      id: string;
+      userId: string;
+      label?: string;
+    }>;
+    let submission = rows.find((row) => row.userId === me.id);
+    if (submission === undefined) {
+      const created = await talentPage.request.post('/api/submission/create', {
+        data: {
+          listingId: listingIdValue,
+          link: 'https://example.com/qa-spam-dispute',
+          tweet: '',
+          otherInfo: 'Synthetic QA spam-dispute submission.',
+          eligibilityAnswers: [],
+          ask: null,
+          telegram: 'qa_talent_1',
+        },
+      });
+      expect([200, 400, 409]).toContain(created.status());
+      rows = (await (
+        await businessPage.request.get(
+          `/api/sponsor-dashboard/${SEED.openBounty.slug}/submissions`,
+        )
+      ).json()) as typeof rows;
+      submission = rows.find((row) => row.userId === me.id);
+    }
+    expect(submission, 'talent submission on the open bounty').toBeDefined();
+    const submissionId = submission?.id ?? '';
+    if (submission?.label !== 'Spam') {
+      const labelled = await businessPage.request.post(
+        '/api/sponsor-dashboard/submission/update-label',
+        { data: { id: submissionId, label: 'Spam' } },
+      );
+      expect(labelled.status()).toBe(200);
+    }
+
+    const disputeCount = async (): Promise<number> => {
+      const history = (await (
+        await talentPage.request.get('/api/user/credit/history')
+      ).json()) as ReadonlyArray<{
+        type?: string;
+        submission?: { id?: string };
+      }>;
+      return history.filter(
+        (row) =>
+          row.type === 'SPAM_DISPUTE' && row.submission?.id === submissionId,
+      ).length;
+    };
+
+    const before = await disputeCount();
+    const payload = {
+      description: 'Synthetic QA spam dispute for the labelled submission.',
+      listingType: 'BOUNTY',
+      submissionId,
+    };
+    const first = await talentPage.request.post('/api/spam-dispute', {
+      data: payload,
+    });
+    if (before === 0) {
+      expect(first.status()).toBe(200);
+      expect(await disputeCount()).toBe(1);
+    } else {
+      expect(first.status()).toBe(400);
+      expect(await disputeCount()).toBe(before);
+    }
+    const afterFirst = await disputeCount();
+    expect(afterFirst).toBe(1);
+    const second = await talentPage.request.post('/api/spam-dispute', {
+      data: payload,
+    });
+    expect(second.status()).toBe(400);
+    expect(await disputeCount()).toBe(afterFirst);
   });
 });

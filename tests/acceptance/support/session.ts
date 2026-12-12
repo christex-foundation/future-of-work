@@ -65,6 +65,14 @@ function hasUsablePrivyToken(file: string): boolean {
   }
 }
 
+export async function hasSessionCookie(page: Page): Promise<boolean> {
+  return (await page.context().cookies()).some(
+    (cookie) =>
+      (cookie.name === 'privy-token' || cookie.name === 'session') &&
+      cookie.value.length > 0,
+  );
+}
+
 /**
  * Walks the email-code dialog on /earn/signin. Uses the Privy test login
  * for the role. Stops when the Privy session cookie is set.

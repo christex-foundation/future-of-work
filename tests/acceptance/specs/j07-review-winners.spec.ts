@@ -1,9 +1,71 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J7 Review, winners, announce and CSV. F-41 to F-44.
+import type { APIRequestContext } from '@playwright/test';
 import { journey } from '../support/ac';
+import { getCapturedMail, mailCaptureSecret } from '../support/captured-mail';
+import {
+  csvHeaderMatchesAllowedFields,
+  parseCsvHeaderCells,
+} from '../support/csv-export-fields';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
+import { ensureCurrentSponsor } from '../support/sponsor';
+
+interface ListingDetail {
+  readonly id: string;
+  readonly isWinnersAnnounced?: boolean;
+}
+
+interface PublicSubmission {
+  readonly id: string;
+  readonly isWinner?: boolean;
+  readonly winnerPosition?: number | null;
+  readonly user?: { readonly username?: string };
+}
+
+async function fetchExportCsv(
+  request: APIRequestContext,
+  listingId: string,
+): Promise<string> {
+  const response = await request.get(
+    `/api/sponsor-dashboard/submission/export?listingId=${listingId}`,
+  );
+  expect(response.status()).toBe(200);
+  const raw = await response.text();
+  try {
+    const parsed = JSON.parse(raw) as { url?: string };
+    if (typeof parsed.url === 'string' && parsed.url.length > 0) {
+      const file = await request.get(parsed.url);
+      expect(file.status()).toBe(200);
+      return file.text();
+    }
+  } catch {
+    // Some environments still return the CSV body.
+  }
+  return raw;
+}
+
+async function winnerMailCount(
+  request: APIRequestContext,
+  to: string,
+): Promise<number | undefined> {
+  if (mailCaptureSecret().length === 0) {
+    return undefined;
+  }
+  const captured = await getCapturedMail(request, to);
+  if (captured.status() !== 200) {
+    return undefined;
+  }
+  const body = (await captured.json()) as {
+    messages: ReadonlyArray<{ template?: string }>;
+  };
+  return body.messages.filter(
+    (message) =>
+      message.template === 'nonSTWinners' ||
+      message.template === 'announceWinners',
+  ).length;
+}
 
 test.describe('J7 review and export', { tag: ['@J7'] }, () => {
   test(`${journey(7)} the business opens the submissions of its listing`, async ({
@@ -27,19 +89,19 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
   test(`${journey(7)} the CSV export returns only fields the business may see`, async ({
     businessPage,
   }) => {
-    const detail = (await (
-      await businessPage.request.get(
-        `/api/listings/details/${SEED.winnersBounty.slug}`,
-      )
-    ).json()) as { id: string };
-    const response = await businessPage.request.get(
-      `/api/sponsor-dashboard/submission/export?listingId=${detail.id}`,
+    await ensureCurrentSponsor(businessPage, SEED.sponsorAlpha.name);
+    const csv = await fetchExportCsv(
+      businessPage.request,
+      SEED.winnersBounty.id,
     );
-    expect(response.status()).toBe(200);
-    const csvHeader = (await response.text()).split('\n')[0] ?? '';
-    expect(csvHeader.toLowerCase()).not.toMatch(
+    const headerLine = csv.split(/\r?\n/)[0] ?? '';
+    const cells = parseCsvHeaderCells(headerLine);
+    expect(csvHeaderMatchesAllowedFields(cells)).toBe(true);
+    expect(headerLine.toLowerCase()).not.toMatch(
       /password|token|privy|wallet.?secret|nin\b/,
     );
+    expect(csv).toContain(SEED.talentUsernames[0]);
+    expect(csv).not.toContain(SEED.betaBounty.slug);
   });
 
   test(`${journey(7)} another business cannot read these submissions`, async ({
@@ -51,10 +113,135 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     expect([401, 403, 404]).toContain(response.status());
   });
 
-  test(`${journey(7)} the business picks winners on a closed paid task and announces`, async () => {
-    test.skip(
-      true,
-      'skipped: missing closed bounty with winners still to pick',
+  test(`${journey(7)} a talent user cannot pick winners, announce, or export`, async ({
+    talentPage,
+  }) => {
+    const pick = await talentPage.request.post(
+      '/api/sponsor-dashboard/submission/toggle-winner',
+      {
+        data: {
+          submissions: [
+            {
+              id: SEED.pendingTalent1SubmissionId,
+              isWinner: true,
+              winnerPosition: 1,
+            },
+          ],
+        },
+      },
     );
+    expect(pick.status()).toBe(403);
+    const announce = await talentPage.request.post(
+      `/api/sponsor-dashboard/listing/${SEED.winnersPending.id}/announce`,
+    );
+    expect(announce.status()).toBe(403);
+    const exported = await talentPage.request.get(
+      `/api/sponsor-dashboard/submission/export?listingId=${SEED.winnersPending.id}`,
+    );
+    expect(exported.status()).toBe(403);
+  });
+
+  test(`${journey(7)} the business picks winners on a closed paid task and announces`, async ({
+    businessPage,
+    talentPage,
+  }) => {
+    await ensureCurrentSponsor(businessPage, SEED.sponsorAlpha.name);
+    const detailResponse = await businessPage.request.get(
+      `/api/listings/details/${SEED.winnersPending.slug}`,
+    );
+    expect(
+      detailResponse.status(),
+      'qa-winners-pending must exist (seed PR #349)',
+    ).toBe(200);
+    const detail = (await detailResponse.json()) as ListingDetail;
+    expect(detail.id).toBe(SEED.winnersPending.id);
+
+    const talent1Mail = 'qa-talent-1@example.com';
+    const talent2Mail = 'qa-talent-2@example.com';
+    const mailBefore = await winnerMailCount(businessPage.request, talent1Mail);
+
+    if (detail.isWinnersAnnounced !== true) {
+      const pick = await businessPage.request.post(
+        '/api/sponsor-dashboard/submission/toggle-winner',
+        {
+          data: {
+            submissions: [
+              {
+                id: SEED.pendingTalent1SubmissionId,
+                isWinner: true,
+                winnerPosition: 1,
+              },
+              {
+                id: SEED.pendingTalent2SubmissionId,
+                isWinner: true,
+                winnerPosition: 2,
+              },
+            ],
+          },
+        },
+      );
+      expect(pick.status()).toBe(200);
+      const announce = await businessPage.request.post(
+        `/api/sponsor-dashboard/listing/${SEED.winnersPending.id}/announce`,
+      );
+      expect(announce.status()).toBe(200);
+    }
+
+    const announced = (await (
+      await businessPage.request.get(
+        `/api/listings/details/${SEED.winnersPending.slug}`,
+      )
+    ).json()) as ListingDetail;
+    expect(announced.isWinnersAnnounced).toBe(true);
+
+    const publicResults = (await (
+      await talentPage.request.get(
+        `/api/listings/submissions/${SEED.winnersPending.slug}`,
+      )
+    ).json()) as { submission: PublicSubmission[] };
+    const winners = publicResults.submission
+      .filter((row) => row.isWinner === true)
+      .sort(
+        (a, b) =>
+          Number(a.winnerPosition ?? 99) - Number(b.winnerPosition ?? 99),
+      );
+    expect(winners.map((row) => row.id)).toEqual([
+      SEED.pendingTalent1SubmissionId,
+      SEED.pendingTalent2SubmissionId,
+    ]);
+    expect(winners.map((row) => row.user?.username)).toEqual([
+      SEED.talentUsernames[0],
+      SEED.talentUsernames[1],
+    ]);
+
+    await talentPage.goto(`/earn/listing/${SEED.winnersPending.slug}`);
+    await expect(talentPage.getByText(SEED.talentUsernames[0])).toBeVisible();
+    await expect(talentPage.getByText(SEED.talentUsernames[1])).toBeVisible();
+
+    let mailAfterAnnounce = mailBefore;
+    if (mailBefore !== undefined) {
+      await expect
+        .poll(async () => winnerMailCount(businessPage.request, talent1Mail), {
+          timeout: 30_000,
+        })
+        .toBeGreaterThanOrEqual(Math.max(1, mailBefore));
+      mailAfterAnnounce = await winnerMailCount(
+        businessPage.request,
+        talent1Mail,
+      );
+      expect(
+        await winnerMailCount(businessPage.request, talent2Mail),
+      ).toBeGreaterThanOrEqual(1);
+    }
+
+    const again = await businessPage.request.post(
+      `/api/sponsor-dashboard/listing/${SEED.winnersPending.id}/announce`,
+    );
+    expect([400, 409]).toContain(again.status());
+    if (mailAfterAnnounce !== undefined) {
+      expect(await winnerMailCount(businessPage.request, talent1Mail)).toBe(
+        mailAfterAnnounce,
+      );
+    }
   });
 });

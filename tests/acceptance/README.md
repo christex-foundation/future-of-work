@@ -11,7 +11,7 @@ Every test title carries the board boxes it proves, in the form `[AC:#<issue>/<I
 test('[AC:#121/G2][AC:#120/S7] security headers are present on every page', ...)
 ```
 
-Build titles with `ac()` / `journey()` from `support/ac.ts`. `journey(1)` emits `[AC:#242/I242-5]` (J1); `journey(13)` emits `[AC:#242/I242-17]`. I242-1 and G5 are roll-ups of every journey and are not stamped on a single test. A test that covers several criteria concatenates markers. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme.
+Build titles with `ac()` / `journey()` from `support/ac.ts`. `journey(0)` emits `[AC:#242/I242-4]`; `journey(1)` emits `[AC:#242/I242-5]` (J1); `journey(13)` emits `[AC:#242/I242-17]`. I242-1 and G5 are roll-ups of every journey and are not stamped on a single test. A test that covers several criteria concatenates markers. Journey tags `@J1`–`@J13` and `@public` stay on the Playwright `tag` option so `pnpm e2e -g @public` still works. There is no `@AC-` tag scheme.
 
 ## Quarantine
 
