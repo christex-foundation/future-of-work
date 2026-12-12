@@ -66,8 +66,7 @@ vi.mock('@/features/sponsor-dashboard/utils/paymentRPCValidation', () => ({
 
 vi.mock('@/prisma', () => ({
   prisma: {
-    $queryRaw: async () =>
-      state.matchingPaymentIds.map((id) => ({ id })),
+    $queryRaw: async () => state.matchingPaymentIds.map((id) => ({ id })),
     user: {
       findUnique: async () =>
         state.privyDid
@@ -375,9 +374,7 @@ describe('payment recording', () => {
 
   it('[AC:#357/2] refuses a txId already stored on another submission', async () => {
     state.matchingPaymentIds = ['sub-2'];
-    state.otherPaymentDetails = [
-      { txId: 'shared-tx', amount: 10, tranche: 1 },
-    ];
+    state.otherPaymentDetails = [{ txId: 'shared-tx', amount: 10, tranche: 1 }];
     const paymentDetailsBefore = structuredClone(state.paymentDetails);
     const otherPaymentDetailsBefore = structuredClone(
       state.otherPaymentDetails,
