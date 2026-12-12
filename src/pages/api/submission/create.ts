@@ -3,6 +3,7 @@ import type { NextApiResponse } from 'next';
 import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
+import type { Prisma } from '@/prisma/client';
 import { omitUndefined } from '@/utils/omit-undefined';
 import { safeStringify } from '@/utils/safeStringify';
 
@@ -11,9 +12,13 @@ import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { consumeCredit } from '@/features/credits/utils/allocateCredits';
 import { canUserSubmit } from '@/features/credits/utils/canUserSubmit';
+import { creditAggregate } from '@/features/credits/utils/creditAggregate';
 import { queueEmail } from '@/features/emails/utils/queueEmail';
 import { submissionSchema } from '@/features/listings/utils/submissionFormSchema';
-import { validateSubmissionRequest } from '@/features/listings/utils/validateSubmissionRequest';
+import {
+  SubmissionRefusal,
+  validateSubmissionRequest,
+} from '@/features/listings/utils/validateSubmissionRequest';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 
 export async function createSubmission(
@@ -21,9 +26,14 @@ export async function createSubmission(
   listingId: string,
   data: any,
   listing: any,
-  options?: { isAgent?: boolean; agentId?: string },
+  options?: {
+    isAgent?: boolean;
+    agentId?: string;
+    db?: Prisma.TransactionClient;
+  },
 ) {
-  const user = await prisma.user.findUniqueOrThrow({
+  const db = options?.db ?? prisma;
+  const user = await db.user.findUniqueOrThrow({
     where: { id: userId },
   });
 
@@ -36,7 +46,7 @@ export async function createSubmission(
   ).safeParse(data);
 
   if (!validationResult.success) {
-    throw new Error(JSON.stringify(validationResult.error.formErrors));
+    throw new SubmissionRefusal(400, validationResult.error.flatten());
   }
 
   const validatedData = validationResult.data;
@@ -44,22 +54,24 @@ export async function createSubmission(
     listing.type === 'project' ? validatedData.telegram || null : null;
 
   if (validatedData.telegram && !user.telegram) {
-    await prisma.user.update({
+    await db.user.update({
       where: { id: userId },
       data: { telegram: validatedData.telegram },
     });
   }
 
-  const existingSubmission = await prisma.submission.findFirst({
+  const existingSubmission = await db.submission.findFirst({
     where:
       options?.isAgent && options.agentId
         ? { listingId, agentId: options.agentId }
         : { userId, listingId },
   });
 
-  if (existingSubmission) throw new Error('Submission already exists');
+  if (existingSubmission) {
+    throw new SubmissionRefusal(409, 'Submission already exists');
+  }
 
-  return prisma.submission.create({
+  return db.submission.create({
     data: {
       userId,
       agentId: options?.agentId || null,
@@ -136,15 +148,27 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
       }
     }
 
-    const result = await createSubmission(
-      userId as string,
-      listingId,
-      { link, tweet, otherInfo, eligibilityAnswers, ask, telegram },
-      listing,
-    );
+    const result = await prisma.$transaction(async (tx) => {
+      const created = await createSubmission(
+        userId as string,
+        listingId,
+        { link, tweet, otherInfo, eligibilityAnswers, ask, telegram },
+        listing,
+        { db: tx },
+      );
+
+      if (!isPro) {
+        const remaining = await creditAggregate(userId as string, tx);
+        if (remaining <= 0) {
+          throw new SubmissionRefusal(403, 'Insufficient credits');
+        }
+        await consumeCredit(userId, created.id, tx);
+      }
+
+      return created;
+    });
 
     if (!isPro) {
-      await consumeCredit(userId, result.id);
       logger.info(`Consumed 1 credit from user ${userId} for submission`);
     }
 
@@ -173,6 +197,9 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     return res.status(200).json(result);
   } catch (error: unknown) {
+    if (error instanceof SubmissionRefusal) {
+      return res.status(error.status).json(error.payload);
+    }
     return res.status(500).json(internalErrorBody(error));
   }
 }

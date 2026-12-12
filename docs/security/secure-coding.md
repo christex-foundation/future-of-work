@@ -25,6 +25,8 @@ Adding `server-only` to the log module would break those hooks.
 
 Unknown and Prisma failures leave the route through `internalErrorBody` in `src/lib/server/api-error.ts`. The JSON body is `{ error, requestId }` with status 500. `error` is always the string `Internal server error`. The real error is logged with the request id. App Router sponsor-dashboard routes, including `GET /api/sponsor-dashboard/templates`, use `validateSession` from `src/features/auth/utils/getSponsorSession.ts`.
 
+Submission create and update (including the agent siblings) catch `SubmissionRefusal` from `src/features/listings/utils/validateSubmissionRequest.ts` and return that status with `{ error }`. Duplicate, closed, unpublished, unknown listing, invalid body, blocked, and ineligible requests are 4xx. They do not leak a stack. Unknown and Prisma failures on those routes still use `internalErrorBody`.
+
 `src/lib/server/api-error-leak.test.ts` fails if `src/app/api` or `src/pages/api` serialises `error.message` in a `json()` or `JSON.stringify()` call.
 
 ## deps-approved
