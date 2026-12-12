@@ -1,0 +1,62 @@
+[
+  {
+    "url": "https://api.example.com/repos/example-org/example-repo/statuses/PLACEHOLDER_SHA",
+    "avatar_url": "https://avatars.example.com/in/1",
+    "id": 1,
+    "node_id": "PLACEHOLDER_NODE",
+    "state": "success",
+    "description": "Deployment has completed",
+    "target_url": "https://vercel.com/example-org/example-repo/DEPLOYMENT_ID",
+    "context": "Vercel – example-repo",
+    "created_at": "2026-12-12T11:00:05Z",
+    "updated_at": "2026-12-12T11:00:05Z",
+    "creator": {
+      "login": "vercel[bot]",
+      "id": 1,
+      "node_id": "PLACEHOLDER_USER",
+      "avatar_url": "https://avatars.example.com/in/1",
+      "type": "Bot",
+      "site_admin": false
+    }
+  },
+  {
+    "url": "https://api.example.com/repos/example-org/example-repo/statuses/PLACEHOLDER_SHA",
+    "avatar_url": "https://avatars.example.com/in/1",
+    "id": 2,
+    "node_id": "PLACEHOLDER_NODE",
+    "state": "failure",
+    "description": "Deployment rate limited — retry in 24 hours.",
+    "target_url": "https://vercel.com/foreign-scope?upgradeToPro=build-rate-limit",
+    "context": "Vercel – example-repo",
+    "created_at": "2026-12-12T10:55:37Z",
+    "updated_at": "2026-12-12T10:55:37Z",
+    "creator": {
+      "login": "vercel[bot]",
+      "id": 1,
+      "node_id": "PLACEHOLDER_USER",
+      "avatar_url": "https://avatars.example.com/in/1",
+      "type": "Bot",
+      "site_admin": false
+    }
+  },
+  {
+    "url": "https://api.example.com/repos/example-org/example-repo/statuses/PLACEHOLDER_SHA",
+    "avatar_url": "https://avatars.example.com/in/1",
+    "id": 3,
+    "node_id": "PLACEHOLDER_NODE",
+    "state": "pending",
+    "description": "Vercel is deploying your app",
+    "target_url": "https://vercel.com/example-org/example-repo/DEPLOYMENT_ID",
+    "context": "Vercel – example-repo",
+    "created_at": "2026-12-12T10:55:37Z",
+    "updated_at": "2026-12-12T10:55:37Z",
+    "creator": {
+      "login": "vercel[bot]",
+      "id": 1,
+      "node_id": "PLACEHOLDER_USER",
+      "avatar_url": "https://avatars.example.com/in/1",
+      "type": "Bot",
+      "site_admin": false
+    }
+  }
+]
