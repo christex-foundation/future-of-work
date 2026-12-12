@@ -1,6 +1,16 @@
 import localFont from 'next/font/local';
 
 /**
+ * Daybreak first-view preload (P4). Fraunces roman + Hanken only.
+ * Italic uses the browser's synthesised slant so the italic file is not
+ * in this set.
+ */
+export const HOME_PRELOAD_FONTS = [
+  'public/fonts/Fraunces-latin-variable.woff2',
+  'public/fonts/HankenGrotesk-latin-variable.woff2',
+] as const;
+
+/**
  * Satoshi Variable Font - Primary font for ST body text
  * Supports weights 300-900 (use font-weight to control)
  */
@@ -14,6 +24,7 @@ const satoshi = localFont({
   variable: '--font-satoshi',
   display: 'swap',
   weight: '300 900',
+  preload: false,
 });
 
 /**
@@ -40,6 +51,7 @@ const archivo = localFont({
   ],
   variable: '--font-archivo',
   display: 'swap',
+  preload: false,
 });
 
 /**
@@ -51,26 +63,20 @@ const dmSans = localFont({
   variable: '--font-dm-sans',
   display: 'swap',
   weight: '100 900',
+  preload: false,
 });
 
 /**
  * Fraunces - Serif display font for the Future of Work brand.
  * Used for hero/section headings and the wordmark (matches the design system).
+ * Italic is synthesised; the italic file is not loaded.
  */
 const fraunces = localFont({
-  src: [
-    {
-      path: '../../public/fonts/Fraunces-latin-variable.woff2',
-      style: 'normal',
-    },
-    {
-      path: '../../public/fonts/Fraunces-latin-variable-italic.woff2',
-      style: 'italic',
-    },
-  ],
+  src: '../../public/fonts/Fraunces-latin-variable.woff2',
   variable: '--font-fraunces',
   display: 'swap',
   weight: '100 900',
+  preload: true,
 });
 
 /**
@@ -81,6 +87,7 @@ const bricolage = localFont({
   variable: '--font-bricolage',
   display: 'swap',
   weight: '200 800',
+  preload: false,
 });
 
 /**
@@ -91,6 +98,7 @@ const manrope = localFont({
   variable: '--font-manrope',
   display: 'swap',
   weight: '200 800',
+  preload: false,
 });
 
 /**
@@ -102,6 +110,7 @@ const hanken = localFont({
   variable: '--font-hanken',
   display: 'swap',
   weight: '100 900',
+  preload: true,
 });
 
 /**
