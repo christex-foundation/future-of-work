@@ -1,17 +1,11 @@
-import dynamic from 'next/dynamic';
-import type { ReactNode } from 'react';
-
-import { cn } from '@/utils/cn';
+import { useEffect, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import { Header } from '@/features/navbar/components/Header';
-
-const ProUpgradeOverlay = dynamic(
-  () =>
-    import('@/features/pro/components/ProUpgradeOverlay').then(
-      (mod) => mod.ProUpgradeOverlay,
-    ),
-  { ssr: false },
-);
+import { Footer } from '@/features/navbar/components/Footer';
+import { useProUpgradeFlow } from '@/features/pro/state/pro-upgrade-flow';
+import { isBrowserOutdated } from '@/utils/browser-detection';
+import { cn } from '@/utils/cn';
 
 interface IDefaultProps {
   readonly meta: ReactNode;
@@ -21,17 +15,57 @@ interface IDefaultProps {
   readonly topBanner?: ReactNode;
 }
 
-const Footer = dynamic(() =>
-  import('@/features/navbar/components/Footer').then((mod) => mod.Footer),
-);
+function OutdatedBrowserWarningHost() {
+  const [View, setView] = useState<ComponentType | null>(null);
 
-const OutdatedBrowserWarning = dynamic(
-  () =>
-    import('@/features/navbar/components/OutdatedBrowserWarning').then(
-      (mod) => mod.OutdatedBrowserWarning,
-    ),
-  { ssr: false },
-);
+  useEffect(() => {
+    if (!isBrowserOutdated() || View) {
+      return;
+    }
+    let cancelled = false;
+    void import('@/features/navbar/components/OutdatedBrowserWarning').then(
+      (mod) => {
+        if (!cancelled) {
+          setView(() => mod.OutdatedBrowserWarning);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [View]);
+
+  if (!View) {
+    return null;
+  }
+  return <View />;
+}
+
+function ProUpgradeOverlayHost() {
+  const { flow } = useProUpgradeFlow();
+  const [View, setView] = useState<ComponentType | null>(null);
+  const needed = flow.status !== 'idle';
+
+  useEffect(() => {
+    if (!needed || View) {
+      return;
+    }
+    let cancelled = false;
+    void import('@/features/pro/components/ProUpgradeOverlay').then((mod) => {
+      if (!cancelled) {
+        setView(() => mod.ProUpgradeOverlay);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needed, View]);
+
+  if (!View) {
+    return null;
+  }
+  return <View />;
+}
 
 export const Default = ({
   className,
@@ -45,12 +79,12 @@ export const Default = ({
       className={cn('flex min-h-screen flex-col justify-between', className)}
     >
       {meta}
-      <OutdatedBrowserWarning />
+      <OutdatedBrowserWarningHost />
       {topBanner}
       <Header />
       <div className="flex flex-1 flex-col">{children}</div>
       {!hideFooter && <Footer />}
-      <ProUpgradeOverlay />
+      <ProUpgradeOverlayHost />
     </div>
   );
 };

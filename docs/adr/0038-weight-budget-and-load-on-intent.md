@@ -29,7 +29,7 @@ Option 1 drifts when Next changes its table. Option 3 needs `deps-approved`. Opt
 
 Option 2.
 
-**Eager JS** is the unique `.js` files in `rootMainFiles`, `pages["/_app"]`, and `pages[route]` from `.next/build-manifest.json`, plus that route's `client-build-manifest.json` and `app-build-manifest.json` entries. `lowPriorityFiles` and nomodule `polyfillFiles` are out. **Deferred JS** is further `.js` files those eager files name under `static/`. Each file is gzipped once. The route total is eager plus deferred.
+**Eager JS** for a Pages Router route is the unique `/_next/static/*.js` files from that route's built HTML `<script src>` tags (the files the document writes as script tags, including Default/Header `next/dynamic` chunks and nomodule polyfills). `link` modulepreload/prefetch hints are out. When the route has no prerendered HTML (`getServerSideProps`), the set is what Next writes into a live response: `pages[route]`, `pages["/_app"]`, `polyfillFiles`, `lowPriorityFiles`, `externalBrowserRuntimeFile`, Turbopack bootstrap `otherChunks`, the Header/Default loadable groups whose ids appear in prerendered Default HTML `__NEXT_DATA__.dynamicIds` and in that page's `react-loadable-manifest.json`, and a page-unique `next/dynamic` chunk when the page names exactly one extra file (Daybreak landing on `/`). `rootMainFiles` count only for App Router routes (entries in `app-build-manifest.json`), together with that route's `app-build-manifest.json` files. **Deferred JS** is further `.js` files those eager files name under `static/` except `lowPriorityFiles` (`_buildManifest.js` lists every route). Each file is gzipped once. The route total is eager plus deferred.
 
 Limits live in `budgets.json`: `eagerBytes` 204800, `eagerWarnBytes` 174080, `totalBytes` 512000. Those numbers do not rise. A route with no key fails in `report` and in `enforce`, so a new page cannot skip the budget. `mode` is `enforce`.
 
@@ -50,7 +50,7 @@ Do not wrap `src/components/providers.tsx` in `next/dynamic` from `_app`. Keep a
 
 ### Confirmation
 
-`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, a missing route, an exception under its cap, an exception over its cap, a stale exception, a forbidden hit on an excepted route, and an unused exception. The `bundle` job is in the aggregate `ci` job.
+`node scripts/check-bundle-budget.mjs` after `next build` prints per-route eager and total gzip. Unit tests cover under budget, over budget in both modes, a forbidden module, a missing route, an exception under its cap, an exception over its cap, a stale exception, a forbidden hit on an excepted route, an unused exception, and that a Pages route's eager file set equals that route's HTML `<script src>` tags (fixture plus a real `next build` `/earn/signin` HTML when `.next` is present). A GSSP Default page's reconstructed set is asserted equal to live `<script src>` tags from `next start` `GET /earn/all` when `.next` is present. The `bundle` job is in the aggregate `ci` job.
 
 ### Amendment (Exit Bar P2)
 
@@ -97,3 +97,9 @@ Measured eager JS gzip: `/` and `/earn/signin` were 278 KiB before this move. Af
 ### Amendment (/earn/all first-view JS, 12 Dec 2026)
 
 `/earn/all` statically imports the Daybreak board (`DaybreakAllListings`: masthead, filters, mosaic grid) instead of `ListingsSection`. `next/dynamic` on this Default page flattened Header's async group into the one-hop graph and grew `/earn/all` and `/earn/skill/[slug]` totals past their named exceptions, the same failure as moving `Providers` off `_app`. That move is out until the dual-runtime floor is gone. The page module keeps Meta, canonical, `HomepagePop`, and the Default shell. The board SSRs the "own cover" heading and filter controls. Cap raises, waivers, and new exceptions are out.
+
+### Amendment (Pages eager JS from HTML script tags, 12 Dec 2026)
+
+CTO ruling (12 Dec): a Pages route counts exactly the scripts its built HTML loads. `pages[route]` plus `pages["/_app"]` plus module polyfills leaves out Default/Header `next/dynamic` chunks (Login, WalletDrawer, Footer, and neighbours) that appear as `<script src>` tags and download on first view. Staging measured `/earn/signin` at 196.3 KiB eager gzip and `/` at 196.8 KiB.
+
+The checker derives each Pages route's eager set from that route's prerendered HTML `<script src>` tags under `.next/server/pages/` (nomodule polyfills included; `link` modulepreload/prefetch hints out). For `getServerSideProps` routes with no HTML file, it includes exactly what Next writes into a live response: manifest page files, `polyfillFiles`, `lowPriorityFiles`, Turbopack bootstrap `otherChunks`, Header/Default `react-loadable-manifest` groups whose ids a prerendered Default page lists in `__NEXT_DATA__.dynamicIds`, and a page-unique `next/dynamic` chunk when the page names exactly one extra file. `rootMainFiles` count only for App Router routes. The `[AC:#119/P1]` test asserts equality against a fixture, against a real `next build` `/earn/signin` HTML when `.next` is present, and against live `/earn/all` `<script src>` tags from `next start` when `.next` is present. Caps and the 1 KiB jitter tolerance stay 200 KiB eager / 500 KiB total / 1024 B.

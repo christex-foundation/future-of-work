@@ -1,0 +1,21 @@
+{
+  "route": "/earn/signin",
+  "scriptSrcs": [
+    "/_next/static/chunks/polyfills.js",
+    "/_next/static/chunks/framework.js",
+    "/_next/static/chunks/main.js",
+    "/_next/static/chunks/pages/_app.js",
+    "/_next/static/chunks/pages/earn/signin.js",
+    "/_next/static/chunks/header-login.js",
+    "/_next/static/chunks/header-wallet.js",
+    "/_next/static/chunks/layout-footer.js",
+    "/_next/static/build/_buildManifest.js",
+    "/_next/static/build/_ssgManifest.js"
+  ],
+  "nomoduleSrcs": ["/_next/static/chunks/polyfills.js"],
+  "notScriptSrcs": [
+    "/_next/static/chunks/prefetch-login.js",
+    "/_next/static/chunks/prefetch-wallet.js",
+    "/register-sw.js"
+  ]
+}

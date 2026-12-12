@@ -1,70 +1,40 @@
 import { useQuery } from '@tanstack/react-query';
-import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ComponentType } from 'react';
 
 import { restorePendingLogin } from '@/features/auth/auth-facade';
+import type { LoginProps } from '@/features/auth/components/Login';
 import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
+import type { TokenAsset } from '@/features/wallet/types/TokenAsset';
 
-import { tokenAssetsQuery } from '@/features/wallet/queries/fetch-assets';
+import { BottomBar } from './BottomBar';
+import { DesktopNavbar } from './DesktopNavbar';
+import { MobileNavbar } from './MobileNavbar';
 
-const Login = dynamic(
-  () =>
-    import('@/features/auth/components/login-lazy').then(
-      (mod) => mod.LoginLazy,
-    ),
-  { ssr: false },
-);
-const CreditDrawer = dynamic(
-  () =>
-    import('@/features/credits/components/CreditDrawer').then(
-      (mod) => mod.CreditDrawer,
-    ),
-  { ssr: false },
-);
-const ReferralModal = dynamic(
-  () =>
-    import('@/features/credits/components/ReferralModal').then(
-      (mod) => mod.ReferralModal,
-    ),
-  { ssr: false },
-);
-const WalletDrawer = dynamic(
-  () =>
-    import('@/features/wallet/components/wallet-drawer-lazy').then(
-      (mod) => mod.WalletDrawerLazy,
-    ),
-  { ssr: false },
-);
+type WalletDrawerProps = {
+  readonly tokens: TokenAsset[];
+  readonly isLoading: boolean;
+  readonly error: Error | null;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+};
 
-const SearchModal = dynamic(() =>
-  import('@/features/search/components/SearchModal').then(
-    (mod) => mod.SearchModal,
-  ),
-);
-const BottomBar = dynamic(() =>
-  import('./BottomBar').then((mod) => mod.BottomBar),
-);
-const BountySnackbar = dynamic(() =>
-  import('./BountySnackbar').then((mod) => mod.BountySnackbar),
-);
-const SponsorStageSnackbar = dynamic(() =>
-  import('@/features/home/components/SponsorStage/SponsorStageSnackbar').then(
-    (mod) => mod.SponsorStageSnackbar,
-  ),
-);
-const DesktopNavbar = dynamic(() =>
-  import('./DesktopNavbar').then((mod) => mod.DesktopNavbar),
-);
-const MobileNavbar = dynamic(() =>
-  import('./MobileNavbar').then((mod) => mod.MobileNavbar),
-);
+type OpenCloseProps = {
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+};
+
+export const loadHeaderLogin = (): Promise<ComponentType<LoginProps>> =>
+  import('@/features/auth/components/login-lazy').then((mod) => mod.LoginLazy);
 
 export const Header = () => {
   const { authenticated, ready, requestAuth, mounted } = useAuth();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const {
     isOpen: isLoginOpen,
@@ -96,6 +66,32 @@ export const Header = () => {
     onClose: onReferralClose,
   } = useDisclosure();
 
+  const [loginView, setLoginView] = useState<ComponentType<LoginProps> | null>(
+    null,
+  );
+  const [searchView, setSearchView] =
+    useState<ComponentType<OpenCloseProps> | null>(null);
+  const [walletView, setWalletView] =
+    useState<ComponentType<WalletDrawerProps> | null>(null);
+  const [walletQuery, setWalletQuery] = useState<{
+    readonly queryKey: readonly unknown[];
+    readonly queryFn: (context: unknown) => Promise<TokenAsset[]>;
+  } | null>(null);
+  const [creditView, setCreditView] =
+    useState<ComponentType<OpenCloseProps> | null>(null);
+  const [referralView, setReferralView] =
+    useState<ComponentType<OpenCloseProps> | null>(null);
+  const [bountySnackbarView, setBountySnackbarView] =
+    useState<ComponentType | null>(null);
+  const [sponsorSnackbarView, setSponsorSnackbarView] =
+    useState<ComponentType | null>(null);
+
+  const showBountySnackbar =
+    router.asPath.split('/')[1] === 'earn' &&
+    router.asPath.split('/')[2] === 'listings';
+  const showSponsorSnackbar =
+    router.asPath === '/earn' || router.pathname === '/earn';
+
   const openLogin = useCallback(() => {
     requestAuth();
     onLoginOpen();
@@ -106,6 +102,126 @@ export const Header = () => {
       onLoginOpen();
     }
   }, [mounted, onLoginOpen]);
+
+  useEffect(() => {
+    if (!isLoginOpen || loginView) {
+      return;
+    }
+    let cancelled = false;
+    void loadHeaderLogin().then((View) => {
+      if (!cancelled) {
+        setLoginView(() => View);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoginOpen, loginView]);
+
+  useEffect(() => {
+    if (!isSearchOpen || searchView) {
+      return;
+    }
+    let cancelled = false;
+    void import('@/features/search/components/SearchModal').then((mod) => {
+      if (!cancelled) {
+        setSearchView(() => mod.SearchModal);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSearchOpen, searchView]);
+
+  useEffect(() => {
+    if (!isWalletOpen || (walletView && walletQuery)) {
+      return;
+    }
+    let cancelled = false;
+    void Promise.all([
+      import('@/features/wallet/components/wallet-drawer-lazy'),
+      import('@/features/wallet/queries/fetch-assets'),
+    ]).then(([drawer, assets]) => {
+      if (!cancelled) {
+        setWalletView(() => drawer.WalletDrawerLazy);
+        setWalletQuery({
+          queryKey: assets.tokenAssetsQuery.queryKey,
+          queryFn: async (context: unknown): Promise<TokenAsset[]> => {
+            const fn = assets.tokenAssetsQuery.queryFn;
+            if (fn === undefined) {
+              return [];
+            }
+            return await fn(context as never);
+          },
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isWalletOpen, walletView, walletQuery]);
+
+  useEffect(() => {
+    if (!isCreditOpen || creditView) {
+      return;
+    }
+    let cancelled = false;
+    void import('@/features/credits/components/CreditDrawer').then((mod) => {
+      if (!cancelled) {
+        setCreditView(() => mod.CreditDrawer);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCreditOpen, creditView]);
+
+  useEffect(() => {
+    if (!isReferralOpen || referralView) {
+      return;
+    }
+    let cancelled = false;
+    void import('@/features/credits/components/ReferralModal').then((mod) => {
+      if (!cancelled) {
+        setReferralView(() => mod.ReferralModal);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isReferralOpen, referralView]);
+
+  useEffect(() => {
+    if (!showBountySnackbar || bountySnackbarView) {
+      return;
+    }
+    let cancelled = false;
+    void import('./BountySnackbar').then((mod) => {
+      if (!cancelled) {
+        setBountySnackbarView(() => mod.BountySnackbar);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showBountySnackbar, bountySnackbarView]);
+
+  useEffect(() => {
+    if (!showSponsorSnackbar || sponsorSnackbarView) {
+      return;
+    }
+    let cancelled = false;
+    void import(
+      '@/features/home/components/SponsorStage/SponsorStageSnackbar'
+    ).then((mod) => {
+      if (!cancelled) {
+        setSponsorSnackbarView(() => mod.SponsorStageSnackbar);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showSponsorSnackbar, sponsorSnackbarView]);
 
   function searchOpenWithEvent() {
     posthog.capture('initiate_search');
@@ -172,55 +288,73 @@ export const Header = () => {
     isLoading,
     error,
   } = useQuery({
-    ...tokenAssetsQuery,
-    enabled: authenticated,
+    queryKey: walletQuery?.queryKey ?? ['wallet', 'assets', 'idle'],
+    queryFn: walletQuery?.queryFn ?? (async () => []),
+    enabled: Boolean(isWalletOpen && walletQuery),
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60 * 24,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
-  const walletBalance = tokens?.reduce((acc, token) => {
-    return acc + (token.usdValue || 0);
-  }, 0);
+  const LoginView = loginView;
+  const SearchView = searchView;
+  const WalletView = walletView;
+  const CreditView = creditView;
+  const ReferralView = referralView;
+  const BountySnackbarView = bountySnackbarView;
+  const SponsorSnackbarView = sponsorSnackbarView;
 
   return (
     <>
-      {isLoginOpen && (
-        <Login isOpen={isLoginOpen} onClose={onLoginClose} onOpen={openLogin} />
-      )}
-      <BountySnackbar />
+      {isLoginOpen && LoginView ? (
+        <LoginView
+          isOpen={isLoginOpen}
+          onClose={onLoginClose}
+          onOpen={openLogin}
+        />
+      ) : null}
+      {BountySnackbarView ? <BountySnackbarView /> : null}
       <div className="sticky top-0 z-40">
         <DesktopNavbar
           onLoginOpen={openLogin}
           onSearchOpen={searchOpenWithEvent}
           onWalletOpen={openWalletWithEvent}
-          walletBalance={walletBalance || 0}
           onCreditOpen={openCreditWithEvent}
           onReferralOpen={openReferralWithEvent}
         />
-        <SponsorStageSnackbar />
+        {SponsorSnackbarView ? <SponsorSnackbarView /> : null}
       </div>
       <MobileNavbar
         onLoginOpen={openLogin}
         onCreditOpen={openCreditWithEvent}
         onReferralOpen={openReferralWithEvent}
       />
-      <SearchModal isOpen={isSearchOpen} onClose={onSearchClose} />
+      {SearchView ? (
+        <SearchView isOpen={isSearchOpen} onClose={onSearchClose} />
+      ) : null}
       <div className="fixed bottom-0 z-60 w-full">
         <BottomBar
           onSearchOpen={searchOpenWithEvent}
           onWalletOpen={openWalletWithEvent}
-          walletBalance={walletBalance || 0}
+          onLoginOpen={openLogin}
         />
       </div>
-      {isWalletOpen && mounted && (
-        <WalletDrawer
+      {isWalletOpen && mounted && WalletView ? (
+        <WalletView
           tokens={tokens || []}
           isLoading={isLoading}
-          error={error}
+          error={error ?? null}
           isOpen={isWalletOpen}
           onClose={onWalletClose}
         />
-      )}
-      <ReferralModal isOpen={isReferralOpen} onClose={onReferralClose} />
-      <CreditDrawer isOpen={isCreditOpen} onClose={onCreditClose} />
+      ) : null}
+      {ReferralView ? (
+        <ReferralView isOpen={isReferralOpen} onClose={onReferralClose} />
+      ) : null}
+      {CreditView ? (
+        <CreditView isOpen={isCreditOpen} onClose={onCreditClose} />
+      ) : null}
     </>
   );
 };

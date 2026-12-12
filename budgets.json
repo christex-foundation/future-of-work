@@ -15,18 +15,6 @@
   ],
   "exceptions": [
     {
-      "route": "/",
-      "eagerBytes": 284672,
-      "totalBytes": 308224,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/_error",
-      "eagerBytes": 276480,
-      "totalBytes": 300032,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/admin/users",
       "eagerBytes": 297984,
       "totalBytes": 913408,
@@ -69,12 +57,6 @@
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
-      "route": "/earn/all/[slug]",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/earn/blocked",
       "eagerBytes": 322560,
       "totalBytes": 1190912,
@@ -93,12 +75,6 @@
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
-      "route": "/earn/bounties/all",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/earn/category/[slug]",
       "eagerBytes": 439296,
       "totalBytes": 1200128,
@@ -115,12 +91,6 @@
       "eagerBytes": 321536,
       "totalBytes": 901120,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/dashboard",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
     },
     {
       "route": "/earn/dashboard/faq",
@@ -201,48 +171,6 @@
       "reason": "Listing chrome still over budget after TipTap left first load. Description UI, sidebar, and comments remain."
     },
     {
-      "route": "/earn/listing/[slug]/winner",
-      "eagerBytes": 280576,
-      "totalBytes": 304128,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/[type]/[slug]",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/[type]/[slug]/submission",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/[type]/[slug]/submission/[subid]",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/[type]/[slug]/winner",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/bounties/[slug]",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
-      "route": "/earn/listings/bounties/[slug]/submission",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/earn/new",
       "eagerBytes": 326656,
       "totalBytes": 1191936,
@@ -279,12 +207,6 @@
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
-      "route": "/earn/projects/all",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/earn/r/[slug]",
       "eagerBytes": 319488,
       "totalBytes": 934912,
@@ -301,12 +223,6 @@
       "eagerBytes": 410624,
       "totalBytes": 1145856,
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
-    },
-    {
-      "route": "/earn/signin",
-      "eagerBytes": 284672,
-      "totalBytes": 344064,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
     },
     {
       "route": "/earn/signup",
@@ -333,12 +249,6 @@
       "reason": "Named route still misses 200 KiB eager or 500 KiB total after TipTap and the AI SDK left first load."
     },
     {
-      "route": "/earn/sponsor/[slug]",
-      "eagerBytes": 275456,
-      "totalBytes": 299008,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
-    },
-    {
       "route": "/earn/t/[slug]",
       "eagerBytes": 338944,
       "totalBytes": 1205248,
@@ -349,12 +259,6 @@
       "eagerBytes": 439296,
       "totalBytes": 1218560,
       "reason": "Profile and onboarding forms still over budget after the rich editor left first load."
-    },
-    {
-      "route": "/earn/t/[slug]/pro",
-      "eagerBytes": 276480,
-      "totalBytes": 300032,
-      "reason": "Shared first-load JS still over 200 KiB eager after Privy and the Solana kit left measured total."
     },
     {
       "route": "/earn/templates/listings/[slug]",
