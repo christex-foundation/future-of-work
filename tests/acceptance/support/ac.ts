@@ -49,12 +49,14 @@ export function quarantine(issue: number): string {
 }
 
 /**
- * #242 per-journey boxes. J1 is I242-5 … J13 is I242-17.
+ * #242 per-journey boxes. journey(0) is I242-4 (J13 sheet/Airtable).
+ * J1 is I242-5 … J13 is I242-17.
  * J8 / I242-12 is not in R0 and is not a journey() stamp.
  * I242-18 is privacy across the run, not a single J-number.
  * I242-19 is the J11 delivery webhook, not a journey() stamp.
  */
 export const JOURNEY_BOX = {
+  0: 'I242-4',
   1: 'I242-5',
   2: 'I242-6',
   3: 'I242-7',
@@ -73,8 +75,9 @@ export type JourneyNumber = keyof typeof JOURNEY_BOX;
 
 /**
  * Title prefix for one J1–J13 staging journey. Emits `[AC:#242/I242-N]`
- * for that journey's box. Extra unique IDs may be appended.
- * I242-1 and G5 are roll-ups of every journey and are not stamped here.
+ * for that journey's box. `journey(0)` is I242-4. Extra unique IDs may
+ * be appended. I242-1 and G5 are roll-ups of every journey and are not
+ * stamped here.
  */
 export function journey(n: JourneyNumber, ...extra: readonly string[]): string {
   const box = JOURNEY_BOX[n];
