@@ -974,7 +974,7 @@ const waitForStaging = async (
   repo: string,
   token: string,
   sha: string,
-): Promise<WaitStagingDecision> => {
+): Promise<Exclude<WaitStagingDecision, { readonly action: 'wait' }>> => {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const developHead = fetchDevelopHead();
     const rows = (await api(
@@ -1077,14 +1077,13 @@ const main = async (): Promise<void> => {
       writeOutput('reason', 'ready');
       return;
     }
+    const reason = decision.reason;
+    process.stdout.write(`tick wait-staging skip=${reason} sha=${sha}\n`);
     process.stdout.write(
-      `tick wait-staging skip=${decision.reason} sha=${sha}\n`,
-    );
-    process.stdout.write(
-      `::notice::tick wait-staging skip=${decision.reason} (no ticks)\n`,
+      `::notice::tick wait-staging skip=${reason} (no ticks)\n`,
     );
     writeOutput('ready', 'false');
-    writeOutput('reason', decision.reason);
+    writeOutput('reason', reason);
     return;
   }
 
