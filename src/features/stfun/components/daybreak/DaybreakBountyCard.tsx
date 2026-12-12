@@ -6,8 +6,8 @@ import Link from 'next/link';
  * A `featured` instance renders the large art-plate "cover" variant; every other
  * instance is the standard masonry card. Bounties read as a contest (prize pool,
  * submissions, elapsed meter); projects read as a hire (compensation,
- * applications, apply-by). Styles live under `.bounty-card` in
- * src/styles/st-globals.css.
+ * applications, apply-by). Shared `.bounty-card` styles live in
+ * `src/styles/st-globals.css` (homepage layout is `DaybreakLanding.module.css`).
  */
 export type LiveBounty = {
   title: string;

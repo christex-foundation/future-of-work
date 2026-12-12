@@ -1,5 +1,10 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
+
+/* App source only. Auto-scan of the repo root pulled tests, docs, and
+   scripts into the shared CSS chunk. Paths are relative to this file. */
+@source "../**/*.{ts,tsx,js,jsx}";
+@source not "../**/*.test.{ts,tsx,js,jsx}";
 
 @plugin "tailwind-scrollbar";
 @plugin "@tailwindcss/typography";
