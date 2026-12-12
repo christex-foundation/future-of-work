@@ -3,7 +3,7 @@
 // J5 Browse, filter, search, bookmark, comment, reply and pin.
 // F-26, F-27, F-28, F-61, F-67.
 import { journey } from '../support/ac';
-import { SEED } from '../support/data';
+import { runTag, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 interface Listing {
@@ -92,9 +92,13 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     expect(comment.status()).toBe(200);
   });
 
-  test(`${journey(5)} the listing contact replies to a comment and pins the reply`, async ({
+  test(`${journey(5)} the listing contact replies to a comment and pins the parent`, async ({
     businessPage,
+    talentPage,
   }) => {
+    const tag = runTag();
+    const parentMessage = `${tag} parent comment`;
+    const replyMessage = `${tag} reply`;
     const detail = (await (
       await businessPage.request.get(
         `/api/listings/details/${SEED.openBounty.slug}`,
@@ -103,28 +107,41 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     const parent = (await (
       await businessPage.request.post('/api/comment/create', {
         data: {
-          message: 'Synthetic QA parent comment.',
+          message: parentMessage,
           refType: 'BOUNTY',
           refId: detail.id,
         },
       })
     ).json()) as { id: string };
-    const reply = (await (
-      await businessPage.request.post('/api/comment/create', {
-        data: {
-          message: 'Synthetic QA reply.',
-          refType: 'BOUNTY',
-          refId: detail.id,
-          replyToId: parent.id,
-        },
-      })
-    ).json()) as { id: string };
+    expect(parent.id).toBeDefined();
+    const reply = await businessPage.request.post('/api/comment/create', {
+      data: {
+        message: replyMessage,
+        refType: 'BOUNTY',
+        refId: detail.id,
+        replyToId: parent.id,
+      },
+    });
+    expect(reply.status()).toBe(200);
+    const talentPin = await talentPage.request.post(
+      `/api/comment/${parent.id}/pin`,
+      { data: { isPinned: true } },
+    );
+    expect(talentPin.status()).toBe(403);
     const pinned = await businessPage.request.post(
-      `/api/comment/${reply.id}/pin`,
+      `/api/comment/${parent.id}/pin`,
       { data: { isPinned: true } },
     );
     expect(pinned.status()).toBe(200);
     await businessPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
-    await expect(businessPage.getByText('Synthetic QA reply.')).toBeVisible();
+    await businessPage.reload();
+    await expect(businessPage.getByText(parentMessage)).toBeVisible();
+    await expect(businessPage.getByText('Pinned').first()).toBeVisible();
+    const thread = businessPage
+      .locator('div')
+      .filter({ hasText: parentMessage })
+      .first();
+    await thread.getByRole('button', { name: '1 Reply' }).click();
+    await expect(businessPage.getByText(replyMessage)).toBeVisible();
   });
 });

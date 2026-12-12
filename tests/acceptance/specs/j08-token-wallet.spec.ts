@@ -7,6 +7,7 @@ import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
 
 const NOT_IN_R0 = 'not in R0 scope: fee-payer is post-launch (Exit Bar G7)';
+const WALLET_R1 = 'not in R0 scope: wallet is I242-12 R1';
 
 test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
   test('the token list carries the seeded token', {
@@ -25,14 +26,8 @@ test.describe('J8 token, wallet, payout', { tag: ['@J8'] }, () => {
     }
   });
 
-  test('a signed-in talent reaches the wallet routes', async ({
-    talentPage,
-  }) => {
-    for (const path of ['/api/wallet/assets', '/api/wallet/activity']) {
-      const response = await talentPage.request.get(path);
-      expect(response.status(), path).toBe(200);
-      expect(await response.json(), path).toBeDefined();
-    }
+  test('a signed-in talent reaches the wallet routes', async () => {
+    test.skip(true, WALLET_R1);
   });
 
   test(`${ac('I241-3', 'G7')} the signing route is feature_disabled`, {

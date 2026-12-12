@@ -159,7 +159,7 @@ test.describe('lab timing budgets', { tag: ['@public'] }, () => {
       );
     }
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const jobsLink = page.locator('a[href="/earn/all"]').first();
+    const jobsLink = page.locator('a[href="/earn"]').first();
     await expect(jobsLink).toBeVisible({ timeout: CONTENT_MAX_MS });
     const tapStarted = Date.now();
     await jobsLink.click();

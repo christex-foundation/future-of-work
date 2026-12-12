@@ -11,6 +11,7 @@ export const SEED = {
   sponsorAlpha: { slug: 'qa-sponsor-alpha', name: 'QA Sponsor Alpha' },
   sponsorBeta: { slug: 'qa-sponsor-beta', name: 'QA Sponsor Beta' },
   talentUsernames: ['qa-talent-1', 'qa-talent-2', 'qa-talent-3'],
+  // The business Privy login is a member of both Alpha and Beta (J3 switch).
   // Not qa-sponsor-alpha: that slug is the admin's currentSponsor on GET /api/user.
   businessUsername: 'qa-sponsor-beta',
   openBounty: {
