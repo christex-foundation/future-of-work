@@ -23,6 +23,7 @@ import { StartHereRail } from '@/features/home/components/StartHereRail';
 import { userCountQuery } from '@/features/home/queries/user-count';
 import type { EarnBounty } from '@/features/home/types/earn-board';
 import { ListingsSection } from '@/features/listings/components/ListingsSection';
+import { getListingTypeLabel } from '@/features/listings/utils/status';
 
 const WelcomeModal = dynamic(
   () =>
@@ -193,7 +194,8 @@ export const getServerSideProps: GetServerSideProps<HomePageProps> = async ({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
-      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Bounty'),
+      cat:
+        tags[0] ?? getListingTypeLabel(b.type ?? 'bounty') ?? 'Paid task',
       prizeLabel: reward != null ? `$${formatNumberWithSuffix(reward)}` : '—',
       token: b.token ?? 'USDC',
       tags,

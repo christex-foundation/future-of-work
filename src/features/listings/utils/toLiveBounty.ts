@@ -4,13 +4,14 @@ import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakBo
 import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 
 import type { Listing } from '../types';
+import { LISTING_TYPE_LABELS } from './status';
 
 export { DaybreakBountyCard };
 export type { LiveBounty };
 
 export const TYPE_LABELS: Record<string, string> = {
-  bounty: 'Bounty',
-  project: 'Project',
+  bounty: LISTING_TYPE_LABELS.bounty,
+  project: LISTING_TYPE_LABELS.project,
 };
 
 export const getPrize = (
@@ -93,7 +94,10 @@ export const toLiveBounty = (listing: Listing, now: number): LiveBounty => {
     slug: listing.slug ?? '',
     sponsor: listing.sponsor?.name ?? 'Sponsor',
     sponsorLogo: listing.sponsor?.logo ?? null,
-    cat: tags[0] ?? TYPE_LABELS[listing.type ?? 'bounty'] ?? 'Bounty',
+    cat:
+      tags[0] ??
+      TYPE_LABELS[listing.type ?? 'bounty'] ??
+      LISTING_TYPE_LABELS.bounty,
     reward: null,
     prizeLabel: prize === 'Variable' ? 'Variable' : `$${prize}`,
     token: currency || 'USDC',

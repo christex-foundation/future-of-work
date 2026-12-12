@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { getListingTypeLabel } from '@/features/listings/utils/status';
+
 /**
  * The single canonical bounty card (Daybreak · Cover Stories).
  * Used on the marketing homepage AND the /earn board — do not duplicate it.
@@ -63,6 +65,7 @@ export function DaybreakBountyCard({
   href?: string | undefined;
 }) {
   const isProject = b.type === 'project';
+  const typeLabel = getListingTypeLabel(b.type ?? 'bounty') ?? 'Paid task';
   const cardHref = href ?? `/earn/listing/${b.slug}`;
   const prize =
     b.prizeLabel ??
@@ -91,7 +94,7 @@ export function DaybreakBountyCard({
         <span className="plate" aria-hidden="true" />
         <span className="lines" aria-hidden="true" />
         <span className="type-flag">
-          Cover · {isProject ? 'Project' : 'Bounty'}
+          Cover · {typeLabel}
         </span>
         <span className="clock">{due}</span>
         <div className="cv-body">
@@ -141,7 +144,7 @@ export function DaybreakBountyCard({
           <div className="sc-id">
             <div className="nm">{b.sponsor}</div>
             <div className="cat">
-              {b.cat} · {isProject ? 'Project' : 'Bounty'}
+              {b.cat} · {typeLabel}
             </div>
           </div>
         </div>

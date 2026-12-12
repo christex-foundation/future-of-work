@@ -7,6 +7,7 @@ import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { omitUndefined } from '@/utils/omit-undefined';
 
+import { getListingTypeLabel } from '@/features/listings/utils/status';
 import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
 
@@ -85,13 +86,15 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async ({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
-      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Bounty'),
+      cat:
+        tags[0] ?? getListingTypeLabel(b.type ?? 'bounty') ?? 'Paid task',
       reward,
       prizeLabel:
         reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,
       token: b.token ?? 'USDC',
       tags,
       daysLeft,
+      type: b.type === 'project' ? 'project' : 'bounty',
     });
   });
 

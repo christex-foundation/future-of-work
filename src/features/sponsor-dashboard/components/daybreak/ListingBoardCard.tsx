@@ -43,11 +43,6 @@ import { SponsorPrize } from '../SponsorPrize';
 
 type ListingType = 'bounty' | 'project';
 
-const TYPE_LABEL: Record<ListingType, string> = {
-  bounty: 'Bounty',
-  project: 'Project',
-};
-
 const POOL_LABEL: Record<ListingType, string> = {
   bounty: 'Prize Pool',
   project: 'Budget',
@@ -244,7 +239,7 @@ export function ListingBoardCard({
             )}
           </div>
           <span className="font-secondary truncate text-[11px] font-bold tracking-[0.12em] text-[#5C5147] uppercase">
-            {sponsorName || TYPE_LABEL[type]}
+            {sponsorName || getListingTypeLabel(type)}
             {listing.region && listing.region !== 'Global'
               ? ` · ${listing.region}`
               : ''}
@@ -269,7 +264,7 @@ export function ListingBoardCard({
       {/* tags */}
       <div className="flex flex-wrap gap-2">
         <span className="font-secondary rounded-full border border-[#C4502E]/25 bg-[#F4E6DF] px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] text-[#C4502E] uppercase">
-          {TYPE_LABEL[type]}
+          {getListingTypeLabel(type)}
         </span>
         {skillTags.map((tag) => (
           <span
