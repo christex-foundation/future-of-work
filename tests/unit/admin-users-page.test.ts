@@ -52,7 +52,7 @@ describe('GET /admin/users', () => {
     mocks.listUsersForAdmin.mockReset();
   });
 
-  it('[AC:#316/I316-1][AC:#127/S5] signed-out visitors see the login prompt and noindex robots meta', () => {
+  const signedOutSeesLoginAndNoindex = (): void => {
     const html = renderToStaticMarkup(
       createElement(AdminUsersPage, { kind: 'unauthenticated' }),
     );
@@ -61,9 +61,18 @@ describe('GET /admin/users', () => {
     expect(html).toContain('Sign in');
     expect(html).toContain('name="robots"');
     expect(html).toContain('noindex, nofollow');
-  });
+  };
 
-  it('[AC:#316/I316-1][AC:#127/S5] does not load user records without a valid step-up', async () => {
+  it(
+    '[AC:#316/I316-1] signed-out visitors see the login prompt and noindex robots meta',
+    signedOutSeesLoginAndNoindex,
+  );
+  it(
+    '[AC:#127/S5] signed-out visitors see the login prompt and noindex robots meta',
+    signedOutSeesLoginAndNoindex,
+  );
+
+  const doesNotLoadUsersWithoutStepUp = async (): Promise<void> => {
     mocks.loadPrivilegedPage.mockResolvedValue({ kind: 'step_up_required' });
 
     const result = await getServerSideProps(pageContext());
@@ -71,9 +80,18 @@ describe('GET /admin/users', () => {
     expect(mocks.listUsersForAdmin).not.toHaveBeenCalled();
     expect(result).toEqual({ props: { kind: 'step_up_required' } });
     expect(result).not.toHaveProperty('props.users');
-  });
+  };
 
-  it('[AC:#316/I316-2][AC:#127/S5] loads the user list only after a valid step-up', async () => {
+  it(
+    '[AC:#316/I316-1] does not load user records without a valid step-up',
+    doesNotLoadUsersWithoutStepUp,
+  );
+  it(
+    '[AC:#127/S5] does not load user records without a valid step-up',
+    doesNotLoadUsersWithoutStepUp,
+  );
+
+  const loadsUserListAfterStepUp = async (): Promise<void> => {
     mocks.loadPrivilegedPage.mockResolvedValue({
       kind: 'ok',
       user: { id: 'admin-1', role: 'GOD', privyDid: 'did:privy:admin' },
@@ -103,5 +121,14 @@ describe('GET /admin/users', () => {
         ],
       },
     });
-  });
+  };
+
+  it(
+    '[AC:#316/I316-2] loads the user list only after a valid step-up',
+    loadsUserListAfterStepUp,
+  );
+  it(
+    '[AC:#127/S5] loads the user list only after a valid step-up',
+    loadsUserListAfterStepUp,
+  );
 });

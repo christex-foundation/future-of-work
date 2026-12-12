@@ -23,7 +23,7 @@ import {
 } from './helpers';
 
 describe('delete paths under real foreign keys', () => {
-  it('[AC:I112-2][AC:I145-3] deletes a comment and its replies', async () => {
+  const deletesCommentAndReplies = async (): Promise<void> => {
     const sponsor = await createSponsor();
     const author = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
@@ -65,9 +65,12 @@ describe('delete paths under real foreign keys', () => {
     expect(
       await prisma.comment.findUnique({ where: { id: reply.id } }),
     ).toBeNull();
-  });
+  };
 
-  it('[AC:I112-2][AC:I145-3] deletes proof of work and leaves comments on that refId', async () => {
+  it('[AC:I112-2] deletes a comment and its replies', deletesCommentAndReplies);
+  it('[AC:I145-3] deletes a comment and its replies', deletesCommentAndReplies);
+
+  const deletesPowLeavesComments = async (): Promise<void> => {
     const user = await createUser();
     const pow = await prisma.poW.create({
       data: {
@@ -93,9 +96,18 @@ describe('delete paths under real foreign keys', () => {
     });
     expect(leftover).toBeTruthy();
     expect(leftover?.refId).toBe(pow.id);
-  });
+  };
 
-  it('[AC:I112-2][AC:I145-3] deletes scouts, user invites and email settings', async () => {
+  it(
+    '[AC:I112-2] deletes proof of work and leaves comments on that refId',
+    deletesPowLeavesComments,
+  );
+  it(
+    '[AC:I145-3] deletes proof of work and leaves comments on that refId',
+    deletesPowLeavesComments,
+  );
+
+  const deletesScoutsInvitesEmailSettings = async (): Promise<void> => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const talent = await createUser();
@@ -140,9 +152,18 @@ describe('delete paths under real foreign keys', () => {
     expect(
       await prisma.emailSettings.count({ where: { userId: talent.id } }),
     ).toBe(0);
-  });
+  };
 
-  it('[AC:I112-2][AC:I145-3] removes a business member', async () => {
+  it(
+    '[AC:I112-2] deletes scouts, user invites and email settings',
+    deletesScoutsInvitesEmailSettings,
+  );
+  it(
+    '[AC:I145-3] deletes scouts, user invites and email settings',
+    deletesScoutsInvitesEmailSettings,
+  );
+
+  const removesBusinessMember = async (): Promise<void> => {
     const sponsor = await createSponsor();
     const admin = await createUser({
       currentSponsorId: sponsor.id,
@@ -177,9 +198,12 @@ describe('delete paths under real foreign keys', () => {
         },
       }),
     ).toBeNull();
-  });
+  };
 
-  it('[AC:I112-2][AC:I145-3] restricts listing, business and submission deletes when children exist', async () => {
+  it('[AC:I112-2] removes a business member', removesBusinessMember);
+  it('[AC:I145-3] removes a business member', removesBusinessMember);
+
+  const restrictsDeletesWhenChildrenExist = async (): Promise<void> => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
@@ -209,9 +233,18 @@ describe('delete paths under real foreign keys', () => {
     await expect(
       prisma.sponsors.delete({ where: { id: sponsor.id } }),
     ).rejects.toMatchObject({ code: 'P2003' });
-  });
+  };
 
-  it('[AC:I112-2][AC:I145-3] deletes a listing that only has cascade children', async () => {
+  it(
+    '[AC:I112-2] restricts listing, business and submission deletes when children exist',
+    restrictsDeletesWhenChildrenExist,
+  );
+  it(
+    '[AC:I145-3] restricts listing, business and submission deletes when children exist',
+    restrictsDeletesWhenChildrenExist,
+  );
+
+  const deletesListingWithCascadeChildren = async (): Promise<void> => {
     const sponsor = await createSponsor();
     const poc = await createUser({ currentSponsorId: sponsor.id });
     const listing = await createListing({
@@ -228,5 +261,14 @@ describe('delete paths under real foreign keys', () => {
     expect(
       await prisma.subscribeBounty.count({ where: { bountyId: listing.id } }),
     ).toBe(0);
-  });
+  };
+
+  it(
+    '[AC:I112-2] deletes a listing that only has cascade children',
+    deletesListingWithCascadeChildren,
+  );
+  it(
+    '[AC:I145-3] deletes a listing that only has cascade children',
+    deletesListingWithCascadeChildren,
+  );
 });

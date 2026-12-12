@@ -86,7 +86,7 @@ describe('GET /api/dynamic-og/listing with next/og', () => {
     });
   });
 
-  it('[AC:J12][AC:I274-3] a published listing with a same-origin SVG token icon returns 1200x630 and a public cache lifetime', async () => {
+  const publishedListingOgImage = async (): Promise<void> => {
     const response = await GET(
       new Request(`http://localhost/api/dynamic-og/listing?id=${PUBLISHED_ID}`),
     );
@@ -96,5 +96,14 @@ describe('GET /api/dynamic-og/listing with next/og', () => {
     expect(
       publicCacheLifetimeSeconds(response.headers.get('cache-control') ?? ''),
     ).toBeGreaterThan(0);
-  });
+  };
+
+  it(
+    '[AC:J12] a published listing with a same-origin SVG token icon returns 1200x630 and a public cache lifetime',
+    publishedListingOgImage,
+  );
+  it(
+    '[AC:I274-3] a published listing with a same-origin SVG token icon returns 1200x630 and a public cache lifetime',
+    publishedListingOgImage,
+  );
 });

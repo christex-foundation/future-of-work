@@ -21,7 +21,7 @@ describe('synthetic-data scan', () => {
     delete process.env.SEED_ALLOW;
   });
 
-  it('[AC:A9][AC:G4] passes on the QA seed and fails when a non-example email is present', async () => {
+  const passesOnQaSeedAndFailsOnNonExampleEmail = async (): Promise<void> => {
     process.env.SEED_ALLOW = 'staging';
     await runSeed(prisma);
 
@@ -41,5 +41,14 @@ describe('synthetic-data scan', () => {
     expect(result.detail).toContain('user:1');
     expect(result.detail).not.toContain('gmail');
     expect(result.detail).not.toContain('qa-talent-1');
-  });
+  };
+
+  it(
+    '[AC:A9] passes on the QA seed and fails when a non-example email is present',
+    passesOnQaSeedAndFailsOnNonExampleEmail,
+  );
+  it(
+    '[AC:G4] passes on the QA seed and fails when a non-example email is present',
+    passesOnQaSeedAndFailsOnNonExampleEmail,
+  );
 });

@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('rate limit exceeded', () => {
-  it('[AC:I256-3] [AC:S6] returns 429 with Retry-After seconds until reset', async () => {
+  const returns429WithRetryAfter = async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-06-01T00:00:00.000Z'));
     const reset = Date.parse('2026-06-01T00:01:00.000Z');
@@ -70,7 +70,16 @@ describe('rate limit exceeded', () => {
     expect(response?.headers.get('retry-after')).toBe('60');
     await expect(response?.json()).resolves.toMatchObject({ retryAfter: 60 });
     vi.useRealTimers();
-  });
+  };
+
+  it(
+    '[AC:I256-3] returns 429 with Retry-After seconds until reset',
+    returns429WithRetryAfter,
+  );
+  it(
+    '[AC:S6] returns 429 with Retry-After seconds until reset',
+    returns429WithRetryAfter,
+  );
 
   it('does not map a missing identifier to 400', async () => {
     let seen = '';
