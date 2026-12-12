@@ -221,6 +221,7 @@ async function handler(req: NextApiRequestWithSponsor, res: NextApiResponse) {
     await queueEmail({
       type: 'addPayment',
       id,
+      userId: currentSubmission.userId,
       triggeredBy: userId,
     });
 

@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
 
 const mocks = vi.hoisted(() => ({
   validatePayment: vi.fn(),
+  queueEmail: vi.fn(async () => undefined),
 }));
 
 vi.hoisted(() => {
@@ -45,7 +46,7 @@ vi.mock('@/features/auth/utils/getPrivyToken', () => ({
 }));
 
 vi.mock('@/features/emails/utils/queueEmail', () => ({
-  queueEmail: async () => undefined,
+  queueEmail: mocks.queueEmail,
 }));
 
 vi.mock('@/features/wallet/utils/fetchTokenUSDValue', () => ({
@@ -82,10 +83,11 @@ vi.mock('@/prisma', () => ({
       findUnique: async () => ({
         id: 'sub-1',
         listingId: 'listing-1',
+        userId: 'winner-1',
         winnerPosition: 1,
         paymentDetails: state.paymentDetails,
         isPaid: state.isPaid,
-        user: { walletAddress: 'winner-wallet' },
+        user: { id: 'winner-1', walletAddress: 'winner-wallet' },
         listing: {
           id: 'listing-1',
           type: state.listingType,
@@ -99,10 +101,11 @@ vi.mock('@/prisma', () => ({
         {
           id: 'sub-1',
           listingId: 'listing-1',
+          userId: 'winner-1',
           winnerPosition: 1,
           paymentDetails: state.paymentDetails,
           isPaid: state.isPaid,
-          user: { walletAddress: 'winner-wallet' },
+          user: { id: 'winner-1', walletAddress: 'winner-wallet' },
         },
       ],
       update: async ({
@@ -200,6 +203,8 @@ describe('payment recording', () => {
     state.otherUpdatedPayment = null;
     mocks.validatePayment.mockReset();
     mocks.validatePayment.mockResolvedValue({ isValid: true });
+    mocks.queueEmail.mockReset();
+    mocks.queueEmail.mockResolvedValue(undefined);
     vi.useRealTimers();
   });
 
@@ -474,5 +479,25 @@ describe('payment recording', () => {
     expect(state.updatedPayment).toBeNull();
     expect(state.paymentDetails).toEqual(paymentDetailsBefore);
     expect(state.isPaid).toBe(false);
+  });
+
+  it('queues addPayment with the recipient userId', async () => {
+    state.paymentDetails = [];
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'tx-1', amount: 10, tranche: 1 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(mocks.queueEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.queueEmail).toHaveBeenCalledWith({
+      type: 'addPayment',
+      id: 'sub-1',
+      userId: 'winner-1',
+      triggeredBy: 'user-1',
+    });
   });
 });

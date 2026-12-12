@@ -415,19 +415,19 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
               await queueEmail({
                 type: 'announceWinners',
                 id,
+                userId,
                 triggeredBy: userId,
               });
 
-              if (listing.type !== 'project' && listing.isFndnPaying) {
+              const winnerEmailType =
+                listing.type !== 'project' && listing.isFndnPaying
+                  ? 'STWinners'
+                  : 'nonSTWinners';
+              for (const winner of winners) {
                 await queueEmail({
-                  type: 'STWinners',
+                  type: winnerEmailType,
                   id,
-                  triggeredBy: userId,
-                });
-              } else {
-                await queueEmail({
-                  type: 'nonSTWinners',
-                  id,
+                  userId: winner.userId,
                   triggeredBy: userId,
                 });
               }
