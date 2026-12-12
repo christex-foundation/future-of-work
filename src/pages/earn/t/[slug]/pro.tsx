@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
+import { setPersonalCacheControl } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { normalizeCanonicalUrl } from '@/utils/canonical';
 import { lower } from '@/utils/normalize';
@@ -86,10 +87,7 @@ export const getServerSideProps: GetServerSideProps<ProSharePageProps> = async (
   const { slug } = context.query;
 
   try {
-    context.res.setHeader(
-      'Cache-Control',
-      's-maxage=60, stale-while-revalidate=600',
-    );
+    setPersonalCacheControl(context.res);
 
     const username = lower(String(Array.isArray(slug) ? slug[0] : slug));
 

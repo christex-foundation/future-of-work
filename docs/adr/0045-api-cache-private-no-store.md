@@ -17,7 +17,7 @@ Public HTML, hashed static files, and `/healthz` already had cache classes. Thos
 - Set the default once, not per route
 - Cover Pages and App Router, including handlers that set their own headers
 - Keep a tiny allowlist of user-agnostic public responses
-- Do not change public HTML (`s-maxage=60`) or personal HTML (`private, no-store`)
+- Do not change public HTML (`s-maxage=60`) or personal HTML (`private, no-store`). Talent profile HTML (`/earn/t/[slug]` and `/earn/t/[slug]/pro`) is personal: it is off `PUBLIC_HTML_CACHE_PATHS` and uses `setPersonalCacheControl`, so a new proof of work is not CDN-cached.
 
 ## Considered options
 
