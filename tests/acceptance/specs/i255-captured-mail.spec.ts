@@ -13,8 +13,6 @@ import {
 
 const SAMPLE_TO = 'qa-talent-1@example.com';
 
-test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-
 test.describe('captured mail', { tag: ['@public'] }, () => {
   test(`${ac('I255-2')} a missing capture secret is 404`, async ({
     request,

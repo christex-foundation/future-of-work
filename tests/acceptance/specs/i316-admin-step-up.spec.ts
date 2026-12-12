@@ -21,8 +21,6 @@ import { accountFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { signInWithEmailCode } from '../support/session';
 
-test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-
 function requireAccount(role: 'admin' | 'talent' | 'business'): Account {
   const account = accountFor(role);
   if (account === undefined) {

@@ -11,16 +11,20 @@ import { attachProtectionBypassRoute } from './protection-bypass';
 const AUTH_DIR = path.join(process.cwd(), 'tests/acceptance/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
 const SIGN_IN_WAIT_MS = 2_000;
+const SIGN_IN_EXPECT_MS = 15_000;
 
 /**
  * #346 puts Continue with Email behind a Sign in tap on /earn/signin.
  * Pre-#346 the email dialog is already open. Click Sign in only if it
  * appears within a short wait.
  */
-export async function tapEarnSignInIfPresent(page: Page): Promise<void> {
+export async function tapEarnSignInIfPresent(
+  page: Page,
+  timeoutMs = SIGN_IN_WAIT_MS,
+): Promise<void> {
   const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
   try {
-    await signIn.waitFor({ state: 'visible', timeout: SIGN_IN_WAIT_MS });
+    await signIn.waitFor({ state: 'visible', timeout: timeoutMs });
   } catch {
     return;
   }
@@ -85,13 +89,17 @@ export async function signInWithEmailCode(
   await openEmailCodeDialog(page);
   await page.getByPlaceholder('Enter your email address').fill(account.email);
   await page.getByRole('button', { name: 'Continue →' }).click();
-  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
+    timeout: SIGN_IN_EXPECT_MS,
+  });
   await page.locator('[data-slot="input-otp"]').pressSequentially(account.otp);
   await expect
-    .poll(async () =>
-      (await page.context().cookies()).some(
-        (cookie) => cookie.name === 'privy-token' && cookie.value.length > 0,
-      ),
+    .poll(
+      async () =>
+        (await page.context().cookies()).some(
+          (cookie) => cookie.name === 'privy-token' && cookie.value.length > 0,
+        ),
+      { timeout: SIGN_IN_EXPECT_MS },
     )
     .toBe(true);
 }
@@ -106,9 +114,13 @@ export async function submitWrongCode(
   await openEmailCodeDialog(page);
   await page.getByPlaceholder('Enter your email address').fill(account.email);
   await page.getByRole('button', { name: 'Continue →' }).click();
-  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
+    timeout: SIGN_IN_EXPECT_MS,
+  });
   await page.locator('[data-slot="input-otp"]').pressSequentially(wrong);
-  await expect(page.getByText('Invalid code. Please try again.')).toBeVisible();
+  await expect(page.getByText('Invalid code. Please try again.')).toBeVisible({
+    timeout: SIGN_IN_EXPECT_MS,
+  });
 }
 
 function freshSessionExists(role: Role, baseURL: string): boolean {

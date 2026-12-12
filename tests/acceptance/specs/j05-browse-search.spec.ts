@@ -136,12 +136,18 @@ test.describe('J5 browse and search', { tag: ['@J5'] }, () => {
     await businessPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
     await businessPage.reload();
     await expect(businessPage.getByText(parentMessage)).toBeVisible();
-    await expect(businessPage.getByText('Pinned').first()).toBeVisible();
-    const thread = businessPage
-      .locator('div')
-      .filter({ hasText: parentMessage })
-      .first();
-    await thread.getByRole('button', { name: '1 Reply' }).click();
+    const parentComment = businessPage
+      .locator('div.flex.w-full.items-start.gap-3')
+      .filter({
+        has: businessPage.getByText(parentMessage, { exact: true }),
+      });
+    await expect(
+      parentComment
+        .locator('p')
+        .filter({ hasText: 'Pinned' })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await parentComment.getByRole('button', { name: '1 Reply' }).click();
     await expect(businessPage.getByText(replyMessage)).toBeVisible();
   });
 });

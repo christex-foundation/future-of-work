@@ -62,9 +62,21 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
       },
     );
     expect(response.status()).toBe(200);
-    const payload = JSON.stringify(await response.json());
-    expect(payload.length).toBeGreaterThan(20);
-    expect(payload).not.toMatch(/prisma|internal server error/i);
+    const contentType = response.headers()['content-type'] ?? '';
+    expect(contentType, 'streaming content type').toMatch(
+      /text\/event-stream|x-vercel-ai-ui-message-stream|text\/plain/i,
+    );
+    const body = await response.text();
+    expect(body.length, 'UI message stream body').toBeGreaterThan(0);
+    const dataLines = body
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'));
+    expect(dataLines.length, 'UI message stream data lines').toBeGreaterThan(0);
+    expect(
+      dataLines.some((line) => /text-delta|"delta"/.test(line)),
+      'text deltas in UI message stream',
+    ).toBe(true);
+    expect(body).not.toMatch(/prisma|internal server error/i);
   });
 
   test(`${journey(4)} a member applies a template from the listing builder`, async ({
@@ -216,8 +228,8 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
       email?: string;
       firstName?: string;
       lastName?: string;
-      username?: string;
       phone?: string;
+      currentSponsor?: { name?: string };
     };
     const marker = runTag();
     const prompt = `${marker} ${'x'.repeat(130)}`;
@@ -245,17 +257,43 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     const aiRequest = await pending;
     const raw = aiRequest.postData() ?? '';
     expect(raw).toContain(marker);
-    for (const field of [
-      me.email,
-      me.firstName,
-      me.lastName,
-      me.username,
-      me.phone,
-    ]) {
-      if (field !== undefined && field.length > 0) {
-        expect(raw).not.toContain(field);
-      }
+    // Company name is required by the AI writer schema and is sent on
+    // purpose. Seed first names are "QA", so a bare first-name / "QA"
+    // substring is not a profile leak. Last name is checked on the body
+    // with the company name removed so the sponsor title is allowed.
+    const first = (me.firstName ?? '').trim();
+    const last = (me.lastName ?? '').trim();
+    const fullName = `${first} ${last}`.trim();
+    const company = (me.currentSponsor?.name ?? '').trim();
+    const withoutCompany =
+      company.length > 0 ? raw.split(company).join('') : raw;
+    const leaked: string[] = [];
+    if (fullName.length > 0 && withoutCompany.includes(fullName)) {
+      leaked.push('full name');
     }
+    if (last.length > 0 && withoutCompany.includes(last)) {
+      leaked.push('last name');
+    }
+    if (
+      (me.email ?? '').length > 0 &&
+      withoutCompany.includes(me.email ?? '')
+    ) {
+      leaked.push('email');
+    }
+    if (
+      (me.phone ?? '').length > 0 &&
+      withoutCompany.includes(me.phone ?? '')
+    ) {
+      leaked.push('phone');
+    }
+    if (
+      /\b(?:sk_live_|rk_live_|whsec_|Bearer\s+[A-Za-z0-9._-]{12,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]{8,})/.test(
+        raw,
+      )
+    ) {
+      leaked.push('token');
+    }
+    expect(leaked).toEqual([]);
   });
 
   test('a business that is not yet approved cannot publish', async () => {

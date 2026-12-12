@@ -62,22 +62,20 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     );
   });
 
-  for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey(12)} removed URLs 404 or redirect to a kept page`, {
-      tag: ['@public'],
-    }, async ({ request }) => {
-      for (const path of REMOVED_URLS) {
-        const response = await request.get(path, { maxRedirects: 0 });
-        expect([301, 302, 307, 308, 404], path).toContain(response.status());
-        if (response.status() !== 404) {
-          const location = response.headers().location ?? '';
-          expect(location, path).not.toBe('');
-          const target = await request.get(location, { maxRedirects: 0 });
-          expect(target.status(), `${path} -> ${location}`).toBe(200);
-        }
+  test(`${ac('#106/J12', '#108/J12')}${journey(12)} removed URLs 404 or redirect to a kept page`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
+    for (const path of REMOVED_URLS) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect([301, 302, 307, 308, 404], path).toContain(response.status());
+      if (response.status() !== 404) {
+        const location = response.headers().location ?? '';
+        expect(location, path).not.toBe('');
+        const target = await request.get(location, { maxRedirects: 0 });
+        expect(target.status(), `${path} -> ${location}`).toBe(200);
       }
-    });
-  }
+    }
+  });
 
   test(`${journey(12)} share images render for the home page, a listing, a talent and a skill`, {
     tag: ['@public'],
@@ -127,40 +125,38 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     }
   });
 
-  for (const j12 of ['#106/J12', '#108/J12'] as const) {
-    test(`${ac(j12)}${journey(12)} the sitemap lists only kept pages and every loc returns 200`, {
-      tag: ['@public'],
-    }, async ({ request }) => {
-      const response = await request.get('/sitemap.xml');
-      expect(response.status(), 'sitemap.xml').toBe(200);
-      const text = await response.text();
-      for (const removed of [
-        '/earn/grants',
-        '/earn/hackathon',
-        '/earn/feed',
-        '/earn/regions',
-        '/api/submission/like',
-      ]) {
-        expect(text).not.toContain(removed);
-      }
-      const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-        (match) => match[1] ?? '',
-      );
-      expect(locs.length, 'sitemap loc entries').toBeGreaterThan(0);
-      for (const loc of locs) {
-        const pathname = new URL(loc).pathname.replace(/\/+$/, '') || '/';
-        expect(
-          REMOVED_URLS.some(
-            (removed) =>
-              pathname === removed || pathname.startsWith(`${removed}/`),
-          ),
-          loc,
-        ).toBe(false);
-        const page = await request.get(loc);
-        expect(page.status(), loc).toBe(200);
-      }
-    });
-  }
+  test(`${ac('#106/J12', '#108/J12')}${journey(12)} the sitemap lists only kept pages and every loc returns 200`, {
+    tag: ['@public'],
+  }, async ({ request }) => {
+    const response = await request.get('/sitemap.xml');
+    expect(response.status(), 'sitemap.xml').toBe(200);
+    const text = await response.text();
+    for (const removed of [
+      '/earn/grants',
+      '/earn/hackathon',
+      '/earn/feed',
+      '/earn/regions',
+      '/api/submission/like',
+    ]) {
+      expect(text).not.toContain(removed);
+    }
+    const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (match) => match[1] ?? '',
+    );
+    expect(locs.length, 'sitemap loc entries').toBeGreaterThan(0);
+    for (const loc of locs) {
+      const pathname = new URL(loc).pathname.replace(/\/+$/, '') || '/';
+      expect(
+        REMOVED_URLS.some(
+          (removed) =>
+            pathname === removed || pathname.startsWith(`${removed}/`),
+        ),
+        loc,
+      ).toBe(false);
+      const page = await request.get(loc);
+      expect(page.status(), loc).toBe(200);
+    }
+  });
 
   test(`${ac('#274/J12')}${journey(12)} a published listing og:image points at the share-card and returns image/png of the declared size`, {
     tag: ['@public'],

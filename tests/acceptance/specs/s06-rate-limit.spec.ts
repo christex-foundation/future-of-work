@@ -8,10 +8,9 @@ import { expect, test } from '../support/fixtures';
 
 const BURST_PATH = '/api/og/get';
 const BURST_COUNT = 61;
+const CONCURRENT = 10;
 const WINDOW_MS = 60_000;
 const MIN_REMAINING_MS = 35_000;
-
-const S6_IDS = ['#134/S6', '#140/S6'] as const;
 
 const waitMs = (ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -44,50 +43,37 @@ const waitForFreshWindow = async (
 const firstTooManyRequests = async (
   request: APIRequestContext,
 ): Promise<APIResponse> => {
-  for (let i = 0; i < BURST_COUNT; i += 1) {
-    const response = await request.get(BURST_PATH);
-    if (response.status() === 429) {
-      return response;
+  for (let sent = 0; sent < BURST_COUNT; sent += CONCURRENT) {
+    const batch = Math.min(CONCURRENT, BURST_COUNT - sent);
+    const responses = await Promise.all(
+      Array.from({ length: batch }, () => request.get(BURST_PATH)),
+    );
+    const limited = responses.find((response) => response.status() === 429);
+    if (limited !== undefined) {
+      return limited;
     }
   }
   throw new Error(`no 429 after ${BURST_COUNT} requests to ${BURST_PATH}`);
 };
 
 test.describe('S6 rate limit', { tag: ['@S6', '@public'] }, () => {
-  for (const s6 of S6_IDS) {
-    test(`${ac(s6, 'I215-3')} staging does not warn that the rate-limit store is missing`, async ({
-      request,
-    }) => {
-      const home = await (await request.get('/')).text();
-      expect(home.toLowerCase()).not.toContain('upstash not configured');
-      expect(home.toLowerCase()).not.toContain(
-        'rate-limit store is not configured',
-      );
+  test(`${ac('#134/S6', '#140/S6', 'I256-3', 'I256-2', 'I215-3')} a 61-request burst returns 429 and a spoofed client IP does not open a new bucket`, async ({
+    request,
+  }) => {
+    const home = await (await request.get('/')).text();
+    expect(home.toLowerCase()).not.toContain('upstash not configured');
+    expect(home.toLowerCase()).not.toContain(
+      'rate-limit store is not configured',
+    );
+    await waitForFreshWindow(request);
+    const limited = await firstTooManyRequests(request);
+    expect(limited.status()).toBe(429);
+    const spoofed = await request.get(BURST_PATH, {
+      headers: {
+        'x-forwarded-for': '203.0.113.9',
+        'x-real-ip': '203.0.113.9',
+      },
     });
-
-    test(`${ac(s6, 'I256-3')} the 61st request from one client returns 429`, async ({
-      request,
-    }) => {
-      test.setTimeout(180_000);
-      await waitForFreshWindow(request);
-      const limited = await firstTooManyRequests(request);
-      expect(limited.status()).toBe(429);
-    });
-
-    test(`${ac(s6, 'I256-2')} a spoofed X-Forwarded-For header does not open a new bucket`, async ({
-      request,
-    }) => {
-      test.setTimeout(180_000);
-      await waitForFreshWindow(request);
-      const limited = await firstTooManyRequests(request);
-      expect(limited.status()).toBe(429);
-      const spoofed = await request.get(BURST_PATH, {
-        headers: {
-          'x-forwarded-for': '203.0.113.9',
-          'x-real-ip': '203.0.113.9',
-        },
-      });
-      expect(spoofed.status()).toBe(429);
-    });
-  }
+    expect(spoofed.status()).toBe(429);
+  });
 });
