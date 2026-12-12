@@ -984,12 +984,13 @@ describe('trusted tick inputs', () => {
 
   it('accepts only a successful develop staging deployment', () => {
     const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    const ourUrl =
+      'https://future-of-work-abc123-christex-foundation.vercel.app';
     expect(
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: ourUrl }],
         },
         commit,
       ),
@@ -998,8 +999,7 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'failure',
+          statuses: [{ state: 'failure', targetUrl: ourUrl }],
         },
         commit,
       ),
@@ -1008,18 +1008,68 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'main',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: ourUrl }],
         },
         commit,
       ),
     ).toBe(false);
+    expect(readFileSync(script, 'utf8')).toContain('statuses?per_page=10');
+  });
+
+  it('treats our success as ready when a later foreign status fails', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
     expect(
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'dthp Preview',
-          state: 'success',
+          statuses: [
+            {
+              state: 'failure',
+              targetUrl: 'https://x-other.vercel.app',
+            },
+            {
+              state: 'success',
+              targetUrl:
+                'https://future-of-work-abc123-christex-foundation.vercel.app',
+            },
+          ],
+        },
+        commit,
+      ),
+    ).toBe(true);
+  });
+
+  it('is not ready when the only success is from a foreign Vercel scope', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          statuses: [
+            {
+              state: 'success',
+              targetUrl: 'https://x-other.vercel.app',
+            },
+          ],
+        },
+        commit,
+      ),
+    ).toBe(false);
+  });
+
+  it('is not ready when our scope only reports failure', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          statuses: [
+            {
+              state: 'failure',
+              targetUrl:
+                'https://future-of-work-abc123-christex-foundation.vercel.app',
+            },
+          ],
         },
         commit,
       ),
@@ -1055,12 +1105,13 @@ describe('trusted tick inputs', () => {
       production_environment: false,
     } as const;
 
+    const ourUrl =
+      'https://future-of-work-abc123-christex-foundation.vercel.app';
     expect(
       isUsableStagingDeployment(
         {
           ref: vercelShaRefDeployment.ref,
-          environment: vercelShaRefDeployment.environment,
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: ourUrl }],
         },
         commit,
       ),
@@ -1069,8 +1120,7 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: ourUrl }],
         },
         commit,
       ),
@@ -1079,8 +1129,7 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: otherSha,
-          environment: vercelShaRefDeployment.environment,
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: ourUrl }],
         },
         commit,
       ),
