@@ -23,6 +23,18 @@ describe('seed listing titles', () => {
     );
   });
 
+  it('[AC:#242/I242-17] seed defines qa-paid-project and resets payment state', () => {
+    expect(seedSource).toContain("'qa-paid-project'");
+    expect(seedSource).toContain('resetPaymentState');
+    expect(seedSource).toContain('ID.subPay');
+    expect(seedSource).toContain(
+      'resetPaymentState(prisma, [ID.subW, ID.subPay])',
+    );
+    expect(seedSource).toContain(
+      'id: { in: [ID.subW, ID.subR, ID.subP1, ID.subP2, ID.subPay] }',
+    );
+  });
+
   it('[AC:#274/I274-5] the share-card long title is exactly 300 characters', () => {
     expect(QA_SHARE_CARD_LONG_TITLE).toHaveLength(300);
     expect(QA_SHARE_CARD_LONG_TITLE.startsWith('QA share-card title')).toBe(

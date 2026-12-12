@@ -94,11 +94,11 @@ describe('synthetic QA seed', () => {
     expect(first).toEqual({
       users: 7,
       sponsors: 3,
-      listings: 9,
+      listings: 10,
       templates: 2,
       tokens: 1,
       comments: 3,
-      submissions: 4,
+      submissions: 5,
       memberships: 5,
       credits: 3,
     });
@@ -114,7 +114,7 @@ describe('synthetic QA seed', () => {
     });
     expect(skillsArraySchema.safeParse(listing.skills).success).toBe(true);
     const frontendIds = await listingIdsWithParentSkills(['Frontend']);
-    expect(frontendIds).toHaveLength(9);
+    expect(frontendIds).toHaveLength(10);
 
     const admin = await prisma.user.findUniqueOrThrow({
       where: { email: 'qa-admin@example.com' },
@@ -176,6 +176,46 @@ describe('synthetic QA seed', () => {
     expect(nonLatin.isPublished).toBe(true);
     expect(nonLatin.title).toBe(QA_SHARE_CARD_NON_LATIN_TITLE);
     expect(nonLatin.title).toMatch(/[\u0600-\u06FF]/);
+    expect(talent.walletAddress).toBe(
+      '3EeR2qZjsvSAsrEDoqn8JDaXMyt6jESmkj514YAuu4rt',
+    );
+    const usdc = await prisma.tokenMetadata.findUniqueOrThrow({
+      where: { tokenSymbol: 'USDC' },
+    });
+    expect(usdc.mintAddress).toBe(
+      'DWHUDSnSc2UfVvDTHjA8navcFSaXFyiJNuwibrvB1GT4',
+    );
+    expect(usdc.decimals).toBe(6);
+    const paidProject = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-paid-project' },
+    });
+    expect(paidProject.id).toBe('00000000-0000-4000-a000-000000000049');
+    expect(paidProject.sponsorId).toBe(winners.sponsorId);
+    expect(paidProject.type).toBe('project');
+    expect(paidProject.isPublished).toBe(true);
+    expect(paidProject.isWinnersAnnounced).toBe(true);
+    expect(paidProject.rewardAmount).toBe(800);
+    expect(getListingStatus({ ...paidProject, totalPaymentsMade: 0 })).toBe(
+      'Payment Pending',
+    );
+    const paidSub = await prisma.submission.findUniqueOrThrow({
+      where: { id: '00000000-0000-4000-a000-000000000074' },
+    });
+    expect(paidSub.listingId).toBe(paidProject.id);
+    expect(paidSub.userId).toBe(talent.id);
+    expect(paidSub.isWinner).toBe(true);
+    expect(paidSub.winnerPosition).toBe(1);
+    expect(paidSub.rewardInUSD).toBe(800);
+    expect(paidSub.isPaid).toBe(false);
+    expect(paidSub.paymentDetails).toBeNull();
+    expect(paidSub.paymentSynced).toBe(false);
+    const winnerSub = await prisma.submission.findUniqueOrThrow({
+      where: { id: '00000000-0000-4000-a000-000000000070' },
+    });
+    expect(winnerSub.listingId).toBe(winners.id);
+    expect(winnerSub.isPaid).toBe(false);
+    expect(winnerSub.paymentDetails).toBeNull();
+    expect(winnerSub.paymentSynced).toBe(false);
     const project = await prisma.bounties.findFirstOrThrow({
       where: { slug: 'qa-open-project' },
     });
