@@ -111,18 +111,21 @@ async function postInit(
   body: unknown | typeof OMIT_BODY = OMIT_BODY,
 ): Promise<Result> {
   const headers = new Headers({ authorization: 'Bearer token' });
-  const init: RequestInit = { method: 'POST', headers };
-  if (body !== OMIT_BODY) {
-    if (typeof body === 'string') {
-      init.body = body;
-    } else if (body !== undefined) {
-      headers.set('content-type', 'application/json');
-      init.body = JSON.stringify(body);
-    }
+  const url = 'http://localhost/api/me/step-up/init';
+  let request: NextRequest;
+  if (body === OMIT_BODY) {
+    request = new NextRequest(url, { method: 'POST', headers });
+  } else if (typeof body === 'string') {
+    request = new NextRequest(url, { method: 'POST', headers, body });
+  } else {
+    headers.set('content-type', 'application/json');
+    request = new NextRequest(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
   }
-  const response = await initPost(
-    new NextRequest('http://localhost/api/me/step-up/init', init),
-  );
+  const response = await initPost(request);
   const text = await response.text();
   return {
     statusCode: response.status,
