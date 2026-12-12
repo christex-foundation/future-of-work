@@ -1,11 +1,10 @@
-import { NextResponse } from 'next/server';
-
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Christex Foundation
+import { pingDatabase } from '@/lib/server/data/health';
 import { withServerTiming } from '@/lib/server-timing';
 import { PUBLIC_ROUTES } from '@/lib/server/public-routes';
 
-export const dynamic = 'force-dynamic';
-
-const HEALTHZ_PATH = '/healthz';
+export const HEALTHZ_PATH = '/healthz';
 if (!PUBLIC_ROUTES.has(HEALTHZ_PATH)) {
   throw new Error(`${HEALTHZ_PATH} must stay on the public-route list`);
 }
@@ -28,27 +27,29 @@ const deployedCommitSha = (): string =>
  * 200 when `SELECT 1` returns within {@link DATABASE_CHECK_MS}.
  * 503 when the check fails.
  */
-async function getHealthz(): Promise<NextResponse> {
-  const headers = { 'Cache-Control': 'no-store' };
+async function getHealthz(): Promise<Response> {
+  const headers = {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json',
+  };
   const version = deployedCommitSha();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { prisma } = await import('@/prisma');
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         reject(new Error('database check timed out'));
       }, DATABASE_CHECK_MS);
     });
-    await Promise.race([prisma.$queryRaw`SELECT 1`, timeout]);
-    return NextResponse.json(
-      { status: 'ok', version },
-      { status: 200, headers },
-    );
+    await Promise.race([pingDatabase(), timeout]);
+    return new Response(JSON.stringify({ status: 'ok', version }), {
+      status: 200,
+      headers,
+    });
   } catch {
-    return NextResponse.json(
-      { status: 'error', version },
-      { status: 503, headers },
-    );
+    return new Response(JSON.stringify({ status: 'error', version }), {
+      status: 503,
+      headers,
+    });
   } finally {
     if (timer !== undefined) {
       clearTimeout(timer);

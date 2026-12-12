@@ -37,7 +37,17 @@ function rel(abs) {
   return path.relative(root, abs).split(path.sep).join('/');
 }
 
+const PAGES_PUBLIC_API_PATHS = {
+  'src/pages/api/healthz.ts': '/healthz',
+  'src/pages/api/robots.txt.ts': '/robots.txt',
+  'src/pages/api/sitemap.xml.ts': '/sitemap.xml',
+  'src/pages/api/well-known/agent.json.ts': '/.well-known/agent.json',
+};
+
 function pagesPath(file) {
+  if (PAGES_PUBLIC_API_PATHS[file]) {
+    return PAGES_PUBLIC_API_PATHS[file];
+  }
   const rest = file
     .replace(/^src\/pages\//, '')
     .replace(/\.(tsx|ts|jsx|js)$/, '');

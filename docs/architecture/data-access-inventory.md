@@ -13,7 +13,7 @@ rg -l -g '*.ts' -g '*.tsx' -g '*.js' -g '*.mjs' -g '*.cjs' -g '!node_modules/**'
   "from '@/prisma'|from \"@/prisma\"|mysql2/promise|new PrismaClient"
 ```
 
-That command prints 205 paths. `src/app/healthz/route.ts` is the 206th. It loads the client with `import('@/prisma')`, which the static pattern misses. Call sites are matches of `prisma.` plus an identifier in those 206 files. The total on that tree is 488. Inner writes inside a `$transaction` callback use the callback argument and are not in the 488. Four files still open `$transaction`. ADR-0028 lists the earlier six, including two grants routes that are gone.
+That command prints 205 paths. `src/lib/server/data/health.ts` is the extra path. It loads the client with `import('@/prisma')`, which the static pattern misses. Call sites are matches of `prisma.` plus an identifier in those 206 files. The total on that tree is 488. Inner writes inside a `$transaction` callback use the callback argument and are not in the 488. Four files still open `$transaction`. ADR-0028 lists the earlier six, including two grants routes that are gone.
 
 Updated (ADR-0029): `scripts/cleanup/check-remove-list.mjs` scans `prisma.config.ts` for imports. It does not load the client. It is not in the 206. The old `docs/strip/check-strip.mjs` only mentioned `prisma.config` in a string.
 
@@ -326,7 +326,7 @@ Files: 3. Call sites: 4. Lines: 563.
 
 ## Homepage
 
-Counts, recent earners, stats, the sitemap, and the home page are public reads. `src/app/sitemap.ts` is 674 lines and `src/app/api/homepage/sponsor-stage/route.ts` is 668 lines. Each is its own pull request. Sponsor stage contains an auth marker, so confirm whether anonymous callers get a response before putting it on the public list. It is not on the draft list until that is confirmed.
+Counts, recent earners, stats, the sitemap, and the home page are public reads. `src/lib/server/sitemap.ts` plus `src/lib/server/data/sitemap.ts` generate `/sitemap.xml`. `src/app/api/homepage/sponsor-stage/route.ts` is 668 lines. Each is its own pull request. Sponsor stage contains an auth marker, so confirm whether anonymous callers get a response before putting it on the public list. It is not on the draft list until that is confirmed.
 
 Files: 7. Call sites: 17. Lines: 1670.
 
@@ -335,7 +335,7 @@ Files: 7. Call sites: 17. Lines: 1670.
 - `src/app/api/homepage/sponsor-stage/route.ts` (4 calls, 668 lines)
 - `src/app/api/homepage/stats/route.ts` (3 calls, 86 lines)
 - `src/app/api/homepage/user-count/route.ts` (1 call, 38 lines)
-- `src/app/sitemap.ts` (6 calls, 674 lines)
+- `src/lib/server/data/sitemap.ts` (published open listings for `/sitemap.xml`)
 - `src/pages/index.tsx` (1 call, 94 lines)
 
 ## Search
@@ -374,11 +374,11 @@ Files: 1. Call sites: 6. Lines: 303.
 
 ## Health
 
-`src/app/healthz/route.ts:17` dynamically imports `@/prisma` and runs `SELECT 1` (line 23). It is a public route. It calls `pingDatabase`. The Semgrep rule matches dynamic import because of this file.
+`src/lib/server/data/health.ts` dynamically imports `@/prisma` and runs `SELECT 1`. It is a public route (`/healthz`). The Semgrep rule matches dynamic import because of this file.
 
 Files: 1. Call sites: 1. Lines: 38.
 
-- `src/app/healthz/route.ts` (1 call, 38 lines)
+- `src/lib/server/data/health.ts` (1 call)
 
 ## Scripts
 
@@ -489,11 +489,11 @@ Reads follow, still one domain per pull request, binned under 400 file-lines. Fi
 | 88 | auth | `/api/auth/*` | Gone (cleanup PR 5). Returns 404 |
 | 89 | homepage | `recent-earners`, `sponsor-count`, `stats`, `user-count`, `pages/index.tsx` | 74 + 36 + 101 + 38 + 94 = 343 |
 | 90 | homepage | `homepage/sponsor-stage/route.ts` | 668, query only |
-| 91 | homepage | `src/app/sitemap.ts` | 674, query only |
+| 91 | homepage | `src/lib/server/data/sitemap.ts` | query only |
 | 92 | search | `search/[query].ts` | 293 |
 | 93 | pro | `earn/t/[slug]/pro.tsx` | 127 |
 | 94 | tokens | `src/server/tokenList.ts` | 303 |
-| 95 | health | `src/app/healthz/route.ts` | 38 |
+| 95 | health | `src/lib/server/data/health.ts` | ping |
 | 96 | scripts | `read-bounties.mjs`, `unseed-listings.mjs`, `seed-requirements.mjs` | feed seed scripts are gone |
 | 97 | scripts | `seed-submissions.mjs` | 217 |
 | 98 | scripts | `update-bounty-descriptions.mjs` | 204 |

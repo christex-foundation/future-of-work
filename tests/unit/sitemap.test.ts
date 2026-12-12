@@ -22,8 +22,8 @@ vi.mock('@/prisma', () => ({
   },
 }));
 
-import sitemap from '@/app/sitemap';
-import { GET as robotsGET } from '@/app/robots.txt/route';
+import { GET as robotsGET } from '@/lib/server/robots-txt';
+import { buildSitemapEntries } from '@/lib/server/sitemap';
 
 const REMOVED_URLS = [
   '/earn/grants',
@@ -52,7 +52,9 @@ const LISTING_WHERE = {
   isPrivate: false,
 } as const;
 
-function pathnames(entries: Awaited<ReturnType<typeof sitemap>>): string[] {
+function pathnames(
+  entries: Awaited<ReturnType<typeof buildSitemapEntries>>,
+): string[] {
   return entries.map((entry) => new URL(entry.url).pathname);
 }
 
@@ -74,7 +76,7 @@ describe('sitemap', () => {
   });
 
   it('[AC:#106/J12] [AC:#108/J12] returns at least the static routes with no database rows and none of the removed URLs', async () => {
-    const entries = await sitemap();
+    const entries = await buildSitemapEntries();
     const paths = pathnames(entries);
 
     expect(entries.length).toBeGreaterThan(0);
@@ -95,7 +97,7 @@ describe('sitemap', () => {
       },
     ]);
 
-    const entries = await sitemap();
+    const entries = await buildSitemapEntries();
 
     expect(mocks.getSiteUrl).toHaveBeenCalled();
     expect(entries.length).toBeGreaterThan(0);
@@ -110,7 +112,7 @@ describe('sitemap', () => {
       { slug: 'kept-listing', deadline: null, updatedAt },
     ]);
 
-    const entries = await sitemap();
+    const entries = await buildSitemapEntries();
     const listingUrls = entries
       .map((entry) => entry.url)
       .filter((url) => url.includes('/earn/listing/'));
@@ -135,9 +137,9 @@ describe('sitemap', () => {
     ]);
 
     vi.stubEnv('APP_ENV', 'staging');
-    const staging = await sitemap();
+    const staging = await buildSitemapEntries();
     vi.stubEnv('APP_ENV', 'production');
-    const production = await sitemap();
+    const production = await buildSitemapEntries();
 
     expect(staging.map((entry) => entry.url)).toEqual(
       production.map((entry) => entry.url),

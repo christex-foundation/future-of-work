@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GET } from '@/app/healthz/route';
+import { GET } from '@/lib/server/healthz';
 
 describe('healthz SELECT 1', () => {
   it('returns 200 when Postgres answers', async () => {

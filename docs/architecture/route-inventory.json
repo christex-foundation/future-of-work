@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "legacyBudget": 92,
+  "legacyBudget": 91,
   "routes": [
     {
       "path": "/",
@@ -16,8 +16,8 @@
     },
     {
       "path": "/.well-known/agent.json",
-      "file": "src/app/.well-known/agent.json/route.ts",
-      "router": "app",
+      "file": "src/pages/api/well-known/agent.json.ts",
+      "router": "pages",
       "kind": "api",
       "methods": ["GET"],
       "auth": "public",
@@ -2451,8 +2451,8 @@
     },
     {
       "path": "/healthz",
-      "file": "src/app/healthz/route.ts",
-      "router": "app",
+      "file": "src/pages/api/healthz.ts",
+      "router": "pages",
       "kind": "api",
       "methods": ["GET"],
       "auth": "public",
@@ -2463,8 +2463,8 @@
     },
     {
       "path": "/robots.txt",
-      "file": "src/app/robots.txt/route.ts",
-      "router": "app",
+      "file": "src/pages/api/robots.txt.ts",
+      "router": "pages",
       "kind": "api",
       "methods": ["GET"],
       "auth": "public",
@@ -2475,12 +2475,12 @@
     },
     {
       "path": "/sitemap.xml",
-      "file": "src/app/sitemap.ts",
-      "router": "app",
+      "file": "src/pages/api/sitemap.xml.ts",
+      "router": "pages",
       "kind": "api",
-      "methods": ["*"],
+      "methods": ["GET"],
       "auth": "public",
-      "input": "legacy",
+      "input": "no-input",
       "failOpen": false,
       "unauthenticatedWrite": false,
       "notes": ["no session guard"]

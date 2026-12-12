@@ -87,3 +87,9 @@ That miss is not leftover app code in `_app`. After one `next build`, the top ea
 Moving `Providers` / `TokenListProvider` off `_app` with `next/dynamic` or onto Default/earn pages does not break that floor. It also grows named-exception **total** caps on Header routes (`/earn/404`, `/earn/[sponsor]`, `/earn/blocked`, `/earn/t/[slug]`, and neighbours). Turbopack flattens Privy into those pages' one-hop graph when the auth facade shares a page chunk with Header's `next/dynamic` group. Exception totals cannot be raised. Two-hopping the Radix external-link dialog from `ExternalLinkDialogProvider` (still in `_app`) similarly blew listing-builder eager caps. Those moves are out until the dual-runtime floor is gone.
 
 `_app` keeps a static `Providers` import. Do not wrap `providers.tsx` in `next/dynamic` from `_app`. Cap raises, waivers, and new exceptions are out.
+
+### Amendment (P-4 leftover App Router files, 12 Dec 2026)
+
+There were no App Router `page.tsx`, `layout.tsx`, or `'use client'` files left. `sitemap.ts`, `robots.txt/route.ts`, `healthz/route.ts`, and `.well-known/agent.json/route.ts` moved to Pages Router API routes. Public URLs stay `/sitemap.xml`, `/robots.txt`, `/healthz`, and `/.well-known/agent.json` via rewrites. `src/app/api` handlers stay. `react` / `react-dom` stay 19.2.4. The Radix dialog stays a static `_app` import.
+
+Measured eager JS gzip: `/` and `/earn/signin` were 278 KiB before this move. After numbers land in the bundle job on this PR. Cap raises, waivers, and new exceptions are out.
