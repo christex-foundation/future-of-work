@@ -56,7 +56,7 @@ function toCard(l: Listing): LiveBounty {
     title: l.title,
     slug: l.slug,
     sponsor: l.sponsor?.name ?? 'Sponsor',
-    cat: tags[0] ?? (l.type === 'project' ? 'Project' : 'Bounty'),
+    cat: tags[0] ?? (l.type === 'project' ? 'Project' : 'Paid task'),
     reward: null,
     prizeLabel: reward != null ? `$${formatNumberWithSuffix(reward)}` : '—',
     token: l.token ?? 'USDC',

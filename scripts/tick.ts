@@ -78,6 +78,7 @@ export type CiRun = {
 export type StagingStatus = {
   readonly state: string;
   readonly targetUrl: string;
+  readonly description: string;
 };
 
 export type StagingCandidate = {
@@ -89,6 +90,21 @@ export type GateResult = {
   readonly run: boolean;
   readonly reason: string;
 };
+
+export type WaitStagingDecision =
+  | { readonly action: 'ready' }
+  | { readonly action: 'wait' }
+  | {
+      readonly action: 'bail';
+      readonly reason: 'canceled' | 'error' | 'develop-moved';
+    };
+
+export type CiJunitFetchDecision =
+  | { readonly action: 'use'; readonly databaseId: number }
+  | { readonly action: 'wait' }
+  | { readonly action: 'none' };
+
+export const AUTH_SETUP_PROJECT = 'setup';
 
 export type StaleTickDecision =
   | { readonly skip: false }
@@ -340,6 +356,21 @@ export const pickSuccessfulCiRun = (
     (run) => run.status === 'completed' && run.conclusion === 'success',
   );
 
+/**
+ * Use a successful ci run immediately. Wait while any run is still
+ * in progress (or none have appeared). Exit when every listed run
+ * has completed and none succeeded — there is nothing to fetch.
+ */
+export const decideCiJunitFetch = (
+  runs: readonly CiRun[],
+): CiJunitFetchDecision => {
+  const picked = pickSuccessfulCiRun(runs);
+  if (picked) return { action: 'use', databaseId: picked.databaseId };
+  const pending = runs.some((run) => run.status !== 'completed');
+  if (pending || runs.length === 0) return { action: 'wait' };
+  return { action: 'none' };
+};
+
 const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -394,6 +425,8 @@ export const parseStagingStatuses = (
     statuses.push({
       state: typeof status.state === 'string' ? status.state : '',
       targetUrl: typeof status.target_url === 'string' ? status.target_url : '',
+      description:
+        typeof status.description === 'string' ? status.description : '',
     });
   }
   return statuses;
@@ -410,6 +443,116 @@ export const isUsableStagingDeployment = (
       status.state === 'success' &&
       isOurVercelTargetUrl(status.targetUrl, repo),
   );
+
+const candidateMatchesSha = (
+  candidate: StagingCandidate,
+  sha: string,
+): boolean => DEVELOP_REFS.has(candidate.ref) || candidate.ref === sha;
+
+export const isCanceledStagingStatus = (status: StagingStatus): boolean =>
+  /cancell?ed/i.test(status.description);
+
+export const isErrorStagingStatus = (status: StagingStatus): boolean =>
+  status.state === 'error' ||
+  (status.state === 'failure' && !isCanceledStagingStatus(status));
+
+const ourCanceledOrError = (
+  candidate: StagingCandidate,
+  sha: string,
+  repo: string,
+): 'canceled' | 'error' | undefined => {
+  if (!candidateMatchesSha(candidate, sha)) return undefined;
+  let error: 'error' | undefined;
+  for (const status of candidate.statuses) {
+    if (!isOurVercelTargetUrl(status.targetUrl, repo)) continue;
+    if (isCanceledStagingStatus(status)) return 'canceled';
+    if (isErrorStagingStatus(status)) error = 'error';
+  }
+  return error;
+};
+
+/**
+ * Ready when our Vercel project reports success for this sha.
+ * Bail (no ticks) when that deployment is canceled or error, or when
+ * develop has moved past TICK_SHA. Foreign Vercel scopes are ignored.
+ */
+export const decideWaitStaging = (input: {
+  readonly sha: string;
+  readonly developHead: string;
+  readonly repo: string;
+  readonly candidates: readonly StagingCandidate[];
+}): WaitStagingDecision => {
+  if (
+    HEX_SHA_RE.test(input.developHead) &&
+    input.developHead.toLowerCase() !== input.sha.toLowerCase()
+  ) {
+    return { action: 'bail', reason: 'develop-moved' };
+  }
+  let terminal: 'canceled' | 'error' | undefined;
+  for (const candidate of input.candidates) {
+    if (isUsableStagingDeployment(candidate, input.sha, input.repo)) {
+      return { action: 'ready' };
+    }
+    const ours = ourCanceledOrError(candidate, input.sha, input.repo);
+    if (ours === 'canceled') terminal = 'canceled';
+    else if (ours === 'error' && terminal !== 'canceled') terminal = 'error';
+  }
+  if (terminal) return { action: 'bail', reason: terminal };
+  return { action: 'wait' };
+};
+
+const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+
+const visitReportSuites = (
+  suites: readonly unknown[],
+  onTest: (test: Record<string, unknown>) => void,
+): void => {
+  for (const suite of suites) {
+    const rec = asRecord(suite);
+    if (!rec) continue;
+    if (Array.isArray(rec.specs)) {
+      for (const spec of rec.specs) {
+        const specRec = asRecord(spec);
+        if (!specRec || !Array.isArray(specRec.tests)) continue;
+        for (const test of specRec.tests) {
+          const testRec = asRecord(test);
+          if (testRec) onTest(testRec);
+        }
+      }
+    }
+    if (Array.isArray(rec.suites)) visitReportSuites(rec.suites, onTest);
+  }
+};
+
+/**
+ * True when the Playwright JSON report has a failed `setup` project test.
+ * Dependent specs are then skipped, and {@link parseJunit} would treat
+ * those skips as failures.
+ */
+export const authSetupFailed = (reportJson: string | undefined): boolean => {
+  if (reportJson === undefined) return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(reportJson) as unknown;
+  } catch {
+    return false;
+  }
+  const root = asRecord(parsed);
+  if (!root || !Array.isArray(root.suites)) return false;
+  let failed = false;
+  visitReportSuites(root.suites, (test) => {
+    if (
+      test.projectName === AUTH_SETUP_PROJECT &&
+      test.status === 'unexpected'
+    ) {
+      failed = true;
+    }
+  });
+  return failed;
+};
 
 export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.sha)) {
@@ -803,11 +946,6 @@ const writeOutput = (key: string, value: string): void => {
   fs.appendFileSync(file, `${key}=${value}\n`);
 };
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-
 const parseCiRuns = (value: unknown): readonly CiRun[] => {
   if (!Array.isArray(value)) return [];
   const runs: CiRun[] = [];
@@ -836,8 +974,9 @@ const waitForStaging = async (
   repo: string,
   token: string,
   sha: string,
-): Promise<void> => {
+): Promise<Exclude<WaitStagingDecision, { readonly action: 'wait' }>> => {
   for (let attempt = 0; attempt < 80; attempt += 1) {
+    const developHead = fetchDevelopHead();
     const rows = (await api(
       repo,
       token,
@@ -845,6 +984,7 @@ const waitForStaging = async (
       { method: 'GET' },
     )) as unknown;
     const list = Array.isArray(rows) ? rows : [];
+    const candidates: StagingCandidate[] = [];
     for (const row of list) {
       const rec = asRecord(row);
       if (!rec || typeof rec.id !== 'number') continue;
@@ -855,12 +995,18 @@ const waitForStaging = async (
         `/deployments/${rec.id}/statuses?per_page=10`,
         { method: 'GET' },
       )) as unknown;
-      const statuses = parseStagingStatuses(rawStatuses);
-      if (isUsableStagingDeployment({ ref, statuses }, sha, repo)) {
-        process.stdout.write('tick staging-ready\n');
-        return;
-      }
+      candidates.push({
+        ref,
+        statuses: parseStagingStatuses(rawStatuses),
+      });
     }
+    const decision = decideWaitStaging({
+      sha,
+      developHead,
+      repo,
+      candidates,
+    });
+    if (decision.action !== 'wait') return decision;
     await waitMs(15_000);
   }
   throw new Error('no successful develop staging deployment for this sha');
@@ -889,13 +1035,31 @@ const main = async (): Promise<void> => {
       process.exitCode = 1;
       return;
     }
-    const picked = pickSuccessfulCiRun(parseCiRuns(parsed));
-    if (!picked) {
-      process.stderr.write('no successful ci run\n');
+    const decision = decideCiJunitFetch(parseCiRuns(parsed));
+    if (decision.action === 'use') {
+      process.stdout.write(`${decision.databaseId}\n`);
+      return;
+    }
+    if (decision.action === 'none') {
+      process.stderr.write('no ci junit to fetch\n');
+      process.exitCode = 2;
+      return;
+    }
+    process.stderr.write('no successful ci run\n');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (process.argv.includes('--check-auth-setup')) {
+    const file = argValue('--check-auth-setup');
+    if (!file) {
+      throw new Error('usage: --check-auth-setup <report.json>');
+    }
+    if (authSetupFailed(readReportJson(file))) {
+      process.stderr.write('auth setup failed\n');
       process.exitCode = 1;
       return;
     }
-    process.stdout.write(`${picked.databaseId}\n`);
     return;
   }
 
@@ -906,7 +1070,23 @@ const main = async (): Promise<void> => {
     if (!HEX_SHA_RE.test(sha) || !repo) {
       throw new Error('TICK_SHA and GITHUB_REPOSITORY are required');
     }
-    await waitForStaging(repo, token, sha);
+    const decision = await waitForStaging(repo, token, sha);
+    if (decision.action === 'ready') {
+      process.stdout.write('tick staging-ready\n');
+      writeOutput('ready', 'true');
+      writeOutput('reason', 'ready');
+      return;
+    }
+    if (decision.action === 'bail') {
+      process.stdout.write(
+        `tick wait-staging skip=${decision.reason} sha=${sha}\n`,
+      );
+      process.stdout.write(
+        `::notice::tick wait-staging skip=${decision.reason} (no ticks)\n`,
+      );
+      writeOutput('ready', 'false');
+      writeOutput('reason', decision.reason);
+    }
     return;
   }
 

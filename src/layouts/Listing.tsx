@@ -179,7 +179,7 @@ export function ListingPageLayout({
           <meta property="og:image:height" content="630" />
           <meta
             property="og:image:alt"
-            content={`${initialListing?.title || 'Listing'} - ${initialListing?.type === 'bounty' ? 'Bounty' : 'Project'} by ${initialListing?.sponsor?.name || 'Sponsor'} on Future of Work`}
+            content={`${initialListing?.title || 'Listing'} - ${getListingTypeLabel(initialListing?.type ?? 'bounty') ?? 'Paid task'} by ${initialListing?.sponsor?.name || 'Sponsor'} on Future of Work`}
           />
           <meta property="og:type" content="website" />
           <meta charSet="UTF-8" key="charset" />

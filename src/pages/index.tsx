@@ -92,7 +92,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async ({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
-      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Bounty'),
+      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Paid task'),
       reward,
       prizeLabel:
         reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,
