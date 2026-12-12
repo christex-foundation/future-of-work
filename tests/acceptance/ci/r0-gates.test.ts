@@ -105,6 +105,59 @@ function importedSldtpModule(
   return undefined;
 }
 
+function assertAuditAtHigh(): void {
+  const ci = readRepo('.github/workflows/ci.yml');
+  expect(ci).toContain('pnpm audit --audit-level=high');
+}
+
+function assertPnpmOverrides(): void {
+  const pkg = JSON.parse(readRepo('package.json')) as {
+    readonly pnpm: { readonly overrides: Readonly<Record<string, string>> };
+  };
+  expect(pkg.pnpm.overrides['unstorage>h3']).toBe('1.15.11');
+  expect(pkg.pnpm.overrides.dompurify).toBe('3.5.1');
+  expect(pkg.pnpm.overrides['socket.io-parser']).toBe('4.2.7');
+  expect(pkg.pnpm.overrides['rollup-plugin-terser>rollup']).toBe('2.80.0');
+  expect(pkg.pnpm.overrides['workbox-build>rollup']).toBe('2.80.0');
+}
+
+function assertDependabotTargetsDevelop(): void {
+  const dependabot = readRepo('.github/dependabot.yml');
+  const targets = [...dependabot.matchAll(/target-branch:\s*"([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  expect(targets.length).toBeGreaterThan(0);
+  expect(targets.every((branch) => branch === 'develop')).toBe(true);
+}
+
+function assertMigrateDiffInCi(): void {
+  const ci = readRepo('.github/workflows/ci.yml');
+  expect(ci).toContain('pnpm exec prisma migrate deploy');
+  expect(ci).toContain('pnpm exec prisma migrate diff');
+  expect(ci).toContain('--exit-code');
+}
+
+function assertLaunchUnsetsSecrets(): void {
+  const launch = readRepo(
+    '.cursor/skills/verify-future-of-work/scripts/launch.sh',
+  );
+  expect(launch).toContain(
+    'unset UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN REDIS_URL AGENT_REDIS_URL',
+  );
+  expect(launch).toContain(
+    'unset CLOUDINARY_API_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_SECRET FEEPAYER_PRIVATE_KEY',
+  );
+}
+
+function assertLaunchRefusesForeignSha(): void {
+  const launch = readRepo(
+    '.cursor/skills/verify-future-of-work/scripts/launch.sh',
+  );
+  expect(launch).toMatch(
+    /recorded server is for a different git SHA than HEAD/,
+  );
+}
+
 function importGoesThroughIndex(
   fromFile: string,
   specifier: string,
@@ -301,29 +354,28 @@ describe('R0 gate wrappers', () => {
     );
   });
 
-  it(`${ac('I259-2', 'I259-5')} CI runs pnpm audit at high`, () => {
-    const ci = readRepo('.github/workflows/ci.yml');
-    expect(ci).toContain('pnpm audit --audit-level=high');
+  it(`${ac('I259-2')} CI runs pnpm audit at high`, () => {
+    assertAuditAtHigh();
   });
 
-  it(`${ac('I259-1', 'I259-5')} package.json overrides pin h3, dompurify, socket.io-parser and rollup`, () => {
-    const pkg = JSON.parse(readRepo('package.json')) as {
-      readonly pnpm: { readonly overrides: Readonly<Record<string, string>> };
-    };
-    expect(pkg.pnpm.overrides['unstorage>h3']).toBe('1.15.11');
-    expect(pkg.pnpm.overrides.dompurify).toBe('3.5.1');
-    expect(pkg.pnpm.overrides['socket.io-parser']).toBe('4.2.7');
-    expect(pkg.pnpm.overrides['rollup-plugin-terser>rollup']).toBe('2.80.0');
-    expect(pkg.pnpm.overrides['workbox-build>rollup']).toBe('2.80.0');
+  it(`${ac('I259-5')} CI runs pnpm audit at high`, () => {
+    assertAuditAtHigh();
   });
 
-  it(`${ac('I259-3', 'I259-5')} Dependabot version updates target develop`, () => {
-    const dependabot = readRepo('.github/dependabot.yml');
-    const targets = [...dependabot.matchAll(/target-branch:\s*"([^"]+)"/g)].map(
-      (match) => match[1],
-    );
-    expect(targets.length).toBeGreaterThan(0);
-    expect(targets.every((branch) => branch === 'develop')).toBe(true);
+  it(`${ac('I259-1')} package.json overrides pin h3, dompurify, socket.io-parser and rollup`, () => {
+    assertPnpmOverrides();
+  });
+
+  it(`${ac('I259-5')} package.json overrides pin h3, dompurify, socket.io-parser and rollup`, () => {
+    assertPnpmOverrides();
+  });
+
+  it(`${ac('I259-3')} Dependabot version updates target develop`, () => {
+    assertDependabotTargetsDevelop();
+  });
+
+  it(`${ac('I259-5')} Dependabot version updates target develop`, () => {
+    assertDependabotTargetsDevelop();
   });
 
   it(`${ac('I263-3')} docs describe the release/x.y cut`, () => {
@@ -339,31 +391,27 @@ describe('R0 gate wrappers', () => {
     expect(tables).toHaveLength(22);
   });
 
-  it(`${ac('I111-3', 'I145-3')} CI applies the baseline and runs migrate diff --exit-code`, () => {
-    const ci = readRepo('.github/workflows/ci.yml');
-    expect(ci).toContain('pnpm exec prisma migrate deploy');
-    expect(ci).toContain('pnpm exec prisma migrate diff');
-    expect(ci).toContain('--exit-code');
+  it(`${ac('I111-3')} CI applies the baseline and runs migrate diff --exit-code`, () => {
+    assertMigrateDiffInCi();
   });
 
-  it(`${ac('I262-1', 'I262-5')} launch.sh unsets Redis, Cloudinary, and the fee-payer`, () => {
-    const launch = readRepo(
-      '.cursor/skills/verify-future-of-work/scripts/launch.sh',
-    );
-    expect(launch).toContain(
-      'unset UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN REDIS_URL AGENT_REDIS_URL',
-    );
-    expect(launch).toContain(
-      'unset CLOUDINARY_API_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_SECRET FEEPAYER_PRIVATE_KEY',
-    );
+  it(`${ac('I145-3')} CI applies the baseline and runs migrate diff --exit-code`, () => {
+    assertMigrateDiffInCi();
   });
 
-  it(`${ac('I262-2', 'I262-5')} launch.sh refuses a recorded server from another SHA`, () => {
-    const launch = readRepo(
-      '.cursor/skills/verify-future-of-work/scripts/launch.sh',
-    );
-    expect(launch).toMatch(
-      /recorded server is for a different git SHA than HEAD/,
-    );
+  it(`${ac('I262-1')} launch.sh unsets Redis, Cloudinary, and the fee-payer`, () => {
+    assertLaunchUnsetsSecrets();
+  });
+
+  it(`${ac('I262-5')} launch.sh unsets Redis, Cloudinary, and the fee-payer`, () => {
+    assertLaunchUnsetsSecrets();
+  });
+
+  it(`${ac('I262-2')} launch.sh refuses a recorded server from another SHA`, () => {
+    assertLaunchRefusesForeignSha();
+  });
+
+  it(`${ac('I262-5')} launch.sh refuses a recorded server from another SHA`, () => {
+    assertLaunchRefusesForeignSha();
   });
 });
