@@ -47,7 +47,7 @@ function SimCard({ listing }: { listing: Listing }) {
     }
   }
 
-  const cat = type === 'project' ? 'Project' : 'Bounty';
+  const cat = type === 'project' ? 'Project' : 'Paid task';
 
   return (
     <Link

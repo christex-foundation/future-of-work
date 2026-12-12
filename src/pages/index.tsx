@@ -1,4 +1,7 @@
+import '@/styles/home.module.css';
+
 import type { GetServerSideProps } from 'next';
+import dynamic from 'next/dynamic';
 
 import { DEFAULT_OG_IMAGE } from '@/constants/ASSET_URL';
 import { Meta } from '@/layouts/Meta';
@@ -7,8 +10,12 @@ import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { omitUndefined } from '@/utils/omit-undefined';
 
-import DaybreakLanding from '@/features/stfun/components/daybreak/DaybreakLanding';
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
+
+const DaybreakLanding = dynamic(
+  () => import('@/features/stfun/components/daybreak/DaybreakLanding'),
+  { ssr: true },
+);
 
 interface HomeProps {
   bounties: LiveBounty[];
@@ -85,7 +92,7 @@ export const getServerSideProps: GetServerSideProps<HomeProps> = async ({
       title: b.title,
       slug: b.slug,
       sponsor: b.sponsor?.name ?? 'Sponsor',
-      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Bounty'),
+      cat: tags[0] ?? (b.type === 'project' ? 'Project' : 'Paid task'),
       reward,
       prizeLabel:
         reward != null ? `$${formatNumberWithSuffix(reward)}` : undefined,

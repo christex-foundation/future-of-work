@@ -15,10 +15,22 @@ export const getListingDraftStatus = (
   return 'DRAFT';
 };
 
-export const getListingTypeLabel = (type: string) => {
-  if (type === 'project') return 'Project';
-  if (type === 'bounty') return 'Bounty';
-  return;
+/**
+ * User-facing listing type. Internal `bounty` is shown as Paid task (spec Q1).
+ */
+export const LISTING_TYPE_LABELS = {
+  bounty: 'Paid task',
+  project: 'Project',
+} as const;
+
+/**
+ * Label for a listing type on cards, badges, and page headers.
+ * Unknown types return undefined so callers can pick their own fallback.
+ */
+export const getListingTypeLabel = (type: string): string | undefined => {
+  if (type === 'project') return LISTING_TYPE_LABELS.project;
+  if (type === 'bounty') return LISTING_TYPE_LABELS.bounty;
+  return undefined;
 };
 
 export const getListingStatus = (

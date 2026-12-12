@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Public-route Tailwind utilities. Loaded from `_app` via next/dynamic
+   PublicStyles so home (Daybreak) does not download them. Class names
+   stay unhashed via scripts/css-modules-as-global.cjs. */
+@import "./tokens.css" reference;
+@import "tw-animate-css";
+@import "tailwindcss/utilities" layer(utilities) source(none);
+
+@source "../pages/earn/all/**/*.{ts,tsx}";
+@source "../pages/earn/listing/**/*.{ts,tsx}";
+@source "../pages/earn/signin.tsx";
+@source "../layouts/Default.tsx";
+@source "../layouts/Listing.tsx";
+@source "../layouts/Meta.tsx";
+@source "../components/**/*.{ts,tsx}";
+@source not "../components/tiptap/**/*.{ts,tsx}";
+@source "../features/navbar/**/*.{ts,tsx}";
+@source "../features/listings/**/*.{ts,tsx}";
+@source "../features/auth/**/*.{ts,tsx}";
+@source "../features/home/**/*.{ts,tsx}";
+@source "../features/conversion-popups/**/*.{ts,tsx}";
+@source "../features/talent/**/*.{ts,tsx}";
+@source "../features/pro/**/*.{ts,tsx}";
+@source "../features/credits/**/*.{ts,tsx}";
+@source "../features/comments/**/*.{ts,tsx}";
+@source "../features/social/**/*.{ts,tsx}";
+@source "../features/sponsor/**/*.{ts,tsx}";
+@source "../hooks/**/*.{ts,tsx}";
+@source "../utils/**/*.{ts,tsx}";
+@source "../constants/**/*.{ts,tsx}";
+@source not "../**/*.test.{ts,tsx}";
+
+.listing-description > *:first-child {
+  margin-top: 0 !important;
+}
+
+code {
+  background-color: rgba(97, 97, 97, 0.1);
+  color: #616161;
+}
+
+pre {
+  background: #0d0d0d;
+  color: #fff;
+  font-family: var(--font-mono), monospace;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+}
+
+pre code {
+  color: inherit;
+  padding: 0;
+  background: none;
+  font-size: 0.8rem;
+}
+
+pre blockquote {
+  padding-left: 1rem;
+  border-left: 2px solid rgba(13, 13, 13, 0.1);
+}
+
+pre hr {
+  border: none;
+  border-top: 2px solid rgba(13, 13, 13, 0.1);
+  margin: 2rem 0;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-visible::-webkit-scrollbar {
+  width: 8px;
+  display: block;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+.scrollbar-visible::-webkit-scrollbar-track {
+  background-color: rgba(0, 0, 0, 0.05);
+}

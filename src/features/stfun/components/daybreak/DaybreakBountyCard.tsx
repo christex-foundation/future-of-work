@@ -1,3 +1,5 @@
+import '@/styles/st-globals.module.css';
+
 import Link from 'next/link';
 
 /**
@@ -7,7 +9,7 @@ import Link from 'next/link';
  * instance is the standard masonry card. Bounties read as a contest (prize pool,
  * submissions, elapsed meter); projects read as a hire (compensation,
  * applications, apply-by). Shared `.bounty-card` styles live in
- * `src/styles/st-globals.css` (homepage layout is `DaybreakLanding.module.css`).
+ * `src/styles/st-globals.module.css` (homepage layout is `DaybreakLanding.module.css`).
  */
 export type LiveBounty = {
   title: string;
@@ -91,7 +93,7 @@ export function DaybreakBountyCard({
         <span className="plate" aria-hidden="true" />
         <span className="lines" aria-hidden="true" />
         <span className="type-flag">
-          Cover · {isProject ? 'Project' : 'Bounty'}
+          Cover · {isProject ? 'Project' : 'Paid task'}
         </span>
         <span className="clock">{due}</span>
         <div className="cv-body">
@@ -141,7 +143,7 @@ export function DaybreakBountyCard({
           <div className="sc-id">
             <div className="nm">{b.sponsor}</div>
             <div className="cat">
-              {b.cat} · {isProject ? 'Project' : 'Bounty'}
+              {b.cat} · {isProject ? 'Project' : 'Paid task'}
             </div>
           </div>
         </div>

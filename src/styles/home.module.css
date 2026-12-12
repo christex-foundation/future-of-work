@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Homepage Tailwind utilities. Daybreak layout CSS is
+   DaybreakLanding.module.css. */
+@import "./tokens.css" reference;
+@import "tailwindcss/utilities" layer(utilities) source(none);
+
+@source "../pages/index.tsx";
+@source "../features/stfun/**/*.{ts,tsx}";
+@source not "../**/*.test.{ts,tsx}";

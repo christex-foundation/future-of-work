@@ -22,7 +22,10 @@ import type {
 } from '../../scripts/tick';
 import {
   applyPlans,
+  authSetupFailed,
   compareStatusIsAncestor,
+  decideCiJunitFetch,
+  decideWaitStaging,
   DEVELOP_ACCEPTANCE_ARTIFACT,
   formatDryRun,
   gateExitCode,
@@ -439,6 +442,18 @@ describe('[AC:I276-7] least privilege and comment contents', () => {
     expect(yaml).toContain('junit/acceptance/report.json');
     expect(yaml).toContain('secrets.PRIVY_TEST_TALENT_EMAIL');
     expect(yaml).toContain('scripts/mask-e2e-secrets.mjs');
+    expect(yaml).toMatch(/^ {4}timeout-minutes: 20$/m);
+    expect(yaml).toMatch(/timeout-minutes: 12/);
+    expect(yaml).toMatch(/if: always\(\)/);
+    expect(yaml).toContain('::warning::Tick run failed');
+    expect(yaml).toContain('--check-auth-setup');
+    expect(yaml).toContain('skip_tick');
+    expect(yaml).toContain('actions/cache@');
+    expect(yaml).toContain('pnpm store path');
+    expect(yaml).toContain('~/.cache/ms-playwright');
+    expect(yaml).toContain('pick_status');
+    expect(yaml).toContain('no ci junit to fetch');
+    expect(yaml).toContain("E2E_REQUIRE_AUTH: '1'");
   });
 
   it('comments only IDs, never secrets or report text', () => {
@@ -929,6 +944,23 @@ describe('trusted tick inputs', () => {
       conclusion: 'success',
     });
 
+    expect(
+      decideCiJunitFetch([
+        { databaseId: 1, status: 'completed', conclusion: 'failure' },
+      ]),
+    ).toEqual({ action: 'none' });
+    expect(
+      decideCiJunitFetch([
+        { databaseId: 3, status: 'in_progress', conclusion: undefined },
+      ]),
+    ).toEqual({ action: 'wait' });
+    expect(decideCiJunitFetch([])).toEqual({ action: 'wait' });
+    expect(
+      decideCiJunitFetch([
+        { databaseId: 9, status: 'completed', conclusion: 'success' },
+      ]),
+    ).toEqual({ action: 'use', databaseId: 9 });
+
     const failed = spawnSync(
       process.execPath,
       ['--experimental-strip-types', '--no-warnings', script, '--pick-ci-run'],
@@ -940,8 +972,22 @@ describe('trusted tick inputs', () => {
         ]),
       },
     );
-    expect(failed.status).toBe(1);
-    expect(failed.stderr).toContain('no successful ci run');
+    expect(failed.status).toBe(2);
+    expect(failed.stderr).toContain('no ci junit to fetch');
+
+    const waiting = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', script, '--pick-ci-run'],
+      {
+        encoding: 'utf8',
+        cwd: repoRoot,
+        input: JSON.stringify([
+          { databaseId: 3, status: 'in_progress', conclusion: null },
+        ]),
+      },
+    );
+    expect(waiting.status).toBe(1);
+    expect(waiting.stderr).toContain('no successful ci run');
 
     const ok = spawnSync(
       process.execPath,
@@ -997,7 +1043,9 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'success', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
@@ -1007,7 +1055,9 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          statuses: [{ state: 'failure', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'failure', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
@@ -1017,7 +1067,9 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'main',
-          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'success', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
@@ -1071,10 +1123,12 @@ describe('trusted tick inputs', () => {
             {
               state: 'failure',
               targetUrl: FOREIGN_DASHBOARD_URL,
+              description: '',
             },
             {
               state: 'success',
               targetUrl: OUR_DASHBOARD_URL,
+              description: '',
             },
           ],
         },
@@ -1094,6 +1148,7 @@ describe('trusted tick inputs', () => {
             {
               state: 'success',
               targetUrl: FOREIGN_DASHBOARD_URL,
+              description: '',
             },
           ],
         },
@@ -1113,6 +1168,7 @@ describe('trusted tick inputs', () => {
             {
               state: 'failure',
               targetUrl: OUR_DASHBOARD_URL,
+              description: '',
             },
           ],
         },
@@ -1155,7 +1211,9 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: vercelShaRefDeployment.ref,
-          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'success', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
@@ -1165,7 +1223,9 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'success', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
@@ -1175,12 +1235,278 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: otherSha,
-          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
+          statuses: [
+            { state: 'success', targetUrl: OUR_PREVIEW_URL, description: '' },
+          ],
         },
         commit,
         TICK_REPO,
       ),
     ).toBe(false);
+  });
+
+  it('bails --wait-staging on the sanitised canceled deployment-status shape', () => {
+    const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const raw = JSON.parse(
+      readFileSync(
+        path.join(fixtures, 'tick-vercel-deployment-statuses-canceled.json'),
+        'utf8',
+      ),
+    ) as {
+      readonly deployment: { readonly ref: string };
+      readonly statuses: unknown;
+    };
+    expect(raw.deployment.ref).toBe(commit);
+    const statuses = parseStagingStatuses(raw.statuses);
+    expect(
+      statuses.some((status) => /canceled/i.test(status.description)),
+    ).toBe(true);
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [{ ref: raw.deployment.ref, statuses }],
+      }),
+    ).toEqual({ action: 'bail', reason: 'canceled' });
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [{ ref: 'develop', statuses }],
+      }),
+    ).toEqual({ action: 'bail', reason: 'canceled' });
+  });
+
+  it('does not treat a foreign-scope failure as a canceled or error exit', () => {
+    const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [
+          {
+            ref: 'develop',
+            statuses: [
+              {
+                state: 'failure',
+                targetUrl: FOREIGN_DASHBOARD_URL,
+                description: 'Deployment has failed',
+              },
+              {
+                state: 'pending',
+                targetUrl: OUR_DASHBOARD_URL,
+                description: 'Vercel is deploying your app',
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ action: 'wait' });
+  });
+
+  it('bails --wait-staging when our Vercel deployment is error', () => {
+    const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [
+          {
+            ref: commit,
+            statuses: [
+              {
+                state: 'error',
+                targetUrl: OUR_PREVIEW_URL,
+                description: 'Deployment has failed',
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ action: 'bail', reason: 'error' });
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [
+          {
+            ref: 'develop',
+            statuses: [
+              {
+                state: 'failure',
+                targetUrl: OUR_DASHBOARD_URL,
+                description: 'Deployment has failed',
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ action: 'bail', reason: 'error' });
+  });
+
+  it('bails --wait-staging when develop has moved past TICK_SHA', () => {
+    const tickSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const developHead = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    expect(
+      decideWaitStaging({
+        sha: tickSha,
+        developHead,
+        repo: TICK_REPO,
+        candidates: [
+          {
+            ref: 'develop',
+            statuses: [
+              {
+                state: 'pending',
+                targetUrl: OUR_PREVIEW_URL,
+                description: 'Vercel is deploying your app',
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ action: 'bail', reason: 'develop-moved' });
+  });
+
+  it('prefers our success over a later canceled description on another status', () => {
+    const commit = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    expect(
+      decideWaitStaging({
+        sha: commit,
+        developHead: commit,
+        repo: TICK_REPO,
+        candidates: [
+          {
+            ref: 'develop',
+            statuses: [
+              {
+                state: 'success',
+                targetUrl: OUR_DASHBOARD_URL,
+                description: 'Deployment has completed',
+              },
+              {
+                state: 'inactive',
+                targetUrl: OUR_PREVIEW_URL,
+                description: 'Canceled from the Vercel Dashboard',
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ action: 'ready' });
+  });
+});
+
+describe('auth setup failure skips ticks', () => {
+  it('detects a failed Playwright setup project in the JSON report', () => {
+    expect(authSetupFailed(undefined)).toBe(false);
+    expect(authSetupFailed('{')).toBe(false);
+    expect(authSetupFailed('{"suites":[]}')).toBe(false);
+    expect(
+      authSetupFailed(
+        JSON.stringify({
+          suites: [
+            {
+              title: '',
+              specs: [],
+              suites: [
+                {
+                  title: 'auth.setup.ts',
+                  specs: [
+                    {
+                      title: 'authenticate as talent',
+                      ok: false,
+                      tests: [
+                        {
+                          projectName: 'setup',
+                          status: 'unexpected',
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      authSetupFailed(
+        JSON.stringify({
+          suites: [
+            {
+              specs: [
+                {
+                  tests: [
+                    { projectName: 'setup', status: 'expected' },
+                    { projectName: 'chromium', status: 'unexpected' },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toBe(false);
+
+    const dir = mkdtempSync(path.join(tmpdir(), 'tick-setup-'));
+    try {
+      writeFileSync(
+        path.join(dir, 'report.json'),
+        JSON.stringify({
+          suites: [
+            {
+              specs: [
+                {
+                  tests: [{ projectName: 'setup', status: 'unexpected' }],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      const failed = spawnSync(
+        process.execPath,
+        [
+          '--experimental-strip-types',
+          '--no-warnings',
+          script,
+          '--check-auth-setup',
+          path.join(dir, 'report.json'),
+        ],
+        { encoding: 'utf8', cwd: repoRoot },
+      );
+      expect(failed.status).toBe(1);
+      expect(failed.stderr).toContain('auth setup failed');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('playwright tick config', () => {
+  it('uses an auth setup project, 1 worker, and the Tick timeouts', () => {
+    const config = readFileSync(
+      path.join(repoRoot, 'playwright.config.ts'),
+      'utf8',
+    );
+    expect(config).toMatch(/actionTimeout:\s*10_000/);
+    expect(config).toMatch(/navigationTimeout:\s*30_000/);
+    expect(config).toMatch(/globalTimeout:\s*9 \* 60 \* 1000/);
+    expect(config).toContain('Raise to 3 only after 5 stable Tick runs');
+    expect(config).toMatch(/workers:\s*1/);
+    expect(config).toMatch(/name:\s*'setup'/);
+    expect(config).toMatch(/dependencies:\s*\['setup'\]/);
+    expect(config).toMatch(/testMatch:\s*\/auth\\.setup\\.ts\//);
+    expect(
+      readFileSync(path.join(repoRoot, 'tests/auth.setup.ts'), 'utf8'),
+    ).toContain('contextFor');
   });
 });
 

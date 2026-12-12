@@ -1,7 +1,4 @@
 import '../styles/globals.css';
-/* Shared Daybreak chrome (bounty cards, ticker, toasts). Homepage-only
-   rules live in DaybreakLanding.module.css; ST page chrome is gone. */
-import '../styles/st-globals.css';
 
 import type { AppProps } from 'next/app';
 import dynamic from 'next/dynamic';
@@ -29,6 +26,11 @@ const Toaster = dynamic(() => import('sonner').then((mod) => mod.Toaster), {
 const TopLoader = dynamic(
   () => import('@/components/ui/toploader').then((mod) => mod.TopLoader),
   { ssr: false },
+);
+
+const PublicStyles = dynamic(
+  () => import('@/components/public-styles').then((mod) => mod.PublicStyles),
+  { ssr: true },
 );
 
 function isSTRoute(pathname: string): boolean {
@@ -160,6 +162,7 @@ function App({ Component, pageProps }: AppProps) {
   return (
     <TokenListProvider>
       <div className={`${fontVariables} ${stFontVariables}`}>
+        <PublicStyles />
         <Providers>
           <TopLoader />
           <Component {...pageProps} key={router.asPath} />

@@ -1,3 +1,5 @@
+import '@/styles/st-globals.module.css';
+
 import type { EarnBounty } from '@/features/home/types/earn-board';
 
 /**
