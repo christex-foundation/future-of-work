@@ -1,35 +1,33 @@
-import { Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ComponentType } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
-import IoWalletOutline from '@/components/icons/IoWalletOutline';
 import { Button } from '@/components/ui/button';
 import { LocalImage } from '@/components/ui/local-image';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCreditBalance } from '@/store/credit';
-import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
-
-import { CreditIcon } from '@/features/credits/icon/credit';
 
 import { LISTING_NAV_ITEMS } from '../constants';
 import { LogoContextMenu } from './LogoContextMenu';
 import { NavLink } from './NavLink';
-import { UserMenu } from './UserMenu';
+
+interface DesktopNavbarUserProps {
+  readonly onWalletOpen: () => void;
+  readonly onCreditOpen: () => void;
+  readonly onReferralOpen: () => void;
+}
 
 interface Props {
-  onLoginOpen: () => void;
-  onSearchOpen: () => void;
-  onWalletOpen: () => void;
-  walletBalance: number;
-  onCreditOpen: () => void;
-  onReferralOpen: () => void;
+  readonly onLoginOpen: () => void;
+  readonly onSearchOpen: () => void;
+  readonly onWalletOpen: () => void;
+  readonly onCreditOpen: () => void;
+  readonly onReferralOpen: () => void;
 }
 
 export const DesktopNavbar = ({
@@ -38,13 +36,26 @@ export const DesktopNavbar = ({
   onWalletOpen,
   onCreditOpen,
   onReferralOpen,
-  walletBalance,
 }: Props) => {
   const { authenticated } = useAuth();
   const router = useRouter();
+  const [UserCluster, setUserCluster] =
+    useState<ComponentType<DesktopNavbarUserProps> | null>(null);
 
-  const { user } = useUser();
-  const { creditBalance } = useCreditBalance();
+  useEffect(() => {
+    if (!authenticated || UserCluster) {
+      return;
+    }
+    let cancelled = false;
+    void import('./DesktopNavbarUser').then((mod) => {
+      if (!cancelled) {
+        setUserCluster(() => mod.DesktopNavbarUser);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authenticated, UserCluster]);
 
   const isDashboardRoute = useMemo(
     () => router.pathname.startsWith('/earn/dashboard'),
@@ -92,13 +103,6 @@ export const DesktopNavbar = ({
     return 'mx-auto';
   }, [isNewTalentRoute]);
 
-  const openCreditDrawer = () => {
-    posthog.capture('open_credits');
-    onCreditOpen();
-  };
-
-  const isPro = user?.isPro;
-
   return (
     <div
       className={cn(
@@ -143,26 +147,23 @@ export const DesktopNavbar = ({
 
           <Separator orientation="vertical" className="h-6 bg-[#221A14]/12" />
 
-          {!router.pathname.startsWith('/earn/new/') && !isDashboardRoute && (
-            <>
-              {LISTING_NAV_ITEMS?.map((navItem) => {
-                const isCurrent = `${navItem.href}` === router.asPath;
-                return (
-                  <NavLink
-                    isPro={isPro}
-                    className="ph-no-capture"
-                    onClick={() => {
-                      posthog.capture(navItem.posthog);
-                    }}
-                    key={navItem.label}
-                    href={navItem.href ?? '#'}
-                    label={navItem.label}
-                    isActive={isCurrent}
-                  />
-                );
-              })}
-            </>
-          )}
+          {!router.pathname.startsWith('/earn/new/') &&
+            !isDashboardRoute &&
+            LISTING_NAV_ITEMS?.map((navItem) => {
+              const isCurrent = `${navItem.href}` === router.asPath;
+              return (
+                <NavLink
+                  className="ph-no-capture"
+                  onClick={() => {
+                    posthog.capture(navItem.posthog);
+                  }}
+                  key={navItem.label}
+                  href={navItem.href ?? '#'}
+                  label={navItem.label}
+                  isActive={isCurrent}
+                />
+              );
+            })}
 
           {!router.pathname.startsWith('/earn/search') &&
             !router.pathname.startsWith('/earn/new/') && (
@@ -176,90 +177,19 @@ export const DesktopNavbar = ({
         </div>
 
         <div className="flex items-center gap-4 py-1.5">
-          {authenticated && !user && (
+          {authenticated && UserCluster ? (
+            <UserCluster
+              onWalletOpen={onWalletOpen}
+              onCreditOpen={onCreditOpen}
+              onReferralOpen={onReferralOpen}
+            />
+          ) : null}
+          {authenticated && !UserCluster ? (
             <div className="flex items-center gap-2">
               <Skeleton className="size-7 rounded-full" />
               <Skeleton className="mr-4 h-3 w-20" />
             </div>
-          )}
-
-          {authenticated && !!user && (
-            <div className="ph-no-capture flex items-center gap-2">
-              {user?.currentSponsorId && !isDashboardRoute && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full text-[13px] font-medium text-[#221A14] hover:bg-[#221A14]/5 hover:text-[#221A14]"
-                  onClick={() => {
-                    posthog.capture('sponsor dashboard_navbar');
-                  }}
-                  asChild
-                >
-                  <Link href="/earn/dashboard/listings">
-                    <span>Dashboard</span>
-                    <div className="size-1.5 rounded-full bg-[#C4502E]" />
-                  </Link>
-                </Button>
-              )}
-
-              {!user?.currentSponsorId && user?.isTalentFilled && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={cn(
-                    'rounded-full border border-[#8FA37E]/45 bg-[#8FA37E]/15 text-[13px] font-medium text-[#2C3A2E] hover:bg-[#8FA37E]/25 hover:text-[#2C3A2E]',
-                    isPro &&
-                      'border-[#221A14]/15 bg-[#221A14]/5 text-[#221A14] hover:bg-[#221A14]/10',
-                  )}
-                  onClick={onReferralOpen}
-                >
-                  <Gift />
-                  <span>Get Free Credits</span>
-                </Button>
-              )}
-
-              {user?.isTalentFilled && (
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className="flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-2 text-[#5C5147] transition-all duration-150 hover:bg-[#221A14]/5 hover:text-[#221A14]"
-                    onClick={openCreditDrawer}
-                  >
-                    <CreditIcon
-                      className={cn(
-                        'size-4',
-                        isPro ? 'text-[#221A14]' : 'text-[#C4502E]',
-                      )}
-                    />
-                    <p className="text-sm font-bold text-[#221A14]">
-                      {creditBalance}
-                    </p>
-                  </div>
-                  <div className="relative">
-                    <div
-                      className="flex cursor-pointer items-center gap-2 rounded-full px-2 py-1.5 text-[#5C5147] transition-all duration-150 hover:bg-[#221A14]/5 hover:text-[#221A14]"
-                      onClick={onWalletOpen}
-                    >
-                      <IoWalletOutline
-                        className={cn(
-                          'size-6',
-                          isPro ? 'text-[#221A14]' : 'text-[#2C3A2E]',
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          'font-secondary absolute top-px -right-1.5 block rounded-md px-1 py-px text-[10px] font-bold tracking-tight text-[#FBF7EF]',
-                          isPro ? 'bg-[#221A14]' : 'bg-[#2C3A2E]',
-                        )}
-                      >
-                        ${formatNumberWithSuffix(walletBalance || 0, 1, false)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <UserMenu />
-            </div>
-          )}
+          ) : null}
 
           {!authenticated && (
             <div className="ph-no-capture flex items-center gap-2">
