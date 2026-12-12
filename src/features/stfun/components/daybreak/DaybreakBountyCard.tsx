@@ -93,7 +93,7 @@ export function DaybreakBountyCard({
         <span className="plate" aria-hidden="true" />
         <span className="lines" aria-hidden="true" />
         <span className="type-flag">
-          Cover · {isProject ? 'Project' : 'Bounty'}
+          Cover · {isProject ? 'Project' : 'Paid task'}
         </span>
         <span className="clock">{due}</span>
         <div className="cv-body">
@@ -143,7 +143,7 @@ export function DaybreakBountyCard({
           <div className="sc-id">
             <div className="nm">{b.sponsor}</div>
             <div className="cat">
-              {b.cat} · {isProject ? 'Project' : 'Bounty'}
+              {b.cat} · {isProject ? 'Project' : 'Paid task'}
             </div>
           </div>
         </div>

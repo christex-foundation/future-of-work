@@ -109,7 +109,7 @@ function LeaderRow({
           </span>
           <span className="text-[#E6DCC9]">·</span>
           <span className="text-[11px] font-semibold tracking-[0.13em] text-[#5C5147] uppercase">
-            {TYPE_LABELS[b.type ?? 'bounty'] ?? b.type ?? 'Bounty'}
+            {TYPE_LABELS[b.type ?? 'bounty'] ?? b.type ?? 'Paid task'}
           </span>
           <span
             className={cn(
