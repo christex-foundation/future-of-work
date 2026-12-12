@@ -19,7 +19,16 @@ const state = vi.hoisted(() => ({
     };
   }>,
   listingType: 'bounty' as 'bounty' | 'project',
+  isPaid: false,
+  matchingPaymentIds: [] as string[],
+  otherPaymentDetails: [{ txId: 'other-tx', amount: 10, tranche: 1 }] as Array<{
+    txId: string;
+    amount: number;
+    tranche: number;
+  }>,
+  otherIsPaid: true,
   updatedPayment: null as unknown,
+  otherUpdatedPayment: null as unknown,
 }));
 
 const mocks = vi.hoisted(() => ({
@@ -57,7 +66,7 @@ vi.mock('@/features/sponsor-dashboard/utils/paymentRPCValidation', () => ({
 
 vi.mock('@/prisma', () => ({
   prisma: {
-    $queryRaw: async () => [],
+    $queryRaw: async () => state.matchingPaymentIds.map((id) => ({ id })),
     user: {
       findUnique: async () =>
         state.privyDid
@@ -75,7 +84,7 @@ vi.mock('@/prisma', () => ({
         listingId: 'listing-1',
         winnerPosition: 1,
         paymentDetails: state.paymentDetails,
-        isPaid: false,
+        isPaid: state.isPaid,
         user: { walletAddress: 'winner-wallet' },
         listing: {
           id: 'listing-1',
@@ -92,15 +101,35 @@ vi.mock('@/prisma', () => ({
           listingId: 'listing-1',
           winnerPosition: 1,
           paymentDetails: state.paymentDetails,
-          isPaid: false,
+          isPaid: state.isPaid,
           user: { walletAddress: 'winner-wallet' },
         },
       ],
-      update: async ({ data }: { data: { paymentDetails: unknown } }) => {
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: { paymentDetails: unknown; isPaid: boolean };
+      }) => {
+        if (where.id === 'sub-2') {
+          state.otherUpdatedPayment = data;
+          if (Array.isArray(data.paymentDetails)) {
+            state.otherPaymentDetails =
+              data.paymentDetails as typeof state.otherPaymentDetails;
+          }
+          if (typeof data.isPaid === 'boolean') {
+            state.otherIsPaid = data.isPaid;
+          }
+          return { id: 'sub-2', ...data };
+        }
         state.updatedPayment = data;
         if (Array.isArray(data.paymentDetails)) {
           state.paymentDetails =
             data.paymentDetails as typeof state.paymentDetails;
+        }
+        if (typeof data.isPaid === 'boolean') {
+          state.isPaid = data.isPaid;
         }
         return { id: 'sub-1', ...data };
       },
@@ -163,7 +192,12 @@ describe('payment recording', () => {
     state.listingSponsorId = 'sponsor-a';
     state.paymentDetails = [{ txId: 'old-tx', amount: 4, tranche: 1 }];
     state.listingType = 'bounty';
+    state.isPaid = false;
+    state.matchingPaymentIds = [];
+    state.otherPaymentDetails = [{ txId: 'other-tx', amount: 10, tranche: 1 }];
+    state.otherIsPaid = true;
     state.updatedPayment = null;
+    state.otherUpdatedPayment = null;
     mocks.validatePayment.mockReset();
     mocks.validatePayment.mockResolvedValue({ isValid: true });
     vi.useRealTimers();
@@ -315,5 +349,130 @@ describe('payment recording', () => {
       'old-tx',
       'ext-tx',
     ]);
+  });
+
+  it('[AC:#357/1] refuses a txId already stored on a different tranche of this submission', async () => {
+    state.listingType = 'project';
+    state.matchingPaymentIds = ['sub-1'];
+    const paymentDetailsBefore = structuredClone(state.paymentDetails);
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'old-tx', amount: 6, tranche: 2 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.payload).toEqual({
+      error: 'Transaction IDs already used: old-tx',
+    });
+    expect(state.updatedPayment).toBeNull();
+    expect(state.paymentDetails).toEqual(paymentDetailsBefore);
+    expect(state.isPaid).toBe(false);
+  });
+
+  it('[AC:#357/2] refuses a txId already stored on another submission', async () => {
+    state.matchingPaymentIds = ['sub-2'];
+    state.otherPaymentDetails = [{ txId: 'shared-tx', amount: 10, tranche: 1 }];
+    const paymentDetailsBefore = structuredClone(state.paymentDetails);
+    const otherPaymentDetailsBefore = structuredClone(
+      state.otherPaymentDetails,
+    );
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'shared-tx', amount: 6, tranche: 1 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.payload).toEqual({
+      error: 'Transaction IDs already used: shared-tx',
+    });
+    expect(state.updatedPayment).toBeNull();
+    expect(state.otherUpdatedPayment).toBeNull();
+    expect(state.paymentDetails).toEqual(paymentDetailsBefore);
+    expect(state.otherPaymentDetails).toEqual(otherPaymentDetailsBefore);
+    expect(state.isPaid).toBe(false);
+    expect(state.otherIsPaid).toBe(true);
+  });
+
+  it('[AC:#357/3] same txId on the same tranche is a success no-op', async () => {
+    state.matchingPaymentIds = ['sub-1'];
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'old-tx', amount: 4, tranche: 1 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    const written = state.updatedPayment as {
+      paymentDetails: Array<{ txId: string; correction?: unknown }>;
+    };
+    expect(written.paymentDetails).toHaveLength(1);
+    expect(written.paymentDetails[0]).toEqual({
+      txId: 'old-tx',
+      amount: 4,
+      tranche: 1,
+    });
+    expect(written.paymentDetails[0]?.correction).toBeUndefined();
+  });
+
+  it('[AC:#357/4] a different unused txId for a new tranche still appends', async () => {
+    state.listingType = 'project';
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'new-tx', amount: 6, tranche: 2 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    const written = state.updatedPayment as {
+      isPaid: boolean;
+      paymentDetails: Array<{
+        txId: string;
+        amount: number;
+        tranche: number;
+      }>;
+    };
+    expect(written.paymentDetails).toHaveLength(2);
+    expect(written.paymentDetails[0]).toEqual({
+      txId: 'old-tx',
+      amount: 4,
+      tranche: 1,
+    });
+    expect(written.paymentDetails[1]?.txId).toBe('new-tx');
+    expect(written.paymentDetails[1]?.amount).toBe(6);
+    expect(written.paymentDetails[1]?.tranche).toBe(2);
+    expect(written.isPaid).toBe(true);
+  });
+
+  it('[AC:#357/5] refuses two payment details and writes nothing', async () => {
+    const paymentDetailsBefore = structuredClone(state.paymentDetails);
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [
+          { txId: 'new-tx', amount: 10, tranche: 1 },
+          { txId: 'extra-tx', amount: 1, tranche: 2 },
+        ],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.payload).toEqual({
+      error: 'Exactly one payment detail is required',
+      message: 'Exactly one payment detail is required',
+    });
+    expect(state.updatedPayment).toBeNull();
+    expect(state.paymentDetails).toEqual(paymentDetailsBefore);
+    expect(state.isPaid).toBe(false);
   });
 });
