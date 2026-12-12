@@ -18,7 +18,7 @@ import { ListingCardSkeleton } from './ListingCardSkeleton';
 const SKELETON_COUNT = 6;
 const skeletonArray = Array.from({ length: SKELETON_COUNT }, (_, i) => i);
 
-interface DaybreakAllListingsProps {
+export interface DaybreakAllListingsProps {
   readonly potentialSession: boolean;
 }
 

@@ -8,15 +8,15 @@ import { getURL } from '@/utils/validUrl';
 
 const HomepagePop = dynamic(
   () =>
-    import('@/features/conversion-popups/components/HomepagePop').then(
-      (mod) => mod.HomepagePop,
+    import('@/features/conversion-popups/components/homepage-pop-lazy').then(
+      (mod) => mod.HomepagePopLazy,
     ),
   { ssr: false },
 );
 
 const DaybreakAllListings = dynamic(() =>
-  import('@/features/listings/components/DaybreakAllListings').then(
-    (mod) => mod.DaybreakAllListings,
+  import('@/features/listings/components/daybreak-all-listings-lazy').then(
+    (mod) => mod.DaybreakAllListingsLazy,
   ),
 );
 

@@ -96,4 +96,4 @@ Measured eager JS gzip: `/` and `/earn/signin` were 278 KiB before this move. Af
 
 ### Amendment (/earn/all first-view JS, 12 Dec 2026)
 
-`/earn/all` loads the Daybreak board (`DaybreakAllListings`: masthead, filters, mosaic grid) through `next/dynamic` with SSR left on, and the conversion popup with `ssr: false`. The page module keeps Meta, canonical, and the Default shell. The board still SSRs the "own cover" heading and filter controls. Cap raises, waivers, and new exceptions are out.
+`/earn/all` two-hops the Daybreak board (`daybreak-all-listings-lazy` → `DaybreakAllListings`, SSR on) and the conversion popup (`homepage-pop-lazy` → `HomepagePop`, `ssr: false`), the same pattern as the wallet drawer, so the board is not in measured route total. A single `next/dynamic` hop duplicated listing modules across the new chunks and grew `/earn/all` and `/earn/skill/[slug]` totals past their named exceptions. The page module keeps Meta, canonical, and the Default shell. The board still SSRs the "own cover" heading and filter controls. Cap raises, waivers, and new exceptions are out.

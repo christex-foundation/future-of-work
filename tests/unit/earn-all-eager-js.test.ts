@@ -149,27 +149,45 @@ describe('/earn/all first-view JS', () => {
       expect.arrayContaining([
         '@/features/listings/components/ListingsSection',
         '@/features/listings/components/DaybreakAllListings',
+        '@/features/listings/components/daybreak-all-listings-lazy',
         '@/features/conversion-popups/components/HomepagePop',
+        '@/features/conversion-popups/components/homepage-pop-lazy',
       ]),
     );
     expect(pageSource).toMatch(
-      /import\(['"]@\/features\/listings\/components\/DaybreakAllListings['"]\)/,
+      /import\(['"]@\/features\/listings\/components\/daybreak-all-listings-lazy['"]\)/,
     );
     expect(pageSource).toMatch(
-      /import\(['"]@\/features\/conversion-popups\/components\/HomepagePop['"]\)/,
+      /import\(['"]@\/features\/conversion-popups\/components\/homepage-pop-lazy['"]\)/,
     );
 
     const popup = dynamicCall(
       pageSource,
-      '@/features/conversion-popups/components/HomepagePop',
+      '@/features/conversion-popups/components/homepage-pop-lazy',
     );
     expect(popup).toMatch(/ssr:\s*false/);
 
     const board = dynamicCall(
       pageSource,
-      '@/features/listings/components/DaybreakAllListings',
+      '@/features/listings/components/daybreak-all-listings-lazy',
     );
     expect(board).not.toMatch(/ssr:\s*false/);
+
+    const boardLazyPath = path.join(
+      root,
+      'src/features/listings/components/daybreak-all-listings-lazy.tsx',
+    );
+    const boardLazy = readFileSync(boardLazyPath, 'utf8');
+    const boardHop = dynamicCall(boardLazy, './DaybreakAllListings');
+    expect(boardHop).not.toMatch(/ssr:\s*false/);
+
+    const popupLazyPath = path.join(
+      root,
+      'src/features/conversion-popups/components/homepage-pop-lazy.tsx',
+    );
+    const popupLazy = readFileSync(popupLazyPath, 'utf8');
+    const popupHop = dynamicCall(popupLazy, './HomepagePop');
+    expect(popupHop).toMatch(/ssr:\s*false/);
   });
 
   it('[AC:#364/P1] keeps SEO tags on the page module', () => {
