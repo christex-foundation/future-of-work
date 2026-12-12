@@ -12,7 +12,6 @@ import {
   goodFirstBounties,
   parseSkills,
 } from '@/features/listings/utils/bountyMatch';
-import { getListingTypeLabel } from '@/features/listings/utils/status';
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 import { DaybreakBountyCard } from '@/features/stfun/components/daybreak/DaybreakBountyCard';
 
@@ -57,14 +56,13 @@ function toCard(l: Listing): LiveBounty {
     title: l.title,
     slug: l.slug,
     sponsor: l.sponsor?.name ?? 'Sponsor',
-    cat: tags[0] ?? getListingTypeLabel(l.type ?? 'bounty') ?? 'Paid task',
+    cat: tags[0] ?? (l.type === 'project' ? 'Project' : 'Paid task'),
     reward: null,
     prizeLabel: reward != null ? `$${formatNumberWithSuffix(reward)}` : '—',
     token: l.token ?? 'USDC',
     tags,
     daysLeft,
     status: 'Good first',
-    type: l.type === 'project' ? 'project' : 'bounty',
   };
 }
 

@@ -9,7 +9,6 @@ import { CompensationAmount } from '@/features/listings/components/ListingPage/C
 import type { Listing } from '@/features/listings/types';
 import { liveListingsQuery } from '@/features/listings/queries/live-listings';
 import { relatedlistingsQuery } from '@/features/listings/queries/related-listing';
-import { getListingTypeLabel } from '@/features/listings/utils/status';
 
 interface LiveListingProps {
   children: ReactNode;
@@ -48,7 +47,7 @@ function SimCard({ listing }: { listing: Listing }) {
     }
   }
 
-  const cat = getListingTypeLabel(type ?? 'bounty') ?? 'Paid task';
+  const cat = type === 'project' ? 'Project' : 'Paid task';
 
   return (
     <Link
