@@ -1,13 +1,18 @@
 import { prisma } from '@/prisma';
+import type { Prisma } from '@/prisma/client';
 import { CreditEventType, SubmissionLabels } from '@/prisma/enums';
 import { dayjs } from '@/utils/dayjs';
 
 const currentMonth = dayjs.utc().startOf('month').toDate();
 const nextMonth = dayjs.utc().add(1, 'month').startOf('month').toDate();
 
-export async function consumeCredit(userId: string, submissionId: string) {
+export async function consumeCredit(
+  userId: string,
+  submissionId: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<void> {
   try {
-    await prisma.creditLedger.create({
+    await db.creditLedger.create({
       data: {
         userId,
         submissionId,

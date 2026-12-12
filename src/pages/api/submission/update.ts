@@ -10,7 +10,10 @@ import { queueAgent } from '@/features/agents/utils/queueAgent';
 import type { NextApiRequestWithUser } from '@/features/auth/types';
 import { withAuth } from '@/features/auth/utils/withAuth';
 import { submissionSchema } from '@/features/listings/utils/submissionFormSchema';
-import { validateSubmissionRequest } from '@/features/listings/utils/validateSubmissionRequest';
+import {
+  SubmissionRefusal,
+  validateSubmissionRequest,
+} from '@/features/listings/utils/validateSubmissionRequest';
 
 export async function updateSubmission(
   userId: string,
@@ -32,7 +35,7 @@ export async function updateSubmission(
   ).safeParse(data);
 
   if (!validationResult.success) {
-    throw new Error(JSON.stringify(validationResult.error.formErrors));
+    throw new SubmissionRefusal(400, validationResult.error.flatten());
   }
 
   const validatedData = validationResult.data;
@@ -59,13 +62,16 @@ export async function updateSubmission(
   });
 
   if (!existingSubmission) {
-    throw new Error('Submission not found');
+    throw new SubmissionRefusal(404, 'Submission not found');
   }
   if (
     existingSubmission.status === 'Rejected' ||
     existingSubmission.label === 'Spam'
   ) {
-    throw new Error('Submission cannot be edited after rejection');
+    throw new SubmissionRefusal(
+      409,
+      'Submission cannot be edited after rejection',
+    );
   }
 
   const formattedData = {
@@ -140,6 +146,9 @@ async function submission(req: NextApiRequestWithUser, res: NextApiResponse) {
 
     return res.status(200).json(result);
   } catch (error: unknown) {
+    if (error instanceof SubmissionRefusal) {
+      return res.status(error.status).json(error.payload);
+    }
     return res.status(500).json(internalErrorBody(error));
   }
 }

@@ -1,15 +1,19 @@
 import { prisma } from '@/prisma';
+import type { Prisma } from '@/prisma/client';
 import { dayjs } from '@/utils/dayjs';
 
-export async function creditAggregate(userId: string) {
+export async function creditAggregate(
+  userId: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
   const effectiveMonth = dayjs.utc().startOf('month').toDate();
 
   const [creditAggregate, user] = await Promise.all([
-    prisma.creditLedger.aggregate({
+    db.creditLedger.aggregate({
       where: { userId, effectiveMonth },
       _sum: { change: true },
     }),
-    prisma.user.findUnique({
+    db.user.findUnique({
       where: { id: userId },
       select: { isPro: true },
     }),

@@ -10,7 +10,10 @@ import { safeStringify } from '@/utils/safeStringify';
 import { queueAgent } from '@/features/agents/utils/queueAgent';
 import type { NextApiRequestWithAgent } from '@/features/auth/types';
 import { withAgentAuth } from '@/features/auth/utils/withAgentAuth';
-import { validateSubmissionRequest } from '@/features/listings/utils/validateSubmissionRequest';
+import {
+  SubmissionRefusal,
+  validateSubmissionRequest,
+} from '@/features/listings/utils/validateSubmissionRequest';
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 
 async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
@@ -95,6 +98,9 @@ async function handler(req: NextApiRequestWithAgent, res: NextApiResponse) {
 
     return res.status(200).json(result);
   } catch (error: unknown) {
+    if (error instanceof SubmissionRefusal) {
+      return res.status(error.status).json(error.payload);
+    }
     return res.status(500).json(internalErrorBody(error));
   }
 }

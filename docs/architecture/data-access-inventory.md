@@ -77,7 +77,7 @@ Files: 1. Call sites: 4. Lines: 174.
 
 ## Submissions
 
-Applicant create, update, and get are user-owned. `src/pages/api/submission/get.ts:21` already filters on `userId` and `listingId`. Review actions (label, notes, reject, winner, payment, export) are sponsor-team-owned through the listing. `GET /api/listings/submissions/[slug]` is a public read of announced winners. It returns public columns only (`src/pages/api/listings/submissions/[slug].ts:73`).
+Applicant create, update, and get are user-owned. `src/pages/api/submission/get.ts:21` already filters on `userId` and `listingId`. Talent `POST /api/submission/create` writes the submission and the −1 credit ledger row in one `prisma.$transaction` for non-Pro listings, and re-checks the balance inside the transaction. Business refusals throw `SubmissionRefusal` (4xx); they are not 500s. Review actions (label, notes, reject, winner, payment, export) are sponsor-team-owned through the listing. `GET /api/listings/submissions/[slug]` is a public read of announced winners. It returns public columns only (`src/pages/api/listings/submissions/[slug].ts:73`).
 
 `src/pages/api/agents/submissions/create.ts` and `src/pages/api/agents/submissions/update.ts` do not import the client. They call `createSubmission` and `updateSubmission`. They change in the same pull request as those functions.
 
