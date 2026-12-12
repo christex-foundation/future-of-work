@@ -78,7 +78,7 @@ test.describe('I125 worker scope and device cache', {
 
     const page = await request.get('/');
     expect(page.status()).toBe(200);
-    const csp = page.headers()['content-security-policy'] ?? '';
+    const csp = page.headers()['content-security-policy-report-only'] ?? '';
     expect(csp, 'worker-src').toMatch(/worker-src[^;]*'self'/);
     expect(csp, 'manifest-src').toMatch(/manifest-src[^;]*'self'/);
   });

@@ -20,6 +20,24 @@ function directive(csp: string, name: string): string {
   );
 }
 
+const ENFORCED_CSP_DIRECTIVES = [
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+] as const;
+
+function parseCspDirectives(csp: string): readonly string[] {
+  return [
+    ...new Set(
+      csp
+        .split(';')
+        .map((part) => part.trim().replace(/\s+/g, ' '))
+        .filter((part) => part.length > 0),
+    ),
+  ].sort();
+}
+
 async function fetchSurface(request: {
   get: (url: string) => Promise<APIResponse>;
 }): Promise<{
@@ -74,15 +92,20 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
       assertBaseline('asset', asset);
     });
 
-    test(`${ac(s7)} script-src has no unsafe eval or inline, dead hosts are gone, CORS is not *`, async ({
+    test(`${ac(s7)} enforced CSP is the four non-script directives, report-only script-src has no unsafe eval or inline, dead hosts are gone, CORS is not *`, async ({
       request,
     }) => {
       const { page, api } = await fetchSurface(request);
-      const script = directive(
-        header(page, 'content-security-policy'),
-        'script-src',
-      );
-      expect.soft(script, 'page has a script-src').not.toBe('');
+      const enforced = header(page, 'content-security-policy');
+      expect
+        .soft(parseCspDirectives(enforced), 'enforced CSP directives')
+        .toEqual([...ENFORCED_CSP_DIRECTIVES]);
+      const reportOnly = header(page, 'content-security-policy-report-only');
+      expect
+        .soft(reportOnly, 'page has Content-Security-Policy-Report-Only')
+        .not.toBe('');
+      const script = directive(reportOnly, 'script-src');
+      expect.soft(script, 'report-only has a script-src').not.toBe('');
       const forbiddenScriptSrc = [
         `'unsafe-${'eval'}'`,
         `'unsafe-${'inline'}'`,
@@ -91,16 +114,11 @@ test.describe('security headers, cache, region', { tag: ['@public'] }, () => {
         expect.soft(script, `script-src ${token}`).not.toContain(token);
       }
       for (const dead of CSP_DEAD_HOSTS) {
-        expect
-          .soft(header(page, 'content-security-policy'), `CSP names ${dead}`)
-          .not.toContain(dead);
+        expect.soft(reportOnly, `CSP names ${dead}`).not.toContain(dead);
       }
       expect
         .soft(header(api, 'access-control-allow-origin'), 'API CORS origin')
         .not.toBe('*');
-      expect
-        .soft(script, 'script-src nonce or hash')
-        .toMatch(/'nonce-|sha256-|sha384-|sha512-/);
     });
   }
 

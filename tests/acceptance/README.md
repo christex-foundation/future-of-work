@@ -66,7 +66,7 @@ Link the seeded users to the Privy test accounts with `SEED_TALENT_SUBJECT`, `SE
 ## Layout
 
 - `specs/jNN-*.spec.ts` is one journey. A test tagged `@public` needs no login.
-- `specs/security-headers.spec.ts` is S7, P12 and G2 on a page, an API route and a static asset.
+- `specs/security-headers.spec.ts` is S7, P12 and G2 on a page, an API route and a static asset. Enforced CSP is exactly `frame-ancestors 'self'`, `base-uri 'self'`, `object-src 'none'`, and `form-action 'self'`; script, worker, and manifest policy is `Content-Security-Policy-Report-Only`.
 - Other `specs/*.spec.ts` files cover exit-bar rows that are observable on the deployed host or in this repository (S5, S6, P1–P5, P8, P9, P14, P15, H1–H5, H9, H11, H14, A1, A6, A7, A11, G9, OFL-01a/b, I241-3, I255, I256).
 - `ci/*.test.ts` is the non-browser project. It reads repo files and CI config and runs in `pnpm test`, not against staging.
 - `support/env.ts` reads variables and guards the host. `support/session.ts` signs in once per role and host, and reuses the state for 25 minutes when it still holds a usable `privy-token`. `support/fixtures.ts` gives `talentPage`, `businessPage` and `adminPage`. `support/data.ts` holds the seed slugs and ids. `support/ac.ts` builds the `[AC:#N/ID]` title prefix from unique board IDs, or from an issue-scoped argument (`ac('#115/S4')`) when QA maps a duplicate ID, `journey(n)` for `#242/I242-N`, and the `[quarantine #<issue>]` marker. `scripts/parse-ac.ts` is the only `[AC:#N/ID]` parser. `support/quarantine.ts` uses it: `tickableAcIds(title)` is empty when the title is quarantined.
