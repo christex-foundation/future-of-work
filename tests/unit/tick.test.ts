@@ -30,6 +30,7 @@ import {
   mergeResults,
   parseCheckboxes,
   parseJunit,
+  parseStagingStatuses,
   parseTickShas,
   pickSuccessfulCiRun,
   planIssues,
@@ -49,6 +50,14 @@ const repoRoot = path.resolve(
 );
 const script = path.join(repoRoot, 'scripts/tick.ts');
 const workflow = path.join(repoRoot, '.github/workflows/tick.yml');
+const fixtures = path.join(repoRoot, 'tests/unit/fixtures');
+/** Placeholder GITHUB_REPOSITORY; production reads the workflow env. */
+const TICK_REPO = 'example-org/example-repo';
+const OUR_PREVIEW_URL = 'https://example-repo-abc123-example-org.vercel.app';
+const OUR_DASHBOARD_URL =
+  'https://vercel.com/example-org/example-repo/DEPLOYMENT_ID';
+const FOREIGN_DASHBOARD_URL =
+  'https://vercel.com/foreign-scope/example-repo/FOREIGN_DEPLOYMENT_ID';
 
 const junit = (cases: readonly TestCaseResult[]): string => {
   const rows = cases.map((test) => {
@@ -988,40 +997,127 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(true);
     expect(
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'failure',
+          statuses: [{ state: 'failure', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(false);
     expect(
       isUsableStagingDeployment(
         {
           ref: 'main',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(false);
+    expect(readFileSync(script, 'utf8')).toContain('statuses?per_page=10');
+    expect(readFileSync(script, 'utf8')).toContain('GITHUB_REPOSITORY');
+  });
+
+  it("accepts this repo's Vercel success from a real commit-status shape", () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    const raw = JSON.parse(
+      readFileSync(
+        path.join(fixtures, 'tick-vercel-commit-statuses-our-success.json'),
+        'utf8',
+      ),
+    ) as unknown;
+    expect(
+      isUsableStagingDeployment(
+        { ref: 'develop', statuses: parseStagingStatuses(raw) },
+        commit,
+        TICK_REPO,
+      ),
+    ).toBe(true);
+  });
+
+  it('ignores a stray Vercel scope failure from a real commit-status shape', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    const raw = JSON.parse(
+      readFileSync(
+        path.join(fixtures, 'tick-vercel-commit-statuses-foreign-failure.json'),
+        'utf8',
+      ),
+    ) as unknown;
+    expect(
+      isUsableStagingDeployment(
+        { ref: 'develop', statuses: parseStagingStatuses(raw) },
+        commit,
+        TICK_REPO,
+      ),
+    ).toBe(false);
+  });
+
+  it('treats our success as ready when a later foreign status fails', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
     expect(
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'dthp Preview',
-          state: 'success',
+          statuses: [
+            {
+              state: 'failure',
+              targetUrl: FOREIGN_DASHBOARD_URL,
+            },
+            {
+              state: 'success',
+              targetUrl: OUR_DASHBOARD_URL,
+            },
+          ],
         },
         commit,
+        TICK_REPO,
+      ),
+    ).toBe(true);
+  });
+
+  it('is not ready when the only success is from a foreign Vercel scope', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          statuses: [
+            {
+              state: 'success',
+              targetUrl: FOREIGN_DASHBOARD_URL,
+            },
+          ],
+        },
+        commit,
+        TICK_REPO,
+      ),
+    ).toBe(false);
+  });
+
+  it('is not ready when our scope only reports failure', () => {
+    const commit = '014685b0f2c6c48d502bd7d665051916a95d443b';
+    expect(
+      isUsableStagingDeployment(
+        {
+          ref: 'develop',
+          statuses: [
+            {
+              state: 'failure',
+              targetUrl: OUR_DASHBOARD_URL,
+            },
+          ],
+        },
+        commit,
+        TICK_REPO,
       ),
     ).toBe(false);
   });
@@ -1059,30 +1155,30 @@ describe('trusted tick inputs', () => {
       isUsableStagingDeployment(
         {
           ref: vercelShaRefDeployment.ref,
-          environment: vercelShaRefDeployment.environment,
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(true);
     expect(
       isUsableStagingDeployment(
         {
           ref: 'develop',
-          environment: 'Preview',
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(true);
     expect(
       isUsableStagingDeployment(
         {
           ref: otherSha,
-          environment: vercelShaRefDeployment.environment,
-          state: 'success',
+          statuses: [{ state: 'success', targetUrl: OUR_PREVIEW_URL }],
         },
         commit,
+        TICK_REPO,
       ),
     ).toBe(false);
   });

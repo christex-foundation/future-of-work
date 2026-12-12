@@ -22,8 +22,8 @@ const MANUAL_RE = /\(manual:[^)]*\)/;
 const ROLLUP_RE = /\(rollup:\s*([^)]*)\)/;
 const TESTCASE_RE = /<testcase\b([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/testcase>)/g;
 const ATTR_RE = /([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g;
-const OTHER_PROJECT_RE = /dthp|mitchel/i;
 const DEVELOP_REFS = new Set(['develop', 'refs/heads/develop']);
+const VERCEL_COM_HOSTS = new Set(['vercel.com', 'www.vercel.com']);
 const HEX_SHA_RE = /^[0-9a-f]{7,40}$/i;
 const TICK_SHA_MARKER_RE = /<!-- tick-sha:([0-9a-f]{7,40}) -->/gi;
 
@@ -75,10 +75,14 @@ export type CiRun = {
   readonly conclusion: string | undefined;
 };
 
+export type StagingStatus = {
+  readonly state: string;
+  readonly targetUrl: string;
+};
+
 export type StagingCandidate = {
   readonly ref: string;
-  readonly environment: string;
-  readonly state: string;
+  readonly statuses: readonly StagingStatus[];
 };
 
 export type GateResult = {
@@ -336,13 +340,76 @@ export const pickSuccessfulCiRun = (
     (run) => run.status === 'completed' && run.conclusion === 'success',
   );
 
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const vercelRepoScope = (
+  repo: string,
+): { readonly owner: string; readonly name: string } | undefined => {
+  const parts = repo.split('/');
+  const owner = parts[0];
+  const name = parts[1];
+  if (parts.length !== 2 || !owner || !name) return undefined;
+  return { owner, name };
+};
+
+/**
+ * True when targetUrl is this repo's Vercel project. Scope comes from
+ * GITHUB_REPOSITORY (`owner/name`): vercel.com/owner/name/… or a preview
+ * host `{name}-{hash|git-…}-{owner}.vercel.app`. Any other Vercel team or
+ * project is ignored.
+ */
+export const isOurVercelTargetUrl = (
+  targetUrl: string,
+  repo: string,
+): boolean => {
+  const scope = vercelRepoScope(repo);
+  if (!scope) return false;
+  try {
+    const url = new URL(targetUrl);
+    if (VERCEL_COM_HOSTS.has(url.hostname)) {
+      const parts = url.pathname.split('/').filter(Boolean);
+      return parts[0] === scope.owner && parts[1] === scope.name;
+    }
+    const preview = new RegExp(
+      `^${escapeRegExp(scope.name)}(?:-[a-z0-9]+|-git-.+)-${escapeRegExp(scope.owner)}\\.vercel\\.app$`,
+      'i',
+    );
+    return preview.test(url.hostname);
+  } catch {
+    return false;
+  }
+};
+
+export const parseStagingStatuses = (
+  value: unknown,
+): readonly StagingStatus[] => {
+  if (!Array.isArray(value)) return [];
+  const statuses: StagingStatus[] = [];
+  for (const item of value) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      continue;
+    }
+    const status = item as Record<string, unknown>;
+    statuses.push({
+      state: typeof status.state === 'string' ? status.state : '',
+      targetUrl: typeof status.target_url === 'string' ? status.target_url : '',
+    });
+  }
+  return statuses;
+};
+
 export const isUsableStagingDeployment = (
   candidate: StagingCandidate,
   sha: string,
+  repo: string,
 ): boolean =>
-  candidate.state === 'success' &&
   (DEVELOP_REFS.has(candidate.ref) || candidate.ref === sha) &&
-  !OTHER_PROJECT_RE.test(candidate.environment);
+  candidate.statuses.some(
+    (status) =>
+      status.state === 'success' &&
+      isOurVercelTargetUrl(status.targetUrl, repo),
+  );
 
 export const shouldRunTick = (input: GateInput): GateResult => {
   if (!HEX_SHA_RE.test(input.sha)) {
@@ -782,19 +849,14 @@ const waitForStaging = async (
       const rec = asRecord(row);
       if (!rec || typeof rec.id !== 'number') continue;
       const ref = typeof rec.ref === 'string' ? rec.ref : '';
-      const environment =
-        typeof rec.environment === 'string' ? rec.environment : '';
-      const statuses = (await api(
+      const rawStatuses = (await api(
         repo,
         token,
-        `/deployments/${rec.id}/statuses?per_page=1`,
+        `/deployments/${rec.id}/statuses?per_page=10`,
         { method: 'GET' },
       )) as unknown;
-      const latest = Array.isArray(statuses)
-        ? asRecord(statuses[0])
-        : undefined;
-      const state = typeof latest?.state === 'string' ? latest.state : '';
-      if (isUsableStagingDeployment({ ref, environment, state }, sha)) {
+      const statuses = parseStagingStatuses(rawStatuses);
+      if (isUsableStagingDeployment({ ref, statuses }, sha, repo)) {
         process.stdout.write('tick staging-ready\n');
         return;
       }
