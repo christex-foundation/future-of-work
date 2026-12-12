@@ -9,6 +9,14 @@ const state = vi.hoisted(() => ({
     txId: string;
     amount: number;
     tranche: number;
+    recordedBy?: string;
+    recordedAt?: string;
+    correction?: {
+      recordedBy: string;
+      recordedAt: string;
+      previousTxId: string;
+      previousAmount: number;
+    };
   }>,
   listingType: 'bounty' as 'bounty' | 'project',
   updatedPayment: null as unknown,
@@ -90,6 +98,10 @@ vi.mock('@/prisma', () => ({
       ],
       update: async ({ data }: { data: { paymentDetails: unknown } }) => {
         state.updatedPayment = data;
+        if (Array.isArray(data.paymentDetails)) {
+          state.paymentDetails =
+            data.paymentDetails as typeof state.paymentDetails;
+        }
         return { id: 'sub-1', ...data };
       },
     },
@@ -188,7 +200,65 @@ describe('payment recording', () => {
     expect(state.updatedPayment).toBeNull();
   });
 
-  it('appends a payment and keeps the earlier entry', async () => {
+  it('[AC:#242/I242-17] first stored payment entry carries recordedBy and recordedAt', async () => {
+    state.paymentDetails = [];
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T11:00:00.000Z'));
+    const res = pagesResponse();
+    await addPayment(
+      request({
+        id: 'sub-1',
+        paymentDetails: [{ txId: 'tx-1', amount: 10, tranche: 1 }],
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    const written = state.updatedPayment as {
+      isPaid: boolean;
+      paymentDetails: Array<{
+        txId: string;
+        amount: number;
+        tranche: number;
+        recordedBy?: string;
+        recordedAt?: string;
+        correction?: unknown;
+      }>;
+    };
+    expect(written.isPaid).toBe(true);
+    expect(written.paymentDetails).toEqual([
+      {
+        txId: 'tx-1',
+        amount: 10,
+        tranche: 1,
+        recordedBy: 'user-1',
+        recordedAt: '2026-12-12T11:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('[AC:#242/I242-17] recording the same txId twice leaves one entry', async () => {
+    state.paymentDetails = [];
+    const body = {
+      id: 'sub-1',
+      paymentDetails: [{ txId: 'tx-1', amount: 10, tranche: 1 }],
+    };
+    const firstRes = pagesResponse();
+    await addPayment(request(body), firstRes);
+    expect(firstRes.statusCode).toBe(200);
+    const afterFirst = state.updatedPayment;
+    const secondRes = pagesResponse();
+    await addPayment(request(body), secondRes);
+    expect(secondRes.statusCode).toBe(200);
+    const written = state.updatedPayment as {
+      paymentDetails: Array<{ txId: string; correction?: unknown }>;
+    };
+    expect(written.paymentDetails).toHaveLength(1);
+    expect(written.paymentDetails[0]?.txId).toBe('tx-1');
+    expect(written.paymentDetails[0]?.correction).toBeUndefined();
+    expect(written).toEqual(afterFirst);
+  });
+
+  it('[AC:#242/I242-17] a different txId for the same tranche adds a correction', async () => {
     const res = pagesResponse();
     await addPayment(
       request({
