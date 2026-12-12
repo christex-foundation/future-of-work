@@ -165,7 +165,7 @@ Devnet is wiped now and then. If a txId stops resolving, redo the transfers. The
 1. Fund the payer with devnet SOL. The RPC airdrop (`solana airdrop`) returns HTTP 410 on public devnet. Use https://faucet.solana.com (GitHub sign-in) or another web faucet, sending to the payer address above.
 2. From the scratch project used to mint and transfer (kept off-repo by the tech lead, `npm i @solana/web3.js@1 @solana/spl-token@0.4`) run `node 02-fixtures.mjs`. It is idempotent: it creates the mint (6 decimals, payer as authority), both associated token accounts, mints 1000 to the payer, makes the two transfers with `transferChecked` (500 then 300), waits for `finalized`, re-fetches each with `getParsedTransaction` and writes `results.json`.
 3. If the keypair files are gone too, generate new ones and update `DEVNET_USDC_MINT` and `QA_TALENT_1_WALLET` in prisma/seed.ts.
-4. Update the two txIds above and in whatever the acceptance fixture reads, then re-run Seed staging (David runs it).
+4. Update the two txIds above and in whatever the acceptance fixture reads, then re-run Seed staging (the CTO runs the "Seed staging" workflow).
 
 Equivalent CLI (Solana CLI + spl-token), same keypairs:
 
