@@ -93,3 +93,7 @@ Moving `Providers` / `TokenListProvider` off `_app` with `next/dynamic` or onto 
 There were no App Router `page.tsx`, `layout.tsx`, or `'use client'` files left. `sitemap.ts`, `robots.txt/route.ts`, `healthz/route.ts`, and `.well-known/agent.json/route.ts` moved to Pages Router API routes. Public URLs stay `/sitemap.xml`, `/robots.txt`, `/healthz`, and `/.well-known/agent.json` via rewrites. `src/app/api` handlers stay. `react` / `react-dom` stay 19.2.4. The Radix dialog stays a static `_app` import.
 
 Measured eager JS gzip: `/` and `/earn/signin` were 278 KiB before this move. After numbers land in the bundle job on this PR. Cap raises, waivers, and new exceptions are out.
+
+### Amendment (/earn/all first-view JS, 12 Dec 2026)
+
+`/earn/all` loads the Daybreak board (`DaybreakAllListings`: masthead, filters, mosaic grid) through `next/dynamic` with SSR left on, and the conversion popup with `ssr: false`. The page module keeps Meta, canonical, and the Default shell. The board still SSRs the "own cover" heading and filter controls. Cap raises, waivers, and new exceptions are out.

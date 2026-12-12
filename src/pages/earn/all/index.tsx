@@ -1,15 +1,27 @@
 import type { GetServerSideProps } from 'next';
+import dynamic from 'next/dynamic';
 
 import { ASSET_URL } from '@/constants/ASSET_URL';
 import { Default } from '@/layouts/Default';
 import { Meta } from '@/layouts/Meta';
-
-import { HomepagePop } from '@/features/conversion-popups/components/HomepagePop';
-import { ListingsSection } from '@/features/listings/components/ListingsSection';
 import { getURL } from '@/utils/validUrl';
 
+const HomepagePop = dynamic(
+  () =>
+    import('@/features/conversion-popups/components/HomepagePop').then(
+      (mod) => mod.HomepagePop,
+    ),
+  { ssr: false },
+);
+
+const DaybreakAllListings = dynamic(() =>
+  import('@/features/listings/components/DaybreakAllListings').then(
+    (mod) => mod.DaybreakAllListings,
+  ),
+);
+
 interface HomePageProps {
-  potentialSession: boolean;
+  readonly potentialSession: boolean;
 }
 
 export default function AllListingsPage({ potentialSession }: HomePageProps) {
@@ -28,11 +40,7 @@ export default function AllListingsPage({ potentialSession }: HomePageProps) {
       <HomepagePop />
       <div className="mx-auto w-full px-4 lg:px-12">
         <div className="mx-auto w-full max-w-[88rem]">
-          <ListingsSection
-            type="all"
-            browseVariant="daybreak"
-            potentialSession={potentialSession}
-          />
+          <DaybreakAllListings potentialSession={potentialSession} />
         </div>
       </div>
     </Default>

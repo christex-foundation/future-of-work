@@ -33,8 +33,7 @@ import { useListingsFilterCount } from '../hooks/useListingsFilterCount';
 import { useListingState } from '../hooks/useListingState';
 import type { ListingTabsProps } from '../types';
 import { AddListingCard } from './AddListingCard';
-import { DaybreakBrowseHeader } from './DaybreakBrowseHeader';
-import { ListingCardSkeleton } from './ListingCard';
+import { ListingCardSkeleton } from './ListingCardSkeleton';
 import { ListingFilters } from './ListingFilters';
 import { ListingTabs } from './ListingTabs';
 import { ViewAllButton } from './ViewAllButton';
@@ -297,9 +296,6 @@ interface ListingsSectionProps extends ListingTabsProps {
   customEmptySection?:
     | React.ReactNode
     | ((filters: EmptySectionFilters) => React.ReactNode);
-  // 'daybreak' renders the Filing Index masthead + sticky control rail used on
-  // the dedicated browse page (/earn/all), in place of the legacy header.
-  browseVariant?: 'daybreak' | undefined;
   // sponsor-only: renders the catalogue as the Daybreak "editorial index"
   // (numbered leader rows) used on the company profile, in place of the card grid.
   sponsorIndex?: boolean | undefined;
@@ -318,7 +314,6 @@ export const ListingsSection = ({
   category,
   defaultTab,
   customEmptySection,
-  browseVariant,
   sponsorIndex,
 }: ListingsSectionProps) => {
   const isLg = useBreakpoint('lg');
@@ -335,7 +330,6 @@ export const ListingsSection = ({
     ...sponsorStageQuery,
     enabled: false,
   });
-  const isDaybreak = browseVariant === 'daybreak';
 
   const shouldShowAddListingCard = useMemo(() => {
     if (type !== 'home') return false;
@@ -457,9 +451,8 @@ export const ListingsSection = ({
     return `${basePath}?${params.toString()}`;
   };
 
-  const gridClass = isDaybreak
-    ? 'cover-mosaic'
-    : type === 'home'
+  const gridClass =
+    type === 'home'
       ? 'grid grid-cols-1 gap-5 md:grid-cols-2'
       : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
@@ -583,11 +576,10 @@ export const ListingsSection = ({
               }
             />
           )}
-          {listings.map((listing, index) => (
+          {listings.map((listing) => (
             <DaybreakBountyCard
               key={listing.id}
               bounty={toLiveBounty(listing, serverTime())}
-              featured={isDaybreak && index === 0}
             />
           ))}
         </div>
@@ -691,24 +683,6 @@ export const ListingsSection = ({
         <AnimateChangeInHeight disableOnHeightZero>
           {renderIndex()}
         </AnimateChangeInHeight>
-      </div>
-    );
-  }
-
-  if (isDaybreak) {
-    return (
-      <div className="mb-12">
-        <DaybreakBrowseHeader
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          activeCategory={activeCategory}
-          onCategoryChange={handleCategoryChange}
-          activeSortBy={activeSortBy}
-          activeOrder={activeOrder}
-          onSortChange={handleSortChange}
-          resultCount={!isLoading && !error ? listings?.length : undefined}
-        />
-        <div className="mt-8">{renderContent()}</div>
       </div>
     );
   }
