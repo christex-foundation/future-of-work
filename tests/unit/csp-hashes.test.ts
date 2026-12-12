@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,37 +61,65 @@ const fixtureRoot = (): string => {
       chunkLoadingGlobal: 'TURBOPACK',
     }),
   );
-  writeFileSync(
-    path.join(dir, '.next/server/middleware.js.nft.json'),
-    `${JSON.stringify({ version: 1, files: ['middleware.js'] }, null, 2)}\n`,
-  );
-  writeFileSync(
-    path.join(dir, '.next/server/proxy.js.nft.json'),
-    `${JSON.stringify({ version: 1, files: ['proxy.js'] }, null, 2)}\n`,
-  );
-  writeFileSync(
-    path.join(dir, '.next/server/pages/index.js.nft.json'),
-    `${JSON.stringify({ version: 1, files: ['index.js'] }, null, 2)}\n`,
-  );
   return dir;
 };
 
-const nftFiles = (dir: string, name: string): readonly string[] => {
+const CSP_BUNDLE_ENTRY = '.next/server/csp-manifest.json';
+
+const writeVcConfig = (
+  dir: string,
+  funcRel: string,
+  config: Record<string, unknown>,
+): void => {
+  const funcDir = path.join(dir, '.next/output/functions', funcRel);
+  mkdirSync(funcDir, { recursive: true });
+  writeFileSync(
+    path.join(funcDir, '.vc-config.json'),
+    `${JSON.stringify(config, null, 2)}\n`,
+  );
+};
+
+const isStringRecord = (value: unknown): value is Record<string, string> => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((item) => typeof item === 'string');
+};
+
+const filePathMap = (dir: string, funcRel: string): Record<string, string> => {
   const parsed: unknown = JSON.parse(
-    readFileSync(path.join(dir, '.next/server', name), 'utf8'),
+    readFileSync(
+      path.join(dir, '.next/output/functions', funcRel, '.vc-config.json'),
+      'utf8',
+    ),
   );
   if (
     parsed === null ||
     typeof parsed !== 'object' ||
-    !('files' in parsed) ||
-    !Array.isArray((parsed as { files: unknown }).files)
+    !('filePathMap' in parsed) ||
+    !isStringRecord(parsed.filePathMap)
   ) {
-    return [];
+    return {};
   }
-  return (parsed as { files: unknown[] }).files.filter(
-    (item): item is string => typeof item === 'string',
-  );
+  return parsed.filePathMap;
 };
+
+const pageFuncConfig = (): Record<string, unknown> => ({
+  handler: '___next_launcher.cjs',
+  launcherType: 'Nodejs',
+  filePathMap: {
+    '.next/server/pages/index.js': '.next/server/pages/index.js',
+  },
+});
+
+const proxyFuncConfig = (): Record<string, unknown> => ({
+  handler: '___next_launcher.cjs',
+  launcherType: 'Nodejs',
+  useWebApi: true,
+  filePathMap: {
+    '.next/server/middleware.js': '.next/server/middleware.js',
+  },
+});
 
 describe('csp-hashes', () => {
   it('writes hashes and rejects an unhashed executable inline on --check', () => {
@@ -125,51 +147,62 @@ describe('csp-hashes', () => {
     expect(checked.stderr).toContain('csp-manifest missing');
   });
 
-  it('appends csp-manifest.json to proxy nft files once', () => {
+  it('skips Vercel proxy bundling when .next/output is absent', () => {
     const dir = fixtureRoot();
     const written = run(dir);
     expect({ status: written.status, stderr: written.stderr }).toEqual({
       status: 0,
       stderr: '',
     });
-    expect(nftFiles(dir, 'middleware.js.nft.json')).toContain(
-      'csp-manifest.json',
+    expect(written.stdout).not.toContain('proxy-bundle');
+    const checked = run(dir, ['--check']);
+    expect({ status: checked.status, stderr: checked.stderr }).toEqual({
+      status: 0,
+      stderr: '',
+    });
+  });
+
+  it('adds the hash manifest to the proxy function filePathMap', () => {
+    const dir = fixtureRoot();
+    writeVcConfig(dir, 'index.func', pageFuncConfig());
+    writeVcConfig(dir, 'custom.func', proxyFuncConfig());
+    const written = run(dir);
+    expect({ status: written.status, stderr: written.stderr }).toEqual({
+      status: 0,
+      stderr: '',
+    });
+    expect(written.stdout).toContain(
+      'csp-hashes proxy-bundle .next/output/functions/custom.func',
     );
-    expect(nftFiles(dir, 'proxy.js.nft.json')).toContain('csp-manifest.json');
-    expect(nftFiles(dir, path.join('pages', 'index.js.nft.json'))).toEqual([
-      'index.js',
-    ]);
+    expect(filePathMap(dir, 'custom.func')[CSP_BUNDLE_ENTRY]).toBe(
+      CSP_BUNDLE_ENTRY,
+    );
+    expect(filePathMap(dir, 'index.func')[CSP_BUNDLE_ENTRY]).toBeUndefined();
 
     const again = run(dir);
     expect(again.status).toBe(0);
-    expect(
-      nftFiles(dir, 'middleware.js.nft.json').filter(
-        (file) => file === 'csp-manifest.json',
-      ),
-    ).toHaveLength(1);
+    expect(filePathMap(dir, 'custom.func')[CSP_BUNDLE_ENTRY]).toBe(
+      CSP_BUNDLE_ENTRY,
+    );
   });
 
-  it('fails --check when a proxy nft file omits the manifest', () => {
+  it('fails when .next/output exists but the proxy function is missing', () => {
     const dir = fixtureRoot();
+    writeVcConfig(dir, 'index.func', pageFuncConfig());
+    const written = run(dir);
+    expect(written.status).toBe(1);
+    expect(written.stderr).toContain('proxy function missing');
+  });
+
+  it('fails --check when the proxy filePathMap omits the manifest', () => {
+    const dir = fixtureRoot();
+    writeVcConfig(dir, '_middleware.func', proxyFuncConfig());
     expect(run(dir).status).toBe(0);
-    writeFileSync(
-      path.join(dir, '.next/server/middleware.js.nft.json'),
-      `${JSON.stringify({ version: 1, files: ['middleware.js'] }, null, 2)}\n`,
-    );
+    writeVcConfig(dir, '_middleware.func', proxyFuncConfig());
     const checked = run(dir, ['--check']);
     expect(checked.status).toBe(1);
     expect(checked.stderr).toContain(
-      'untraced .next/server/middleware.js.nft.json',
+      'unmapped .next/output/functions/_middleware.func/.vc-config.json',
     );
-  });
-
-  it('fails --check when the proxy nft file is missing', () => {
-    const dir = fixtureRoot();
-    expect(run(dir).status).toBe(0);
-    unlinkSync(path.join(dir, '.next/server/middleware.js.nft.json'));
-    unlinkSync(path.join(dir, '.next/server/proxy.js.nft.json'));
-    const checked = run(dir, ['--check']);
-    expect(checked.status).toBe(1);
-    expect(checked.stderr).toContain('proxy nft missing');
   });
 });
