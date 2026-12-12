@@ -301,13 +301,14 @@ describe('GET /api/dynamic-og/listing', () => {
     expect(malformedBytes.equals(missingBytes)).toBe(true);
   });
 
-  it('[AC:I274-3] published listing share cards set Cache-Control and omit personal fields', async () => {
+  it('[AC:#274/I274-3] published listing share cards set Cache-Control and omit personal fields', async () => {
     const response = await GET(listingRequest(`id=${PUBLISHED_ID}`));
     expect(response.status).toBe(200);
-    const lifetime = publicCacheLifetimeSeconds(
-      response.headers.get('cache-control') ?? '',
-    );
+    const cache = response.headers.get('cache-control') ?? '';
+    const lifetime = publicCacheLifetimeSeconds(cache);
     expect(lifetime, 'Cache-Control public lifetime').toBeGreaterThan(0);
+    expect(cache).toMatch(/public/i);
+    expect(cache).toMatch(/max-age=/i);
     expect(imgSrcs(listingOg.lastElement).join('\n')).not.toMatch(
       /dollar\.svg|localhost|127\.0\.0\.1/i,
     );
