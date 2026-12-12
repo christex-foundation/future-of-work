@@ -21,7 +21,6 @@ interface SeedListing {
 
 async function assertListingShareCard(
   request: APIRequestContext,
-  baseURL: string | undefined,
   listing: SeedListing,
 ): Promise<void> {
   const page = await request.get(`/earn/listing/${listing.slug}`);
@@ -30,13 +29,13 @@ async function assertListingShareCard(
   );
   const html = await page.text();
   const ogImage = metaContent(html, 'og:image');
-  const cardUrl =
-    ogImage === undefined
-      ? new URL(listingOgPath(listing.id), baseURL).toString()
-      : new URL(ogImage, baseURL).toString();
+  expect(ogImage, `${listing.slug} og:image`).toBeTruthy();
+  expect(ogImage ?? '', listing.slug).toContain(listing.id);
   const width = Number(metaContent(html, 'og:image:width')) || 1200;
   const height = Number(metaContent(html, 'og:image:height')) || 630;
-  const card = await request.get(cardUrl);
+  // Same-origin OG path (I274-3/4). Listing og:image is an absolute
+  // git-develop preview URL; that host is protection-gated and returns HTML.
+  const card = await request.get(listingOgPath(listing.id));
   expect(card.status(), listing.slug).toBe(200);
   expect(card.headers()['content-type'] ?? '', listing.slug).toMatch(
     /^image\/png\b/,
@@ -253,13 +252,13 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
 
   test(`${ac('I274-5')} a 300-character listing title still returns a valid share-card image of the declared size`, {
     tag: ['@public'],
-  }, async ({ request, baseURL }) => {
-    await assertListingShareCard(request, baseURL, SEED.shareCardLongTitle);
+  }, async ({ request }) => {
+    await assertListingShareCard(request, SEED.shareCardLongTitle);
   });
 
   test(`${ac('I274-5')} a non-Latin listing title still returns a valid share-card image of the declared size`, {
     tag: ['@public'],
-  }, async ({ request, baseURL }) => {
-    await assertListingShareCard(request, baseURL, SEED.shareCardNonLatin);
+  }, async ({ request }) => {
+    await assertListingShareCard(request, SEED.shareCardNonLatin);
   });
 });
