@@ -1077,13 +1077,16 @@ const main = async (): Promise<void> => {
       writeOutput('reason', 'ready');
       return;
     }
-    const reason = decision.reason;
-    process.stdout.write(`tick wait-staging skip=${reason} sha=${sha}\n`);
-    process.stdout.write(
-      `::notice::tick wait-staging skip=${reason} (no ticks)\n`,
-    );
-    writeOutput('ready', 'false');
-    writeOutput('reason', reason);
+    if (decision.action === 'bail') {
+      process.stdout.write(
+        `tick wait-staging skip=${decision.reason} sha=${sha}\n`,
+      );
+      process.stdout.write(
+        `::notice::tick wait-staging skip=${decision.reason} (no ticks)\n`,
+      );
+      writeOutput('ready', 'false');
+      writeOutput('reason', decision.reason);
+    }
     return;
   }
 
