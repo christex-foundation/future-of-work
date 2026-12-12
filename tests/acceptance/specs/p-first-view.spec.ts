@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // Exit Bar P1, P2, P3, P4, P5, P8, P15. Real bars. A fail on today's
 // develop is expected until the budget work lands.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type {
@@ -178,12 +178,7 @@ const isHtml = (item: Resource): boolean =>
 const FORBIDDEN_FIRST_LOAD =
   /privy\.io|solana|gsap|framer\.com|tiptap|posthog\.com|walletconnect|client-error-beacon/i;
 
-/**
- * Four throttled first views plus the `/` jobs-board click previously
- * exhausted the 60 s test timeout before `/earn/signin` finished. 180 s
- * is 45 s per route plus the click and CSS fetches.
- */
-const FIRST_VIEW_CAPTURE_TIMEOUT_MS = 180_000;
+const CACHE_MAX_AGE_MS = 15 * 60 * 1000;
 
 type BudgetPath = (typeof BUDGET_PATHS)[number];
 
@@ -194,67 +189,75 @@ interface PathCapture {
   readonly cssText: string;
 }
 
-interface FirstViewCapture {
+interface RouteRun {
+  readonly capture: PathCapture;
   readonly site: string;
-  readonly paths: readonly PathCapture[];
-}
-
-interface CapturedRun {
-  readonly firstView: FirstViewCapture;
   readonly homeNavJs: number | undefined;
   readonly homeNavError: Error | undefined;
+  readonly captureMs: number;
 }
 
-type CaptureState =
+type RouteState =
   | { readonly status: 'missing' }
   | { readonly status: 'error'; readonly error: Error }
-  | { readonly status: 'ok'; readonly value: FirstViewCapture };
+  | { readonly status: 'ok'; readonly value: RouteRun };
 
-type PersistedCapture =
+type PersistedRoute =
   | {
       readonly status: 'ok';
-      readonly firstView: FirstViewCapture;
+      readonly capture: PathCapture;
+      readonly site: string;
       readonly homeNavJs: number | null;
       readonly homeNavError: string | null;
+      readonly captureMs: number;
     }
   | { readonly status: 'error'; readonly message: string };
 
-let firstViewState: CaptureState = { status: 'missing' };
-let homeNavJs: number | undefined;
-let homeNavError: Error | undefined;
+const routeState = new Map<BudgetPath, RouteState>();
 
 const asError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
 
+const routeCacheSlug = (route: BudgetPath): string => encodeURIComponent(route);
+
 /**
  * Playwright starts a new worker after a failed test, which drops
- * in-memory beforeAll state. The parent pid is shared for one
- * `playwright test` invocation so P4's expected fail does not
- * recapture for P5.
+ * in-memory beforeAll state. Key by parent pid and route so one
+ * invocation recaptures neither a sibling AC nor a different path.
+ * Files older than 15 minutes are ignored: a reused pid on a long-lived
+ * machine must not serve a stale capture.
  */
-const captureCachePath = (): string =>
-  path.join(os.tmpdir(), `fow-p-first-view-${process.ppid}.json`);
+const captureCachePath = (route: BudgetPath): string =>
+  path.join(
+    os.tmpdir(),
+    `fow-p-first-view-${process.ppid}-${routeCacheSlug(route)}.json`,
+  );
 
-const readCaptureCache = (): PersistedCapture | undefined => {
-  const file = captureCachePath();
+const readCaptureCache = (route: BudgetPath): PersistedRoute | undefined => {
+  const file = captureCachePath(route);
   if (!existsSync(file)) {
+    return undefined;
+  }
+  const ageMs = Date.now() - statSync(file).mtimeMs;
+  if (ageMs > CACHE_MAX_AGE_MS) {
     return undefined;
   }
   const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
   if (typeof parsed !== 'object' || parsed === null || !('status' in parsed)) {
     return undefined;
   }
-  return parsed as PersistedCapture;
+  return parsed as PersistedRoute;
 };
 
-const writeCaptureCache = (payload: PersistedCapture): void => {
-  writeFileSync(captureCachePath(), JSON.stringify(payload));
+const writeCaptureCache = (
+  route: BudgetPath,
+  payload: PersistedRoute,
+): void => {
+  writeFileSync(captureCachePath(route), JSON.stringify(payload));
 };
 
-const applyCapturedRun = (run: CapturedRun): void => {
-  firstViewState = { status: 'ok', value: run.firstView };
-  homeNavJs = run.homeNavJs;
-  homeNavError = run.homeNavError;
+const applyRouteRun = (route: BudgetPath, run: RouteRun): void => {
+  routeState.set(route, { status: 'ok', value: run });
 };
 
 const extraOrigins = (
@@ -280,29 +283,30 @@ const jsBytes = (resources: readonly Resource[]): number =>
   sumBy(resources, isJs);
 
 /**
- * Returns the shared 400 kbps first-view capture. Throws so a capture
+ * Returns this route's 400 kbps first-view capture. Throws so a capture
  * miss is a failure, not a skip (Playwright skips tests when beforeAll
  * throws; Tick omits `<skipped/>` and would leave the box untouched).
  */
-const requireFirstView = (): FirstViewCapture => {
-  if (firstViewState.status === 'ok') {
-    return firstViewState.value;
+const requireRoute = (route: BudgetPath): RouteRun => {
+  const state = routeState.get(route) ?? { status: 'missing' };
+  if (state.status === 'ok') {
+    return state.value;
   }
-  if (firstViewState.status === 'error') {
-    throw firstViewState.error;
+  if (state.status === 'error') {
+    throw state.error;
   }
-  throw new Error('400 kbps first-view capture did not run');
+  throw new Error(`400 kbps first-view capture did not run for ${route}`);
 };
 
 const requireHomeNavJs = (): number => {
-  requireFirstView();
-  if (homeNavError !== undefined) {
-    throw homeNavError;
+  const run = requireRoute('/');
+  if (run.homeNavError !== undefined) {
+    throw run.homeNavError;
   }
-  if (homeNavJs === undefined) {
+  if (run.homeNavJs === undefined) {
     throw new Error('jobs-board navigation JS was not measured');
   }
-  return homeNavJs;
+  return run.homeNavJs;
 };
 
 const readCssText = async (
@@ -346,40 +350,93 @@ function assertFirstViewBytes(capture: PathCapture): void {
   }
 }
 
-async function capturePublicFirstViews(
+async function captureRoute(
   browser: Browser,
-  baseURL: string | undefined,
-): Promise<CapturedRun> {
+  route: BudgetPath,
+): Promise<RouteRun> {
+  const started = Date.now();
+  const baseURL = targetBaseUrl();
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1280, height: 720 },
   });
-  await attachProtectionBypassRoute(context, baseURL ?? targetBaseUrl());
+  await attachProtectionBypassRoute(context, baseURL);
   const page = await context.newPage();
   try {
-    const site = originOf(baseURL ?? '');
-    const paths: PathCapture[] = [];
+    const resources = await captureFirstView(page, route, true);
+    const cssText = await readCssText(page, resources);
+    const capture: PathCapture = {
+      path: route,
+      resources,
+      pageUrl: page.url(),
+      cssText,
+    };
     let navJs: number | undefined;
     let navError: Error | undefined;
-    for (const path of BUDGET_PATHS) {
-      const resources = await captureFirstView(page, path, true);
-      const cssText = await readCssText(page, resources);
-      paths.push({ path, resources, pageUrl: page.url(), cssText });
-      if (path === '/') {
-        try {
-          navJs = await captureClientNavJs(page);
-        } catch (error) {
-          navError = asError(error);
-        }
+    if (route === '/') {
+      try {
+        navJs = await captureClientNavJs(page);
+      } catch (error) {
+        navError = asError(error);
       }
     }
+    const captureMs = Date.now() - started;
+    console.log(`[p-first-view] ${route} capture ${captureMs}ms`);
     return {
-      firstView: { site, paths },
+      capture,
+      site: originOf(baseURL),
       homeNavJs: navJs,
       homeNavError: navError,
+      captureMs,
     };
   } finally {
     await context.close();
+  }
+}
+
+async function loadOrCaptureRoute(
+  browser: Browser,
+  route: BudgetPath,
+): Promise<void> {
+  const cached = readCaptureCache(route);
+  if (cached !== undefined) {
+    if (cached.status === 'error') {
+      routeState.set(route, {
+        status: 'error',
+        error: new Error(cached.message),
+      });
+      return;
+    }
+    applyRouteRun(route, {
+      capture: cached.capture,
+      site: cached.site,
+      homeNavJs: cached.homeNavJs === null ? undefined : cached.homeNavJs,
+      homeNavError:
+        cached.homeNavError === null
+          ? undefined
+          : new Error(cached.homeNavError),
+      captureMs: cached.captureMs,
+    });
+    console.log(
+      `[p-first-view] ${route} capture ${cached.captureMs}ms (cache)`,
+    );
+    return;
+  }
+  try {
+    const run = await captureRoute(browser, route);
+    applyRouteRun(route, run);
+    writeCaptureCache(route, {
+      status: 'ok',
+      capture: run.capture,
+      site: run.site,
+      homeNavJs: run.homeNavJs ?? null,
+      homeNavError: run.homeNavError?.message ?? null,
+      captureMs: run.captureMs,
+    });
+  } catch (error) {
+    const next = asError(error);
+    routeState.set(route, { status: 'error', error: next });
+    writeCaptureCache(route, { status: 'error', message: next.message });
   }
 }
 
@@ -428,84 +485,63 @@ async function captureClientNavJs(page: Page): Promise<number> {
 test.describe('performance budgets', { tag: ['@public'] }, () => {
   test.describe.configure({ timeout: 60_000 });
 
-  test.beforeAll(async ({ browser }) => {
-    test.setTimeout(FIRST_VIEW_CAPTURE_TIMEOUT_MS);
-    const cached = readCaptureCache();
-    if (cached !== undefined) {
-      if (cached.status === 'error') {
-        firstViewState = {
-          status: 'error',
-          error: new Error(cached.message),
-        };
-        return;
+  for (const route of BUDGET_PATHS) {
+    test.describe(route, () => {
+      test.beforeAll(async ({ browser }) => {
+        try {
+          await loadOrCaptureRoute(browser, route);
+        } catch (error) {
+          routeState.set(route, { status: 'error', error: asError(error) });
+        }
+      });
+
+      test(`${ac('#120/P4', '#135/P4')} ${route} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
+        assertFirstViewBytes(requireRoute(route).capture);
+      });
+
+      test(`${ac('P5')} ${route} first-view request origins are the site and Cloudinary`, () => {
+        const { capture, site } = requireRoute(route);
+        expect
+          .soft([...extraOrigins(capture.resources, site)], route)
+          .toEqual([]);
+      });
+
+      test(`${route} eager JS stays at or under 200 KiB`, () => {
+        expect
+          .soft(
+            jsBytes(requireRoute(route).capture.resources),
+            `${route} eager JS`,
+          )
+          .toBeLessThanOrEqual(EAGER_JS_MAX);
+      });
+
+      test(`${route} total JS stays at or under 500 KiB`, () => {
+        expect
+          .soft(
+            jsBytes(requireRoute(route).capture.resources),
+            `${route} total JS`,
+          )
+          .toBeLessThanOrEqual(TOTAL_JS_MAX);
+      });
+
+      if (route === '/') {
+        test('home first view loads no forbidden bundles', () => {
+          const hits = requireRoute('/')
+            .capture.resources.filter(
+              (item) => isJs(item) && FORBIDDEN_FIRST_LOAD.test(item.url),
+            )
+            .map((item) => item.url);
+          expect.soft(hits).toEqual([]);
+        });
+
+        test(`${ac('P8')} jobs-board client navigation adds at most 20 KiB of JS`, () => {
+          expect
+            .soft(requireHomeNavJs())
+            .toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
+        });
       }
-      applyCapturedRun({
-        firstView: cached.firstView,
-        homeNavJs: cached.homeNavJs === null ? undefined : cached.homeNavJs,
-        homeNavError:
-          cached.homeNavError === null
-            ? undefined
-            : new Error(cached.homeNavError),
-      });
-      return;
-    }
-    try {
-      const run = await capturePublicFirstViews(browser, targetBaseUrl());
-      applyCapturedRun(run);
-      writeCaptureCache({
-        status: 'ok',
-        firstView: run.firstView,
-        homeNavJs: run.homeNavJs ?? null,
-        homeNavError: run.homeNavError?.message ?? null,
-      });
-    } catch (error) {
-      const next = asError(error);
-      firstViewState = { status: 'error', error: next };
-      writeCaptureCache({ status: 'error', message: next.message });
-    }
-  });
-
-  test(`${ac('#120/P4', '#135/P4')} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
-    for (const pathCapture of requireFirstView().paths) {
-      assertFirstViewBytes(pathCapture);
-    }
-  });
-
-  test(`${ac('P5')} first-view request origins are the site and Cloudinary`, () => {
-    const { site, paths } = requireFirstView();
-    for (const { path, resources } of paths) {
-      expect.soft([...extraOrigins(resources, site)], path).toEqual([]);
-    }
-  });
-
-  test('eager JS on each public first view stays at or under 200 KiB', () => {
-    for (const { path, resources } of requireFirstView().paths) {
-      expect
-        .soft(jsBytes(resources), `${path} eager JS`)
-        .toBeLessThanOrEqual(EAGER_JS_MAX);
-    }
-  });
-
-  test('total JS on each public first view stays at or under 500 KiB', () => {
-    for (const { path, resources } of requireFirstView().paths) {
-      expect
-        .soft(jsBytes(resources), `${path} total JS`)
-        .toBeLessThanOrEqual(TOTAL_JS_MAX);
-    }
-  });
-
-  test('home first view loads no forbidden bundles', () => {
-    const home = requireFirstView().paths.find((item) => item.path === '/');
-    expect(home, 'home first-view capture').toBeTruthy();
-    const hits = (home?.resources ?? [])
-      .filter((item) => isJs(item) && FORBIDDEN_FIRST_LOAD.test(item.url))
-      .map((item) => item.url);
-    expect.soft(hits).toEqual([]);
-  });
-
-  test(`${ac('P8')} jobs-board client navigation adds at most 20 KiB of JS`, () => {
-    expect.soft(requireHomeNavJs()).toBeLessThanOrEqual(SECOND_NAV_JS_MAX);
-  });
+    });
+  }
 
   test(`${ac('P15')} page TTFB is 800 ms or less and API time is 500 ms or less`, async ({
     page,
