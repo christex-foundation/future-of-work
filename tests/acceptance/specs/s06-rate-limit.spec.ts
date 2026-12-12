@@ -10,10 +10,23 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { ac } from '../support/ac';
 import { expect, test } from '../support/fixtures';
+import { createSharedRun, withTargetRequest } from '../support/run-cache';
 
 const BURST_PATH = '/api/og/get';
 const BURST_COUNT = 121;
 const RATE_LIMIT = 60;
+
+interface BurstRun {
+  readonly homeHasUpstash: boolean;
+  readonly homeHasNotConfigured: boolean;
+  readonly limitedStatus: number;
+  readonly xRatelimitLimit: string;
+  readonly xRatelimitRemaining: string;
+  readonly xRatelimitReset: string;
+  readonly spoofedStatus: number;
+}
+
+const burst = createSharedRun<BurstRun>('s06');
 
 const burstUrl = (nonce: string, n: number): string =>
   `${BURST_PATH}?n=${nonce}-${n}`;
@@ -31,28 +44,82 @@ const firstTooManyRequests = async (
   throw new Error(`no 429 after ${BURST_COUNT} requests to ${BURST_PATH}`);
 };
 
-test.describe('S6 rate limit', { tag: ['@S6', '@public'] }, () => {
-  test(`${ac('#134/S6', '#140/S6', 'I256-3', 'I256-2', 'I215-3')} a burst past the 60/min window returns 429 with rate-limit headers and a spoofed client IP does not open a new bucket`, async ({
-    request,
-  }) => {
-    const home = await (await request.get('/')).text();
-    expect(home.toLowerCase()).not.toContain('upstash not configured');
-    expect(home.toLowerCase()).not.toContain(
-      'rate-limit store is not configured',
-    );
+async function captureBurst(): Promise<BurstRun> {
+  return withTargetRequest(async (request) => {
+    const started = Date.now();
+    const home = (await (await request.get('/')).text()).toLowerCase();
     const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const limited = await firstTooManyRequests(request, nonce);
-    expect(limited.status()).toBe(429);
     const headers = limited.headers();
-    expect(headers['x-ratelimit-limit']).toBe(String(RATE_LIMIT));
-    expect(headers['x-ratelimit-remaining']).toBe('0');
-    expect(headers['x-ratelimit-reset']).toBeTruthy();
     const spoofed = await request.get(burstUrl(nonce, BURST_COUNT), {
       headers: {
         'x-forwarded-for': '203.0.113.9',
         'x-real-ip': '203.0.113.9',
       },
     });
-    expect(spoofed.status()).toBe(429);
+    console.log(`[s06] burst ${Date.now() - started}ms`);
+    return {
+      homeHasUpstash: home.includes('upstash not configured'),
+      homeHasNotConfigured: home.includes('rate-limit store is not configured'),
+      limitedStatus: limited.status(),
+      xRatelimitLimit: headers['x-ratelimit-limit'] ?? '',
+      xRatelimitRemaining: headers['x-ratelimit-remaining'] ?? '',
+      xRatelimitReset: headers['x-ratelimit-reset'] ?? '',
+      spoofedStatus: spoofed.status(),
+    };
+  });
+}
+
+function assertRealStore(run: BurstRun): void {
+  expect(run.homeHasUpstash).toBe(false);
+  expect(run.homeHasNotConfigured).toBe(false);
+}
+
+function assertLimited(run: BurstRun): void {
+  expect(run.limitedStatus).toBe(429);
+}
+
+function assertRateLimitHeaders(run: BurstRun): void {
+  expect(run.xRatelimitLimit).toBe(String(RATE_LIMIT));
+  expect(run.xRatelimitRemaining).toBe('0');
+  expect(run.xRatelimitReset).toBeTruthy();
+}
+
+function assertSpoofedSameBucket(run: BurstRun): void {
+  expect(run.spoofedStatus).toBe(429);
+}
+
+function assertS6(run: BurstRun): void {
+  assertRealStore(run);
+  assertLimited(run);
+  assertRateLimitHeaders(run);
+  assertSpoofedSameBucket(run);
+}
+
+test.describe('S6 rate limit', { tag: ['@S6', '@public'] }, () => {
+  test.beforeAll(async () => {
+    await burst.load(captureBurst);
+  });
+
+  test(`${ac('#134/S6')} a burst past the 60/min window returns 429 with rate-limit headers and a spoofed client IP does not open a new bucket`, () => {
+    assertS6(burst.require());
+  });
+
+  test(`${ac('#140/S6')} a burst past the 60/min window returns 429 with rate-limit headers and a spoofed client IP does not open a new bucket`, () => {
+    assertS6(burst.require());
+  });
+
+  test(`${ac('I256-3')} a burst with no spoofed IP headers returns 429`, () => {
+    assertLimited(burst.require());
+  });
+
+  test(`${ac('I256-2')} a spoofed client IP does not open a new bucket`, () => {
+    assertSpoofedSameBucket(burst.require());
+  });
+
+  test(`${ac('I215-3')} staging uses a real rate-limit store and a burst returns 429`, () => {
+    const run = burst.require();
+    assertRealStore(run);
+    assertLimited(run);
   });
 });
