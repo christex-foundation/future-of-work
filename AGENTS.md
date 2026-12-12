@@ -52,7 +52,7 @@ Import another module only through its `index.ts`. Import none of `src/pages` fr
 2. **Validated inputs.** Parse body, query, and params with zod at the handler. Return `{ error: { code, message } }`.
 3. **No secrets.** Never put secrets or personal data in code, tests, logs, URLs, or PR text.
 4. **Logging.** `import logger from '@/lib/server/log'`. Do not `console.log` on the server. Do not log email, phone, NIN, gender, disability, date of birth, or address.
-5. **Bundle size.** Do not add Privy, Solana, gsap, motion, tiptap, or PostHog to first paint. Flagged-off code must not land in other routes.
+5. **Bundle size.** Do not add Privy, Solana, gsap, motion, tiptap, or PostHog to first paint. Flagged-off code must not land in other routes. Do not preload fonts a route does not paint above the fold. Daybreak home is Fraunces + Hanken Grotesk only (woff2, `font-display: swap`).
 
 ## Release
 

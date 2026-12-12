@@ -281,7 +281,9 @@
 }
 
 * {
-  font-synthesis: none !important;
+  /* Allow italic/oblique synthesis (Daybreak has no italic file). Keep
+     fake-bold off; the variable faces already cover the weight range. */
+  font-synthesis: style !important;
 }
 
 body {
