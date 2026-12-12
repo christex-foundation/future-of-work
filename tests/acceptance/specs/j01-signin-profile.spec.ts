@@ -7,6 +7,7 @@ import { journey } from '../support/ac';
 import { accountFor, authIsRequired, missingVars } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import {
+  enterOtp,
   hasSessionCookie,
   submitWrongCode,
   tapEarnSignInIfPresent,
@@ -92,9 +93,7 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
     await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
       timeout: 15_000,
     });
-    await page
-      .locator('[data-slot="input-otp"]')
-      .pressSequentially(account.otp);
+    await enterOtp(page, account.otp);
     const started = Date.now();
     await expect
       .poll(async () => hasSessionCookie(page), {

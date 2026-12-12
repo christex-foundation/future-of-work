@@ -36,9 +36,16 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
-    trace: inCi ? 'off' : 'retain-on-failure',
-    screenshot: inCi ? 'off' : 'only-on-failure',
-    video: inCi ? 'off' : 'retain-on-failure',
+    trace: inCi
+      ? {
+          mode: 'retain-on-failure',
+          screenshots: false,
+          snapshots: true,
+          sources: false,
+        }
+      : 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'off',
   },
   projects: [
     {

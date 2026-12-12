@@ -12,6 +12,43 @@ const AUTH_DIR = path.join(process.cwd(), 'tests/acceptance/.auth');
 const MAX_AGE_MS = 25 * 60 * 1000;
 const SIGN_IN_WAIT_MS = 2_000;
 const SIGN_IN_EXPECT_MS = 15_000;
+const OTP_INPUT = '[data-slot="input-otp"]';
+
+/**
+ * Drop the current trace chunk so OTP keystrokes are not recorded, then
+ * start a new chunk. No-ops when Playwright is not tracing.
+ */
+async function withOtpTracingPaused(
+  page: Page,
+  run: () => Promise<void>,
+): Promise<void> {
+  const tracing = page.context().tracing;
+  let paused = false;
+  try {
+    await tracing.stopChunk();
+    paused = true;
+  } catch {
+    paused = false;
+  }
+  try {
+    await run();
+  } finally {
+    if (paused) {
+      try {
+        await tracing.startChunk();
+      } catch {
+        // Tracing may have been stopped by the runner.
+      }
+    }
+  }
+}
+
+/** Types the email-code without recording the keystrokes in a trace. */
+export async function enterOtp(page: Page, otp: string): Promise<void> {
+  await withOtpTracingPaused(page, async () => {
+    await page.locator(OTP_INPUT).pressSequentially(otp);
+  });
+}
 
 /**
  * #346 puts Continue with Email behind a Sign in tap on /earn/signin.
@@ -92,7 +129,7 @@ export async function signInWithEmailCode(
   await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
     timeout: SIGN_IN_EXPECT_MS,
   });
-  await page.locator('[data-slot="input-otp"]').pressSequentially(account.otp);
+  await enterOtp(page, account.otp);
   await expect
     .poll(
       async () =>
@@ -117,7 +154,7 @@ export async function submitWrongCode(
   await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
     timeout: SIGN_IN_EXPECT_MS,
   });
-  await page.locator('[data-slot="input-otp"]').pressSequentially(wrong);
+  await enterOtp(page, wrong);
   await expect(page.getByText('Invalid code. Please try again.')).toBeVisible({
     timeout: SIGN_IN_EXPECT_MS,
   });
