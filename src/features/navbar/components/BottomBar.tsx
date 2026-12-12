@@ -1,40 +1,51 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
+import type { ComponentType } from 'react';
 
 import { useAuth } from '@/features/auth/use-auth';
 import GoHome from '@/components/icons/GoHome';
 import IoSearchOutline from '@/components/icons/IoSearchOutline';
 import IoWalletOutline from '@/components/icons/IoWalletOutline';
 import { Button } from '@/components/ui/button';
-import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
-import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 
-import { AuthWrapper } from '@/features/auth/components/AuthWrapper';
-import { EarnAvatar } from '@/features/talent/components/EarnAvatar';
-
-interface Props {
-  onSearchOpen: () => void;
-  onWalletOpen: () => void;
-  walletBalance: number;
+interface BottomBarUserProps {
+  readonly onWalletOpen: () => void;
 }
 
-export function BottomBar({
-  onSearchOpen,
-  onWalletOpen,
-  walletBalance,
-}: Props) {
-  const { user } = useUser();
+interface Props {
+  readonly onSearchOpen: () => void;
+  readonly onWalletOpen: () => void;
+  readonly onLoginOpen: () => void;
+}
+
+export function BottomBar({ onSearchOpen, onWalletOpen, onLoginOpen }: Props) {
   const router = useRouter();
   const { authenticated, ready } = useAuth();
+  const [UserCluster, setUserCluster] =
+    useState<ComponentType<BottomBarUserProps> | null>(null);
 
-  function setColor(href: string, routerPath: string) {
+  useEffect(() => {
+    if (!authenticated || UserCluster) {
+      return;
+    }
+    let cancelled = false;
+    void import('./BottomBarUser').then((mod) => {
+      if (!cancelled) {
+        setUserCluster(() => mod.BottomBarUser);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authenticated, UserCluster]);
+
+  const setColor = (href: string, routerPath: string): string => {
     return routerPath === href || routerPath === `/earn${href}`
-      ? user?.isPro
-        ? 'text-zinc-800'
-        : 'text-brand-purple'
+      ? 'text-brand-purple'
       : 'text-slate-500';
-  }
+  };
 
   const iconStyle = {
     width: '1.7rem',
@@ -94,60 +105,29 @@ export function BottomBar({
         />
       </Button>
 
-      {authenticated && user?.isTalentFilled ? (
-        <Button
-          variant="ghost"
-          className={cn(
-            'relative m-0 w-12 p-0 hover:bg-transparent active:bg-transparent',
-          )}
-          onClick={onWalletOpen}
-        >
-          <IoWalletOutline style={iconStyle} className="text-slate-500" />
-          <span
-            className={cn(
-              'absolute top-px -right-0.5 block rounded-md px-1 py-px text-[10px] font-semibold tracking-tight text-white',
-              user?.isPro ? 'bg-zinc-700' : 'bg-brand-purple/95',
-            )}
-          >
-            ${formatNumberWithSuffix(walletBalance || 0, 1, false)}
-          </span>
-        </Button>
+      {authenticated && UserCluster ? (
+        <UserCluster onWalletOpen={onWalletOpen} />
       ) : !authenticated && ready ? (
-        <AuthWrapper>
+        <>
           <Button
             variant="ghost"
-            className={cn(
-              'relative m-0 w-12 p-0 hover:bg-transparent active:bg-transparent',
-            )}
+            className="relative m-0 w-12 p-0 hover:bg-transparent active:bg-transparent"
+            onClick={onLoginOpen}
           >
             <IoWalletOutline style={iconStyle} className="text-slate-500" />
             <span className="bg-brand-purple/95 absolute top-px -right-0.5 block rounded-md px-1 py-px text-[10px] font-semibold tracking-tight text-white">
-              ${formatNumberWithSuffix(walletBalance || 0, 1, false)}
+              $0
             </span>
           </Button>
-        </AuthWrapper>
-      ) : null}
-
-      <AuthWrapper>
-        <Button
-          variant="ghost"
-          className={cn(
-            setColor(`/earn/t/${user?.username}/`, router.asPath),
-            'w-12 hover:bg-transparent active:bg-transparent',
-          )}
-          asChild
-        >
-          <Link
-            href={`/earn/t/${user?.username}`}
-            style={{
-              ...linkStyle,
-              pointerEvents: user ? 'auto' : 'none',
-            }}
+          <Button
+            variant="ghost"
+            className="w-12 hover:bg-transparent active:bg-transparent"
+            onClick={onLoginOpen}
           >
-            <EarnAvatar className="size-7" id={user?.id} avatar={user?.photo} />
-          </Link>
-        </Button>
-      </AuthWrapper>
+            <span className="size-7 rounded-full bg-slate-200" />
+          </Button>
+        </>
+      ) : null}
     </div>
   );
 }
