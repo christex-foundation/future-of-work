@@ -60,10 +60,31 @@ export const SEED = {
     slug: 'qa-share-card-non-latin',
     title: 'مهمة مدفوعة: Mek wi tek di wok kam',
   },
+  // #363 Alpha project. Seed resets payment state on this winner and on …070.
+  paidProject: {
+    id: seedId(0x49),
+    slug: 'qa-paid-project',
+    title: 'QA paid project, winner paid in tranches',
+  },
   winnerSubmissionId: seedId(0x70),
   rejectedSubmissionId: seedId(0x71),
   pendingTalent1SubmissionId: seedId(0x72),
   pendingTalent2SubmissionId: seedId(0x73),
+  paidProjectWinnerId: seedId(0x74),
+  /**
+   * Public finalized devnet transfers (docs/dev-staging-data.md).
+   * TX1/TX2 pay …074 only. TX3 pays …070. A txId can be recorded once.
+   */
+  devnetPayments: {
+    mint: 'DWHUDSnSc2UfVvDTHjA8navcFSaXFyiJNuwibrvB1GT4',
+    winnerWallet: '3EeR2qZjsvSAsrEDoqn8JDaXMyt6jESmkj514YAuu4rt',
+    txTranche1:
+      'sNdxLrGeMa35i3gmf137cE836EjSStg8aDw8rk2vzaGNetaWPfK1ipCQ7bar7gq5zjmngiV7oXdB8HdCHnJAc1B',
+    txTranche2:
+      '5bXH344zkCfrRRwQWdjhpdAHTEY3MsdFcE7CG329q69CafDGyx1kse2zgp1hJJpj6Ant9M9b46KVVqeVcXApkJdy',
+    txBounty:
+      '35qbUpRnUR4Bn9RURsQZRKT7F44ZBiFbamB1EfQmb1UFApCifQgRdZiSkRTFbru9pzQcZSmt4LFUnnWqhrWocqRW',
+  },
   bountyTemplate: { slug: 'qa-template-bounty', title: 'QA bounty template' },
   projectTemplate: {
     slug: 'qa-template-project',
