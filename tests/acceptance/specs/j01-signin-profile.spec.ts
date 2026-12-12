@@ -2,10 +2,19 @@
 // Copyright (c) 2026 Christex Foundation
 // J1 Sign in by emailed code and complete the talent profile.
 // F-01, F-03, F-13.
+import type { CDPSession } from '@playwright/test';
 import { journey } from '../support/ac';
 import { accountFor, authIsRequired, missingVars } from '../support/env';
 import { expect, test } from '../support/fixtures';
-import { submitWrongCode } from '../support/session';
+import {
+  hasSessionCookie,
+  submitWrongCode,
+  tapEarnSignInIfPresent,
+} from '../support/session';
+
+const KBPS_400 = 50_000;
+const LATENCY_MS = 300;
+const SIGN_IN_MAX_MS = 10_000;
 
 test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
   test(`${journey(1)} the sign-in dialog offers the email-code route`, {
@@ -37,6 +46,57 @@ test.describe('J1 sign in and profile', { tag: ['@J1'] }, () => {
       return;
     }
     await submitWrongCode(page, account);
+    await expect(
+      page
+        .getByRole('button', { name: /resend/i })
+        .or(page.getByRole('link', { name: /resend/i })),
+    ).toBeVisible();
+    expect(await hasSessionCookie(page)).toBe(false);
+    const message =
+      (await page.getByText('Invalid code. Please try again.').textContent()) ??
+      '';
+    expect(message).not.toMatch(
+      /prisma|PRIVY_|UNAUTHORIZED|ECONN|sqlstate|internal server error/i,
+    );
+  });
+
+  test(`${journey(1)} at 400 kbps and 300 ms latency sign-in completes within 10 s of entering the code`, async ({
+    page,
+  }) => {
+    const account = accountFor('talent');
+    if (account === undefined) {
+      if (authIsRequired()) {
+        throw new Error('Privy test login for talent is not configured');
+      }
+      test.skip(true, `blocked: set ${missingVars('talent').join(' and ')}`);
+      return;
+    }
+    const session: CDPSession = await page.context().newCDPSession(page);
+    await session.send('Network.enable');
+    await session.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: LATENCY_MS,
+      downloadThroughput: KBPS_400,
+      uploadThroughput: KBPS_400,
+    });
+    await page.goto('/earn/signin');
+    await tapEarnSignInIfPresent(page);
+    await page.getByRole('button', { name: 'Continue with Email' }).click();
+    await page.getByPlaceholder('Enter your email address').fill(account.email);
+    await page.getByRole('button', { name: 'Continue →' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Enter OTP' }),
+    ).toBeVisible();
+    await page
+      .locator('[data-slot="input-otp"]')
+      .pressSequentially(account.otp);
+    const started = Date.now();
+    await expect
+      .poll(async () => hasSessionCookie(page), {
+        timeout: SIGN_IN_MAX_MS,
+      })
+      .toBe(true);
+    expect(Date.now() - started).toBeLessThan(SIGN_IN_MAX_MS);
   });
 
   test(`${journey(1)} a correct code signs the talent in and the session reads back`, async ({

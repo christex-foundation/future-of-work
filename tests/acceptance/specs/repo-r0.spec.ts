@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '../support/fixtures';
-import { ac } from '../support/ac';
+import { ac, journey } from '../support/ac';
 
 const REPO = process.cwd();
 const read = (rel: string): string =>
@@ -137,5 +137,25 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     const spec = read('docs/spec.md');
     expect(spec).not.toMatch(/branch integration/);
     expect(spec).not.toMatch(/FoW still uses integration/);
+  });
+
+  test(`${ac('#109/J6')} the spam-dispute route writes in-app and makes no outbound call`, () => {
+    const source = read('src/app/api/spam-dispute/route.ts');
+    expect(source).toContain("kind: 'SPAM_DISPUTE'");
+    expect(source).toContain('addCreditDispute');
+    expect(source).not.toMatch(
+      /\b(?:fetch|airtable|earncognito|googleapis|spreadsheet)\b/i,
+    );
+  });
+
+  test(`${journey(4)} the AI writer shows a fail-closed error when the key is unset`, () => {
+    const chat = read(
+      'src/features/listing-builder/components/AutoGenerate/Chat.tsx',
+    );
+    expect(chat).toContain(
+      'Failed to generate description, please try again later',
+    );
+    const spec = read('docs/spec.md');
+    expect(spec).toMatch(/AI buttons show an error\. Core flows unaffected/);
   });
 });

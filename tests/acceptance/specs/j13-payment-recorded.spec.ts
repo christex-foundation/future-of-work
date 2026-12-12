@@ -32,7 +32,7 @@ test.describe('J13 payment recorded', { tag: ['@J13'] }, () => {
     expect(stats.wins ?? 0).toBeGreaterThan(0);
   });
 
-  test(`${journey(13)} nothing is sent to an external sheet when a payment is recorded`, async () => {
+  test('nothing is sent to an external sheet when a payment is recorded', async () => {
     test.skip(
       true,
       'skipped: missing outbound-mail/sheet capture (the route imports no sheet client; CI forbidden-pattern is the repo check)',

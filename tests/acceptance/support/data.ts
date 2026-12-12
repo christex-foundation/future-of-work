@@ -44,8 +44,26 @@ export const SEED = {
     slug: 'qa-open-project-beta',
     title: 'QA open project beta',
   },
+  // #349 Alpha fixtures. Re-seed resets announce state on winnersPending.
+  winnersPending: {
+    id: seedId(0x46),
+    slug: 'qa-winners-pending',
+    title: 'QA closed bounty awaiting winners',
+  },
+  shareCardLongTitle: {
+    id: seedId(0x47),
+    slug: 'qa-share-card-long-title',
+    title: shareCardLongTitle(),
+  },
+  shareCardNonLatin: {
+    id: seedId(0x48),
+    slug: 'qa-share-card-non-latin',
+    title: 'مهمة مدفوعة: Mek wi tek di wok kam',
+  },
   winnerSubmissionId: seedId(0x70),
   rejectedSubmissionId: seedId(0x71),
+  pendingTalent1SubmissionId: seedId(0x72),
+  pendingTalent2SubmissionId: seedId(0x73),
   bountyTemplate: { slug: 'qa-template-bounty', title: 'QA bounty template' },
   projectTemplate: {
     slug: 'qa-template-project',
@@ -79,4 +97,12 @@ export const REMOVED_URLS: readonly string[] = [
 /** Unique, synthetic text for rows a run creates. */
 export function runTag(): string {
   return `qa-e2e-${Date.now().toString(36)}`;
+}
+
+/**
+ * Same 300-character title as `QA_SHARE_CARD_LONG_TITLE` in prisma/seed.ts.
+ */
+function shareCardLongTitle(): string {
+  const head = 'QA share-card title of exactly three hundred characters. ';
+  return `${head}${'x'.repeat(300 - head.length)}`;
 }
