@@ -31,7 +31,7 @@ Feature Decisions v0.4 removes Earncognito, Airtable and Sheets, Sumsub, ZeroBou
 
 Option 2.
 
-A payment is recorded in our own database when the business marks a winner paid. For now that write is the existing `Submission` fields: `isPaid` and `paymentDetails`. There is no outside copy. A business member may record a payment only for a submission of their own business. `withSponsorAuth` plus `checkListingSponsorAuth` already enforce that match. Writes append. They do not edit an earlier `paymentDetails` object in place. When a tranche is recorded again, the new entry carries who recorded it, when, and the previous transaction id and amount. `paymentSynced` is no longer read. The column stays until PR 7 drops it.
+A payment is recorded in our own database when the business marks a winner paid. For now that write is the existing `Submission` fields: `isPaid` and `paymentDetails`. There is no outside copy. A business member may record a payment only for a submission of their own business. `withSponsorAuth` plus `checkListingSponsorAuth` already enforce that match. Writes append. They do not edit an earlier `paymentDetails` object in place. The first JSON entry for a tranche stores `recordedBy` (the acting user's id) and `recordedAt` (server time) on that object. Recording the same transaction id for the same tranche is a no-op: the stored list is unchanged and the caller gets the existing entry. A different transaction id for the same tranche appends a correction that carries who recorded it, when, and the previous transaction id and amount. No Prisma migration: `paymentDetails` stays a JSON column. `paymentSynced` is no longer read. The column stays until PR 7 drops it.
 
 Earncognito and Airtable callers now write rows to our database where the old call sent a report or a dispute. `Report` stores a listing report (`LISTING`) and a spam dispute (`SPAM_DISPUTE`). Business verification, announce, unpublish, and listing save already have their own rows. They do not gain another. Queues are built later, before the production release. This change adds no admin page, no list endpoint, and no queue filters.
 
@@ -48,4 +48,4 @@ PR 7 adds a `Payment` table linked to `Submission`: amount, currency, method (fi
 
 ### Confirmation
 
-`add-payment` and `verify-external-payment` are no longer wrapped in `gatePagesHandler`. Route tests cover the own-business rejection, the append, and the report and dispute writes.
+`add-payment` and `verify-external-payment` are no longer wrapped in `gatePagesHandler`. Route tests cover the own-business rejection, the append, the first-entry actor and time, a same-txId retry, and the report and dispute writes.

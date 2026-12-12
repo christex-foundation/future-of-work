@@ -25,6 +25,8 @@ interface SubmissionWithUser {
     txId: string;
     amount: number;
     tranche: number;
+    recordedBy?: string;
+    recordedAt?: string;
     correction?: {
       recordedBy: string;
       recordedAt: string;

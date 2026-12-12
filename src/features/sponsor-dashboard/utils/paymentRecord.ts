@@ -2,6 +2,8 @@ export type PaymentDetailEntry = {
   readonly txId: string;
   readonly amount: number;
   readonly tranche: number;
+  readonly recordedBy?: string;
+  readonly recordedAt?: string;
   readonly correction?: {
     readonly recordedBy: string;
     readonly recordedAt: string;
@@ -29,8 +31,9 @@ function asEntries(value: unknown): PaymentDetailEntry[] {
 }
 
 /**
- * Appends a payment. An existing tranche is kept and followed by a correction
- * entry. Earlier objects are not edited.
+ * Appends a payment. The first entry for a tranche stores who recorded it and
+ * when. The same txId for that tranche is a no-op. A different txId appends a
+ * correction. Earlier objects are not edited.
  */
 export function appendPaymentDetail(
   existing: unknown,
@@ -42,6 +45,9 @@ export function appendPaymentDetail(
   const previous = [...prior]
     .reverse()
     .find((entry) => entry.tranche === incoming.tranche);
+  if (previous && previous.txId === incoming.txId) {
+    return prior;
+  }
   const next: PaymentDetailEntry = previous
     ? {
         txId: incoming.txId,
@@ -58,6 +64,8 @@ export function appendPaymentDetail(
         txId: incoming.txId,
         amount: incoming.amount,
         tranche: incoming.tranche,
+        recordedBy,
+        recordedAt,
       };
   return [...prior, next];
 }
