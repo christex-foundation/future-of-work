@@ -4,7 +4,9 @@
 import type { APIRequestContext } from '@playwright/test';
 import { ac, journey } from '../support/ac';
 import { REMOVED_URLS, SEED } from '../support/data';
+import { targetBaseUrl } from '../support/env';
 import { expect, test } from '../support/fixtures';
+import { createSharedRun, withTargetRequest } from '../support/run-cache';
 import {
   listingOgPath,
   metaContent,
@@ -44,37 +46,217 @@ async function assertListingShareCard(
   expect(pngDimensions(body), listing.slug).toEqual({ width, height });
 }
 
+interface HealthzRun {
+  readonly status: number;
+  readonly bodyStatus: string;
+  readonly version: string;
+  readonly cacheControl: string;
+  readonly bodyText: string;
+}
+
+interface RemovedHit {
+  readonly path: string;
+  readonly status: number;
+  readonly location: string;
+  readonly targetStatus: number | undefined;
+}
+
+interface SitemapLoc {
+  readonly loc: string;
+  readonly pathname: string;
+  readonly isRemoved: boolean;
+  readonly status: number;
+}
+
+interface SitemapRun {
+  readonly status: number;
+  readonly text: string;
+  readonly locs: readonly SitemapLoc[];
+}
+
+interface ListingOgRun {
+  readonly pageStatus: number;
+  readonly ogImage: string;
+  readonly resolvedPathname: string;
+  readonly width: number;
+  readonly height: number;
+  readonly cardStatus: number;
+  readonly contentType: string;
+  readonly png: { readonly width: number; readonly height: number } | undefined;
+}
+
+const healthz = createSharedRun<HealthzRun>('j12-healthz');
+const removedUrls = createSharedRun<readonly RemovedHit[]>('j12-removed');
+const sitemap = createSharedRun<SitemapRun>('j12-sitemap');
+const listingOg = createSharedRun<ListingOgRun>('j12-listing-og');
+
+async function collectHealthz(request: APIRequestContext): Promise<HealthzRun> {
+  const response = await request.get('/healthz');
+  const body = (await response.json()) as {
+    status: string;
+    version: string;
+  };
+  return {
+    status: response.status(),
+    bodyStatus: body.status,
+    version: body.version,
+    cacheControl: response.headers()['cache-control'] ?? '',
+    bodyText: JSON.stringify(body),
+  };
+}
+
+function assertHealthz(run: HealthzRun): void {
+  expect(run.status).toBe(200);
+  expect(run.bodyStatus).toBe('ok');
+  expect(run.version).toMatch(/^[0-9a-f]{40}$/);
+  expect(run.cacheControl).toContain('no-store');
+  expect(run.bodyText).not.toMatch(/DATABASE_URL|PRIVATE_KEY|SECRET|TOKEN/i);
+}
+
+async function collectRemovedUrls(
+  request: APIRequestContext,
+): Promise<readonly RemovedHit[]> {
+  const hits: RemovedHit[] = [];
+  for (const path of REMOVED_URLS) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    const location = response.headers().location ?? '';
+    let targetStatus: number | undefined;
+    if (response.status() !== 404 && location !== '') {
+      const target = await request.get(location, { maxRedirects: 0 });
+      targetStatus = target.status();
+    }
+    hits.push({
+      path,
+      status: response.status(),
+      location,
+      targetStatus,
+    });
+  }
+  return hits;
+}
+
+function assertRemovedUrls(hits: readonly RemovedHit[]): void {
+  for (const hit of hits) {
+    expect([301, 302, 307, 308, 404], hit.path).toContain(hit.status);
+    if (hit.status !== 404) {
+      expect(hit.location, hit.path).not.toBe('');
+      expect(hit.targetStatus, `${hit.path} -> ${hit.location}`).toBe(200);
+    }
+  }
+}
+
+async function collectSitemap(request: APIRequestContext): Promise<SitemapRun> {
+  const response = await request.get('/sitemap.xml');
+  const text = await response.text();
+  const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => {
+    const loc = match[1] ?? '';
+    const pathname = new URL(loc).pathname.replace(/\/+$/, '') || '/';
+    return { loc, pathname };
+  });
+  const locRuns: SitemapLoc[] = [];
+  for (const item of locs) {
+    const page = await request.get(item.loc);
+    locRuns.push({
+      loc: item.loc,
+      pathname: item.pathname,
+      isRemoved: REMOVED_URLS.some(
+        (removed) =>
+          item.pathname === removed || item.pathname.startsWith(`${removed}/`),
+      ),
+      status: page.status(),
+    });
+  }
+  return { status: response.status(), text, locs: locRuns };
+}
+
+function assertSitemap(run: SitemapRun): void {
+  expect(run.status, 'sitemap.xml').toBe(200);
+  for (const removed of [
+    '/earn/grants',
+    '/earn/hackathon',
+    '/earn/feed',
+    '/earn/regions',
+    '/api/submission/like',
+  ]) {
+    expect(run.text).not.toContain(removed);
+  }
+  expect(run.locs.length, 'sitemap loc entries').toBeGreaterThan(0);
+  for (const loc of run.locs) {
+    expect(loc.isRemoved, loc.loc).toBe(false);
+    expect(loc.status, loc.loc).toBe(200);
+  }
+}
+
+async function collectListingOg(
+  request: APIRequestContext,
+): Promise<ListingOgRun> {
+  const baseURL = targetBaseUrl();
+  const page = await request.get(`/earn/listing/${SEED.openBounty.slug}`);
+  const html = await page.text();
+  const ogImage = metaContent(html, 'og:image') ?? '';
+  const resolved = new URL(ogImage, baseURL);
+  const width = Number(metaContent(html, 'og:image:width'));
+  const height = Number(metaContent(html, 'og:image:height'));
+  const onTarget = new URL(resolved.pathname + resolved.search, baseURL);
+  const card = await request.get(onTarget.toString());
+  const body = Buffer.from(await card.body());
+  return {
+    pageStatus: page.status(),
+    ogImage,
+    resolvedPathname: resolved.pathname.replace(/\/+$/, ''),
+    width,
+    height,
+    cardStatus: card.status(),
+    contentType: card.headers()['content-type'] ?? '',
+    png: pngDimensions(body),
+  };
+}
+
+function assertListingOg(run: ListingOgRun): void {
+  expect(run.pageStatus).toBe(200);
+  expect(run.ogImage, 'listing page og:image').toBeTruthy();
+  expect(run.resolvedPathname).toBe('/api/dynamic-og/listing');
+  expect(run.width, 'declared og:image:width').toBeGreaterThan(0);
+  expect(run.height, 'declared og:image:height').toBeGreaterThan(0);
+  expect(run.cardStatus).toBe(200);
+  expect(run.contentType).toMatch(/^image\/png\b/);
+  expect(run.png).toEqual({ width: run.width, height: run.height });
+}
+
 test.describe('J12 platform', { tag: ['@J12'] }, () => {
-  test(`${ac('H10', 'G9')}${journey(12)} /healthz is healthy, reports the deployed commit and is not cached`, {
-    tag: ['@public'],
-  }, async ({ request }) => {
-    const response = await request.get('/healthz');
-    expect(response.status()).toBe(200);
-    const body = (await response.json()) as {
-      status: string;
-      version: string;
-    };
-    expect(body.status).toBe('ok');
-    expect(body.version).toMatch(/^[0-9a-f]{40}$/);
-    expect(response.headers()['cache-control']).toContain('no-store');
-    expect(JSON.stringify(body)).not.toMatch(
-      /DATABASE_URL|PRIVATE_KEY|SECRET|TOKEN/i,
-    );
+  test.describe('/healthz', () => {
+    test.beforeAll(async () => {
+      await healthz.load(() => withTargetRequest(collectHealthz));
+    });
+
+    const title =
+      '/healthz is healthy, reports the deployed commit and is not cached';
+    test(`${ac('H10')} ${title}`, { tag: ['@public'] }, () => {
+      assertHealthz(healthz.require());
+    });
+    test(`${ac('G9')} ${title}`, { tag: ['@public'] }, () => {
+      assertHealthz(healthz.require());
+    });
+    test(`${journey(12)} ${title}`, { tag: ['@public'] }, () => {
+      assertHealthz(healthz.require());
+    });
   });
 
-  test(`${ac('#106/J12', '#108/J12')}${journey(12)} removed URLs 404 or redirect to a kept page`, {
-    tag: ['@public'],
-  }, async ({ request }) => {
-    for (const path of REMOVED_URLS) {
-      const response = await request.get(path, { maxRedirects: 0 });
-      expect([301, 302, 307, 308, 404], path).toContain(response.status());
-      if (response.status() !== 404) {
-        const location = response.headers().location ?? '';
-        expect(location, path).not.toBe('');
-        const target = await request.get(location, { maxRedirects: 0 });
-        expect(target.status(), `${path} -> ${location}`).toBe(200);
-      }
-    }
+  test.describe('removed URLs', () => {
+    test.beforeAll(async () => {
+      await removedUrls.load(() => withTargetRequest(collectRemovedUrls));
+    });
+
+    const title = 'removed URLs 404 or redirect to a kept page';
+    test(`${ac('#106/J12')} ${title}`, { tag: ['@public'] }, () => {
+      assertRemovedUrls(removedUrls.require());
+    });
+    test(`${ac('#108/J12')} ${title}`, { tag: ['@public'] }, () => {
+      assertRemovedUrls(removedUrls.require());
+    });
+    test(`${journey(12)} ${title}`, { tag: ['@public'] }, () => {
+      assertRemovedUrls(removedUrls.require());
+    });
   });
 
   test(`${journey(12)} share images render for the home page, a listing, a talent and a skill`, {
@@ -125,62 +307,36 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     }
   });
 
-  test(`${ac('#106/J12', '#108/J12')}${journey(12)} the sitemap lists only kept pages and every loc returns 200`, {
-    tag: ['@public'],
-  }, async ({ request }) => {
-    const response = await request.get('/sitemap.xml');
-    expect(response.status(), 'sitemap.xml').toBe(200);
-    const text = await response.text();
-    for (const removed of [
-      '/earn/grants',
-      '/earn/hackathon',
-      '/earn/feed',
-      '/earn/regions',
-      '/api/submission/like',
-    ]) {
-      expect(text).not.toContain(removed);
-    }
-    const locs = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-      (match) => match[1] ?? '',
-    );
-    expect(locs.length, 'sitemap loc entries').toBeGreaterThan(0);
-    for (const loc of locs) {
-      const pathname = new URL(loc).pathname.replace(/\/+$/, '') || '/';
-      expect(
-        REMOVED_URLS.some(
-          (removed) =>
-            pathname === removed || pathname.startsWith(`${removed}/`),
-        ),
-        loc,
-      ).toBe(false);
-      const page = await request.get(loc);
-      expect(page.status(), loc).toBe(200);
-    }
+  test.describe('sitemap', () => {
+    test.beforeAll(async () => {
+      await sitemap.load(() => withTargetRequest(collectSitemap));
+    });
+
+    const title = 'the sitemap lists only kept pages and every loc returns 200';
+    test(`${ac('#106/J12')} ${title}`, { tag: ['@public'] }, () => {
+      assertSitemap(sitemap.require());
+    });
+    test(`${ac('#108/J12')} ${title}`, { tag: ['@public'] }, () => {
+      assertSitemap(sitemap.require());
+    });
+    test(`${journey(12)} ${title}`, { tag: ['@public'] }, () => {
+      assertSitemap(sitemap.require());
+    });
   });
 
-  test(`${ac('#274/J12')}${journey(12)} a published listing og:image points at the share-card and returns image/png of the declared size`, {
-    tag: ['@public'],
-  }, async ({ request, baseURL }) => {
-    const page = await request.get(`/earn/listing/${SEED.openBounty.slug}`);
-    expect(page.status()).toBe(200);
-    const html = await page.text();
-    const ogImage = metaContent(html, 'og:image');
-    expect(ogImage, 'listing page og:image').toBeTruthy();
-    const resolved = new URL(ogImage ?? '', baseURL);
-    expect(resolved.pathname.replace(/\/+$/, '')).toBe(
-      '/api/dynamic-og/listing',
-    );
-    const width = Number(metaContent(html, 'og:image:width'));
-    const height = Number(metaContent(html, 'og:image:height'));
-    expect(width, 'declared og:image:width').toBeGreaterThan(0);
-    expect(height, 'declared og:image:height').toBeGreaterThan(0);
+  test.describe('listing og:image', () => {
+    test.beforeAll(async () => {
+      await listingOg.load(() => withTargetRequest(collectListingOg));
+    });
 
-    const onTarget = new URL(resolved.pathname + resolved.search, baseURL);
-    const card = await request.get(onTarget.toString());
-    expect(card.status()).toBe(200);
-    expect(card.headers()['content-type'] ?? '').toMatch(/^image\/png\b/);
-    const body = Buffer.from(await card.body());
-    expect(pngDimensions(body)).toEqual({ width, height });
+    const title =
+      'a published listing og:image points at the share-card and returns image/png of the declared size';
+    test(`${ac('#274/J12')} ${title}`, { tag: ['@public'] }, () => {
+      assertListingOg(listingOg.require());
+    });
+    test(`${journey(12)} ${title}`, { tag: ['@public'] }, () => {
+      assertListingOg(listingOg.require());
+    });
   });
 
   test(`${ac('I274-2')} a missing, unpublished or malformed listing id never 5xx and leaks no unpublished fields`, {

@@ -495,7 +495,11 @@ test.describe('performance budgets', { tag: ['@public'] }, () => {
         }
       });
 
-      test(`${ac('#120/P4', '#135/P4')} ${route} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
+      test(`${ac('#120/P4')} ${route} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
+        assertFirstViewBytes(requireRoute(route).capture);
+      });
+
+      test(`${ac('#135/P4')} ${route} first-view bytes stay inside the HTML, CSS, font and 220 KiB budgets`, () => {
         assertFirstViewBytes(requireRoute(route).capture);
       });
 
