@@ -10,6 +10,8 @@ import { emailRegex } from '@/features/social/utils/regex';
 
 import {
   AUTH_SUBJECT_FIELD,
+  QA_SHARE_CARD_LONG_TITLE,
+  QA_SHARE_CARD_NON_LATIN_TITLE,
   TALENT_REFERRAL_CODE,
   assertSeedAllowed,
   runSeed,
@@ -92,11 +94,11 @@ describe('synthetic QA seed', () => {
     expect(first).toEqual({
       users: 7,
       sponsors: 3,
-      listings: 6,
+      listings: 9,
       templates: 2,
       tokens: 1,
       comments: 3,
-      submissions: 2,
+      submissions: 4,
       memberships: 5,
       credits: 3,
     });
@@ -112,7 +114,7 @@ describe('synthetic QA seed', () => {
     });
     expect(skillsArraySchema.safeParse(listing.skills).success).toBe(true);
     const frontendIds = await listingIdsWithParentSkills(['Frontend']);
-    expect(frontendIds).toHaveLength(6);
+    expect(frontendIds).toHaveLength(9);
 
     const admin = await prisma.user.findUniqueOrThrow({
       where: { email: 'qa-admin@example.com' },
@@ -134,6 +136,46 @@ describe('synthetic QA seed', () => {
     expect(getListingStatus({ ...winners, totalPaymentsMade: 0 })).toBe(
       'Payment Pending',
     );
+    const pendingWinners = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-winners-pending' },
+    });
+    expect(pendingWinners.id).toBe('00000000-0000-4000-a000-000000000046');
+    expect(pendingWinners.sponsorId).toBe(winners.sponsorId);
+    expect(pendingWinners.isPublished).toBe(true);
+    expect(pendingWinners.isWinnersAnnounced).toBe(false);
+    expect(pendingWinners.winnersAnnouncedAt).toBeNull();
+    const pendingDeadline = pendingWinners.deadline;
+    expect(pendingDeadline).toBeInstanceOf(Date);
+    expect(pendingDeadline?.getTime()).toBeLessThan(Date.now());
+    expect(getListingStatus({ ...pendingWinners, totalPaymentsMade: 0 })).toBe(
+      'In Review',
+    );
+    const pendingSubs = await prisma.submission.findMany({
+      where: { listingId: pendingWinners.id },
+      orderBy: { id: 'asc' },
+    });
+    expect(pendingSubs).toHaveLength(2);
+    expect(pendingSubs.map((row) => row.id)).toEqual([
+      '00000000-0000-4000-a000-000000000072',
+      '00000000-0000-4000-a000-000000000073',
+    ]);
+    expect(pendingSubs.every((row) => row.isWinner === false)).toBe(true);
+    expect(pendingSubs.every((row) => row.winnerPosition === null)).toBe(true);
+    expect(pendingSubs.every((row) => row.status === 'Pending')).toBe(true);
+    const longTitle = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-share-card-long-title' },
+    });
+    expect(longTitle.id).toBe('00000000-0000-4000-a000-000000000047');
+    expect(longTitle.isPublished).toBe(true);
+    expect(longTitle.title).toBe(QA_SHARE_CARD_LONG_TITLE);
+    expect(longTitle.title).toHaveLength(300);
+    const nonLatin = await prisma.bounties.findFirstOrThrow({
+      where: { slug: 'qa-share-card-non-latin' },
+    });
+    expect(nonLatin.id).toBe('00000000-0000-4000-a000-000000000048');
+    expect(nonLatin.isPublished).toBe(true);
+    expect(nonLatin.title).toBe(QA_SHARE_CARD_NON_LATIN_TITLE);
+    expect(nonLatin.title).toMatch(/[\u0600-\u06FF]/);
     const project = await prisma.bounties.findFirstOrThrow({
       where: { slug: 'qa-open-project' },
     });

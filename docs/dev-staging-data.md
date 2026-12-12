@@ -14,9 +14,27 @@ The seed upserts synthetic rows only. Emails use `example.com` unless a Privy te
 | Three talent users. `qa-talent-1` holds referral code `qarefer`. `qa-talent-2` has `referredById` set to that user | `referralCode`, `referredById` | J9 |
 | `qa-talent-3` has three `CreditLedger` `SUBMISSION` rows of `change` `-1` for the current UTC month | `qa-talent-3@example.com` | J6 out of credits |
 | Admin (`role` `GOD`) on QA Sponsor Alpha | `qa-admin@example.com` | J1, admin paths |
-| Six listings, two templates, USDC token, three comments, two submissions | slugs `qa-open-bounty` and the rest | J4 to J8, J13 |
+| Nine listings, two templates, USDC token, three comments, four submissions | slugs `qa-open-bounty` and the rest | J4 to J8, J12, J13 |
 
 Listings and filled talent profiles use the app skill shape (`Frontend` / `React`) so Development and Frontend filters match. Projects have eligibility questions. Every listing has a synthetic `pocSocials` email. Sponsor members have `telegram`, and sponsors have `entityName`. The winners-announced bounty stays `status` `OPEN` and `isWinnersAnnounced` true, so the dashboard shows Payment Pending.
+
+Stable listing ids use the seed `ID` map (`00000000-0000-4000-a000-` plus 12 hex digits):
+
+| Fixture | Slug | Id | Journey |
+| --- | --- | --- | --- |
+| Open paid task on Alpha | `qa-open-bounty` | `00000000-0000-4000-a000-000000000040` | J4–J6 |
+| Open project on Alpha | `qa-open-project` | `00000000-0000-4000-a000-000000000041` | J5 |
+| Winners already announced on Alpha | `qa-winners-bounty` | `00000000-0000-4000-a000-000000000042` | J7, J13 |
+| Draft on Alpha | `qa-draft-bounty` | `00000000-0000-4000-a000-000000000043` | J4 |
+| Open paid task on Beta | `qa-open-bounty-beta` | `00000000-0000-4000-a000-000000000044` | J3 |
+| Open project on Beta | `qa-open-project-beta` | `00000000-0000-4000-a000-000000000045` | J3 |
+| Closed paid task, two pending submissions, winners not picked | `qa-winners-pending` | `00000000-0000-4000-a000-000000000046` | J7 I242-11 |
+| Published 300-character title on Alpha | `qa-share-card-long-title` | `00000000-0000-4000-a000-000000000047` | J12 I274-5 |
+| Published Arabic-plus-Krio title on Alpha | `qa-share-card-non-latin` | `00000000-0000-4000-a000-000000000048` | J12 I274-5 |
+
+`qa-winners-pending` is published on Alpha, `status` `OPEN`, deadline in the past, `isWinnersAnnounced` false. Submissions `00000000-0000-4000-a000-000000000072` (`qa-talent-1`) and `00000000-0000-4000-a000-000000000073` (`qa-talent-2`) start Pending with no winner position. Announcing that listing is one-shot. Every seed run resets it: winner positions and announced flags, winner-announcement comments, captured winner mail (`resend_logs` / `email_logs` for this listing id), and credit or referral rows announce wrote for those submissions.
+
+`qa-share-card-long-title` has a title of exactly 300 characters. `qa-share-card-non-latin` has title `مهمة مدفوعة: Mek wi tek di wok kam`.
 
 A second run with the same env converges to the same rows. Credit debit rows keep the same ids and move `effectiveMonth` to the current UTC month.
 
