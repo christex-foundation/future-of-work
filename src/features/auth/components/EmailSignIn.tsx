@@ -16,6 +16,7 @@ import { cn } from '@/utils/cn';
 
 import { loginEventAtom } from '../atoms';
 import {
+  EMAIL_CODE_RESEND_FAILED_MESSAGE,
   INVALID_EMAIL_CODE_MESSAGE,
   emailCodeResendRemainingSeconds,
   requestEmailCodeResend,
@@ -164,9 +165,11 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
       });
       if (result.status === 'started') {
         setLastSentAtMs(result.lastSentAtMs);
+      } else if (result.status === 'failed') {
+        setEmailError(EMAIL_CODE_RESEND_FAILED_MESSAGE);
       }
     } catch {
-      // Keep Invalid code. Please try again.
+      setEmailError(EMAIL_CODE_RESEND_FAILED_MESSAGE);
     } finally {
       setResendSending(false);
     }

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Christex Foundation
 
 import {
-  INVALID_EMAIL_CODE_MESSAGE,
   emailCodeResendLabel,
+  shouldShowEmailCodeResend,
 } from '../email-code-resend';
 
 type EmailCodeResendControlProps = {
@@ -23,7 +23,7 @@ export function EmailCodeResendControl({
   sending,
   onResend,
 }: EmailCodeResendControlProps) {
-  if (emailError !== INVALID_EMAIL_CODE_MESSAGE) {
+  if (!shouldShowEmailCodeResend(emailError)) {
     return null;
   }
   const disabled = remainingSeconds > 0 || sending;

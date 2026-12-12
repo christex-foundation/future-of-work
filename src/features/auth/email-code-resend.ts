@@ -5,13 +5,17 @@ export const EMAIL_CODE_RESEND_COOLDOWN_MS = 30_000;
 
 export const INVALID_EMAIL_CODE_MESSAGE = 'Invalid code. Please try again.';
 
+export const EMAIL_CODE_RESEND_FAILED_MESSAGE =
+  'Could not resend the code. Please try again.';
+
 export type EmailCodeSend = (input: {
   readonly email: string;
 }) => Promise<unknown>;
 
 export type EmailCodeResendResult =
   | { readonly status: 'started'; readonly lastSentAtMs: number }
-  | { readonly status: 'cooldown' };
+  | { readonly status: 'cooldown' }
+  | { readonly status: 'failed' };
 
 /**
  * Seconds left before {@link requestEmailCodeResend} will send again.
@@ -37,6 +41,10 @@ export const emailCodeResendLabel = (remainingSeconds: number): string => {
   return 'Resend';
 };
 
+export const shouldShowEmailCodeResend = (emailError: string): boolean =>
+  emailError === INVALID_EMAIL_CODE_MESSAGE ||
+  emailError === EMAIL_CODE_RESEND_FAILED_MESSAGE;
+
 /**
  * Re-sends the Privy email login code, or refuses while the client cooldown
  * is running.
@@ -50,6 +58,10 @@ export const requestEmailCodeResend = async (input: {
   if (emailCodeResendRemainingSeconds(input.lastSentAtMs, input.nowMs) > 0) {
     return { status: 'cooldown' };
   }
-  await input.sendCode({ email: input.email });
+  try {
+    await input.sendCode({ email: input.email });
+  } catch {
+    return { status: 'failed' };
+  }
   return { status: 'started', lastSentAtMs: input.nowMs };
 };
