@@ -21,8 +21,11 @@ const { htmlEscapeJsonString } = require('next/dist/shared/lib/htmlescape.js');
 
 const SCRIPT_RE = /<script\b([^>]*)>(.*?)<\/script>/gi;
 const CSP_MANIFEST_REL = '.next/csp-manifest.json';
-const NFT_ENTRY = 'csp-manifest.json';
-const PROXY_NFT_NAME_RE = /(?:^|\/)(?:middleware|proxy)[^/]*\.nft\.json$/;
+const CSP_BUNDLE_ENTRY = '.next/server/csp-manifest.json';
+const OUTPUT_DIR_REL = '.next/output';
+const OUTPUT_FUNCTIONS_REL = '.next/output/functions';
+const SERVER_PROXY_ASSET_RE =
+  /(?:^|\/)\.next\/server\/(?:src\/)?(?:middleware|proxy)\.[cm]?js$/;
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -131,27 +134,34 @@ const writeManifest = (hashes) => {
   }
 };
 
-const walkProxyNft = (dir, out) => {
-  if (!fs.existsSync(dir)) return;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkProxyNft(abs, out);
-    else if (PROXY_NFT_NAME_RE.test(abs.split(path.sep).join('/'))) {
-      out.push(abs);
-    }
+const posixRel = (abs) => path.relative(root, abs).split(path.sep).join('/');
+
+const isRecord = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const hasVercelOutput = () => {
+  try {
+    return fs.statSync(path.join(root, OUTPUT_DIR_REL)).isDirectory();
+  } catch {
+    return false;
   }
 };
 
-const listProxyNftFiles = () => {
-  const found = [];
-  walkProxyNft(path.join(root, '.next/server'), found);
-  walkProxyNft(path.join(root, '.next/standalone/.next/server'), found);
-  return found;
+const walkFuncConfigs = (dir, out) => {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const abs = path.join(dir, entry.name);
+    if (entry.name.endsWith('.func')) {
+      const configPath = path.join(abs, '.vc-config.json');
+      if (fs.existsSync(configPath)) out.push(configPath);
+      continue;
+    }
+    walkFuncConfigs(abs, out);
+  }
 };
 
-const nftRel = (abs) => path.relative(root, abs).split(path.sep).join('/');
-
-const readNft = (abs) => {
+const readJson = (abs) => {
   try {
     return { ok: true, value: JSON.parse(fs.readFileSync(abs, 'utf8')) };
   } catch {
@@ -159,45 +169,82 @@ const readNft = (abs) => {
   }
 };
 
-const nftListsManifest = (parsed) =>
-  parsed !== null &&
-  typeof parsed === 'object' &&
-  Array.isArray(parsed.files) &&
-  parsed.files.includes(NFT_ENTRY);
+const mentionsServerProxyAsset = (value) => SERVER_PROXY_ASSET_RE.test(value);
 
-// Next traces nft files during `next build`, before this script writes the
-// manifest. Append the relative path so Vercel packages it with the proxy.
-const patchProxyNftFiles = () => {
-  for (const abs of listProxyNftFiles()) {
-    const parsed = readNft(abs);
-    if (
-      !parsed.ok ||
-      parsed.value === null ||
-      typeof parsed.value !== 'object' ||
-      !Array.isArray(parsed.value.files)
-    ) {
-      continue;
+const isProxyFuncConfig = (parsed) => {
+  if (parsed.useWebApi === true) return true;
+  const name = typeof parsed.name === 'string' ? parsed.name : '';
+  if (name === 'middleware' || name === 'proxy') return true;
+  const handler =
+    typeof parsed.handler === 'string'
+      ? parsed.handler
+      : typeof parsed.entrypoint === 'string'
+        ? parsed.entrypoint
+        : '';
+  if (mentionsServerProxyAsset(handler)) return true;
+  if (!isRecord(parsed.filePathMap)) return false;
+  for (const [key, value] of Object.entries(parsed.filePathMap)) {
+    if (mentionsServerProxyAsset(key)) return true;
+    if (typeof value === 'string' && mentionsServerProxyAsset(value)) {
+      return true;
     }
-    if (parsed.value.files.includes(NFT_ENTRY)) continue;
-    parsed.value.files.push(NFT_ENTRY);
-    fs.writeFileSync(abs, `${JSON.stringify(parsed.value, null, 2)}\n`);
   }
+  return false;
 };
 
-const checkProxyNftFiles = () => {
-  const files = listProxyNftFiles();
-  if (files.length === 0) {
-    problems.push('proxy nft missing');
-    return;
+const listProxyFuncConfigs = () => {
+  const found = [];
+  walkFuncConfigs(path.join(root, OUTPUT_FUNCTIONS_REL), found);
+  const proxy = [];
+  for (const abs of found) {
+    const parsed = readJson(abs);
+    if (!parsed.ok || !isRecord(parsed.value)) continue;
+    if (isProxyFuncConfig(parsed.value)) {
+      proxy.push({ abs, value: parsed.value });
+    }
   }
-  for (const abs of files) {
-    const parsed = readNft(abs);
-    if (!parsed.ok) {
-      problems.push(`nft ${nftRel(abs)} is not JSON`);
+  return proxy;
+};
+
+const mapsManifest = (parsed) =>
+  isRecord(parsed.filePathMap) &&
+  parsed.filePathMap[CSP_BUNDLE_ENTRY] === CSP_BUNDLE_ENTRY;
+
+// Vercel's Next adapter freezes function file lists in .vc-config.json
+// filePathMap during onBuildComplete, inside `next build`. Post-build
+// nft edits are not read. Add the hash manifest to the proxy bundle.
+const patchProxyFuncConfigs = () => {
+  if (!hasVercelOutput()) return [];
+  const patched = [];
+  for (const item of listProxyFuncConfigs()) {
+    if (item.value.filePathMap === undefined) {
+      item.value.filePathMap = {};
+    }
+    if (!isRecord(item.value.filePathMap)) {
+      problems.push(`filePathMap ${posixRel(item.abs)} is not a map`);
       continue;
     }
-    if (!nftListsManifest(parsed.value)) {
-      problems.push(`untraced ${nftRel(abs)}`);
+    item.value.filePathMap[CSP_BUNDLE_ENTRY] = CSP_BUNDLE_ENTRY;
+    try {
+      fs.writeFileSync(item.abs, `${JSON.stringify(item.value, null, 2)}\n`);
+      patched.push(posixRel(path.dirname(item.abs)));
+    } catch {
+      problems.push(`failed to patch ${posixRel(item.abs)}`);
+    }
+  }
+  return patched;
+};
+
+const checkProxyFuncConfigs = () => {
+  if (!hasVercelOutput()) return;
+  const proxy = listProxyFuncConfigs();
+  if (proxy.length === 0) {
+    problems.push('proxy function missing');
+    return;
+  }
+  for (const item of proxy) {
+    if (!mapsManifest(item.value)) {
+      problems.push(`unmapped ${posixRel(item.abs)}`);
     }
   }
 };
@@ -224,12 +271,13 @@ if (hashes.length === 0) {
   problems.push('no executable inline script hashes');
 }
 
+let patchedProxyFuncs = [];
 if (!checkOnly) {
   writeManifest(hashes);
-  patchProxyNftFiles();
+  patchedProxyFuncs = patchProxyFuncConfigs();
 }
 
-checkProxyNftFiles();
+checkProxyFuncConfigs();
 
 const manifestPath = path.join(root, CSP_MANIFEST_REL);
 let manifestHashes = [];
@@ -283,4 +331,7 @@ if (problems.length) {
   process.exit(1);
 }
 
+for (const rel of patchedProxyFuncs) {
+  process.stdout.write(`csp-hashes proxy-bundle ${rel}\n`);
+}
 process.stdout.write(`csp-hashes ${hashes.length}\n`);
