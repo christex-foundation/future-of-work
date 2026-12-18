@@ -1,4 +1,12 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "staging": true,
+      "release": true
+    }
+  },
   "installCommand": "pnpm install --frozen-lockfile",
   "rewrites": [
     { "source": "/build", "destination": "https://build.superteam.fun/build" },
