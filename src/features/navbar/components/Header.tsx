@@ -5,7 +5,10 @@ import posthog from '@/lib/analytics';
 import { useCallback, useEffect, useState } from 'react';
 import type { ComponentType } from 'react';
 
-import { restorePendingLogin } from '@/features/auth/auth-facade';
+import {
+  decideLoginOverlay,
+  restorePendingLogin,
+} from '@/features/auth/auth-facade';
 import type { LoginProps } from '@/features/auth/components/Login';
 import { useAuth } from '@/features/auth/use-auth';
 import { useDisclosure } from '@/hooks/use-disclosure';
@@ -93,15 +96,18 @@ export const Header = () => {
     router.asPath === '/earn' || router.pathname === '/earn';
 
   const openLogin = useCallback(() => {
+    if (authenticated) {
+      return;
+    }
     requestAuth();
     onLoginOpen();
-  }, [onLoginOpen, requestAuth]);
+  }, [authenticated, onLoginOpen, requestAuth]);
 
   useEffect(() => {
-    if (restorePendingLogin(mounted)) {
+    if (restorePendingLogin(mounted, authenticated)) {
       onLoginOpen();
     }
-  }, [mounted, onLoginOpen]);
+  }, [mounted, authenticated, onLoginOpen]);
 
   useEffect(() => {
     if (!isLoginOpen || loginView) {
@@ -244,24 +250,23 @@ export const Header = () => {
   };
 
   useEffect(() => {
-    const checkHashAndOpenModal = () => {
-      const hashHasEmail = window.location.hash === '#emailPreferences';
-      const hashHasWallet = window.location.hash === '#wallet';
-      const hashHasDispute =
-        window.location.hash.startsWith('#dispute-submission-') || false;
-      const hasLoginParam = searchParams?.get('login') !== null;
-
-      if (
-        (hashHasEmail || hashHasWallet || hashHasDispute || hasLoginParam) &&
-        ready &&
-        !authenticated
-      ) {
+    const decision = decideLoginOverlay({
+      ready,
+      authenticated,
+      hasLoginParam: searchParams?.get('login') !== null,
+      hash: window.location.hash,
+    });
+    switch (decision.action) {
+      case 'close':
+        onLoginClose();
+        break;
+      case 'open':
         openLogin();
-      }
-    };
-
-    checkHashAndOpenModal();
-  }, [isLoginOpen, openLogin, ready, authenticated, searchParams]);
+        break;
+      case 'idle':
+        break;
+    }
+  }, [openLogin, onLoginClose, ready, authenticated, searchParams]);
 
   useEffect(() => {
     const checkHashAndOpenModal = () => {

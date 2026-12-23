@@ -97,11 +97,81 @@ export const markPendingLogin = (): void => {
   pendingLogin = true;
 };
 
-/** After Privy mounts, the first caller consumes login intent. */
-export const restorePendingLogin = (mounted: boolean): boolean => {
+/**
+ * After Privy mounts, the first caller consumes login intent.
+ * An already-authenticated session drops stale intent instead of replaying it.
+ */
+export const restorePendingLogin = (
+  mounted: boolean,
+  authenticated: boolean,
+): boolean => {
+  if (authenticated) {
+    pendingLogin = false;
+    return false;
+  }
   if (!mounted || !pendingLogin) {
     return false;
   }
   pendingLogin = false;
   return true;
+};
+
+export type LoginOpenInput = {
+  readonly isOpen: boolean;
+  readonly authenticated: boolean;
+};
+
+export type LoginOpenDecision =
+  | { readonly arm: false; readonly close: true }
+  | { readonly arm: true; readonly close: false }
+  | { readonly arm: false; readonly close: false };
+
+/**
+ * Login dialog: never re-arm pending login once signed in, and close.
+ */
+export const decideLoginOpen = (input: LoginOpenInput): LoginOpenDecision => {
+  if (input.authenticated) {
+    if (input.isOpen) {
+      return { arm: false, close: true };
+    }
+    return { arm: false, close: false };
+  }
+  if (input.isOpen) {
+    return { arm: true, close: false };
+  }
+  return { arm: false, close: false };
+};
+
+export type LoginOverlayInput = {
+  readonly ready: boolean;
+  readonly authenticated: boolean;
+  readonly hasLoginParam: boolean;
+  readonly hash: string;
+};
+
+export type LoginOverlayDecision =
+  | { readonly action: 'close' }
+  | { readonly action: 'open' }
+  | { readonly action: 'idle' };
+
+/**
+ * Header login overlay: close once signed in, even if `?login` or a
+ * hash trigger is still in the URL.
+ */
+export const decideLoginOverlay = (
+  input: LoginOverlayInput,
+): LoginOverlayDecision => {
+  if (input.authenticated) {
+    return { action: 'close' };
+  }
+  const hashHasEmail = input.hash === '#emailPreferences';
+  const hashHasWallet = input.hash === '#wallet';
+  const hashHasDispute = input.hash.startsWith('#dispute-submission-');
+  if (
+    input.ready &&
+    (input.hasLoginParam || hashHasEmail || hashHasWallet || hashHasDispute)
+  ) {
+    return { action: 'open' };
+  }
+  return { action: 'idle' };
 };
