@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { LocalImage } from '@/components/ui/local-image';
 
+import { decideLoginOpen } from '@/features/auth/auth-facade';
 import { useAuth } from '@/features/auth/use-auth';
 import { popupTimeoutAtom } from '@/features/conversion-popups/atoms';
 
@@ -28,13 +29,18 @@ export const Login = ({
 }: LoginProps) => {
   const [loginStep, setLoginStep] = useState(0);
   const popupTimeout = useAtomValue(popupTimeoutAtom);
-  const { requestAuth } = useAuth();
+  const { authenticated, requestAuth } = useAuth();
 
   useEffect(() => {
-    if (isOpen) {
+    const decision = decideLoginOpen({ isOpen, authenticated });
+    if (decision.close) {
+      onClose();
+      return;
+    }
+    if (decision.arm) {
       requestAuth();
     }
-  }, [isOpen, requestAuth]);
+  }, [isOpen, authenticated, onClose, requestAuth]);
 
   useEffect(() => {
     if (popupTimeout) {
@@ -55,7 +61,7 @@ export const Login = ({
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen && !authenticated} onOpenChange={handleOpenChange}>
       <DialogContent
         className="z-200 grid w-[640px] max-w-[calc(100vw-2rem)] grid-cols-1 gap-0 overflow-hidden rounded-[22px] border border-[#E6DCC9] bg-[#FBF7EF] p-0 shadow-[0_30px_80px_-32px_rgba(34,22,14,0.5)] sm:grid-cols-2"
         classNames={{

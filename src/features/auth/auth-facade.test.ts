@@ -13,7 +13,7 @@ import {
 } from './auth-facade';
 
 afterEach(() => {
-  restorePendingLogin(true);
+  restorePendingLogin(true, true);
   resetPrivyClientFlags();
 });
 
