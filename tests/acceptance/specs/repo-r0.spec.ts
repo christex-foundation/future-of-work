@@ -118,7 +118,7 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
     expect(read('.github/workflows/ci.yml')).toMatch(/^\s+name: ci$/m);
   });
 
-  test('ci.yml names handbook gates and the bundle budget script', () => {
+  test('ci.yml names handbook gates', () => {
     const ci = read('.github/workflows/ci.yml');
     for (const needle of [
       'pnpm lint',
@@ -126,10 +126,10 @@ test.describe('repository R0 checks', { tag: ['@public'] }, () => {
       'pnpm check-types',
       'pnpm test',
       'check-licenses.mjs',
-      'check-bundle-budget.mjs',
     ]) {
       expect(ci, needle).toContain(needle);
     }
+    expect(ci).not.toContain('check-bundle-budget.mjs');
   });
 
   test(`${ac('A1')} AGENTS.md is at the repo root, 200 lines or fewer, and holds setup and test`, () => {

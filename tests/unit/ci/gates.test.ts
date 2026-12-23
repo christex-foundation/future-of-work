@@ -226,7 +226,6 @@ describe('aggregate', () => {
     HYGIENE_RESULT: 'success',
     POLICY_RESULT: 'success',
     CSP_RESULT: 'success',
-    BUNDLE_RESULT: 'success',
   });
 
   it('passes when every required gate succeeded', () => {
@@ -256,7 +255,6 @@ describe('aggregate', () => {
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
-      BUNDLE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(0);
@@ -272,7 +270,6 @@ describe('aggregate', () => {
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
-      BUNDLE_RESULT: 'skipped',
     });
 
     expect(result.status).toBe(1);
@@ -334,7 +331,6 @@ describe('aggregate', () => {
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
-      BUNDLE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
 
@@ -353,7 +349,6 @@ describe('aggregate', () => {
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
-      BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
     });
 
@@ -372,7 +367,6 @@ describe('aggregate', () => {
       GITLEAKS_RESULT: 'skipped',
       SEMGREP_RESULT: 'skipped',
       CSP_RESULT: 'skipped',
-      BUNDLE_RESULT: 'skipped',
       HYGIENE_RESULT: 'skipped',
       RULESET_RESULT: 'skipped',
     });
@@ -391,14 +385,14 @@ describe('aggregate', () => {
     expect(result.stderr).toBe('policy is skipped, required success\n');
   });
 
-  it('fails when a code change skips bundle', () => {
+  it('does not require the paused bundle budget job', () => {
     const result = runCli(['aggregate'], {
       ...greenPr(),
-      BUNDLE_RESULT: 'skipped',
+      BUNDLE_RESULT: 'failure',
     });
 
-    expect(result.status).toBe(1);
-    expect(result.stderr).toBe('bundle is skipped, required success\n');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('ok\n');
   });
 
   it('fails when a code change skips csp', () => {
