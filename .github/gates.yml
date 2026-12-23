@@ -6,6 +6,8 @@
 # A path of ** matches the whole PR, including an empty file list.
 # security-cleared is required only on PRs into main (every path).
 # It is never required on develop or release/*.
+# cto-approved and qa-approved are required only on PRs into main or master.
+# They are never required on develop or release/*.
 # CODEOWNERS mirrors these paths. See tests/unit/ci/codeowners-gates.test.ts.
 # Off-allowlist npm licences are the existing licence check, not this file.
 #
@@ -16,7 +18,10 @@
 # "Security review: CLEAR at <sha>" comment is the audit trail.
 
 gates:
-  - paths:
+  - bases:
+      - main
+      - master
+    paths:
       - src/sldtp/auth/**
       - src/features/auth/**
       - src/app/api/wallet/**
@@ -36,11 +41,17 @@ gates:
       - prisma/**
     labels:
       - cto-approved
-  - paths:
+  - bases:
+      - main
+      - master
+    paths:
       - tests/acceptance/**
     labels:
       - qa-approved
-  - paths:
+  - bases:
+      - main
+      - master
+    paths:
       - .github/workflows/**
       - .github/gates.yml
       - LICENSE

@@ -23,6 +23,7 @@ const unquote = (value: string): string => {
 interface Gate {
   readonly paths: string[];
   readonly labels: string[];
+  readonly bases: string[];
 }
 
 const parseGates = (
@@ -63,7 +64,7 @@ const parseGates = (
       continue;
     }
     if (trimmed === '- paths:' || trimmed === '- bases:') {
-      current = { paths: [], labels: [] };
+      current = { paths: [], labels: [], bases: [] };
       gates.push(current);
       section = trimmed === '- paths:' ? 'paths' : 'bases';
       continue;
@@ -72,7 +73,7 @@ const parseGates = (
       section = trimmed.slice(0, -1) as 'paths' | 'labels' | 'bases';
       continue;
     }
-    if (trimmed.startsWith('- ') && current && section && section !== 'bases') {
+    if (trimmed.startsWith('- ') && current && section) {
       current[section].push(unquote(trimmed.slice(2).trim()));
     }
   }
@@ -125,5 +126,22 @@ describe('CODEOWNERS mirrors gates.yml', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('requires cto-approved and qa-approved only on main and master', () => {
+    const { gates } = parseGates(
+      readFileSync(path.join(repoRoot, '.github/gates.yml'), 'utf8'),
+    );
+    expect(gates.length).toBeGreaterThan(0);
+    for (const gate of gates) {
+      const [label] = gate.labels;
+      if (label === 'cto-approved' || label === 'qa-approved') {
+        expect(gate.bases).toEqual(['main', 'master']);
+      } else if (label === 'deps-approved') {
+        expect(gate.bases).toEqual([]);
+      } else if (label === 'security-cleared') {
+        expect(gate.bases).toEqual(['main']);
+      }
+    }
   });
 });
