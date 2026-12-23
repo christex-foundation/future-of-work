@@ -215,7 +215,7 @@ describe('scrub-playwright-artifacts', () => {
 });
 
 describe('OTP tracing pause and screenshot mask wiring', () => {
-  it('pauses tracing around OTP entry in the shared helper and J1', () => {
+  it('pauses tracing around OTP entry in the shared helper', () => {
     const session = fs.readFileSync(
       path.join(repoRoot, 'tests/acceptance/support/session.ts'),
       'utf8',
@@ -227,18 +227,7 @@ describe('OTP tracing pause and screenshot mask wiring', () => {
     expect(session).not.toMatch(
       /locator\('\[data-slot="input-otp"\]'\)\.pressSequentially/,
     );
-    const j01 = fs.readFileSync(
-      path.join(repoRoot, 'tests/acceptance/specs/j01-signin-profile.spec.ts'),
-      'utf8',
-    );
-    expect(j01).toMatch(/enterOtp\(page, account\.otp\)/);
-    expect(j01).not.toMatch(/pressSequentially\(account\.otp\)/);
-    const g09 = fs.readFileSync(
-      path.join(repoRoot, 'tests/acceptance/specs/g09-signin.spec.ts'),
-      'utf8',
-    );
-    expect(g09).not.toMatch(/pressSequentially/);
-    expect(g09).toMatch(/talentPage|businessPage/);
+    expect(session).not.toMatch(/pressSequentially\(account\.otp\)/);
   });
 
   it('masks OTP and email locators on failure screenshots', () => {

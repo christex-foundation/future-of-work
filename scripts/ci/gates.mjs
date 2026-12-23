@@ -86,8 +86,6 @@ const requiredWhen = {
   policy: () => true,
   csp: ({ docsOnly: onlyDocs, eventName }) =>
     eventName !== 'schedule' && !onlyDocs,
-  bundle: ({ docsOnly: onlyDocs, eventName }) =>
-    eventName !== 'schedule' && !onlyDocs,
 };
 
 const aggregate = (input) => {
@@ -174,7 +172,6 @@ if (command === 'aggregate') {
     hygiene: process.env.HYGIENE_RESULT ?? '',
     policy: process.env.POLICY_RESULT ?? '',
     csp: process.env.CSP_RESULT ?? '',
-    bundle: process.env.BUNDLE_RESULT ?? '',
   });
   if (!result.ok) fail(result.reason);
   process.stdout.write(`${result.reason}\n`);

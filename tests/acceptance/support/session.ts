@@ -141,25 +141,6 @@ export async function signInWithEmailCode(
     .toBe(true);
 }
 
-/** Same walk with a code Privy rejects. The dialog stays on the code step. */
-export async function submitWrongCode(
-  page: Page,
-  account: Account,
-): Promise<void> {
-  const wrong = account.otp === '000000' ? '111111' : '000000';
-  await page.goto('/earn/signin');
-  await openEmailCodeDialog(page);
-  await page.getByPlaceholder('Enter your email address').fill(account.email);
-  await page.getByRole('button', { name: 'Continue →' }).click();
-  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible({
-    timeout: SIGN_IN_EXPECT_MS,
-  });
-  await enterOtp(page, wrong);
-  await expect(page.getByText('Invalid code. Please try again.')).toBeVisible({
-    timeout: SIGN_IN_EXPECT_MS,
-  });
-}
-
 function freshSessionExists(role: Role, baseURL: string): boolean {
   const file = authFile(role, baseURL);
   try {

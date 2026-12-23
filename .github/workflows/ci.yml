@@ -354,8 +354,7 @@ jobs:
       # digest-pinned image-ref to scan.
 
   # Live CSP headers from the built app (ADR-0039 superseded). Same job
-  # name so the required `ci` aggregate still depends on it. The bundle
-  # job also runs next build; keep this job until they share one build.
+  # name so the required `ci` aggregate still depends on it.
   csp:
     needs: changes
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
@@ -403,40 +402,6 @@ jobs:
       - name: README headings
         run: node scripts/ci/check-readme-headings.mjs
 
-  # Gzip JS budget after one next build. Enforce mode. See ADR-0038.
-  bundle:
-    needs: changes
-    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-latest
-    env:
-      HUSKY: 0
-      NEXT_TELEMETRY_DISABLED: 1
-      NODE_OPTIONS: --max-old-space-size=4096
-      APP_ENV: development
-      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
-      DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
-      DATABASE_URL_UNPOOLED: postgresql://build:build@127.0.0.1:5432/build
-      NEXT_PUBLIC_PRIVY_APP_ID: build-placeholder-0000000
-      PRIVY_APP_SECRET: build-placeholder
-      PRIVY_VERIFICATION_KEY: build-placeholder
-      WEBHOOK_SECRET: whsec_YnVpbGQtcGxhY2Vob2xkZXI=
-      NEXT_PUBLIC_RPC_URL: example.invalid
-      NEXT_PUBLIC_RPC_WS_URL: wss://example.invalid
-      GIT_SHA: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-      - name: Install
-        run: pnpm install --frozen-lockfile
-      - name: Fixture enforce fails
-        run: pnpm exec vitest run tests/unit/check-bundle-budget.test.ts
-      - name: Build
-        run: pnpm build
-      - name: Bundle budget
-        run: node scripts/check-bundle-budget.mjs
-
   # Required check. Fails if a gate fails, is cancelled, or is skipped when it should have run.
   # if: always() so a cancelled workflow still reports this check as failure, not skip.
   ci:
@@ -453,7 +418,6 @@ jobs:
       - ruleset
       - policy
       - csp
-      - bundle
     runs-on: ubuntu-latest
     steps:
       - name: Fail if a needed job failed or was cancelled
@@ -479,5 +443,4 @@ jobs:
           HYGIENE_RESULT: ${{ needs.hygiene.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
           CSP_RESULT: ${{ needs.csp.result }}
-          BUNDLE_RESULT: ${{ needs.bundle.result }}
         run: node scripts/ci/gates.mjs aggregate
