@@ -290,11 +290,19 @@ describe('pr-gates', () => {
   it('[AC:I278-3] counts a qa-approved label applied by davxdo on a QA-gated path', () => {
     const result = runRepo({
       CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
-      PR_LABELS: 'qa-approved',
+      PR_LABELS: 'qa-approved,security-cleared',
       PR_BODY: 'Part of #278',
-      BASE_REF: 'develop',
+      BASE_REF: 'main',
       HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('qa-approved', 'davxdo', SHA)),
+      PR_TIMELINE: timeline([
+        ...labeledAt('qa-approved', 'davxdo', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'davxdo' },
+        },
+      ]),
     });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
@@ -414,9 +422,11 @@ describe('pr-gates', () => {
   it('[AC:I278-3] fails a PR that adds .github/workflows/fake.yml without cto-approved', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/fake.yml\n',
-      PR_LABELS: '',
+      PR_LABELS: 'security-cleared',
       PR_BODY: PROCESS_BODY,
-      BASE_REF: 'develop',
+      BASE_REF: 'main',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'davxdo', SHA)),
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toBe(
@@ -451,33 +461,29 @@ describe('pr-gates', () => {
     expect(cto.status).toBe(0);
   });
 
-  it('repo gates: develop auth passes with cto-approved and no security-cleared', () => {
+  it('repo gates: develop auth needs no cto-approved or security-cleared', () => {
     const result = runRepo({
       CHANGED_FILES: 'src/features/auth/session.ts\n',
-      PR_LABELS: 'cto-approved',
+      PR_LABELS: '',
       PR_BODY: 'Part of #278',
       BASE_REF: 'develop',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
     });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
   });
 
-  it('repo gates: develop workflows pass with cto-approved and no security-cleared', () => {
-    const ctoOnly = runRepo({
+  it('repo gates: develop workflows need no cto-approved or security-cleared', () => {
+    const result = runRepo({
       CHANGED_FILES: '.github/workflows/ci.yml\n',
-      PR_LABELS: 'cto-approved',
+      PR_LABELS: '',
       PR_BODY: PROCESS_BODY,
       BASE_REF: 'develop',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
     });
-    expect(ctoOnly.status).toBe(0);
-    expect(ctoOnly.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
   });
 
-  it('repo gates: develop never requires security-cleared', () => {
+  it('repo gates: develop never requires security-cleared, cto-approved, or qa-approved', () => {
     for (const file of ['.github/CODEOWNERS', 'scripts/ci/gates.mjs']) {
       const result = runRepo({
         CHANGED_FILES: `${file}\n`,
@@ -498,25 +504,46 @@ describe('pr-gates', () => {
     expect(playwright.stderr).toBe('');
     const acceptance = runRepo({
       CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
-      PR_LABELS: 'qa-approved',
+      PR_LABELS: '',
       PR_BODY: 'Part of #278',
       BASE_REF: 'develop',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('qa-approved', 'davxdo', SHA)),
     });
     expect(acceptance.status).toBe(0);
     expect(acceptance.stderr).toBe('');
   });
 
+  it('repo gates: develop does not require cto-approved or qa-approved on gated paths', () => {
+    const files = [
+      'src/sldtp/auth/session.ts',
+      'src/features/auth/session.ts',
+      'src/features/sponsor-dashboard/utils/paymentRecord.ts',
+      'prisma/schema.prisma',
+      '.github/workflows/ci.yml',
+      'tests/acceptance/login.spec.ts',
+      'src/lib/server/public-routes.ts',
+    ];
+    for (const file of files) {
+      const result = runRepo({
+        CHANGED_FILES: `${file}\n`,
+        PR_LABELS: '',
+        PR_BODY: file.startsWith('.github/') ? PROCESS_BODY : 'Part of #278',
+        BASE_REF: 'develop',
+      });
+      expect({ file, status: result.status, stderr: result.stderr }).toEqual({
+        file,
+        status: 0,
+        stderr: '',
+      });
+    }
+  });
+
   it('repo gates: a release/x.y fix PR needs no security-cleared', () => {
     const result = runRepo({
       CHANGED_FILES: '.github/workflows/ci.yml\nplaywright.config.ts\n',
-      PR_LABELS: 'cto-approved',
+      PR_LABELS: '',
       PR_BODY: PROCESS_BODY,
       BASE_REF: 'release/1.2.0',
       HEAD_REF: 'cursor/release-fix',
-      HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
     });
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
@@ -600,6 +627,78 @@ describe('pr-gates', () => {
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('missing label security-cleared');
     expect(both.status).toBe(0);
+  });
+
+  it('repo gates: main still requires cto-approved, qa-approved, and security-cleared', () => {
+    const auth = runRepo({
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'davxdo', SHA)),
+    });
+    expect(auth.status).toBe(1);
+    expect(auth.stderr).toBe(
+      'missing label cto-approved (paths: src/features/auth/session.ts)\n',
+    );
+    const qa = runRepo({
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'davxdo', SHA)),
+    });
+    expect(qa.status).toBe(1);
+    expect(qa.stderr).toBe(
+      'missing label qa-approved (paths: tests/acceptance/login.spec.ts)\n',
+    );
+    const workflows = runRepo({
+      CHANGED_FILES: '.github/workflows/ci.yml\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: PROCESS_BODY,
+      BASE_REF: 'main',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'davxdo', SHA)),
+    });
+    expect(workflows.status).toBe(1);
+    expect(workflows.stderr).toBe(
+      'missing label cto-approved (paths: .github/workflows/ci.yml)\n',
+    );
+    const security = runRepo({
+      CHANGED_FILES: 'README.md\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+    });
+    expect(security.status).toBe(1);
+    expect(security.stderr).toBe(
+      'missing label security-cleared (paths: README.md)\n',
+    );
+  });
+
+  it('repo gates: master requires cto-approved and qa-approved, not security-cleared', () => {
+    const auth = runRepo({
+      CHANGED_FILES: 'src/features/auth/session.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'master',
+    });
+    expect(auth.status).toBe(1);
+    expect(auth.stderr).toBe(
+      'missing label cto-approved (paths: src/features/auth/session.ts)\n',
+    );
+    const qa = runRepo({
+      CHANGED_FILES: 'tests/acceptance/login.spec.ts\n',
+      PR_LABELS: '',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'master',
+    });
+    expect(qa.status).toBe(1);
+    expect(qa.stderr).toBe(
+      'missing label qa-approved (paths: tests/acceptance/login.spec.ts)\n',
+    );
   });
 
   it('repo gates: hotfix into main fails without security-cleared and passes with it', () => {
@@ -806,20 +905,41 @@ actors:
     expect(result.stderr).toContain('missing label cto-approved');
   });
 
-  it('repo gates: develop public-routes.ts needs cto-approved', () => {
-    const missing = runRepo({
+  it('repo gates: develop public-routes.ts needs no cto-approved', () => {
+    const result = runRepo({
       CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
       PR_LABELS: '',
       PR_BODY: 'Part of #278',
       BASE_REF: 'develop',
     });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('repo gates: main public-routes.ts needs cto-approved', () => {
+    const missing = runRepo({
+      CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
+      PR_LABELS: 'security-cleared',
+      PR_BODY: 'Part of #278',
+      BASE_REF: 'main',
+      HEAD_SHA: SHA,
+      PR_TIMELINE: timeline(labeledAt('security-cleared', 'davxdo', SHA)),
+    });
     const labeled = runRepo({
       CHANGED_FILES: 'src/lib/server/public-routes.ts\n',
-      PR_LABELS: 'cto-approved',
+      PR_LABELS: 'cto-approved,security-cleared',
       PR_BODY: 'Part of #278',
-      BASE_REF: 'develop',
+      BASE_REF: 'main',
       HEAD_SHA: SHA,
-      PR_TIMELINE: timeline(labeledAt('cto-approved', 'davxdo', SHA)),
+      PR_TIMELINE: timeline([
+        ...labeledAt('cto-approved', 'davxdo', SHA),
+        {
+          event: 'labeled',
+          created_at: '2026-01-01T00:00:02Z',
+          label: { name: 'security-cleared' },
+          actor: { login: 'davxdo' },
+        },
+      ]),
     });
     expect(missing.status).toBe(1);
     expect(missing.stderr).toBe(
