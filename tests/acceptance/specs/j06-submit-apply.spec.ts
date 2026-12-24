@@ -19,6 +19,70 @@ async function listingId(
   return detail.id;
 }
 
+/**
+ * Open bounty used by the typeform UI tests. Isolated from
+ * {@link SEED.openBounty} so J6 API + spam-dispute credit/label
+ * mutations on that listing cannot starve or lock these steps.
+ */
+const BOUNTY_UI_LISTING = SEED.shareCardNonLatin;
+
+function isBountySubmissionResponse(url: string): boolean {
+  const pathname = new URL(url).pathname.replace(/\/+$/, '');
+  return (
+    pathname === '/api/submission/create' ||
+    pathname === '/api/submission/update'
+  );
+}
+
+/**
+ * Drive the bounty typeform: welcome (first submit only) → link → tweet
+ * → notes → Review → submit/update. Link is filled on its own step so
+ * a later unmount cannot silently drop it.
+ */
+async function submitBountyTypeform(
+  page: Page,
+  linkValue: string,
+): Promise<{ readonly status: number; readonly link: string }> {
+  await page.goto(`/earn/listing/${BOUNTY_UI_LISTING.slug}`);
+  await page
+    .getByRole('button', { name: /edit submission|submit now/i })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const start = dialog.getByRole('button', { name: /start/i });
+  const linkInput = dialog.getByPlaceholder('Add a link');
+  await expect(start.or(linkInput)).toBeVisible();
+  if (await start.isVisible()) {
+    await start.click();
+  }
+  await expect(linkInput).toBeVisible();
+  await expect(dialog.getByText('https://', { exact: true })).toBeVisible();
+  await linkInput.fill(linkValue);
+  await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+
+  await expect(dialog.getByPlaceholder("Add a tweet's link")).toBeVisible();
+  await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+
+  await expect(dialog.getByText(/Want to add/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+
+  await expect(dialog.getByText(/Look good/)).toBeVisible();
+  const pending = page.waitForResponse(
+    (res) =>
+      res.request().method() === 'POST' &&
+      isBountySubmissionResponse(res.url()),
+  );
+  await dialog
+    .getByRole('button', {
+      name: /submit using 1 credit|^update$|^submit$/i,
+    })
+    .click();
+  const response = await pending;
+  const body = (await response.json()) as { link?: string };
+  return { status: response.status(), link: body.link ?? '' };
+}
+
 interface SpamDisputeRun {
   readonly before: number;
   readonly firstStatus: number;
@@ -189,6 +253,39 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
     await expect(
       talentPage.getByRole('button', { name: /apply now|edit application/i }),
     ).toBeVisible();
+  });
+
+  test(`${ac('#406/BOUNTY-SUB-1')} an authenticated talent submits work to an open bounty through the typeform UI`, async ({
+    talentPage,
+  }) => {
+    const submitted = await submitBountyTypeform(
+      talentPage,
+      'https://example.com/qa-406-bounty-sub-1',
+    );
+    expect(submitted.status, 'bounty typeform submit').not.toBe(400);
+    expect(submitted.status, 'bounty typeform submit').toBe(200);
+    expect(submitted.link.length, 'saved submission link').toBeGreaterThan(0);
+    await expect(talentPage.getByText(/failed to submit/i)).toHaveCount(0);
+    const id = await listingId(talentPage.request, BOUNTY_UI_LISTING.slug);
+    const check = await talentPage.request.get(
+      `/api/submission/check?listingId=${id}`,
+    );
+    expect(check.status()).toBe(200);
+    const recorded = (await check.json()) as { isSubmitted?: boolean };
+    expect(recorded.isSubmitted).toBe(true);
+  });
+
+  test(`${ac('#406/BOUNTY-SUB-2')} a host-only bounty typeform link is canonicalized to https:// and accepted`, async ({
+    talentPage,
+  }) => {
+    const submitted = await submitBountyTypeform(
+      talentPage,
+      'example.com/qa-406-test',
+    );
+    expect(submitted.status, 'host-only link submit').not.toBe(400);
+    expect(submitted.status, 'host-only link submit').toBe(200);
+    expect(submitted.link.startsWith('https://'), submitted.link).toBe(true);
+    expect(submitted.link).toContain('example.com/qa-406-test');
   });
 
   test('a talent with no credits is told how to earn them and nothing is saved', async () => {
