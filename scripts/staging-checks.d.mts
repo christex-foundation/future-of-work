@@ -111,6 +111,16 @@ export function evaluateCacheSample(
     readonly ok: string;
   },
 ): CheckResult;
+export function matchesSqlLike(value: unknown, pattern: unknown): boolean;
+export function isAllowedSyntheticEmail(email: unknown): boolean;
+export function isAllowedSyntheticUser(row: {
+  readonly email: string | null | undefined;
+  readonly username: string | null | undefined;
+}): boolean;
+export function isAllowedSyntheticBounty(row: {
+  readonly slug: string | null | undefined;
+  readonly sponsorSlug: string | null | undefined;
+}): boolean;
 export const SCAN_RULES: readonly (readonly [
   string,
   'present' | 'violation',
