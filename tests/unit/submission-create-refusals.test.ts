@@ -137,12 +137,17 @@ vi.mock('@/prisma', () => {
       create: async ({
         data,
       }: {
-        readonly data: { readonly userId: string; readonly listingId: string };
+        readonly data: {
+          readonly userId: string;
+          readonly listingId: string;
+          readonly link: string;
+        };
       }) => {
         const created = {
           id: 'sub-1',
           userId: data.userId,
           listingId: data.listingId,
+          link: data.link,
           listing: { pocId: 'poc-1' },
         };
         store.submissions.push(created);
@@ -359,6 +364,25 @@ describe('POST /api/submission/create refusals', () => {
     expect(res.statusCode).toBe(403);
     expect(res.payload).toEqual({ error: 'User is blocked' });
     wroteNothing();
+  });
+
+  it('[AC:BOUNTY-SUB-1] a typeform host-only bounty URL is stored as an https link', async () => {
+    const res = await post({
+      ...validBody,
+      link: 'example.com/qa-submission',
+      tweet: '',
+      telegram: '',
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(store.submissions).toEqual([
+      expect.objectContaining({
+        id: 'sub-1',
+        userId: 'user-1',
+        listingId: 'listing-1',
+        link: 'https://example.com/qa-submission',
+      }),
+    ]);
   });
 
   it('[AC:#242/I242-10] success writes one submission and one −1 credit entry', async () => {

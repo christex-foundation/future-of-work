@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import type { FieldErrors } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
@@ -33,7 +34,10 @@ import { SocialInput } from '@/features/social/components/SocialInput';
 import { submissionCountQuery } from '../../queries/submission-count';
 import { userSubmissionQuery } from '../../queries/user-submission-status';
 import type { Listing } from '../../types';
-import { submissionSchema } from '../../utils/submissionFormSchema';
+import {
+  submissionFormDefaultValues,
+  submissionSchema,
+} from '../../utils/submissionFormSchema';
 import { SubmissionTerms } from './SubmissionTerms';
 
 export interface SubmissionDrawerProps {
@@ -149,16 +153,8 @@ export const SubmissionDrawer = ({
     resolver: zodResolver(
       submissionSchema(listing, minRewardAsk || 0, maxRewardAsk || 0, user),
     ),
-    defaultValues: {
-      telegram: user?.telegram || '',
-      eligibilityAnswers:
-        Array.isArray(listing.eligibility) && listing.eligibility.length > 0
-          ? listing.eligibility.map((q) => ({
-              question: q.question,
-              answer: '',
-            }))
-          : [],
-    },
+    shouldUnregister: false,
+    defaultValues: submissionFormDefaultValues(listing, user ?? null),
   });
 
   const router = useRouter();
@@ -188,19 +184,7 @@ export const SubmissionDrawer = ({
   const { manualSync } = useServerTimeSync();
 
   const handleClose = () => {
-    form.reset({
-      link: '',
-      tweet: '',
-      otherInfo: '',
-      ask: null,
-      telegram: user?.telegram || '',
-      eligibilityAnswers: Array.isArray(listing.eligibility)
-        ? listing.eligibility.map((q) => ({
-            question: q.question,
-            answer: '',
-          }))
-        : [],
-    });
+    form.reset(submissionFormDefaultValues(listing, user ?? null));
     onClose();
   };
 
@@ -312,6 +296,11 @@ export const SubmissionDrawer = ({
 
   const guardFor = async (id: string): Promise<boolean> => {
     if (id === 'link') return form.trigger('link' as never);
+    if (id === 'tweet') {
+      const tweet = form.getValues('tweet' as never);
+      if (!tweet) return true;
+      return form.trigger('tweet' as never);
+    }
     if (id === 'ask') return form.trigger('ask' as never);
     if (id === 'telegram') return form.trigger('telegram' as never);
     if (id.startsWith('elig-')) {
@@ -325,6 +314,23 @@ export const SubmissionDrawer = ({
   const goNext = async () => {
     if (!(await guardFor(current))) return;
     setStep((s) => Math.min(s + 1, stepIds.length - 1));
+  };
+  const onInvalid = (errors: FieldErrors<FormData>): void => {
+    const errorStep = stepIds.findIndex((id) => {
+      if (id === 'link') return Boolean(errors.link);
+      if (id === 'tweet') return Boolean(errors.tweet);
+      if (id === 'ask') return Boolean(errors.ask);
+      if (id === 'telegram') return Boolean(errors.telegram);
+      if (id === 'otherInfo') return Boolean(errors.otherInfo);
+      if (id.startsWith('elig-')) {
+        const idx = Number(id.split('-')[1]);
+        return Boolean(
+          idx >= 0 && errors.eligibilityAnswers?.[idx] !== undefined,
+        );
+      }
+      return false;
+    });
+    if (errorStep >= 0) setStep(errorStep);
   };
   const goBack = () => setStep((s) => Math.max(s - 1, 0));
   const handleStepKeyDown = (e: KeyboardEvent) => {
@@ -349,7 +355,7 @@ export const SubmissionDrawer = ({
       >
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={form.handleSubmit(onSubmit, onInvalid)}
             className="flex max-h-[88vh] min-h-0 flex-col"
           >
             {/* progress */}
@@ -381,7 +387,7 @@ export const SubmissionDrawer = ({
               className="flex min-h-0 flex-1 items-start overflow-y-auto px-6 py-10 sm:px-10"
               onKeyDown={handleStepKeyDown}
             >
-              <div key={step} className="mx-auto w-full max-w-[34rem]">
+              <div className="mx-auto w-full max-w-[34rem]">
                 <StepScreen
                   show={current === 'welcome'}
                   kicker={isProject ? 'Application' : 'Submission'}
@@ -421,6 +427,7 @@ export const SubmissionDrawer = ({
                             </div>
                             <Input
                               {...field}
+                              value={field.value ?? ''}
                               maxLength={500}
                               placeholder="Add a link"
                               className="rounded-l-none"
@@ -458,6 +465,7 @@ export const SubmissionDrawer = ({
                             </div>
                             <Input
                               {...field}
+                              value={field.value ?? ''}
                               maxLength={500}
                               placeholder="Add a tweet's link"
                               className="rounded-l-none"
@@ -492,6 +500,7 @@ export const SubmissionDrawer = ({
                                 </div>
                                 <Input
                                   {...field}
+                                  value={field.value ?? ''}
                                   placeholder="Add a link..."
                                   className="rounded-l-none"
                                   autoComplete="off"
