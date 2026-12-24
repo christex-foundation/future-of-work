@@ -28,6 +28,47 @@ export interface InspectedResponse {
   readonly body: unknown;
 }
 
+export interface StepUpHttpResult extends InspectedResponse {
+  readonly statusText: string;
+  readonly errorCode: string | undefined;
+}
+
+const PUBLIC_ERROR_CODE = /^[A-Za-z0-9_]{1,64}$/;
+
+/**
+ * JSON `error` codes only. Drops emails, tokens, and other payload text.
+ */
+export function publicErrorCode(body: unknown): string | undefined {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return undefined;
+  }
+  const error = (body as { readonly error?: unknown }).error;
+  if (typeof error !== 'string' || !PUBLIC_ERROR_CODE.test(error)) {
+    return undefined;
+  }
+  return error;
+}
+
+/**
+ * Which step-up endpoint rejected the request, with HTTP status text and
+ * a public error code when present. Never includes OTP, email, or cookies.
+ */
+export function stepUpFailureMessage(
+  path: string,
+  result: StepUpHttpResult,
+): string {
+  if (result.status >= 200 && result.status < 300) {
+    return `${path} HTTP ${result.status}`;
+  }
+  const error =
+    result.errorCode === undefined ? '' : ` error=${result.errorCode}`;
+  return `${path} rejected HTTP ${result.status} ${result.statusText}${error}`;
+}
+
+function logStepUpStatus(path: string, result: StepUpHttpResult): void {
+  console.log(`[step-up] ${stepUpFailureMessage(path, result)}`);
+}
+
 export function isFiveXx(status: number): boolean {
   return status >= 500 && status <= 599;
 }
@@ -179,6 +220,19 @@ export async function inspectResponse(
   }
 }
 
+/** HTTP status, status text, and a public `error` code. Body is not logged. */
+export async function inspectStepUpResponse(
+  response: APIResponse,
+): Promise<StepUpHttpResult> {
+  const statusText = response.statusText();
+  const inspected = await inspectResponse(response);
+  return {
+    ...inspected,
+    statusText,
+    errorCode: publicErrorCode(inspected.body),
+  };
+}
+
 /**
  * Second-factor emailed code from the Privy test login. Not login itself.
  * ADR-0006: a fresh iat is not proof of step-up.
@@ -187,12 +241,21 @@ export async function completeStepUp(
   request: APIRequestContext,
   account: Account,
 ): Promise<InspectedResponse> {
-  await request.post(STEP_UP_INIT_PATH, { maxRedirects: 0 });
-  const response = await request.post(STEP_UP_PATH, {
+  const initResponse = await request.post(STEP_UP_INIT_PATH, {
+    maxRedirects: 0,
+  });
+  const init = await inspectStepUpResponse(initResponse);
+  logStepUpStatus(STEP_UP_INIT_PATH, init);
+  expect(init.status, stepUpFailureMessage(STEP_UP_INIT_PATH, init)).toBe(200);
+
+  const verifyResponse = await request.post(STEP_UP_PATH, {
     data: { code: account.otp },
     maxRedirects: 0,
   });
-  return inspectResponse(response);
+  const verify = await inspectStepUpResponse(verifyResponse);
+  logStepUpStatus(STEP_UP_PATH, verify);
+  expect(verify.status, stepUpFailureMessage(STEP_UP_PATH, verify)).toBe(200);
+  return verify;
 }
 
 export async function openAdminUsers(page: Page): Promise<number> {

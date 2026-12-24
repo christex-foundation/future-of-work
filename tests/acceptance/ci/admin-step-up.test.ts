@@ -8,9 +8,11 @@ import {
   formatCanaryHits,
   isFiveXx,
   LOGOUT_PATH,
+  publicErrorCode,
   STEP_UP_HEADING,
   STEP_UP_INIT_PATH,
   STEP_UP_PATH,
+  stepUpFailureMessage,
   userRecordCanaries,
   USERS_HEADING,
 } from '../support/admin-step-up';
@@ -61,5 +63,42 @@ describe('admin step-up R0 contract', () => {
     );
     expect(formatCanaryHits(hits)).not.toContain('row ');
     expect(findCanariesInText('no identifiers', '/admin/users')).toEqual([]);
+  });
+
+  it('reports which step-up endpoint rejected without secrets', () => {
+    expect(publicErrorCode({ error: 'rate_limited' })).toBe('rate_limited');
+    expect(publicErrorCode({ error: 'missing_code' })).toBe('missing_code');
+    expect(publicErrorCode({ error: 'qa-admin@example.com' })).toBeUndefined();
+    expect(publicErrorCode({ error: 'Bearer abc.def' })).toBeUndefined();
+    expect(publicErrorCode({ otp: '123456' })).toBeUndefined();
+    expect(
+      stepUpFailureMessage(STEP_UP_INIT_PATH, {
+        status: 429,
+        statusText: 'Too Many Requests',
+        location: undefined,
+        body: { error: 'rate_limited' },
+        errorCode: 'rate_limited',
+      }),
+    ).toBe(
+      '/api/me/step-up/init rejected HTTP 429 Too Many Requests error=rate_limited',
+    );
+    expect(
+      stepUpFailureMessage(STEP_UP_PATH, {
+        status: 200,
+        statusText: 'OK',
+        location: undefined,
+        body: { ok: true },
+        errorCode: undefined,
+      }),
+    ).toBe('/api/me/step-up HTTP 200');
+    const message = stepUpFailureMessage(STEP_UP_PATH, {
+      status: 400,
+      statusText: 'Bad Request',
+      location: undefined,
+      body: { error: 'invalid_code' },
+      errorCode: 'invalid_code',
+    });
+    expect(message).toContain('/api/me/step-up rejected HTTP 400');
+    expect(message).not.toMatch(/otp|cookie|token|@/i);
   });
 });
