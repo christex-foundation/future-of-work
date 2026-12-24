@@ -26,6 +26,9 @@ type CapturedRequest = {
   readonly headerHost: string | undefined;
   readonly cookie: string | undefined;
   readonly path: string | undefined;
+  readonly method: string | undefined;
+  body: Buffer | undefined;
+  readonly contentLength: string | undefined;
 };
 
 type ScriptedReply = {
@@ -82,12 +85,21 @@ function fakeClientRequest(
     headerHost: headerValue(options.headers, 'host'),
     cookie: headerValue(options.headers, 'cookie'),
     path: options.path ?? undefined,
+    method: options.method,
+    body: undefined,
+    contentLength: headerValue(options.headers, 'content-length'),
   });
   const request = new EventEmitter() as EventEmitter & {
-    end: () => void;
+    end: (chunk?: unknown) => void;
     destroy: () => void;
   };
-  request.end = () => {
+  request.end = (chunk?: unknown) => {
+    const last = sockets.requests[sockets.requests.length - 1];
+    if (last && typeof chunk === 'string') {
+      last.body = Buffer.from(chunk);
+    } else if (last && chunk instanceof Uint8Array) {
+      last.body = Buffer.from(chunk);
+    }
     const reply = sockets.replies.shift() ?? {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -332,5 +344,58 @@ describe('safeFetch', () => {
     expect(sockets.requests[0]?.cookie).toBeUndefined();
     expect(sockets.requests[0]?.headerHost).toBe('api.jup.ag');
     expect(sockets.requests[0]?.servername).toBe('api.jup.ag');
+    expect(sockets.requests[0]?.method).toBe('GET');
+    expect(sockets.requests[0]?.body).toBeUndefined();
+  });
+
+  it('sends POST with the JSON body instead of GET', async () => {
+    sockets.replies = [
+      {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+        body: '{"success":true}',
+      },
+    ];
+    const payload = JSON.stringify({ email_address: 'qa@example.com' });
+    const response = await safeFetch(
+      'https://api.privy.io/v1/users/did:privy:admin1/mfa/email/enrollment/init',
+      {
+        allowHosts: ['api.privy.io'],
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(sockets.requests).toHaveLength(1);
+    expect(sockets.requests[0]?.method).toBe('POST');
+    expect(sockets.requests[0]?.path).toBe(
+      '/v1/users/did:privy:admin1/mfa/email/enrollment/init',
+    );
+    expect(sockets.requests[0]?.body?.toString()).toBe(payload);
+    expect(sockets.requests[0]?.contentLength).toBe(
+      String(Buffer.byteLength(payload)),
+    );
+  });
+
+  it('rejects methods other than GET and POST', async () => {
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', {
+        ...JUPITER,
+        method: 'PUT',
+      }),
+    ).rejects.toThrow('method is not allowed');
+    expect(sockets.requests).toHaveLength(0);
+  });
+
+  it('rejects GET with a body', async () => {
+    await expect(
+      safeFetch('https://api.jup.ag/price/v3', {
+        ...JUPITER,
+        method: 'GET',
+        body: '{}',
+      }),
+    ).rejects.toThrow('GET must not have a body');
+    expect(sockets.requests).toHaveLength(0);
   });
 });

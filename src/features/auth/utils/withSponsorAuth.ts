@@ -8,6 +8,7 @@ import { prisma } from '@/prisma';
 
 import type { NextApiRequestWithSponsor } from '../types';
 import { getPrivyToken } from './getPrivyToken';
+import { resolveSponsorAccess } from './resolve-sponsor-access';
 
 type Handler = (
   req: NextApiRequestWithSponsor,
@@ -37,21 +38,21 @@ export const withSponsorAuth = (handler: Handler): NextApiHandler => {
         },
       });
 
-      if (user?.isBlocked) {
-        logger.warn(`Blocked sponsor user attempted access: ${user.id}`);
-        return res.status(403).json({ error: 'User is blocked' });
-      }
-
-      if (!user || !user.currentSponsorId) {
+      const access = await resolveSponsorAccess(user);
+      if (!access.ok) {
+        if (access.reason === 'blocked') {
+          logger.warn(`Blocked sponsor user attempted access: ${user?.id}`);
+          return res.status(403).json({ error: 'User is blocked' });
+        }
         logger.warn('User does not have a current sponsor or is unauthorized');
         return res
           .status(403)
           .json({ error: 'User does not have a current sponsor.' });
       }
 
-      req.userId = user.id;
-      req.userSponsorId = user.currentSponsorId;
-      req.role = user.role;
+      req.userId = access.userId;
+      req.userSponsorId = access.userSponsorId;
+      req.role = access.role;
 
       return handler(req, res);
     } catch (error) {

@@ -10,6 +10,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getPrivyToken } from './getPrivyToken';
+import { resolveSponsorAccess } from './resolve-sponsor-access';
 
 const SIGN_IN = '/earn/signin';
 
@@ -39,26 +40,11 @@ export async function sponsorPageGuard(
     },
   });
 
-  if (!user || user.isBlocked || !user.currentSponsorId) {
+  const access = await resolveSponsorAccess(user);
+  if (!access.ok) {
+    logger.warn(`Sponsor page denied: ${access.reason}`);
     context.res.statusCode = 403;
     return { notFound: true };
-  }
-
-  if (user.role !== 'GOD') {
-    const membership = await prisma.userSponsors.findUnique({
-      where: {
-        userId_sponsorId: {
-          userId: user.id,
-          sponsorId: user.currentSponsorId,
-        },
-      },
-      select: { userId: true },
-    });
-    if (!membership) {
-      logger.warn(`Sponsor page denied, no membership: ${user.id}`);
-      context.res.statusCode = 403;
-      return { notFound: true };
-    }
   }
 
   return null;

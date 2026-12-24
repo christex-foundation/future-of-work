@@ -31,6 +31,19 @@ vi.mock('@/prisma', () => ({
     user: {
       findUnique,
     },
+    userSponsors: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { userId_sponsorId: { userId: string; sponsorId: string } };
+      }) =>
+        where.userId_sponsorId.userId === 'user-1' &&
+        where.userId_sponsorId.sponsorId === 'sponsor-1'
+          ? { sponsorId: 'sponsor-1' }
+          : null,
+      findFirst: async ({ where }: { where: { userId: string } }) =>
+        where.userId === 'user-1' ? { sponsorId: 'sponsor-1' } : null,
+    },
     blockedEmail: {
       findUnique: async () => null,
     },

@@ -25,9 +25,15 @@ type AgentRow = {
   readonly status: string;
 };
 
+type Membership = {
+  readonly userId: string;
+  readonly sponsorId: string;
+};
+
 const state = vi.hoisted(() => ({
   user: null as UserRow | null,
   agent: null as AgentRow | null,
+  memberships: [] as Membership[],
 }));
 
 vi.mock('@/lib/privy', () => ({
@@ -52,6 +58,26 @@ vi.mock('@/prisma', () => ({
     },
     agent: {
       findUnique: async () => state.agent,
+    },
+    userSponsors: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { userId_sponsorId: { userId: string; sponsorId: string } };
+      }) => {
+        const row = state.memberships.find(
+          (membership) =>
+            membership.userId === where.userId_sponsorId.userId &&
+            membership.sponsorId === where.userId_sponsorId.sponsorId,
+        );
+        return row ? { sponsorId: row.sponsorId } : null;
+      },
+      findFirst: async ({ where }: { where: { userId: string } }) => {
+        const row = state.memberships.find(
+          (membership) => membership.userId === where.userId,
+        );
+        return row ? { sponsorId: row.sponsorId } : null;
+      },
     },
   },
 }));
@@ -140,6 +166,7 @@ describe('auth wrapper matrix', () => {
   beforeEach(() => {
     state.user = null;
     state.agent = null;
+    state.memberships = [];
   });
 
   describe('withAuth', () => {
@@ -238,6 +265,18 @@ describe('auth wrapper matrix', () => {
 
     it('calls the handler for a sponsor member', async () => {
       state.user = okUser;
+      state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
+      const result = await invoke(
+        withSponsorAuth,
+        pagesRequest({ authorization: 'Bearer valid' }),
+      );
+      expect(result.statusCode).toBe(200);
+      expect(result.payload).toMatchObject({ ok: true, userId: 'user-1' });
+    });
+
+    it('[AC:#242/I242-8] calls the handler when currentSponsorId is null but user_sponsors has a row', async () => {
+      state.user = { ...okUser, currentSponsorId: null };
+      state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
       const result = await invoke(
         withSponsorAuth,
         pagesRequest({ authorization: 'Bearer valid' }),
