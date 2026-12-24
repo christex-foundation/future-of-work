@@ -22,6 +22,11 @@ const BURST_COUNT = 61;
 const FETCH_MS = 15_000;
 const EXAMPLE_EMAIL = '%@example.com';
 const QA_PREFIX = 'qa-%';
+const PRIVY_TEST_EMAIL = 'test-%@privy.io';
+const AGENT_EMAIL = 'agent+%@agents.christex.foundation';
+const UNTITLED_PREFIX = 'untitled-%';
+const SYNTHETIC_EMAILS = [EXAMPLE_EMAIL, PRIVY_TEST_EMAIL, AGENT_EMAIL];
+const LOGIN_FIXTURE_EMAILS = [PRIVY_TEST_EMAIL, AGENT_EMAIL];
 const ENV_EXAMPLE_NAME = /^\s*#?\s*([A-Z][A-Z0-9_]*)=/;
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
 const ECHO_MAX = 80;
@@ -517,9 +522,11 @@ export function evaluateCacheSample(name, sample, spec) {
 
 const countSql = (table, where) =>
   `SELECT COUNT(*)::text AS count FROM "public"."${table}" WHERE ${where}`;
+const notLikeAll = (expr, patterns) =>
+  patterns.map((pattern) => `${expr} NOT LIKE '${pattern}'`).join(' AND ');
 const emailWhere = (column) =>
-  `${column} IS NOT NULL AND lower(${column}) NOT LIKE '${EXAMPLE_EMAIL}'`;
-const slugTables = ['sponsors', 'bounties', 'bounties_templates'];
+  `${column} IS NOT NULL AND ${notLikeAll(`lower(${column})`, SYNTHETIC_EMAILS)}`;
+const slugTables = ['sponsors', 'bounties_templates'];
 const emailColumns = [
   ['user_invites', 'email'],
   ['email_logs', 'email'],
@@ -528,6 +535,65 @@ const emailColumns = [
   ['blocked_email', 'email'],
   ['report', 'reporter_email'],
 ];
+const BOUNTY_VIOLATION_SQL =
+  'SELECT COUNT(*)::text AS count FROM "public"."bounties" ' +
+  'LEFT JOIN "public"."sponsors" ON "sponsors".id = "bounties".sponsor_id ' +
+  `WHERE NOT ("bounties".slug LIKE '${QA_PREFIX}' OR (` +
+  `"bounties".slug LIKE '${UNTITLED_PREFIX}' AND ` +
+  `"sponsors".slug LIKE '${QA_PREFIX}'))`;
+
+/**
+ * SQL LIKE with `%` and `_` wildcards. Used by the G4 allowlist helpers.
+ */
+export function matchesSqlLike(value, pattern) {
+  if (typeof value !== 'string' || typeof pattern !== 'string') return false;
+  let regex = '^';
+  for (const char of pattern) {
+    if (char === '%') regex += '.*';
+    else if (char === '_') regex += '.';
+    else regex += char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  regex += '$';
+  return new RegExp(regex, 's').test(value);
+}
+
+/**
+ * True when an email matches `@example.com`, `test-%@privy.io`, or
+ * `agent+%@agents.christex.foundation`.
+ */
+export function isAllowedSyntheticEmail(email) {
+  if (typeof email !== 'string') return false;
+  const lower = email.toLowerCase();
+  return SYNTHETIC_EMAILS.some((pattern) => matchesSqlLike(lower, pattern));
+}
+
+/**
+ * True when a user is a `qa-%` `@example.com` seed row, a Privy test login,
+ * or an agent mailbox.
+ */
+export function isAllowedSyntheticUser(row) {
+  if (!isAllowedSyntheticEmail(row?.email)) return false;
+  const lower = row.email.toLowerCase();
+  if (LOGIN_FIXTURE_EMAILS.some((pattern) => matchesSqlLike(lower, pattern))) {
+    return true;
+  }
+  return (
+    typeof row.username === 'string' && matchesSqlLike(row.username, QA_PREFIX)
+  );
+}
+
+/**
+ * True when a bounty slug is `qa-%`, or `untitled-%` owned by a `qa-%` sponsor.
+ */
+export function isAllowedSyntheticBounty(row) {
+  if (typeof row?.slug !== 'string') return false;
+  if (matchesSqlLike(row.slug, QA_PREFIX)) return true;
+  return (
+    matchesSqlLike(row.slug, UNTITLED_PREFIX) &&
+    typeof row.sponsorSlug === 'string' &&
+    matchesSqlLike(row.sponsorSlug, QA_PREFIX)
+  );
+}
 
 export const SCAN_RULES = [
   ['user', 'present', countSql('user', `username LIKE '${QA_PREFIX}'`)],
@@ -536,19 +602,24 @@ export const SCAN_RULES = [
     'violation',
     countSql(
       'user',
-      `email IS NULL OR lower(email) NOT LIKE '${EXAMPLE_EMAIL}'`,
+      `email IS NULL OR (${notLikeAll('lower(email)', SYNTHETIC_EMAILS)})`,
     ),
   ],
   [
     'user',
     'violation',
-    countSql('user', `username IS NULL OR username NOT LIKE '${QA_PREFIX}'`),
+    countSql(
+      'user',
+      `(username IS NULL OR username NOT LIKE '${QA_PREFIX}') AND ` +
+        `(email IS NULL OR (${notLikeAll('lower(email)', LOGIN_FIXTURE_EMAILS)}))`,
+    ),
   ],
   ...slugTables.map((table) => [
     table,
     'violation',
     countSql(table, `slug NOT LIKE '${QA_PREFIX}'`),
   ]),
+  ['bounties', 'violation', BOUNTY_VIOLATION_SQL],
   ...emailColumns.map(([table, column]) => [
     table,
     'violation',

@@ -39,12 +39,16 @@ import {
   formatEnvMatrix,
   inventoryNames,
   isAllowedProtectionBypassHost,
+  isAllowedSyntheticBounty,
+  isAllowedSyntheticEmail,
+  isAllowedSyntheticUser,
   joinOriginPath,
   parseEnvExampleNames,
   parseNameList,
   parseNamedOrigin,
   parseStagingOrigin,
   redactText,
+  SCAN_RULES,
   vercelCacheControl,
 } from '../../scripts/staging-checks.mjs';
 
@@ -813,6 +817,101 @@ describe('evaluateScan', () => {
         { table: 'user', kind: 'violation', count: 0 },
       ]).status,
     ).toBe('pass');
+  });
+});
+
+describe('G4 synthetic allowlist', () => {
+  const scanSql = (): string => SCAN_RULES.map((rule) => rule[2]).join('\n');
+
+  it('[AC:G4] keeps qa- and example.com rows on the allowlist', () => {
+    expect(
+      isAllowedSyntheticUser({
+        username: 'qa-talent-1',
+        email: 'qa-talent-1@example.com',
+      }),
+    ).toBe(true);
+    expect(isAllowedSyntheticEmail('qa-sponsor-alpha@example.com')).toBe(true);
+    expect(
+      isAllowedSyntheticBounty({
+        slug: 'qa-open-bounty',
+        sponsorSlug: 'qa-sponsor-alpha',
+      }),
+    ).toBe(true);
+    expect(scanSql()).toContain('%@example.com');
+    expect(scanSql()).toContain('qa-%');
+  });
+
+  it('[AC:I132-2] allows Privy test users, agent mailboxes, and QA untitled bounties', () => {
+    expect(
+      isAllowedSyntheticUser({
+        username: 'random-handle',
+        email: 'test-abc@privy.io',
+      }),
+    ).toBe(true);
+    expect(
+      isAllowedSyntheticUser({
+        username: null,
+        email: 'test-session@privy.io',
+      }),
+    ).toBe(true);
+    expect(
+      isAllowedSyntheticUser({
+        username: 'agent-handle',
+        email:
+          'agent+00000000-0000-4000-a000-000000000001@agents.christex.foundation',
+      }),
+    ).toBe(true);
+    expect(
+      isAllowedSyntheticBounty({
+        slug: 'untitled-draft-1',
+        sponsorSlug: 'qa-sponsor-alpha',
+      }),
+    ).toBe(true);
+    const sql = scanSql();
+    expect(sql).toContain('test-%@privy.io');
+    expect(sql).toContain('agent+%@agents.christex.foundation');
+    expect(sql).toContain('untitled-%');
+  });
+
+  it('[AC:G4] fails a real external email or a non-synthetic user or bounty', () => {
+    expect(
+      isAllowedSyntheticUser({
+        username: 'qa-talent-1',
+        email: 'not-synthetic@gmail.com',
+      }),
+    ).toBe(false);
+    expect(isAllowedSyntheticEmail('not-synthetic@gmail.com')).toBe(false);
+    expect(isAllowedSyntheticEmail('someone@privy.io')).toBe(false);
+    expect(isAllowedSyntheticEmail('agent@agents.christex.foundation')).toBe(
+      false,
+    );
+    expect(
+      isAllowedSyntheticUser({
+        username: 'real-user',
+        email: 'real-user@example.com',
+      }),
+    ).toBe(false);
+    expect(
+      isAllowedSyntheticBounty({
+        slug: 'untitled-draft-1',
+        sponsorSlug: 'acme-corp',
+      }),
+    ).toBe(false);
+    expect(
+      isAllowedSyntheticBounty({
+        slug: 'live-listing',
+        sponsorSlug: 'qa-sponsor-alpha',
+      }),
+    ).toBe(false);
+    const result = evaluateScan([
+      { table: 'user', kind: 'present', count: 6 },
+      { table: 'user', kind: 'violation', count: 1 },
+    ]);
+    expect(result.status).toBe('fail');
+    expect(result.detail).toBe('user:1');
+    expect(result.detail).not.toContain('gmail');
+    expect(result.detail).not.toMatch(/@/);
+    expect(scanSql()).not.toContain('gmail.com');
   });
 });
 
