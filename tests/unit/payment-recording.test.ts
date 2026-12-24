@@ -79,6 +79,27 @@ vi.mock('@/prisma', () => ({
             }
           : null,
     },
+    userSponsors: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { userId_sponsorId: { userId: string; sponsorId: string } };
+      }) => {
+        if (
+          where.userId_sponsorId.userId === 'user-1' &&
+          where.userId_sponsorId.sponsorId === state.sponsorId
+        ) {
+          return { sponsorId: state.sponsorId };
+        }
+        return null;
+      },
+      findFirst: async ({ where }: { where: { userId: string } }) => {
+        if (where.userId === 'user-1') {
+          return { sponsorId: state.sponsorId };
+        }
+        return null;
+      },
+    },
     submission: {
       findUnique: async () => ({
         id: 'sub-1',
