@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { getOpenRouterModel } from '@/lib/openrouter-model';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
@@ -123,7 +124,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
     });
 
     const { object } = await generateObject({
-      model: openrouter('google/gemini-2.5-flash'),
+      model: openrouter(getOpenRouterModel()),
       system:
         'Your role is to generate proper rewards for listings, strictly adhering to the rules provided with each description and type.',
       prompt,

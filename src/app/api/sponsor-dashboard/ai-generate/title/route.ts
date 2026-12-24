@@ -4,6 +4,10 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import {
+  getOpenRouterFallbackModel,
+  getOpenRouterModel,
+} from '@/lib/openrouter-model';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
@@ -106,7 +110,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
 
     let object: TTitleGenerateResponse;
     try {
-      object = await generateTitleWithModel('google/gemini-2.5-flash');
+      object = await generateTitleWithModel(getOpenRouterModel());
       logger.info(
         'Generated eligibility title object with primary model: ',
         safeStringify(object),
@@ -117,9 +121,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
         safeStringify(primaryModelError),
       );
       try {
-        object = await generateTitleWithModel(
-          'google/gemini-2.0-flash-lite-001',
-        );
+        object = await generateTitleWithModel(getOpenRouterFallbackModel());
         logger.info(
           'Generated eligibility title object with fallback model: ',
           safeStringify(object),

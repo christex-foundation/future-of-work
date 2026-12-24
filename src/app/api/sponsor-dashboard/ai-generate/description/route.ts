@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
+import { getOpenRouterModel } from '@/lib/openrouter-model';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import { internalErrorBody } from '@/lib/server/api-error';
@@ -58,7 +59,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
     });
 
     const result = streamText({
-      model: openrouter('google/gemini-2.5-flash', {
+      model: openrouter(getOpenRouterModel(), {
         extraBody: {
           plugins: [
             {

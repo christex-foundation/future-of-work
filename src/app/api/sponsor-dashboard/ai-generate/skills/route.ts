@@ -5,6 +5,10 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { skillsArraySchema } from '@/interface/skills';
+import {
+  getOpenRouterFallbackModel,
+  getOpenRouterModel,
+} from '@/lib/openrouter-model';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
@@ -99,9 +103,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
 
     let generatedSkills: TSkillsGenerateResponse['skills'];
     try {
-      generatedSkills = await generateSkillsWithModel(
-        'google/gemini-2.5-flash',
-      );
+      generatedSkills = await generateSkillsWithModel(getOpenRouterModel());
       logger.info(
         'Generated skills object with primary model: ',
         safeStringify(generatedSkills),
@@ -113,7 +115,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
       );
       try {
         generatedSkills = await generateSkillsWithModel(
-          'google/gemini-2.0-flash-lite-001',
+          getOpenRouterFallbackModel(),
         );
         logger.info(
           'Generated skills object with fallback model: ',
