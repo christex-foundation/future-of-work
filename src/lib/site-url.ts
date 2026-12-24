@@ -27,6 +27,17 @@ export const normalizePublicSiteUrl = (configured: string): string => {
 };
 
 /**
+ * Join an origin (with or without a trailing slash) and a site path.
+ * `new URL('/api/...', origin + '/')` so a missing slash on the env
+ * origin cannot produce `https://example.comapi/wallet/price`.
+ */
+export const joinSitePath = (baseUrl: string, path: string): string => {
+  const origin = normalizePublicSiteUrl(baseUrl);
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return new URL(normalizedPath, `${origin}/`).href;
+};
+
+/**
  * Public origin for this deployment. Prefers `NEXT_PUBLIC_SITE_URL` over
  * Vercel preview hosts (`VERCEL_URL`, `VERCEL_BRANCH_URL`). Outside
  * production, `VERCEL_URL` is the last-resort fallback when the site URL

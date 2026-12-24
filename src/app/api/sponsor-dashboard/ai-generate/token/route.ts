@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { getOpenRouterFallbackModel } from '@/lib/openrouter-model';
 import { aiGenerateRateLimiter } from '@/lib/ratelimit';
 import { checkAndApplyRateLimitApp } from '@/lib/rateLimiterService';
 import logger from '@/lib/server/log';
@@ -111,7 +112,7 @@ export async function POST /* nosemgrep: christex.scs.rule1.deny-by-default -- g
 
       try {
         const result = await generateObject({
-          model: openrouter('google/gemini-2.0-flash-lite-001'),
+          model: openrouter(getOpenRouterFallbackModel()),
           prompt,
           schema: responseSchema as any,
           system:

@@ -2,7 +2,21 @@
 // Copyright (c) 2026 Christex Foundation
 import { describe, expect, it } from 'vitest';
 
-import { resolvePublicSiteUrl } from './site-url';
+import { joinSitePath, resolvePublicSiteUrl } from './site-url';
+
+describe('joinSitePath', () => {
+  it('[AC:#242/I242-8] builds /api/wallet/price from a base URL with no trailing slash', (): void => {
+    expect(joinSitePath('https://example.com', '/api/wallet/price')).toBe(
+      'https://example.com/api/wallet/price',
+    );
+  });
+
+  it('[AC:#242/I242-8] builds /api/wallet/price from a base URL with a trailing slash', (): void => {
+    expect(joinSitePath('https://example.com/', '/api/wallet/price')).toBe(
+      'https://example.com/api/wallet/price',
+    );
+  });
+});
 
 describe('resolvePublicSiteUrl', () => {
   it('[AC:#242/I242-21] prefers NEXT_PUBLIC_SITE_URL over VERCEL_URL and VERCEL_BRANCH_URL', (): void => {

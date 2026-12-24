@@ -192,6 +192,8 @@ const MATRIX_ROWS = [
   ['FEEPAYER_PRIVATE_KEY', 's', 'offo'],
   ['NEXT_PUBLIC_FEEPAYER', 'p', 'oooo'],
   ['OPENROUTER_API_KEY', 's', 'oooo'],
+  ['OPENROUTER_MODEL', 'p', 'oooo'],
+  ['OPENROUTER_FALLBACK_MODEL', 'p', 'oooo'],
   ['SENTRY_DSN', 's', 'oooo'],
   ['JUPITER_API_KEY', 's', 'oooo'],
   ['SKIP_EMAIL_VALIDATION', 'p', 'ooof'],
