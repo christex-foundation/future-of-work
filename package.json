@@ -278,6 +278,10 @@
       "ignoreGhsas": [
         "GHSA-mrhx-c7xc-m3w5"
       ]
+    },
+    "patchedDependencies": {
+      "parse5@8.1.1": "patches/parse5@8.1.1.patch",
+      "domhandler@6.0.1": "patches/domhandler@6.0.1.patch"
     }
   }
 }

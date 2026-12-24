@@ -12,6 +12,7 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml prisma.config.ts ./
 COPY prisma ./prisma
+COPY patches ./patches
 ARG APP_ENV=development
 ARG NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
 ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build

@@ -76,6 +76,14 @@ overrides:
   dompurify: 3.5.1
   unstorage>h3: 1.15.11
 
+patchedDependencies:
+  domhandler@6.0.1:
+    hash: 123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899
+    path: patches/domhandler@6.0.1.patch
+  parse5@8.1.1:
+    hash: f27008d74477198b78d9cd6d974759287ac633bb3662650c145961da351f7808
+    path: patches/parse5@8.1.1.patch
+
 importers:
 
   .:
@@ -16914,7 +16922,7 @@ snapshots:
   dom-serializer@3.2.0:
     dependencies:
       domelementtype: 3.0.0
-      domhandler: 6.0.1
+      domhandler: 6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899)
       entities: 9.0.0
 
   domelementtype@2.3.0: {}
@@ -16925,7 +16933,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  domhandler@6.0.1:
+  domhandler@6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899):
     dependencies:
       domelementtype: 3.0.0
 
@@ -16937,7 +16945,7 @@ snapshots:
     dependencies:
       dom-serializer: 3.2.0
       domelementtype: 3.0.0
-      domhandler: 6.0.1
+      domhandler: 6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899)
 
   dot-prop@9.0.0:
     dependencies:
@@ -17504,7 +17512,7 @@ snapshots:
 
   html-dom-parser@8.1.0:
     dependencies:
-      domhandler: 6.0.1
+      domhandler: 6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899)
       htmlparser2: 12.0.0
 
   html-encoding-sniffer@4.0.0:
@@ -17513,7 +17521,7 @@ snapshots:
 
   html-react-parser@6.1.13(@types/react@19.2.2)(react@19.2.4):
     dependencies:
-      domhandler: 6.0.1
+      domhandler: 6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899)
       html-dom-parser: 8.1.0
       react: 19.2.4
       react-property: 2.0.2
@@ -17533,7 +17541,7 @@ snapshots:
   htmlparser2@12.0.0:
     dependencies:
       domelementtype: 3.0.0
-      domhandler: 6.0.1
+      domhandler: 6.0.1(patch_hash=123d31ef94fcef372f7aa3d5c9ec720dfc90ab905d66f8d9f75bedee9f605899)
       domutils: 4.1.2
       entities: 8.1.0
 
@@ -17939,7 +17947,7 @@ snapshots:
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
       is-potential-custom-element-name: 1.0.1
-      parse5: 8.1.1
+      parse5: 8.1.1(patch_hash=f27008d74477198b78d9cd6d974759287ac633bb3662650c145961da351f7808)
       saxes: 6.0.0
       symbol-tree: 3.2.4
       tough-cookie: 6.0.0
@@ -18851,7 +18859,7 @@ snapshots:
       json-parse-even-better-errors: 2.3.1
       lines-and-columns: 1.2.4
 
-  parse5@8.1.1:
+  parse5@8.1.1(patch_hash=f27008d74477198b78d9cd6d974759287ac633bb3662650c145961da351f7808):
     dependencies:
       entities: 9.0.0
 
