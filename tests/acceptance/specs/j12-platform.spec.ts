@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Christex Foundation
 // J12 Health check, sitemap, share images. F-64, F-77.
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { ac, journey } from '../support/ac';
 import { REMOVED_URLS, SEED } from '../support/data';
 import { targetBaseUrl } from '../support/env';
@@ -223,6 +223,66 @@ function assertListingOg(run: ListingOgRun): void {
   expect(run.png).toEqual({ width: run.width, height: run.height });
 }
 
+const FOOTER_PAGES = ['/', '/earn/all'] as const;
+
+function isInternalFooterHref(href: string, origin: string): boolean {
+  const trimmed = href.trim();
+  if (
+    trimmed === '' ||
+    trimmed.startsWith('mailto:') ||
+    trimmed.startsWith('tel:') ||
+    trimmed.startsWith('javascript:')
+  ) {
+    return false;
+  }
+  if (trimmed.startsWith('#') || trimmed.startsWith('/')) {
+    return true;
+  }
+  try {
+    return new URL(trimmed, origin).origin === new URL(origin).origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Crawl every internal `<a href>` in `<footer>` on `/` and `/earn/all`.
+ * Follows redirects (talent `/earn/dashboard` → `/earn/dashboard/listings`).
+ */
+async function assertFooterInternalLinksOk(page: Page): Promise<void> {
+  const origin = new URL(targetBaseUrl()).origin;
+  const seen = new Set<string>();
+  for (const path of FOOTER_PAGES) {
+    const landed = await page.goto(path);
+    expect(landed?.status(), path).toBeLessThan(500);
+    expect(landed?.status(), path).not.toBe(404);
+    const footer = page.locator('footer').first();
+    await expect(footer, `${path} footer`).toBeVisible();
+    const hrefs = await footer
+      .locator('a[href]')
+      .evaluateAll((anchors) =>
+        anchors
+          .map((el) => el.getAttribute('href') ?? '')
+          .filter((href) => href.length > 0),
+      );
+    const internal = hrefs.filter((href) => isInternalFooterHref(href, origin));
+    expect(internal.length, `${path} footer internal links`).toBeGreaterThan(0);
+    for (const href of internal) {
+      const resolved = new URL(href, `${origin}${path}`);
+      const key = `${resolved.pathname}${resolved.search}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const hit = await page.request.get(key);
+      expect(hit.status(), `${path} footer ${href} -> ${key}`).toBeLessThan(
+        500,
+      );
+      expect(hit.status(), `${path} footer ${href} -> ${key}`).not.toBe(404);
+    }
+  }
+}
+
 test.describe('J12 platform', { tag: ['@J12'] }, () => {
   test.describe('/healthz', () => {
     test.beforeAll(async () => {
@@ -412,5 +472,17 @@ test.describe('J12 platform', { tag: ['@J12'] }, () => {
     tag: ['@public'],
   }, async ({ request }) => {
     await assertListingShareCard(request, SEED.shareCardNonLatin);
+  });
+
+  test(`${ac('#407/FOOTER-404-1')} every internal footer link on / and /earn/all is a non-404 for a signed-out visitor`, {
+    tag: ['@public'],
+  }, async ({ page }) => {
+    await assertFooterInternalLinksOk(page);
+  });
+
+  test(`${ac('#407/FOOTER-404-2')} every internal footer link on / and /earn/all is a non-404 for signed-in talent`, async ({
+    talentPage,
+  }) => {
+    await assertFooterInternalLinksOk(talentPage);
   });
 });
