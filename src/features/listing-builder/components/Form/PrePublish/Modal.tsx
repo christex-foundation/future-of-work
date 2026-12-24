@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import {
@@ -51,6 +52,10 @@ export function PrePublish() {
 
   const isEditing = useAtomValue(isEditingAtom);
   const submitListingMutation = useAtomValue(submitListingMutationAtom);
+  const listingId = useWatch({
+    control: form.control,
+    name: 'id',
+  });
 
   const router = useRouter();
 
@@ -94,7 +99,8 @@ export function PrePublish() {
       submitListingMutation.isPending ||
       isDisabledHard ||
       submitListingMutation.isSuccess ||
-      isSlugLoading;
+      isSlugLoading ||
+      !listingId;
 
     if (shouldBeDisabled) {
       setIsDisabledSoft(true);
@@ -111,6 +117,7 @@ export function PrePublish() {
     submitListingMutation.isSuccess,
     isDisabledHard,
     isSlugLoading,
+    listingId,
   ]);
 
   const isDisabledSoftForButtons = useMemo(

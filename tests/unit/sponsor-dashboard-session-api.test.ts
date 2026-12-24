@@ -192,7 +192,7 @@ describe('sponsor-dashboard APIs that were public', () => {
     expect(slug.status).toBe(200);
   });
 
-  it('[AC:#242/I242-8] reaches the handler when currentSponsorId is null but user_sponsors has a row', async () => {
+  it('[AC:#242/I242-8] returns 403 when currentSponsorId is null even if user_sponsors has a row', async () => {
     state.privyDid = 'did:privy:alice';
     state.user = { ...member, currentSponsorId: null };
     state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
@@ -202,6 +202,6 @@ describe('sponsor-dashboard APIs that were public', () => {
         'http://localhost/api/sponsor-dashboard/listing/check-slug?slug=x&check=true',
       ),
     );
-    expect(slug.status).toBe(200);
+    expect(slug.status).toBe(403);
   });
 });

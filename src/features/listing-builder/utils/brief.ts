@@ -56,6 +56,16 @@ export const BRIEF_SCAFFOLD_HTML =
   '<h2>Requirements</h2><p></p>' +
   '<h2>Judging Criteria</h2><p></p>';
 
+/**
+ * Complete brief used by the synthetic QA listing templates. Headings match
+ * {@link BRIEF_SECTIONS} so applying a template does not trip the
+ * incomplete-brief publish warning.
+ */
+export const QA_TEMPLATE_BRIEF_HTML =
+  '<h2>Overview</h2><p>Synthetic QA listing. Not a real engagement.</p>' +
+  '<h2>Requirements</h2><p>Submit a link to the completed write-up.</p>' +
+  '<h2>Judging Criteria</h2><p>Clarity and completeness of the write-up.</p>';
+
 export type BriefAnalysis = Record<BriefSectionKey, boolean>;
 
 const headingMatchesSection = (text: string, section: BriefSection) => {

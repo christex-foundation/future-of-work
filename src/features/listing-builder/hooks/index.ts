@@ -35,6 +35,7 @@ import { omitUndefined } from '../utils/omit-undefined';
 
 export interface UseListingFormReturn extends UseFormReturn<ListingFormData> {
   saveDraft: () => void;
+  saveDraftNow: () => Promise<void>;
   submitListing: () => Promise<SubmitListingResponse>;
   resetForm: () => void;
   validateRewards: () => Promise<boolean>;
@@ -237,6 +238,12 @@ export const useListingForm = (
     debouncedSaveRef.current?.();
   }, [isEditing, getValues]);
 
+  const saveDraftNow = useCallback(async (): Promise<void> => {
+    if (isEditing || isHydratingSavedFieldsRef.current) return;
+    debouncedSaveRef.current?.cancel();
+    await processSaveQueue();
+  }, [isEditing, processSaveQueue]);
+
   const submitListing = useCallback(async () => {
     const formData = refineReadyListing(getValues());
     const data = await submitListingMutation.mutateAsync(formData);
@@ -383,6 +390,7 @@ export const useListingForm = (
   return {
     ...formMethods,
     saveDraft: onChange,
+    saveDraftNow,
     submitListing,
     resetForm,
     validateRewards,

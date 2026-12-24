@@ -129,14 +129,14 @@ describe('withSponsorGssp', () => {
     expect(result).toEqual({ props: { tab: 'all' } });
   });
 
-  it('[AC:#242/I242-8] renders when currentSponsorId is null but user_sponsors has a row', async () => {
+  it('[AC:#242/I242-8] returns 403 when currentSponsorId is null even if user_sponsors has a row', async () => {
     state.privyDid = 'did:privy:alice';
     state.user = { ...member, currentSponsorId: null };
     state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
-    const result = await withSponsorGssp(async () => ({
-      props: { tab: 'all' },
-    }))(context());
-    expect(result).toEqual({ props: { tab: 'all' } });
+    const ctx = context();
+    const result = await withSponsorGssp()(ctx);
+    expect(ctx.res.statusCode).toBe(403);
+    expect(result).toEqual({ notFound: true });
   });
 
   it('is wired into every fail-open sponsor dashboard page', () => {

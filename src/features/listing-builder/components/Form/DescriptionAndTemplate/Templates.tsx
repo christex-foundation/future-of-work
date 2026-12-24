@@ -116,7 +116,7 @@ export function Templates() {
       );
 
       form.reset(cleanedTemplate as any);
-      await form.saveDraft();
+      await form.saveDraftNow();
     } catch (error) {
       console.error('Error applying template', { error });
     }

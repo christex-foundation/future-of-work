@@ -274,15 +274,14 @@ describe('auth wrapper matrix', () => {
       expect(result.payload).toMatchObject({ ok: true, userId: 'user-1' });
     });
 
-    it('[AC:#242/I242-8] calls the handler when currentSponsorId is null but user_sponsors has a row', async () => {
+    it('[AC:#242/I242-8] returns 403 when currentSponsorId is null even if user_sponsors has a row', async () => {
       state.user = { ...okUser, currentSponsorId: null };
       state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
       const result = await invoke(
         withSponsorAuth,
         pagesRequest({ authorization: 'Bearer valid' }),
       );
-      expect(result.statusCode).toBe(200);
-      expect(result.payload).toMatchObject({ ok: true, userId: 'user-1' });
+      expect(result.statusCode).toBe(403);
     });
   });
 
