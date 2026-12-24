@@ -1,4 +1,5 @@
 import { resolveAgentEmailDomain } from './agent-email-domain';
+import { normalizePublicSiteUrl } from './site-url';
 
 const APP_ENV_VALUES = [
   'development',
@@ -36,10 +37,7 @@ function readSiteUrl(): string {
       'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
     );
   }
-  const withProtocol = /^https?:\/\//i.test(configured)
-    ? configured
-    : `https://${configured}`;
-  return withProtocol.replace(/\/+$/, '');
+  return normalizePublicSiteUrl(configured);
 }
 
 function readAgentEmailDomain(): string {

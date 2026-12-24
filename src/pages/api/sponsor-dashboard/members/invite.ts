@@ -5,13 +5,13 @@ import { internalErrorBody } from '@/lib/server/api-error';
 import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 import { safeStringify } from '@/utils/safeStringify';
-import { getURL } from '@/utils/validUrl';
 
 import type { NextApiRequestWithSponsor } from '@/features/auth/types';
 import { withSponsorAuth } from '@/features/auth/utils/withSponsorAuth';
 import { InviteMemberTemplate } from '@/features/emails/components/inviteMemberTemplate';
 import { pratikEmail, replyToEmail } from '@/features/emails/utils/fromEmails';
 import { sendEmail } from '@/features/emails/utils/resend';
+import { teamInviteUrl } from '@/features/emails/utils/team-invite-url';
 
 async function sendInvites(
   req: NextApiRequestWithSponsor,
@@ -102,7 +102,7 @@ async function sendInvites(
       react: InviteMemberTemplate({
         sponsorName: user.currentSponsor.name,
         senderName: `${user.firstName} ${user.lastName}`,
-        link: `${getURL()}earn/signup?invite=${token}`,
+        link: teamInviteUrl(token),
       }),
       replyTo: replyToEmail,
     });
