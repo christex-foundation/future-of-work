@@ -9,6 +9,7 @@ import {
   databaseUrlHosts,
 } from '../scripts/assert-staging-database-url.mjs';
 import { QA_PUBLISHED_LISTING_SLUG } from '../scripts/qa-published-listing.mjs';
+import { QA_TEMPLATE_BRIEF_HTML } from '../src/features/listing-builder/utils/brief';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client';
 import { lower } from '../src/utils/normalize';
 
@@ -666,6 +667,7 @@ export async function runSeed(prisma: PrismaClient): Promise<SeedCounts> {
       title,
       slug: lower(slug),
       type,
+      description: QA_TEMPLATE_BRIEF_HTML,
       sponsorId: ID.sA,
       pocId: ID.mA,
       isActive: true,

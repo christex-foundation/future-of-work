@@ -5,6 +5,12 @@
 - Deciders: David Ogoo (Christex), CTO, SLDTP tech lead
 - Relates to: engineering-plan ADR-003; AUT-01 to AUT-10, FND-10; ADR-0017
 
+## Amendment (2026-12-24)
+
+Privy email MFA enrollment is a **server** REST call: `POST https://api.privy.io/v1/users/{id}/mfa/email/enrollment/init` with Basic app credentials, `privy-app-id`, and the user JWT in `privy-user-token` (cookie `privy-token`). It is not a client-only `auth.privy.io` route.
+
+A **403** on that route means the Email MFA method is not enabled for the Privy app, the user is a guest, or they have not enrolled in that method ([server-side MFA errors](https://docs.privy.io/authentication/user-authentication/mfa/server-side)). Enable **Email** under User management → Authentication → MFA → Enable MFA for transactions. Do not add a staging bypass; step-up must remain real Privy email re-auth.
+
 ## Amendment (2026-11-28)
 
 David Ogoo (Founder/CEO), relayed by the CTO. This supersedes the TOTP step-up in the 27 Nov status, in Decision outcome, and in the research answer below. That research stays as the record of what was considered.

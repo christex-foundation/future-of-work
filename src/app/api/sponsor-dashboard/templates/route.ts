@@ -30,6 +30,7 @@ export type BountyTemplateWithSponsor = BountiesTemplatesGetPayload<{
     language: true;
     region: true;
     slug: true;
+    pocSocials: true;
     Bounties: {
       select: {
         sponsor: {
@@ -85,6 +86,7 @@ export async function GET /* nosemgrep: christex.scs.rule1.deny-by-default -- va
         language: true,
         region: true,
         slug: true,
+        pocSocials: true,
         Bounties: {
           distinct: ['sponsorId'],
           take: 3,

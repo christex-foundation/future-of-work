@@ -13,6 +13,7 @@ const PRIVY_API = 'https://api.privy.io';
 const PRIVY_HOST = 'api.privy.io';
 const PRIVY_DID = /^did:privy:[A-Za-z0-9_-]+$/;
 const PUBLIC_ERROR_CODE = /^[A-Za-z0-9_]{1,64}$/;
+const SAFE_PRIVY_MESSAGE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,120}$/;
 const MFA_TIMEOUT_MS = 15_000;
 
 type EmailMfaState =
@@ -57,15 +58,47 @@ function privyUserPath(userId: string): string | undefined {
   return `/v1/users/${userId}`;
 }
 
+function sanitizePrivyCode(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed.includes('@') || trimmed.includes('eyJ')) {
+    return undefined;
+  }
+  if (PUBLIC_ERROR_CODE.test(trimmed)) {
+    return trimmed;
+  }
+  if (!SAFE_PRIVY_MESSAGE.test(trimmed)) {
+    return undefined;
+  }
+  const snake = trimmed
+    .toLowerCase()
+    .replace(/[_.-]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, '_');
+  if (!PUBLIC_ERROR_CODE.test(snake)) {
+    return undefined;
+  }
+  return snake;
+}
+
 function readPublicErrorCode(json: unknown): string | undefined {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
     return undefined;
   }
   const record = json as Record<string, unknown>;
-  for (const key of ['code', 'error', 'error_code'] as const) {
+  for (const key of [
+    'code',
+    'error',
+    'error_code',
+    'message',
+    'error_description',
+  ] as const) {
     const value = record[key];
-    if (typeof value === 'string' && PUBLIC_ERROR_CODE.test(value)) {
-      return value;
+    if (typeof value !== 'string') {
+      continue;
+    }
+    const code = sanitizePrivyCode(value);
+    if (code !== undefined) {
+      return code;
     }
   }
   return undefined;

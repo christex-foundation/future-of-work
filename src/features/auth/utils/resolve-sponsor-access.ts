@@ -33,21 +33,11 @@ function access(
   };
 }
 
-async function oldestMembership(
-  userId: string,
-): Promise<{ readonly sponsorId: string } | null> {
-  return prisma.userSponsors.findFirst({
-    where: { userId },
-    orderBy: { createdAt: 'asc' },
-    select: { sponsorId: true },
-  });
-}
-
 /**
- * Resolves the sponsor the user may act as. `currentSponsorId` wins when
- * it is a `user_sponsors` row (GOD may use it without a row). When it is
- * null, falls back to the oldest membership. Never returns a sponsor the
- * user is not a member of, except GOD's selected sponsor.
+ * Resolves the sponsor the user may act as. Requires a non-null
+ * `currentSponsorId`. GOD may use that selected sponsor without a
+ * `user_sponsors` row. Everyone else must be a member of it. Never falls
+ * back to a membership row when `currentSponsorId` is null.
  */
 export async function resolveSponsorAccess(
   user: SponsorUser | null,
@@ -58,30 +48,25 @@ export async function resolveSponsorAccess(
   if (user.isBlocked) {
     return { ok: false, reason: 'blocked' };
   }
+  if (!user.currentSponsorId) {
+    return { ok: false, reason: 'no_sponsor' };
+  }
 
-  if (user.role === 'GOD' && user.currentSponsorId) {
+  if (user.role === 'GOD') {
     return access(user, user.currentSponsorId);
   }
 
-  if (user.currentSponsorId) {
-    const membership = await prisma.userSponsors.findUnique({
-      where: {
-        userId_sponsorId: {
-          userId: user.id,
-          sponsorId: user.currentSponsorId,
-        },
+  const membership = await prisma.userSponsors.findUnique({
+    where: {
+      userId_sponsorId: {
+        userId: user.id,
+        sponsorId: user.currentSponsorId,
       },
-      select: { sponsorId: true },
-    });
-    if (membership) {
-      return access(user, membership.sponsorId);
-    }
-    return { ok: false, reason: 'no_sponsor' };
+    },
+    select: { sponsorId: true },
+  });
+  if (membership) {
+    return access(user, membership.sponsorId);
   }
-
-  const fallback = await oldestMembership(user.id);
-  if (!fallback) {
-    return { ok: false, reason: 'no_sponsor' };
-  }
-  return access(user, fallback.sponsorId);
+  return { ok: false, reason: 'no_sponsor' };
 }

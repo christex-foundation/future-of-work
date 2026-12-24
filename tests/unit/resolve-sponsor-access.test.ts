@@ -32,23 +32,6 @@ vi.mock('@/prisma', () => ({
         );
         return row ? { sponsorId: row.sponsorId } : null;
       },
-      findFirst: async ({
-        where,
-        orderBy,
-      }: {
-        where: { userId: string };
-        orderBy: { createdAt: 'asc' | 'desc' };
-      }) => {
-        const rows = state.memberships
-          .filter((membership) => membership.userId === where.userId)
-          .sort((a, b) =>
-            orderBy.createdAt === 'asc'
-              ? a.createdAt.getTime() - b.createdAt.getTime()
-              : b.createdAt.getTime() - a.createdAt.getTime(),
-          );
-        const first = rows[0];
-        return first ? { sponsorId: first.sponsorId } : null;
-      },
     },
   },
 }));
@@ -108,13 +91,8 @@ describe('resolveSponsorAccess', () => {
     });
   });
 
-  it('[AC:#242/I242-8] falls back to the oldest user_sponsors row when currentSponsorId is null', async () => {
+  it('[AC:#242/I242-8] refuses when currentSponsorId is null even if user_sponsors has a row', async () => {
     state.memberships = [
-      {
-        userId: 'user-1',
-        sponsorId: 'sponsor-beta',
-        createdAt: new Date('2026-02-01'),
-      },
       {
         userId: 'user-1',
         sponsorId: 'sponsor-alpha',
@@ -123,12 +101,7 @@ describe('resolveSponsorAccess', () => {
     ];
     await expect(
       resolveSponsorAccess({ ...member, currentSponsorId: null }),
-    ).resolves.toEqual({
-      ok: true,
-      userId: 'user-1',
-      userSponsorId: 'sponsor-alpha',
-      role: 'USER',
-    });
+    ).resolves.toEqual({ ok: false, reason: 'no_sponsor' });
   });
 
   it('refuses a currentSponsorId the user is not a member of', async () => {
@@ -162,7 +135,7 @@ describe('resolveSponsorAccess', () => {
     });
   });
 
-  it('falls back to membership for GOD when currentSponsorId is null', async () => {
+  it('refuses GOD when currentSponsorId is null even with a membership', async () => {
     state.memberships = [
       {
         userId: 'user-1',
@@ -176,11 +149,6 @@ describe('resolveSponsorAccess', () => {
         role: 'GOD',
         currentSponsorId: null,
       }),
-    ).resolves.toEqual({
-      ok: true,
-      userId: 'user-1',
-      userSponsorId: 'sponsor-alpha',
-      role: 'GOD',
-    });
+    ).resolves.toEqual({ ok: false, reason: 'no_sponsor' });
   });
 });

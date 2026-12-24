@@ -153,31 +153,96 @@ export const getListingDefaults = ({
   return defaults as ListingFormData;
 };
 
+function isEmptyTemplateValue(value: unknown): boolean {
+  if (value === null || value === undefined) {
+    return true;
+  }
+  if (typeof value === 'string') {
+    return value.trim() === '';
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  if (typeof value === 'object') {
+    return Object.keys(value).length === 0;
+  }
+  return false;
+}
+
+function filledValue<T>(candidate: T | null | undefined, fallback: T): T {
+  return isEmptyTemplateValue(candidate) ? fallback : (candidate as T);
+}
+
+function commitmentDateFromDeadline(
+  deadline: string | undefined,
+): string | undefined {
+  if (!deadline || deadline.trim() === '') {
+    return undefined;
+  }
+  return dayjs(deadline)
+    .add(14, 'day')
+    .endOf('day')
+    .format(DEADLINE_FORMAT)
+    .replace('Z', '');
+}
+
+/**
+ * Applies a listing template onto the in-progress form. Keeps the draft's
+ * identity (`id`, `slug`) and timing (`deadline`, region, visibility). Takes
+ * the template's brief and payout when those fields are filled, so a seeded
+ * template can be published after only changing the title.
+ */
 export const cleanTemplate = (
   template: Listing,
   prevValues: ListingFormData,
 ): CleanedTemplate => {
   const reTemplate: CleanedTemplate = { ...template } as any;
 
-  reTemplate.templateId = reTemplate.id;
+  reTemplate.templateId = template.id;
   reTemplate.id = prevValues.id || undefined;
   reTemplate.slug = prevValues.slug;
-  reTemplate.compensationType = prevValues.compensationType;
-  reTemplate.rewards = prevValues.rewards || undefined;
-  reTemplate.deadline = prevValues.deadline;
-  reTemplate.commitmentDate = prevValues.commitmentDate;
-  reTemplate.maxBonusSpots = prevValues.maxBonusSpots || undefined;
-  reTemplate.minRewardAsk = prevValues.minRewardAsk || undefined;
-  reTemplate.maxRewardAsk = prevValues.maxRewardAsk || undefined;
-  reTemplate.pocSocials = prevValues.pocSocials;
-  reTemplate.rewardAmount = prevValues.rewardAmount || undefined;
-  reTemplate.rewards = prevValues.rewards || undefined;
+  reTemplate.title = filledValue(template.title, prevValues.title);
+  reTemplate.description = filledValue(
+    template.description,
+    prevValues.description,
+  );
+  reTemplate.skills = filledValue(template.skills, prevValues.skills);
+  reTemplate.rewards = filledValue(
+    template.rewards,
+    prevValues.rewards ?? undefined,
+  );
+  reTemplate.rewardAmount =
+    template.rewardAmount ?? prevValues.rewardAmount ?? undefined;
+  reTemplate.minRewardAsk =
+    template.minRewardAsk ?? prevValues.minRewardAsk ?? undefined;
+  reTemplate.maxRewardAsk =
+    template.maxRewardAsk ?? prevValues.maxRewardAsk ?? undefined;
+  reTemplate.maxBonusSpots =
+    template.maxBonusSpots ?? prevValues.maxBonusSpots ?? undefined;
+  reTemplate.compensationType = filledValue(
+    template.compensationType,
+    prevValues.compensationType,
+  );
+  reTemplate.token = filledValue(template.token, prevValues.token);
+  reTemplate.pocSocials = filledValue(
+    template.pocSocials,
+    prevValues.pocSocials,
+  );
+
+  reTemplate.deadline = filledValue(
+    prevValues.deadline,
+    dayjs().add(7, 'day').endOf('day').format(DEADLINE_FORMAT).replace('Z', ''),
+  );
+  reTemplate.commitmentDate =
+    filledValue(prevValues.commitmentDate, '') ||
+    commitmentDateFromDeadline(reTemplate.deadline) ||
+    undefined;
   reTemplate.region = prevValues.region;
   reTemplate.isPrivate = prevValues.isPrivate;
   reTemplate.agentAccess = prevValues.agentAccess;
   reTemplate.isFndnPaying = prevValues.isFndnPaying;
+  reTemplate.isPro = prevValues.isPro;
   reTemplate.eligibility = (prevValues.eligibility as any) || undefined;
-  reTemplate.token = prevValues.token || reTemplate.token;
 
   delete reTemplate.isFeatured;
   delete reTemplate.isActive;

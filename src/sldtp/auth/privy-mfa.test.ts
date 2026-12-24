@@ -161,8 +161,33 @@ describe('initEmailStepUp', () => {
       method: 'POST',
       route: '/v1/users/{id}/mfa/email/enrollment/init',
       status: 405,
-      privyCode: undefined,
+      privyCode: 'method_not_allowed',
     });
+  });
+
+  it('[AC:#316/I316-2] logs a sanitized Privy 403 on enrollment/init without tokens or emails', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(
+        jsonResponse(403, {
+          error: 'The MFA method is not enabled for the app.',
+        }),
+      );
+
+    const result = await initEmailStepUp(session);
+
+    expect(result).toEqual({ ok: false, code: 'privy_error' });
+    expect(mocks.logger.warn).toHaveBeenCalledWith('privy mfa request failed', {
+      op: 'mfa_init',
+      method: 'POST',
+      route: '/v1/users/{id}/mfa/email/enrollment/init',
+      status: 403,
+      privyCode: 'the_mfa_method_is_not_enabled_for_the_app',
+    });
+    const logged = JSON.stringify(mocks.logger.warn.mock.calls);
+    expect(logged).not.toContain('user-access-token');
+    expect(logged).not.toContain('test-app-secret');
+    expect(logged).not.toMatch(/@/);
   });
 
   it('[AC:#316/I316-2] logs Privy HTTP status and code without tokens or emails', async () => {
