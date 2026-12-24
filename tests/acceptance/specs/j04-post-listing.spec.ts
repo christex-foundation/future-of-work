@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // J4 Post a paid task and a job with the AI writer and a template.
 // F-23, F-25, F-74.
+import type { Locator, Page } from '@playwright/test';
 import { journey } from '../support/ac';
 import { runTag, SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
@@ -9,6 +10,20 @@ import { ensureCurrentSponsor } from '../support/sponsor';
 
 const PUBLIC_LIST =
   '/api/listings?context=all&tab=all&category=All&status=open&sortBy=Date&order=asc';
+
+/**
+ * `/earn/dashboard/new` auto-opens the templates dialog after hydration
+ * (`Templates.tsx` sets `open` when `pathname === '/earn/dashboard/new'`).
+ * Wait for that dialog. Do not race `isVisible()` and then click
+ * "Browse Templates" — by then the overlay already covers the trigger.
+ */
+async function templatesDialog(page: Page): Promise<Locator> {
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('heading', { name: 'Start from a brief template' }),
+  ).toBeVisible();
+  return dialog;
+}
 
 test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
   test(`${journey(4)} the seeded templates are readable by a signed-in business`, async ({
@@ -83,13 +98,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     businessPage,
   }) => {
     await businessPage.goto('/earn/dashboard/new');
-    const dialog = businessPage.getByRole('dialog');
-    if (!(await dialog.isVisible().catch(() => false))) {
-      await businessPage
-        .getByRole('button', { name: 'Browse Templates' })
-        .click();
-    }
-    await expect(dialog).toBeVisible();
+    const dialog = await templatesDialog(businessPage);
     const card = dialog
       .locator('.overflow-hidden')
       .filter({ hasText: SEED.bountyTemplate.title });
@@ -109,13 +118,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
     await ensureCurrentSponsor(businessPage, SEED.sponsorAlpha.name);
     const title = `${runTag()} paid task`;
     await businessPage.goto('/earn/dashboard/new');
-    const dialog = businessPage.getByRole('dialog');
-    if (!(await dialog.isVisible().catch(() => false))) {
-      await businessPage
-        .getByRole('button', { name: 'Browse Templates' })
-        .click();
-    }
-    await expect(dialog).toBeVisible();
+    const dialog = await templatesDialog(businessPage);
     const card = dialog
       .locator('.overflow-hidden')
       .filter({ hasText: SEED.bountyTemplate.title });
@@ -168,13 +171,7 @@ test.describe('J4 post a listing', { tag: ['@J4'] }, () => {
   }) => {
     await ensureCurrentSponsor(businessPage, SEED.sponsorAlpha.name);
     await businessPage.goto('/earn/dashboard/new');
-    const dialog = businessPage.getByRole('dialog');
-    if (!(await dialog.isVisible().catch(() => false))) {
-      await businessPage
-        .getByRole('button', { name: 'Browse Templates' })
-        .click();
-    }
-    await expect(dialog).toBeVisible();
+    const dialog = await templatesDialog(businessPage);
     await dialog.getByRole('button', { name: 'Start from Scratch' }).click();
     const titleField = businessPage.getByPlaceholder(
       'Write a Deep Dive on IBRL',

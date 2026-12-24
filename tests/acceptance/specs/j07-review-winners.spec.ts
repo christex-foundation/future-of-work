@@ -46,10 +46,39 @@ async function fetchExportCsv(
   return raw;
 }
 
-async function winnerMailCount(
+interface CapturedMessage {
+  readonly id: string;
+  readonly template: string;
+  readonly subject: string;
+  readonly body: string;
+}
+
+/**
+ * Inline capture stores `subject` as `{template} {listingId}` and `body`
+ * as `type=…\nid={listingId}`. Filter by listing id so this run does not
+ * depend on older winner mail still sitting in the latest-20 window.
+ */
+function isListingWinnerMail(
+  message: CapturedMessage,
+  listingId: string,
+): boolean {
+  if (
+    message.template !== 'nonSTWinners' &&
+    message.template !== 'announceWinners'
+  ) {
+    return false;
+  }
+  return (
+    message.subject.includes(listingId) || message.body.includes(listingId)
+  );
+}
+
+/** Winner-template messages for one listing. `undefined` when capture is off. */
+async function listingWinnerMails(
   request: APIRequestContext,
   to: string,
-): Promise<number | undefined> {
+  listingId: string,
+): Promise<readonly CapturedMessage[] | undefined> {
   if (mailCaptureSecret().length === 0) {
     return undefined;
   }
@@ -57,14 +86,20 @@ async function winnerMailCount(
   if (captured.status() !== 200) {
     return undefined;
   }
-  const body = (await captured.json()) as {
-    messages: ReadonlyArray<{ template?: string }>;
+  const payload = (await captured.json()) as {
+    messages: ReadonlyArray<CapturedMessage>;
   };
-  return body.messages.filter(
-    (message) =>
-      message.template === 'nonSTWinners' ||
-      message.template === 'announceWinners',
-  ).length;
+  return payload.messages.filter((message) =>
+    isListingWinnerMail(message, listingId),
+  );
+}
+
+function newMailIds(
+  before: ReadonlyArray<CapturedMessage>,
+  after: ReadonlyArray<CapturedMessage>,
+): readonly string[] {
+  const seen = new Set(before.map((message) => message.id));
+  return after.map((message) => message.id).filter((id) => !seen.has(id));
 }
 
 test.describe('J7 review and export', { tag: ['@J7'] }, () => {
@@ -156,13 +191,26 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     const detail = (await detailResponse.json()) as ListingDetail;
     expect(detail.id).toBe(SEED.winnersPending.id);
 
+    const listingId = SEED.winnersPending.id;
     const talent1Mail =
       (process.env.PRIVY_TEST_TALENT_EMAIL ?? '').trim().toLowerCase() ||
       'qa-talent-1@example.com';
     const talent2Mail = 'qa-talent-2@example.com';
-    const mailBefore = await winnerMailCount(businessPage.request, talent1Mail);
+    const mailBefore1 = await listingWinnerMails(
+      businessPage.request,
+      talent1Mail,
+      listingId,
+    );
+    const mailBefore2 = await listingWinnerMails(
+      businessPage.request,
+      talent2Mail,
+      listingId,
+    );
 
-    if (detail.isWinnersAnnounced !== true) {
+    // Announce is one-shot on this seed fixture. A later run still asserts
+    // public results and that a second announce sends no new listing mail.
+    const announcedThisRun = detail.isWinnersAnnounced !== true;
+    if (announcedThisRun) {
       const pick = await businessPage.request.post(
         '/api/sponsor-dashboard/submission/toggle-winner',
         {
@@ -220,30 +268,58 @@ test.describe('J7 review and export', { tag: ['@J7'] }, () => {
     await expect(talentPage.getByText(SEED.talentUsernames[0])).toBeVisible();
     await expect(talentPage.getByText(SEED.talentUsernames[1])).toBeVisible();
 
-    let mailAfterAnnounce = mailBefore;
-    if (mailBefore !== undefined) {
+    if (
+      announcedThisRun &&
+      mailBefore1 !== undefined &&
+      mailBefore2 !== undefined
+    ) {
       await expect
-        .poll(async () => winnerMailCount(businessPage.request, talent1Mail), {
-          timeout: 30_000,
-        })
-        .toBeGreaterThanOrEqual(Math.max(1, mailBefore));
-      mailAfterAnnounce = await winnerMailCount(
-        businessPage.request,
-        talent1Mail,
-      );
-      expect(
-        await winnerMailCount(businessPage.request, talent2Mail),
-      ).toBeGreaterThanOrEqual(1);
+        .poll(
+          async () => {
+            const talent1Mails = await listingWinnerMails(
+              businessPage.request,
+              talent1Mail,
+              listingId,
+            );
+            const talent2Mails = await listingWinnerMails(
+              businessPage.request,
+              talent2Mail,
+              listingId,
+            );
+            if (talent1Mails === undefined || talent2Mails === undefined) {
+              return [-1, -1] as const;
+            }
+            return [
+              newMailIds(mailBefore1, talent1Mails).length,
+              newMailIds(mailBefore2, talent2Mails).length,
+            ] as const;
+          },
+          { timeout: 30_000 },
+        )
+        .toEqual([1, 1]);
     }
+
+    const mailAfterAnnounce1 =
+      mailBefore1 === undefined
+        ? undefined
+        : await listingWinnerMails(
+            businessPage.request,
+            talent1Mail,
+            listingId,
+          );
 
     const again = await businessPage.request.post(
       `/api/sponsor-dashboard/listing/${SEED.winnersPending.id}/announce`,
     );
     expect([400, 409]).toContain(again.status());
-    if (mailAfterAnnounce !== undefined) {
-      expect(await winnerMailCount(businessPage.request, talent1Mail)).toBe(
-        mailAfterAnnounce,
-      );
+    if (mailAfterAnnounce1 !== undefined) {
+      const afterAgain =
+        (await listingWinnerMails(
+          businessPage.request,
+          talent1Mail,
+          listingId,
+        )) ?? mailAfterAnnounce1;
+      expect(newMailIds(mailAfterAnnounce1, afterAgain)).toEqual([]);
     }
   });
 });
