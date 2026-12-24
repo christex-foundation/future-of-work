@@ -13,7 +13,6 @@ const EXPLORE_LINKS: FooterLink[] = [
 
 const COMPANY_LINKS: FooterLink[] = [
   { label: 'Post a bounty', href: '/earn/new/sponsor' },
-  { label: 'Dashboard', href: '/earn/dashboard' },
   { label: 'Verified sponsors', href: '/earn/new/sponsor' },
   { label: 'Pricing', href: '/earn/new/sponsor' },
 ];

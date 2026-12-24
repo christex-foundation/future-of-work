@@ -829,7 +829,6 @@ export default function DaybreakLanding({
             <div>
               <h4>For Companies</h4>
               <Link href="/earn/new/sponsor">Post a bounty</Link>
-              <Link href="/earn/dashboard">Dashboard</Link>
               <Link href="/earn/new/sponsor">Verified sponsors</Link>
               <Link href="/earn/new/sponsor">Pricing</Link>
             </div>
