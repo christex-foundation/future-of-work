@@ -14,8 +14,8 @@ type EmailCodeResendControlProps = {
 };
 
 /**
- * Resend on the email-code step. Mounted after an invalid code so the
- * accessible name matches `/resend/i`.
+ * Resend on the email-code step. Mounted after an invalid or expired code
+ * so the accessible name matches `/resend/i`.
  */
 export function EmailCodeResendControl({
   emailError,

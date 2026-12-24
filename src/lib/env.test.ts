@@ -5,6 +5,7 @@ const ENV_KEYS = [
   'NEXT_PUBLIC_SITE_URL',
   'SKIP_EMAIL_VALIDATION',
   'VERCEL_URL',
+  'VERCEL_BRANCH_URL',
   'AGENT_EMAIL_DOMAIN',
   'MAIL_CAPTURE',
   'MAIL_CAPTURE_SECRET',
@@ -15,6 +16,7 @@ const original: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   SKIP_EMAIL_VALIDATION: process.env.SKIP_EMAIL_VALIDATION,
   VERCEL_URL: process.env.VERCEL_URL,
+  VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
   AGENT_EMAIL_DOMAIN: process.env.AGENT_EMAIL_DOMAIN,
   MAIL_CAPTURE: process.env.MAIL_CAPTURE,
   MAIL_CAPTURE_SECRET: process.env.MAIL_CAPTURE_SECRET,
@@ -125,9 +127,21 @@ describe('env', () => {
 
   it('throws in production without NEXT_PUBLIC_SITE_URL even when VERCEL_URL is set', async () => {
     process.env.APP_ENV = 'production';
-    process.env.VERCEL_URL = 'preview.example.vercel.app';
+    process.env.VERCEL_URL = 'preview.example.com';
 
     await expect(loadEnv()).rejects.toThrow(/NEXT_PUBLIC_SITE_URL/);
+  });
+
+  it('prefers NEXT_PUBLIC_SITE_URL over VERCEL_URL and VERCEL_BRANCH_URL', async () => {
+    process.env.APP_ENV = 'preview';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://app.example.com';
+    process.env.VERCEL_URL = 'preview.example.com';
+    process.env.VERCEL_BRANCH_URL = 'branch.preview.example.com';
+    process.env.AGENT_EMAIL_DOMAIN = 'agents.example.com';
+
+    const env = await loadEnv();
+
+    expect(env.getSiteUrl()).toBe('https://app.example.com');
   });
 
   it('accepts preview and does not treat it as production', async () => {

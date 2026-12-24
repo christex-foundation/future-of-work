@@ -3,7 +3,7 @@ import { useSetAtom } from 'jotai';
 import { useRouter } from 'next/router';
 import posthog from '@/lib/analytics';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,9 +17,10 @@ import { cn } from '@/utils/cn';
 import { loginEventAtom } from '../atoms';
 import {
   EMAIL_CODE_RESEND_FAILED_MESSAGE,
-  INVALID_EMAIL_CODE_MESSAGE,
   emailCodeResendRemainingSeconds,
+  emailOtpVerifyErrorMessage,
   requestEmailCodeResend,
+  shouldShowEmailOtpStep,
 } from '../email-code-resend';
 import { useAuth } from '../use-auth';
 import { checkEmailValidity, validateEmailRegex } from '../utils/email';
@@ -55,6 +56,8 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
   const [lastSentAtMs, setLastSentAtMs] = useState<number | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [resendSending, setResendSending] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const codeSentRef = useRef(false);
 
   const router = useRouter();
   const setLoginEvent = useSetAtom(loginEventAtom);
@@ -96,8 +99,12 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
         setLoginEvent('fresh_login');
       }
     },
-    onError: () => {
-      setEmailError('Authentication failed. Please try again.');
+    onError: (error) => {
+      setEmailError(
+        codeSentRef.current
+          ? emailOtpVerifyErrorMessage(error)
+          : 'Authentication failed. Please try again.',
+      );
       setIsLoading(false);
     },
   });
@@ -121,6 +128,8 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
           posthog.capture('email OTP_auth');
           localStorage.setItem('emailForSignIn', email);
           await sendCode({ email });
+          codeSentRef.current = true;
+          setCodeSent(true);
           setLastSentAtMs(Date.now());
         } else {
           setIsLoading(false);
@@ -145,8 +154,8 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
     setIsLoading(true);
     try {
       await loginWithCode({ code: value });
-    } catch {
-      setEmailError(INVALID_EMAIL_CODE_MESSAGE);
+    } catch (error) {
+      setEmailError(emailOtpVerifyErrorMessage(error));
       setIsLoading(false);
     }
   };
@@ -164,6 +173,8 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
         sendCode,
       });
       if (result.status === 'started') {
+        codeSentRef.current = true;
+        setCodeSent(true);
         setLastSentAtMs(result.lastSentAtMs);
       } else if (result.status === 'failed') {
         setEmailError(EMAIL_CODE_RESEND_FAILED_MESSAGE);
@@ -183,7 +194,15 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
   };
 
   const isError = hasAttemptedSubmit && !isEmailValid;
-  const showOTPInput = state.status === 'awaiting-code-input';
+  const showOTPInput = shouldShowEmailOtpStep({
+    status: state.status,
+    codeSent,
+  });
+  const displayedOtpError =
+    emailError ||
+    (state.status === 'error'
+      ? emailOtpVerifyErrorMessage('error' in state ? state.error : undefined)
+      : '');
 
   if (showOTPInput) {
     const otpSlot =
@@ -212,13 +231,13 @@ const EmailSignInForm = ({ redirectTo, onSuccess }: LoginProps) => {
           We just sent an OTP on your email{' '}
           <b className="text-[#221A14]">{email}</b>
         </p>
-        {emailError && (
+        {displayedOtpError ? (
           <p className="mt-2 text-center text-xs leading-[0.9rem] text-[#C4502E]">
-            {emailError}
+            {displayedOtpError}
           </p>
-        )}
+        ) : null}
         <EmailCodeResendControl
-          emailError={emailError}
+          emailError={displayedOtpError}
           remainingSeconds={remainingSeconds}
           sending={resendSending}
           onResend={() => {

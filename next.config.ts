@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 import { resolveAgentEmailDomain } from './src/lib/agent-email-domain';
 import { baselineSecurityHeaders } from './src/lib/security-headers';
+import { resolvePublicSiteUrl } from './src/lib/site-url';
 import vercelConfig from './vercel.json';
 
 type CacheClassHeaderRule = {
@@ -58,20 +59,12 @@ function readBuildAppEnv(): (typeof APP_ENV_VALUES)[number] {
 }
 
 function resolveBuildSiteUrl(appEnv: (typeof APP_ENV_VALUES)[number]): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) {
-    const withProtocol = /^https?:\/\//i.test(configured)
-      ? configured
-      : `https://${configured}`;
-    return withProtocol.replace(/\/+$/, '');
-  }
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (appEnv !== 'production' && vercelUrl) {
-    return `https://${vercelUrl}`.replace(/\/+$/, '');
-  }
-  throw new Error(
-    'Missing required environment variable NEXT_PUBLIC_SITE_URL.',
-  );
+  return resolvePublicSiteUrl({
+    appEnv,
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    vercelUrl: process.env.VERCEL_URL,
+    vercelBranchUrl: process.env.VERCEL_BRANCH_URL,
+  });
 }
 
 const buildAppEnv = readBuildAppEnv();
