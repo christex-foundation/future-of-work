@@ -11,8 +11,10 @@ import { isIP } from 'node:net';
 const DEFAULT_MAX_REDIRECTS = 3;
 const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
+const DEFAULT_MAX_REQUEST_BYTES = 64 * 1024;
 const ALLOWED_PORTS = new Set(['', '80', '443']);
 const HTTPS_PORTS = new Set(['', '443']);
+type SafeHttpMethod = 'GET' | 'POST';
 
 const IPV4_BLOCKED_RANGES: Array<[number, number]> = [
   [0x00000000, 8],
@@ -235,15 +237,45 @@ const isRedirect = (status: number): boolean =>
 const requestHeaders = (
   url: URL,
   headers: HeadersInit | undefined,
+  body: Buffer | undefined,
 ): OutgoingHttpHeaders => {
   const outgoing: OutgoingHttpHeaders = { host: url.host };
-  if (!headers) return outgoing;
-
-  new Headers(headers).forEach((value, key) => {
-    if (key.toLowerCase() === 'host') return;
-    outgoing[key] = value;
-  });
+  if (headers) {
+    new Headers(headers).forEach((value, key) => {
+      if (key.toLowerCase() === 'host') return;
+      outgoing[key] = value;
+    });
+  }
+  if (body !== undefined && outgoing['content-length'] === undefined) {
+    outgoing['content-length'] = String(body.byteLength);
+  }
   return outgoing;
+};
+
+const requestMethod = (method: string | undefined): SafeHttpMethod => {
+  const normalized = (method ?? 'GET').toUpperCase();
+  if (normalized === 'GET' || normalized === 'POST') {
+    return normalized;
+  }
+  throw new Error('safe-fetch: method is not allowed');
+};
+
+const encodeRequestBody = (
+  body: BodyInit | null | undefined,
+): Buffer | undefined => {
+  if (body === undefined || body === null) {
+    return undefined;
+  }
+  if (typeof body === 'string') {
+    return Buffer.from(body);
+  }
+  if (body instanceof Uint8Array) {
+    return Buffer.from(body);
+  }
+  if (body instanceof ArrayBuffer) {
+    return Buffer.from(body);
+  }
+  throw new Error('safe-fetch: request body type is not allowed');
 };
 
 const toHeaders = (raw: IncomingMessage['headers']): Headers => {
@@ -302,6 +334,8 @@ const pinnedRequest = (
   headers: HeadersInit | undefined,
   signal: AbortSignal,
   maxResponseBytes: number,
+  method: SafeHttpMethod,
+  body: Buffer | undefined,
 ): Promise<UpstreamResponse> => {
   const transport = url.protocol === 'https:' ? httpsRequest : httpRequest;
   const port =
@@ -324,9 +358,9 @@ const pinnedRequest = (
       host: pinned.address,
       family: pinned.family,
       port,
-      method: 'GET',
+      method,
       path: `${url.pathname}${url.search}`,
-      headers: requestHeaders(url, headers),
+      headers: requestHeaders(url, headers, body),
       signal,
     };
     if (url.protocol === 'https:') {
@@ -376,7 +410,11 @@ const pinnedRequest = (
       });
     });
     req.on('error', fail);
-    req.end();
+    if (body === undefined) {
+      req.end();
+    } else {
+      req.end(body);
+    }
   });
 };
 
@@ -386,22 +424,33 @@ const urlIsFetchable = (url: URL): boolean =>
   !url.password &&
   ALLOWED_PORTS.has(url.port);
 
-async function pinnedGet(
+async function pinnedCall(
   url: URL,
   headers: HeadersInit | undefined,
   signal: AbortSignal,
   maxResponseBytes: number,
+  method: SafeHttpMethod,
+  body: Buffer | undefined,
 ): Promise<UpstreamResponse> {
   const pinned = await resolvePinnedAddress(url.hostname);
   if (!pinned) {
     throw new Error('URL is not allowed');
   }
-  return pinnedRequest(url, pinned, headers, signal, maxResponseBytes);
+  return pinnedRequest(
+    url,
+    pinned,
+    headers,
+    signal,
+    maxResponseBytes,
+    method,
+    body,
+  );
 }
 
 /**
  * Outbound fetch for route handlers. Host must be on `allowHosts`.
  * HTTPS on port 443 only. Pins the resolved IP and does not follow redirects.
+ * GET (default) and POST only; POST may send a string or byte body.
  */
 export async function safeFetch(
   input: string | URL,
@@ -410,6 +459,8 @@ export async function safeFetch(
   const {
     allowHosts,
     headers,
+    method: rawMethod,
+    body: rawBody,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES,
   } = init;
@@ -430,14 +481,25 @@ export async function safeFetch(
     throw new Error('safe-fetch: host is not allowed');
   }
 
+  const method = requestMethod(rawMethod);
+  const body = encodeRequestBody(rawBody);
+  if (method === 'GET' && body !== undefined) {
+    throw new Error('safe-fetch: GET must not have a body');
+  }
+  if (body !== undefined && body.byteLength > DEFAULT_MAX_REQUEST_BYTES) {
+    throw new Error('safe-fetch: request body is too large');
+  }
+
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), timeoutMs);
   try {
-    const upstream = await pinnedGet(
+    const upstream = await pinnedCall(
       url,
       headers,
       abortController.signal,
       maxResponseBytes,
+      method,
+      body,
     );
     if (isRedirect(upstream.status)) {
       throw new Error('safe-fetch: redirect');
@@ -476,11 +538,13 @@ export const safeRemoteFetch = async (
         throw new Error('URL is not allowed');
       }
 
-      const upstream = await pinnedGet(
+      const upstream = await pinnedCall(
         currentUrl,
         headers,
         abortController.signal,
         maxResponseBytes,
+        'GET',
+        undefined,
       );
 
       if (!isRedirect(upstream.status)) {

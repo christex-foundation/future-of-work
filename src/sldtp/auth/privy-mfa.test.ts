@@ -25,7 +25,11 @@ vi.mock('@/lib/server/log', () => ({
   default: mocks.logger,
 }));
 
-import { initEmailStepUp, readEmailMfaState } from './privy-mfa';
+import {
+  initEmailStepUp,
+  readEmailMfaState,
+  verifyEmailStepUp,
+} from './privy-mfa';
 import type { PrivySession } from './types';
 
 const ORIGINAL_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
@@ -84,14 +88,17 @@ describe('readEmailMfaState', () => {
   });
 });
 
+function userPayload(enrolled: boolean): unknown {
+  return {
+    linked_accounts: [{ type: 'email', address: 'qa@example.com' }],
+    ...(enrolled ? { mfa_methods: [{ type: 'email' }] } : {}),
+  };
+}
+
 describe('initEmailStepUp', () => {
   it('[AC:#316/I316-2] does not percent-encode the colon in the Privy DID', async () => {
     mocks.safeFetch
-      .mockResolvedValueOnce(
-        jsonResponse(200, {
-          linked_accounts: [{ type: 'email', address: 'qa@example.com' }],
-        }),
-      )
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
       .mockResolvedValueOnce(jsonResponse(200, { success: true }));
 
     const result = await initEmailStepUp(session);
@@ -103,6 +110,59 @@ describe('initEmailStepUp', () => {
     expect(urls[1]).toContain(
       '/v1/users/did:privy:admin1/mfa/email/enrollment/init',
     );
+  });
+
+  it('[AC:#316/I316-2] POSTs enrollment/init with email_address when MFA is not enrolled', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true }));
+
+    await expect(initEmailStepUp(session)).resolves.toEqual({ ok: true });
+
+    const getUser = mocks.safeFetch.mock.calls[0];
+    const enroll = mocks.safeFetch.mock.calls[1];
+    expect(getUser?.[1]).toMatchObject({ method: 'GET' });
+    expect(enroll?.[0]).toBe(
+      'https://api.privy.io/v1/users/did:privy:admin1/mfa/email/enrollment/init',
+    );
+    expect(enroll?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ email_address: 'qa@example.com' }),
+    });
+  });
+
+  it('[AC:#316/I316-2] POSTs verification/init with no body when email MFA is enrolled', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(true)))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true }));
+
+    await expect(initEmailStepUp(session)).resolves.toEqual({ ok: true });
+
+    const challenge = mocks.safeFetch.mock.calls[1];
+    expect(challenge?.[0]).toBe(
+      'https://api.privy.io/v1/users/did:privy:admin1/mfa/email/verification/init',
+    );
+    expect(challenge?.[1]).toMatchObject({ method: 'POST' });
+    expect(challenge?.[1]).not.toHaveProperty('body');
+  });
+
+  it('[AC:#316/I316-2] maps Privy 405 on enrollment/init to privy_error and logs status', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(
+        jsonResponse(405, { error: 'Method Not Allowed' }),
+      );
+
+    const result = await initEmailStepUp(session);
+
+    expect(result).toEqual({ ok: false, code: 'privy_error' });
+    expect(mocks.logger.warn).toHaveBeenCalledWith('privy mfa request failed', {
+      op: 'mfa_init',
+      method: 'POST',
+      route: '/v1/users/{id}/mfa/email/enrollment/init',
+      status: 405,
+      privyCode: undefined,
+    });
   });
 
   it('[AC:#316/I316-2] logs Privy HTTP status and code without tokens or emails', async () => {
@@ -140,6 +200,68 @@ describe('initEmailStepUp', () => {
       route: '/v1/users/{id}',
       status: 0,
       privyCode: 'missing_app_credentials',
+    });
+  });
+});
+
+describe('verifyEmailStepUp', () => {
+  it('[AC:#316/I316-2] POSTs enrollment/verify with the 6-digit code when not enrolled', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(jsonResponse(200, { token: 'mfa-token' }));
+
+    await expect(verifyEmailStepUp(session, '123456')).resolves.toEqual({
+      ok: true,
+    });
+
+    const verify = mocks.safeFetch.mock.calls[1];
+    expect(verify?.[0]).toBe(
+      'https://api.privy.io/v1/users/did:privy:admin1/mfa/email/enrollment/verify',
+    );
+    expect(verify?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ code: '123456' }),
+    });
+  });
+
+  it('[AC:#316/I316-2] POSTs verification/verify when email MFA is enrolled', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(true)))
+      .mockResolvedValueOnce(jsonResponse(200, { token: 'mfa-token' }));
+
+    await expect(verifyEmailStepUp(session, '654321')).resolves.toEqual({
+      ok: true,
+    });
+
+    const verify = mocks.safeFetch.mock.calls[1];
+    expect(verify?.[0]).toBe(
+      'https://api.privy.io/v1/users/did:privy:admin1/mfa/email/verification/verify',
+    );
+    expect(verify?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ code: '654321' }),
+    });
+  });
+
+  it('maps Privy 400 on verify to invalid_code', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(jsonResponse(400, { code: 'invalid_code' }));
+
+    await expect(verifyEmailStepUp(session, '000000')).resolves.toEqual({
+      ok: false,
+      code: 'invalid_code',
+    });
+  });
+
+  it('maps a 200 without an MFA token to privy_error', async () => {
+    mocks.safeFetch
+      .mockResolvedValueOnce(jsonResponse(200, userPayload(false)))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true }));
+
+    await expect(verifyEmailStepUp(session, '123456')).resolves.toEqual({
+      ok: false,
+      code: 'privy_error',
     });
   });
 });

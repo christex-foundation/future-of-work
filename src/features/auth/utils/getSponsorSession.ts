@@ -7,6 +7,7 @@ import logger from '@/lib/server/log';
 import { prisma } from '@/prisma';
 
 import { getPrivyToken } from './getPrivyToken';
+import { resolveSponsorAccess } from './resolve-sponsor-access';
 
 type SessionResponse = {
   status: number;
@@ -61,16 +62,16 @@ export async function getSponsorSession(
       ...user,
     });
 
-    if (user?.isBlocked) {
-      logger.warn(`Blocked sponsor user attempted access: ${user.id}`);
-      return {
-        status: 403,
-        error: 'User is blocked',
-        data: null,
-      };
-    }
-
-    if (!user || !user.currentSponsorId) {
+    const access = await resolveSponsorAccess(user);
+    if (!access.ok) {
+      if (access.reason === 'blocked') {
+        logger.warn(`Blocked sponsor user attempted access: ${user?.id}`);
+        return {
+          status: 403,
+          error: 'User is blocked',
+          data: null,
+        };
+      }
       logger.warn('User does not have a current sponsor or is unauthorized');
       return {
         status: 403,
@@ -83,9 +84,9 @@ export async function getSponsorSession(
       status: 200,
       error: null,
       data: {
-        userId: user.id,
-        userSponsorId: user.currentSponsorId,
-        role: user.role,
+        userId: access.userId,
+        userSponsorId: access.userSponsorId,
+        role: access.role,
       },
     };
   } catch (error) {

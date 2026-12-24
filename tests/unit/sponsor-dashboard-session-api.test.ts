@@ -15,9 +15,15 @@ type UserRow = {
   readonly currentSponsorId: string | null;
 };
 
+type Membership = {
+  readonly userId: string;
+  readonly sponsorId: string;
+};
+
 const state = vi.hoisted(() => ({
   privyDid: null as string | null,
   user: null as UserRow | null,
+  memberships: [] as Membership[],
 }));
 
 vi.mock('next/headers', () => ({
@@ -33,6 +39,26 @@ vi.mock('@/prisma', () => ({
   prisma: {
     user: {
       findUnique: async () => state.user,
+    },
+    userSponsors: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { userId_sponsorId: { userId: string; sponsorId: string } };
+      }) => {
+        const row = state.memberships.find(
+          (membership) =>
+            membership.userId === where.userId_sponsorId.userId &&
+            membership.sponsorId === where.userId_sponsorId.sponsorId,
+        );
+        return row ? { sponsorId: row.sponsorId } : null;
+      },
+      findFirst: async ({ where }: { where: { userId: string } }) => {
+        const row = state.memberships.find(
+          (membership) => membership.userId === where.userId,
+        );
+        return row ? { sponsorId: row.sponsorId } : null;
+      },
     },
     bounties: {
       findFirst: async () => null,
@@ -72,6 +98,7 @@ describe('sponsor-dashboard APIs that were public', () => {
   beforeEach(() => {
     state.privyDid = null;
     state.user = null;
+    state.memberships = [];
   });
 
   it('returns 401 without a session', async () => {
@@ -155,6 +182,20 @@ describe('sponsor-dashboard APIs that were public', () => {
   it('reaches the handler when the caller has a sponsor', async () => {
     state.privyDid = 'did:privy:alice';
     state.user = member;
+    state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
+
+    const slug = await checkSlug(
+      new NextRequest(
+        'http://localhost/api/sponsor-dashboard/listing/check-slug?slug=x&check=true',
+      ),
+    );
+    expect(slug.status).toBe(200);
+  });
+
+  it('[AC:#242/I242-8] reaches the handler when currentSponsorId is null but user_sponsors has a row', async () => {
+    state.privyDid = 'did:privy:alice';
+    state.user = { ...member, currentSponsorId: null };
+    state.memberships = [{ userId: 'user-1', sponsorId: 'sponsor-1' }];
 
     const slug = await checkSlug(
       new NextRequest(
