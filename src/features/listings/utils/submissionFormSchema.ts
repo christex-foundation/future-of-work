@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { URL_REGEX } from '@/constants/URL_REGEX';
 import type { User } from '@/interface/user';
+import { getURLSanitized } from '@/utils/getURLSanitized';
 
 import { extractSocialUsername } from '@/features/social/utils/extractUsername';
 import { tweetLinkRegex } from '@/features/social/utils/regex';
@@ -9,10 +10,83 @@ import { telegramUsernameSchema } from '@/features/social/utils/schema';
 
 import type { Listing } from '../types';
 
+export type SubmissionFormValues = {
+  link: string;
+  tweet: string;
+  otherInfo: string;
+  ask: number | null;
+  telegram: string;
+  eligibilityAnswers: Array<{
+    question: string;
+    answer: string;
+  }>;
+};
+
+/**
+ * Initial react-hook-form values. `link` and `tweet` must be present so the
+ * typeform can unmount those steps without dropping bounty URLs on submit.
+ */
+export function submissionFormDefaultValues(
+  listing: Listing,
+  user: User | null,
+): SubmissionFormValues {
+  return {
+    link: '',
+    tweet: '',
+    otherInfo: '',
+    ask: null,
+    telegram: user?.telegram || '',
+    eligibilityAnswers:
+      Array.isArray(listing.eligibility) && listing.eligibility.length > 0
+        ? listing.eligibility.map((question) => ({
+            question: question.question,
+            answer: '',
+          }))
+        : [],
+  };
+}
+
 const projectTelegramSchema = z.preprocess((value) => {
   if (typeof value !== 'string') return value;
   return extractSocialUsername('telegram', value) || value;
 }, telegramUsernameSchema);
+
+/**
+ * The submission typeform shows a visual `https://` addon. Canonicalize so a
+ * host-only value still matches {@link URL_REGEX} after parse.
+ */
+const canonicalizeSubmissionUrl = (value: unknown): unknown => {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (trimmed === '') return '';
+  return getURLSanitized(trimmed);
+};
+
+const requiredSubmissionLinkSchema = z.preprocess(
+  canonicalizeSubmissionUrl,
+  z.string().superRefine((value, ctx) => {
+    if (value === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Add a valid link to continue',
+      });
+      return;
+    }
+    if (!URL_REGEX.test(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid URL',
+      });
+    }
+  }),
+);
+
+const optionalSubmissionLinkSchema = z.preprocess(
+  canonicalizeSubmissionUrl,
+  z
+    .union([z.literal(''), z.string().regex(URL_REGEX, 'Invalid URL')])
+    .optional(),
+);
 
 const submissionSchema = (
   listing: Listing,
@@ -23,15 +97,19 @@ const submissionSchema = (
 ) =>
   z
     .object({
-      link: z
-        .union([z.literal(''), z.string().regex(URL_REGEX, 'Invalid URL')])
-        .optional(),
-      tweet: z
+      link:
+        listing?.type === 'project'
+          ? optionalSubmissionLinkSchema
+          : requiredSubmissionLinkSchema,
+      tweet: z.preprocess((value) => {
+        if (typeof value !== 'string') return value;
+        return value.trim();
+      }, z
         .union([
           z.literal(''),
           z.string().regex(tweetLinkRegex, 'Invalid tweet link'),
         ])
-        .optional(),
+        .optional()),
       otherInfo: z.string().optional(),
       ask: z
         .union([
@@ -63,14 +141,6 @@ const submissionSchema = (
           : z.string().nullable().optional(),
     })
     .superRefine((data, ctx) => {
-      if (listing.type !== 'project' && !data.link) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['link'],
-          message: 'Add a valid link to continue',
-        });
-      }
-
       if (listing.type === 'project' && listing.compensationType !== 'fixed') {
         if (data.ask === undefined || data.ask === null || !data.ask) {
           ctx.addIssue({
@@ -128,7 +198,7 @@ const submissionSchema = (
               const urlResult = z
                 .string()
                 .regex(URL_REGEX, 'Invalid URL')
-                .safeParse(answer);
+                .safeParse(getURLSanitized(answer));
               if (!urlResult.success) {
                 ctx.addIssue({
                   code: z.ZodIssueCode.custom,
