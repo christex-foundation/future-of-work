@@ -37,9 +37,17 @@ function isBountySubmissionResponse(url: string): boolean {
 /**
  * Listing pages mount the same CTA twice (desktop sidebar + mobile sticky
  * bar). Strict mode needs the currently visible one.
+ *
+ * Target the inner `data-slot="button"` (Submit Now / Edit Submission /
+ * Apply Now), not the wrapping `data-slot="tooltip-trigger"`. The wrapper
+ * is never disabled, so a role locator can click it before `user` + credits
+ * hydrate. Playwright then waits until the real button is enabled.
  */
 function visibleListingCta(page: Page, name: RegExp): Locator {
-  return page.getByRole('button', { name }).filter({ visible: true }).first();
+  return page
+    .locator('button[data-slot="button"]', { hasText: name })
+    .filter({ visible: true })
+    .first();
 }
 
 /**
