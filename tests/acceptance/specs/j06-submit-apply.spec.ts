@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christex Foundation
 // J6 Submit to a paid task (credits deducted) and apply to a job.
 // F-35, F-36, F-39.
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { ac, journey } from '../support/ac';
 import { SEED } from '../support/data';
 import { expect, test } from '../support/fixtures';
@@ -35,6 +35,14 @@ function isBountySubmissionResponse(url: string): boolean {
 }
 
 /**
+ * Listing pages mount the same CTA twice (desktop sidebar + mobile sticky
+ * bar). Strict mode needs the currently visible one.
+ */
+function visibleListingCta(page: Page, name: RegExp): Locator {
+  return page.getByRole('button', { name }).filter({ visible: true }).first();
+}
+
+/**
  * Drive the bounty typeform: welcome (first submit only) → link → tweet
  * → notes → Review → submit/update. Link is filled on its own step so
  * a later unmount cannot silently drop it.
@@ -44,9 +52,7 @@ async function submitBountyTypeform(
   linkValue: string,
 ): Promise<{ readonly status: number; readonly link: string }> {
   await page.goto(`/earn/listing/${BOUNTY_UI_LISTING.slug}`);
-  await page
-    .getByRole('button', { name: /edit submission|submit now/i })
-    .click();
+  await visibleListingCta(page, /edit submission|submit now/i).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
 
@@ -242,7 +248,7 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
   }) => {
     await talentPage.goto(`/earn/listing/${SEED.openBounty.slug}`);
     await expect(
-      talentPage.getByRole('button', { name: /edit submission|submit now/i }),
+      visibleListingCta(talentPage, /edit submission|submit now/i),
     ).toBeVisible();
   });
 
@@ -251,7 +257,7 @@ test.describe('J6 submit and apply', { tag: ['@J6'] }, () => {
   }) => {
     await talentPage.goto(`/earn/listing/${SEED.openProject.slug}`);
     await expect(
-      talentPage.getByRole('button', { name: /apply now|edit application/i }),
+      visibleListingCta(talentPage, /apply now|edit application/i),
     ).toBeVisible();
   });
 
