@@ -13,7 +13,7 @@ export function Introduction() {
           Introducing the Talent Leaderboard!
         </p>
         <p className="text-slate-600">
-          Get inspired: Check out the Earn profiles of leading contributors in
+          Get inspired: Check out the talent profiles of leading contributors in
           the Solana ecosystem!
         </p>
       </div>

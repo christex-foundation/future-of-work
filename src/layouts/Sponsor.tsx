@@ -214,8 +214,8 @@ export function SponsorLayout({
 
       <div className="flex min-h-[80vh] px-3 md:hidden">
         <p className="pt-20 text-center text-xl font-medium text-[#5C5147]">
-          The Sponsor Dashboard on Earn is not optimized for mobile yet. Please
-          use a desktop to check out the Sponsor Dashboard
+          The sponsor dashboard is not optimized for mobile yet. Please use a
+          desktop to check out the sponsor dashboard.
         </p>
       </div>
       <div className="hidden min-h-[max(100vh,1000px)] justify-start md:flex">

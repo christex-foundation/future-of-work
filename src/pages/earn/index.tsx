@@ -10,6 +10,7 @@ import { Meta } from '@/layouts/Meta';
 import { prisma } from '@/prisma';
 import { useUser } from '@/store/user';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
+import { getURL } from '@/utils/validUrl';
 import {
   generateOrganizationSchema,
   generateWebSiteSchema,
@@ -82,7 +83,7 @@ export default function HomePage({
           <Meta
             title="Future of Work | Sierra Leone's Digital Marketplace for Work"
             description="Find paid work, bounties, quests, and projects on Future of Work — Sierra Leone's digital marketplace connecting talent with real opportunities. Built by Christex Foundation."
-            canonical="https://future-of-work-lovat.vercel.app/earn/"
+            canonical={`${getURL()}earn/`}
           />
           <JsonLd data={[organizationSchema, websiteSchema]} />
         </>

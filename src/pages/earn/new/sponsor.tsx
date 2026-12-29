@@ -17,6 +17,7 @@ import { Meta } from '@/layouts/Meta';
 import { useUser } from '@/store/user';
 import { cn } from '@/utils/cn';
 import { omitUndefined } from '@/utils/omit-undefined';
+import { getURL } from '@/utils/validUrl';
 
 import { SignIn } from '@/features/auth/components/SignIn';
 import { useSlugValidation } from '@/features/sponsor/hooks/useSlugValidation';
@@ -358,7 +359,7 @@ const CreateSponsor = () => {
         <Meta
           title="Create your company | Future of Work"
           description="Set up your company on Future of Work — Sierra Leone's marketplace for work."
-          canonical="https://future-of-work-lovat.vercel.app/earn/new/sponsor/"
+          canonical={`${getURL()}earn/new/sponsor/`}
         />
       }
     >

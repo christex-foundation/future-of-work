@@ -172,7 +172,7 @@ function RewardsFooter({
       )}
       {!!tokenUsdValue && totalUsdPrize <= 100 && panel === 'rewards' && (
         <p className="text-[0.8rem] text-yellow-600">
-          {`Note: This listing will not show up on Earn's Landing Page since it is ≤$100 in value. Increase the total compensation for better discoverability.`}
+          {`Note: This listing will not show up on the landing page since it is ≤$100 in value. Increase the total compensation for better discoverability.`}
         </p>
       )}
       <div className="flex items-center justify-between text-sm font-medium">

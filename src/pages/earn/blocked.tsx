@@ -33,7 +33,7 @@ export default function Blocked() {
     >
       <div className="mx-auto mt-10 max-w-[800px] px-4">
         <p className="text-center text-3xl font-medium text-slate-600">
-          Your access to Earn has been restricted. Please get in touch with{' '}
+          Your access has been restricted. Please get in touch with{' '}
           <Link
             className="text-brand-purple"
             href="mailto:eng@christex.foundation"

@@ -44,7 +44,7 @@ const banners: CategoryBanner[] = [
   {
     type: 'other',
     img: bannerPrefix + 'Other.webp',
-    heading: 'Find your next gig on Earn',
+    heading: 'Find your next gig',
     description:
       "If you have a unique skill set that doesn't fit into the other categories, you might find your next gig here.",
   },

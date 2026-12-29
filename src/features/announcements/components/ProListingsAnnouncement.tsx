@@ -51,7 +51,7 @@ export function ProListingsAnnouncement({
 
     if (isAnyModalOpen) return;
     const seen = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!seen && !!user.user?.currentSponsorId) {
+    if (!seen && user.user?.currentSponsorId) {
       setShowModal(true);
     }
   }, [forceOpen, isAnyModalOpen, user.user?.currentSponsorId, onOpenChange]);
@@ -150,13 +150,7 @@ export function ProListingsAnnouncement({
               asChild
               className="bg-brand-purple hover:bg-brand-purple/90 w-full rounded-lg text-white"
             >
-              <Link
-                href="https://x.com/SuperteamEarn/status/1995480188411646253"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Learn More
-              </Link>
+              <Link href="/earn/pro">Learn More</Link>
             </Button>
           </div>
         </div>

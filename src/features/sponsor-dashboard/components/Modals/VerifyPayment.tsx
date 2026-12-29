@@ -438,7 +438,7 @@ export const VerifyPaymentModal = ({
             <form onSubmit={handleSubmit(onSubmit)} className="h-full">
               <div className="flex flex-col items-start gap-2">
                 <p className="text-sm font-normal text-[#5C5147]">
-                  If you have paid the winners outside of Earn and want to
+                  If you have paid the winners outside the platform and want to
                   update the status of this listing as &quot;Completed&quot;,
                   please add the transaction links of the payments made to the
                   winners.

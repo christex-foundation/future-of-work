@@ -53,7 +53,7 @@ export const WalletActivity = ({
           No activity yet
         </p>
         <p className="px-8 text-center text-sm text-slate-400">
-          All earnings and withdrawals from your Earn wallet will show up here.
+          All earnings and withdrawals from your wallet will show up here.
         </p>
       </div>
     );

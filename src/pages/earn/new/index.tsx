@@ -79,7 +79,7 @@ export default function NewProfilePage({
         <Meta
           title="Create your profile | Future of Work"
           description="Set up your Future of Work profile — find paid work as a freelancer or post work as a company on Sierra Leone's marketplace for work."
-          canonical="https://future-of-work-lovat.vercel.app/earn/new/"
+          canonical={`${getURL()}earn/new/`}
         />
       }
     >

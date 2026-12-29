@@ -58,7 +58,7 @@ const ProEligibility = ({ totalWinnings }: { totalWinnings: number }) => {
               </span>
             </p>
           ) : (
-            <p className="text-sm text-slate-500">Win $1,000 on Earn</p>
+            <p className="text-sm text-slate-500">Win $1,000 on the platform</p>
           )}
         </div>
       </div>

@@ -21,7 +21,7 @@ const faqSections: readonly FAQSection[] = [
     subsections: [
       {
         question: 'What can I use Future of Work for?',
-        answer: `Future of Work is a platform to get work done from crypto-native talent. This can be in the form of bounties (get the same work done by many people) or hiring freelancers in the form of Project listings. Earn can be used to get any small to medium-scale task done, including but not limited to development, writing, design, research, and product feedback.
+        answer: `Future of Work is a platform to get work done from crypto-native talent. This can be in the form of bounties (get the same work done by many people) or hiring freelancers in the form of Project listings. It can be used to get any small to medium-scale task done, including but not limited to development, writing, design, research, and product feedback.
 <br />
 <br />
 <a style="color: blue" href="https://docs.google.com/spreadsheets/d/18Pahc-_9WhXezz7DW2kjwE1Iu-ExbOFtoxlPPsavsvg/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">Click here</a> to access the Listings Menu, which contains ideas, listing examples, suggested prize ranges, etc.`,
@@ -35,17 +35,15 @@ const faqSections: readonly FAQSection[] = [
         answer: `There's no minimum or maximum limit. However, the reward amount influences visibility — higher-value listings may receive better distribution (via email, Discord, platform discovery, etc.).`,
       },
       {
-        question: 'What kind of distribution do sponsors get from Earn?',
+        question: 'What kind of distribution do sponsors get?',
         answer: `When you publish a listing on Future of Work, it can be distributed across multiple high-visibility channels, including:
 <br />
 <br />
-<strong>1. Homepage:</strong> Your listing will be featured on the Earn homepage, which receives <strong>50,000 monthly active users</strong> actively browsing for work opportunities.
+<strong>1. Homepage:</strong> Your listing will be featured on the homepage, where talent browse for work opportunities.
 <br />
-<strong>2. Discord Bot:</strong> Listings are shared in real-time in relevant Superteam Discord channels across Superteam discords.
+<strong>2. Community channels:</strong> Listings with <strong>rewards over $1,000</strong> are amplified to a wider audience.
 <br />
-<strong>3. Community channels:</strong> Listings with <strong>rewards over $1,000</strong> are amplified to a wider audience.
-<br />
-<strong>4. Email Blasts:</strong> Listings may be included in curated newsletters depending on factors like reward size, sponsor reputation, and past engagement reaching, Earn's users' inbox directly.`,
+<strong>3. Email:</strong> Listings may be included in curated newsletters depending on factors like reward size, sponsor reputation, and past engagement.`,
       },
       {
         question: 'How can I get extra distribution for my listing?',
@@ -57,7 +55,7 @@ const faqSections: readonly FAQSection[] = [
 • Listings with <strong>rewards above $1,000</strong> are more likely to be included in <strong>email blasts</strong> and other community channels.
 <br />
 <br />
-<strong>Tip:</strong> Well-written scopes, clear evaluation criteria, and generous prizes tend to get more attention from both the community and the Earn distribution channels.`,
+<strong>Tip:</strong> Well-written scopes, clear evaluation criteria, and generous prizes tend to get more attention from both the community and the platform's distribution channels.`,
       },
     ],
   },
@@ -78,7 +76,7 @@ const faqSections: readonly FAQSection[] = [
 After publishing your listing, you'll be prompted to fill out a short verification form. This helps us maintain trust on the platform and keep bad actors out. Once verified, your listing will automatically go live.
 <br />
 <br />
-<strong>Pro tip:</strong> For faster verification, get referred by a <strong>Superteam Lead</strong> and mention their name in the <strong>"Reference"</strong> field of the form.
+<strong>Pro tip:</strong> For faster verification, mention a contact who can vouch for you in the <strong>"Reference"</strong> field of the form.
 <br />
 <em>Note: We aim to complete all verifications within 24 hours.</em>`,
       },
@@ -123,9 +121,7 @@ After publishing your listing, you'll be prompted to fill out a short verificati
       },
       {
         question: 'What happens if I mark a submission as "Spam"?',
-        answer: `Marking a submission as spam deducts one submission credit from the applicant's total credits and flags it in our system.
-<br />
-Read more about Submission Credits <a style="color: blue" href="https://superteamdao.notion.site/submission-credits" target="_blank" rel="noopener noreferrer">here</a>.`,
+        answer: `Marking a submission as spam deducts one submission credit from the applicant's total credits and flags it in our system.`,
       },
     ],
   },
@@ -138,17 +134,17 @@ Read more about Submission Credits <a style="color: blue" href="https://supertea
       },
       {
         question: 'How do I pay the winners?',
-        answer: `<div><strong>Option 1: Pay via Earn</strong>
+        answer: `<div><strong>Option 1: Pay on the platform</strong>
 <ol class="list-decimal list-inside space-y-2 pl-5 mt-2">
 <li>Go to the <strong>Payments</strong> tab in the listing and click on <strong>"Pay"</strong>.</li>
 <li>Connect your wallet when prompted and initiate the transaction using your preferred wallet.</li>
 </ol>
 </div>
 <div class="my-4 text-center font-bold">OR</div>
-<div><strong>Option 2: Pay outside of Earn</strong>
+<div><strong>Option 2: Pay outside the platform</strong>
 <ol class="list-decimal list-inside space-y-2 pl-5 mt-2">
 <li>Copy the winner's wallet address from the dashboard and transfer the reward using your preferred method.</li>
-<li>To mark the listing as completed on Earn, you'll need to upload the payment link:
+<li>To mark the listing as completed, you'll need to upload the payment link:
     <ul class="list-disc list-inside space-y-2 pl-5 mt-2">
         <li>Go to the <strong>Payments</strong> tab</li>
         <li>Click on <strong>"Paid externally? Click here"</strong></li>

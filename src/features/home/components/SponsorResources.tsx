@@ -11,9 +11,7 @@ export function SponsorResources() {
 
       <div className="flex flex-col gap-4">
         <Link
-          href="https://superteamdao.notion.site/how-to-post-your-first-gig"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/earn/dashboard/faq"
           className="flex items-start gap-4"
           onClick={() => posthog.capture('getting started_sponsor resources')}
         >
@@ -44,7 +42,7 @@ export function SponsorResources() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="text-sm font-medium text-slate-600">Rate Card</h3>
             <p className="text-sm leading-[1.2] text-slate-500">
-              Understand how to price your opportunities on Earn
+              Understand how to price your opportunities
             </p>
           </div>
         </Link>
@@ -60,7 +58,7 @@ export function SponsorResources() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="text-sm font-medium text-slate-600">FAQ</h3>
             <p className="text-sm leading-[1.2] text-slate-500">
-              Got a question? Its probably answered in our FAQ already
+              Got a question? It&apos;s probably answered in our FAQ already
             </p>
           </div>
         </Link>

@@ -82,9 +82,15 @@ export const MobileNavbar = ({
     <div className="sticky top-0 z-50">
       <div className="flex min-h-12 items-center justify-between border-b border-[#221A14]/10 bg-[#FBF7EF]/90 px-1 py-1 backdrop-blur-md lg:hidden">
         <div className="flex items-center gap-3">
-          <div onClick={openDrawer} className="ml-1 cursor-pointer">
-            <Menu className="size-5 text-[#5C5147]" />
-          </div>
+          <button
+            type="button"
+            onClick={openDrawer}
+            className="ml-1 rounded p-1 text-[#5C5147] hover:bg-[#221A14]/5"
+            aria-label="Open menu"
+            aria-expanded={isDrawerOpen}
+          >
+            <Menu className="size-5" />
+          </button>
           <Link
             href="/earn"
             className="flex items-center hover:no-underline"

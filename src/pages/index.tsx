@@ -9,6 +9,7 @@ import { applyHtmlCacheControl } from '@/lib/cache-control';
 import { prisma } from '@/prisma';
 import { formatNumberWithSuffix } from '@/utils/formatNumberWithSuffix';
 import { omitUndefined } from '@/utils/omit-undefined';
+import { getURL } from '@/utils/validUrl';
 
 import type { LiveBounty } from '@/features/stfun/components/daybreak/DaybreakLanding';
 
@@ -27,7 +28,7 @@ export default function Home({ bounties }: HomeProps) {
       <Meta
         title="Future of Work | Where good work meets fair pay"
         description="A calm, open marketplace connecting talent who want to earn with companies who need work done — fast, transparent, and paid in USDC."
-        canonical="https://future-of-work-lovat.vercel.app/"
+        canonical={getURL()}
         og={DEFAULT_OG_IMAGE}
       />
       <DaybreakLanding bounties={bounties} />

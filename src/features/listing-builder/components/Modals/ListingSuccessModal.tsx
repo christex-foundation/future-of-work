@@ -32,7 +32,7 @@ export const ListingSuccessModal = () => {
 
   const listingLink = useCallback(
     (medium?: 'twitter' | 'telegram') =>
-      `${getURL()}earn/listing/${slug}/${medium ? `?utm_source=superteamearn&utm_medium=${medium}&utm_campaign=sharelisting` : ``}`,
+      `${getURL()}earn/listing/${slug}/${medium ? `?utm_source=futureofwork&utm_medium=${medium}&utm_campaign=sharelisting` : ``}`,
     [type, slug],
   );
 

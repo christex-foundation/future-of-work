@@ -199,15 +199,7 @@ export function WalletDrawer({
                       : 'Edit two-factor authentication'}
                   </button>
                   <p className="pt-3 text-[13px] leading-snug text-[#5C5147]">
-                    You&apos;ll receive payments here each time you win.{' '}
-                    <a
-                      href="https://superteamdao.notion.site/using-your-earn-wallet"
-                      className="font-medium text-[#C4502E] hover:underline"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Learn more
-                    </a>
+                    You&apos;ll receive payments here each time you win.
                   </p>
                 </>
               )}

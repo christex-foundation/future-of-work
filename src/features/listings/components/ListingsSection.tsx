@@ -472,7 +472,13 @@ export const ListingsSection = ({
   const renderContent = () => {
     if (isHomeList) {
       if (isLoading) return <HomeListSkeleton />;
-      if (error) return <EmptySection title="Error loading listings" />;
+      if (error)
+        return (
+          <EmptySection
+            title="Error loading listings"
+            message="Please refresh the page and try again."
+          />
+        );
       if (!listings?.length) {
         return (
           resolveEmpty() ?? (
@@ -531,7 +537,12 @@ export const ListingsSection = ({
     }
 
     if (error) {
-      return <EmptySection title="Error loading listings" />;
+      return (
+        <EmptySection
+          title="Error loading listings"
+          message="Please refresh the page and try again."
+        />
+      );
     }
 
     if (!listings?.length) {
@@ -628,7 +639,13 @@ export const ListingsSection = ({
           </div>
         );
       }
-      if (error) return <EmptySection title="Error loading listings" />;
+      if (error)
+        return (
+          <EmptySection
+            title="Error loading listings"
+            message="Please refresh the page and try again."
+          />
+        );
       if (!listings?.length) {
         return (
           resolveEmpty() ?? (

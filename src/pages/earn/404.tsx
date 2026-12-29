@@ -67,7 +67,7 @@ export default function Custom404() {
               href="/earn"
               className="inline-flex h-11 items-center rounded-full border border-[#E6DCC9] bg-white px-6 text-[14.5px] font-semibold text-[#221A14] transition-colors hover:border-[#c9a98f]"
             >
-              Back to Earn
+              Back to marketplace
             </Link>
           </div>
         </div>

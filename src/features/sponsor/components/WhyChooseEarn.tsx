@@ -13,7 +13,7 @@ export function WhyChooseEarn() {
         )}
       >
         <h2 className="text-center text-[2.5rem] leading-[1.1] font-semibold text-slate-800 md:text-[2.75rem]">
-          Why Choose Earn?
+          Why choose Future of Work?
         </h2>
 
         <div className="grid w-full grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">

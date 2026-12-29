@@ -272,17 +272,8 @@ export function CreditDrawer({
           </ScrollArea>
 
           <div className="w-full border-t border-[#E6DCC9]/20 bg-[#FBF7EF] py-1">
-            <p className="font-primary mx-auto flex items-center justify-center text-xs text-[#5C5147] transition-colors sm:text-sm">
-              <span className="mr-1 cursor-pointer text-[#C4502E] underline">
-                <a
-                  href="https://superteamdao.notion.site/submission-credits"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Click here
-                </a>
-              </span>
-              to learn more
+            <p className="font-primary mx-auto px-4 py-2 text-center text-xs text-[#5C5147] sm:text-sm">
+              One credit is used per submission. Credits reset each month.
             </p>
           </div>
         </div>
