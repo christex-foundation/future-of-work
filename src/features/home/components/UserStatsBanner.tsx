@@ -104,7 +104,7 @@ export const UserStatsBanner = () => {
               isPro ? 'text-zinc-400' : 'text-indigo-200',
             )}
           >
-            We&apos;re so glad to have you on Earn
+            We&apos;re so glad to have you here
           </p>
         </div>
       </div>

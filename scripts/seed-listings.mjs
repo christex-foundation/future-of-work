@@ -22,7 +22,7 @@ const SPONSOR = {
   id: randomUUID(),
   name: 'Christex Foundation',
   slug: 'christex-foundation',
-  logo: 'https://future-of-work-lovat.vercel.app/assets/logos/christex-foundation.png',
+  logo: '/assets/logos/christex-foundation.png',
   url: 'https://christex.foundation',
   industry: 'Web3',
   twitter: 'christex_fdn',

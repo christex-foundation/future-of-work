@@ -136,7 +136,7 @@ export const TalentForm = () => {
     title: isForcedRedirect ? 'Finish Your Profile' : 'Complete your Profile',
     subTitle: isForcedRedirect
       ? 'It takes less than a minute to start earning in global standards. '
-      : 'We’ll tailor your Earn experience based on your profile',
+      : 'We’ll tailor your experience based on your profile',
   };
 
   const isSubmitDisabled = useMemo(() => {

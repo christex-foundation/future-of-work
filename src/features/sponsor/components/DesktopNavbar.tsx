@@ -36,7 +36,7 @@ export const DesktopNavbar = () => {
             <LocalImage
               className="h-[1.4rem] cursor-pointer object-contain"
               alt="Future of Work"
-              src="/assets/logo.svg"
+              src="/fow-favicon.svg"
               loading="eager"
             />
             <div className="h-6 w-[1.5px] rotate-10 bg-slate-300" />

@@ -93,7 +93,7 @@ export const MultiActionModal = ({
       case 'spam':
         return {
           title: `Mark Submission${isMultiple ? 's' : ''} as Spam?`,
-          description: `Marking these submissions as spam would affect the users' ability to submit to other opportunities on Earn.`,
+          description: `Marking these submissions as spam would affect the users' ability to submit to other opportunities.`,
           buttonText: `Mark as Spam`,
           buttonClass:
             'rounded-lg border-2 border-[#1d1815] bg-[#FBF7EF] text-[#1d1815] hover:bg-[#F2EAD9]',

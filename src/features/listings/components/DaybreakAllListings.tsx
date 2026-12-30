@@ -89,7 +89,12 @@ export const DaybreakAllListings = ({
     }
 
     if (error) {
-      return <EmptySection title="Error loading listings" />;
+      return (
+        <EmptySection
+          title="Error loading listings"
+          message="Please refresh the page and try again."
+        />
+      );
     }
 
     if (!listings?.length) {

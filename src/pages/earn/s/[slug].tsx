@@ -88,7 +88,7 @@ const SponsorPage = ({ sponsor, stats }: Props) => {
         }
 
         return {
-          title: 'The sponsor has not posted a listing on Earn yet',
+          title: 'The sponsor has not posted a listing yet',
           message: 'you can tweet at them to create some!',
           buttonText: 'Post on X',
           buttonHref: getTwitterIntentUrl(),

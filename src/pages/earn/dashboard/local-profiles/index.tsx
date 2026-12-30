@@ -122,7 +122,7 @@ export default function LocalProfiles() {
       <div className="mb-4 flex justify-between">
         <div className="flex items-center gap-2">
           <p className="text-lg font-semibold text-slate-800">
-            Local Earn Profiles
+            Local talent profiles
           </p>
           <div className="mx-1 h-[60%] border-r border-slate-200" />
           <p className="text-slate-500">All talent profiles</p>

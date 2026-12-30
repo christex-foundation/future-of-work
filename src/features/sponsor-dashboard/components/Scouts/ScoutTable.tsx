@@ -137,7 +137,7 @@ export function ScoutTable({ bountyId, scouts, setInvited }: Props) {
                         </p>
                         {scout.recommended && (
                           <Tooltip
-                            content={<p>Superteam Recommended</p>}
+                            content={<p>Recommended</p>}
                             contentProps={{ className: 'text-xs' }}
                           >
                             <LocalImage

@@ -28,8 +28,8 @@ export const Nudge = ({ setNudgeState, onOpenReferral }: NudgeProps) => {
               Earn Free Credits
             </p>
             <p className="my-2 text-sm text-slate-500">
-              Invite your friends to Earn and get free credits when they make
-              their first submission!
+              Invite your friends and get free credits when they make their
+              first submission!
             </p>
             <Button onClick={openReferralWithEvent} className="mt-3 w-full">
               Refer Now

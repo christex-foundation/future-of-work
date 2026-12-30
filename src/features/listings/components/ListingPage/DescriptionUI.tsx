@@ -5,7 +5,6 @@ import { domToReact } from 'html-react-parser';
 import { ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import SuperteamIcon from '@/components/icons/SuperteamIcon';
 import { useExternalLinkDialog } from '@/components/shared/ExternalLinkDialogProvider';
 import { Button } from '@/components/ui/button';
 import { CircularProgress } from '@/components/ui/progress';
@@ -267,19 +266,13 @@ export function DescriptionUI({
                         currency: 'USD',
                         maximumFractionDigits: 0,
                       }).format(1000 - (stats.totalWinnings ?? 0))}{' '}
-                      more, or
+                      more
                     </p>
                   ) : (
-                    <p className="text-md text-slate-500">Win $1,000 on Earn</p>
+                    <p className="text-md text-slate-500">
+                      Win $1,000 on the platform
+                    </p>
                   )}
-                </div>
-              </div>
-              <div className="mt-4 flex gap-3">
-                <SuperteamIcon className="text-brand-purple ml-0.5 size-9" />
-                <div className="flex flex-col">
-                  <p className="text-md text-slate-500">
-                    Become a Superteam member of your region
-                  </p>
                 </div>
               </div>
             </div>

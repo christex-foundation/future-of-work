@@ -16,7 +16,7 @@ function HeaderSkeleton() {
             className="flex items-center gap-3 hover:no-underline"
           >
             <LocalImage
-              src="/assets/logo.svg"
+              src="/fow-favicon.svg"
               alt="Future of Work"
               className="h-[1.4rem] w-auto cursor-pointer object-contain"
               loading="eager"

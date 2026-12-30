@@ -44,5 +44,5 @@ export function getLocationCooldown({
 }
 
 export function locationCooldownTooltip(daysRemaining: number): string {
-  return `Ineligible to submit for this listing. Since you changed your Earn profile location recently, you will have to wait for the cooldown period to get over to be able to submit to this regional listing. Your cooldown period ends in ${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}.`;
+  return `Ineligible to submit for this listing. Since you changed your profile location recently, you will have to wait for the cooldown period to get over to be able to submit to this regional listing. Your cooldown period ends in ${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}.`;
 }

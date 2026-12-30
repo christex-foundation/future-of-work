@@ -286,7 +286,7 @@ export function ProOnly({ onShowNudgesChange, onSwitchRef }: ProOnlyProps) {
 
   if (!form) return null;
 
-  if (!!publishedAt || isEditing) return null;
+  if (publishedAt || isEditing) return null;
 
   if (isPrivate) return null;
 
@@ -305,7 +305,7 @@ export function ProOnly({ onShowNudgesChange, onSwitchRef }: ProOnlyProps) {
             <FormItem className="flex flex-row items-center justify-between">
               <div className="">
                 <div className="flex items-center gap-2">
-                  <FormLabel className="">Pro Only (Top 1% of Earn)</FormLabel>
+                  <FormLabel className="">Pro Only</FormLabel>
                   <button
                     type="button"
                     onClick={() => setShowProAnnouncement(true)}
@@ -316,7 +316,7 @@ export function ProOnly({ onShowNudgesChange, onSwitchRef }: ProOnlyProps) {
                   </button>
                 </div>
                 <FormDescription>
-                  Users with &gt;$1k Earnings + Superteam Members eligible
+                  Users with more than $1,000 in earnings are eligible
                 </FormDescription>
               </div>
               <FormControl className="flex items-center">

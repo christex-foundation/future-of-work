@@ -6,13 +6,17 @@ import NamedLogo from './NamedLogo';
 
 const PLATFORM_LINKS = [
   { label: 'Find Work', href: '/earn' },
-  { label: 'Post a Task', href: '/earn' },
+  { label: 'Post a Task', href: '/earn/new/sponsor' },
 ];
 
 const CONNECT_LINKS = [
   { label: 'Get in Touch', href: 'mailto:eng@christex.foundation' },
   { label: 'Christex Foundation', href: 'https://christex.foundation' },
 ];
+
+function isExternalHref(href: string): boolean {
+  return /^(https?:|mailto:|tel:)/i.test(href);
+}
 
 function FooterColumn({
   title,
@@ -26,17 +30,21 @@ function FooterColumn({
       <p className="font-secondary text-[11px] font-bold tracking-[0.22em] text-[#e6a12b] uppercase">
         {title}
       </p>
-      {links.map((l) => (
-        <Link
-          key={l.label}
-          href={l.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-secondary text-[15px] font-medium text-[#f4eee3]/80 transition-colors hover:text-[#f4eee3]"
-        >
-          {l.label}
-        </Link>
-      ))}
+      {links.map((l) => {
+        const external = isExternalHref(l.href);
+        return (
+          <Link
+            key={l.label}
+            href={l.href}
+            {...(external
+              ? { target: '_blank', rel: 'noopener noreferrer' }
+              : {})}
+            className="font-secondary text-[15px] font-medium text-[#f4eee3]/80 transition-colors hover:text-[#f4eee3]"
+          >
+            {l.label}
+          </Link>
+        );
+      })}
     </div>
   );
 }

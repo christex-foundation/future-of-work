@@ -26,7 +26,7 @@ const features: Feature[] = [
     title: 'AI Generate',
     subtext:
       'Go from idea prompt to a full fledged listing in under two minutes',
-    ctaLink: 'https://x.com/SuperteamEarn/status/1920451822965436468',
+    ctaLink: '/earn/dashboard/new',
   },
   {
     imageLink:
@@ -34,15 +34,15 @@ const features: Feature[] = [
     title: 'AI Review',
     subtext:
       'Save hours in time reviewing by using our reliable AI Review agent',
-    ctaLink: 'https://x.com/SuperteamEarn/status/1948718195214581841',
+    ctaLink: '/earn/dashboard/new',
   },
   {
     imageLink:
       'https://res.cloudinary.com/dgvnuwspr/image/upload/v1762377726/assets/home/sponsor-stages/boost-feature.webp',
     title: 'Boost',
     subtext:
-      'Get more eyeballs to your Earn listing by increasing your bounty rewards',
-    ctaLink: 'https://x.com/SuperteamEarn/status/1984248796155699506',
+      'Get more eyeballs on your listing by increasing your bounty rewards',
+    ctaLink: '/earn/dashboard/new',
   },
 ];
 
@@ -96,13 +96,7 @@ export function SponsorFeatures() {
                   </p>
 
                   <Button asChild className="mt-4 w-full" variant="outline">
-                    <Link
-                      href={feature.ctaLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Learn More
-                    </Link>
+                    <Link href={feature.ctaLink}>Learn More</Link>
                   </Button>
                 </div>
               </div>

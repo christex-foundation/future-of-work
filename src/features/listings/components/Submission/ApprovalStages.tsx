@@ -115,7 +115,7 @@ export const ApprovalStages = ({ listing }: Props) => {
             <Heading>Reward Paid</Heading>
             <Subheading>
               {formatNumberWithSuffix(rewardAmount, 1, true)} {token} sent to
-              your Earn wallet
+              your wallet
             </Subheading>
           </div>
         </div>

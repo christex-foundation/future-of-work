@@ -112,7 +112,7 @@ export default function ReferralLandingPage({
           });
         } else if (reason === 'existing_user') {
           toast.warning(
-            'This referral is invalid since you have signed up on Earn before with this email ID.',
+            'This referral is invalid since you have signed up before with this email ID.',
             {
               id: 'referral-invalid-existing-user',
               duration: 10000,

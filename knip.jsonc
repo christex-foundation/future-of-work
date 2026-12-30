@@ -31,7 +31,6 @@
     // Unused Earn UI leftovers. Listed in the PR body. Not a dead integration.
     "src/components/icons/BiListUl.tsx",
     "src/components/icons/MdTimer.tsx",
-    "src/components/shared/SuperteamBadge.tsx",
     "src/features/announcements/components/ProListingsAnnouncement.tsx",
     "src/features/home/components/LiveListings.tsx",
     "src/features/home/components/VibeCard.tsx",
