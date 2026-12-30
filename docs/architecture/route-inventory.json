@@ -27,6 +27,18 @@
       "notes": ["no session guard"]
     },
     {
+      "path": "/404",
+      "file": "src/pages/404.tsx",
+      "router": "pages",
+      "kind": "page",
+      "methods": ["GET"],
+      "auth": "public",
+      "input": "no-input",
+      "failOpen": false,
+      "unauthenticatedWrite": false,
+      "notes": ["no session guard"]
+    },
+    {
       "path": "/admin/users",
       "file": "src/pages/admin/users/index.tsx",
       "router": "pages",
